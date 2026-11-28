@@ -34,7 +34,75 @@ function rcLoadRaceFronts(dragons){
   return images;
 }
 
-function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(dragons)) {
+// Short ribbons of condensed air stay where the outermost painted wing tip passed.
+function rcChaseWingWake(T,scene,texture){
+  const count=16, slots=Array.from({length:4},()=>({
+    id:null,history:Array.from({length:count},()=>new T.Vector3()),times:new Float64Array(count),
+    tip:new T.Vector3(),last:-Infinity,index:0,size:0
+  }));
+  const stamp=document.createElement("canvas");stamp.width=2;stamp.height=32;
+  const pen=stamp.getContext("2d"),feather=pen.createLinearGradient(0,0,0,32);
+  for(const [at,a] of [[0,0],[.27,.18],[.5,.86],[.73,.18],[1,0]])feather.addColorStop(at,"rgba(255,255,255,"+a+")");
+  pen.fillStyle=feather;pen.fillRect(0,0,2,32);
+  const geometry=new T.BufferGeometry(),n=count*2*slots.length;
+  const positions=new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage);
+  const colors=new T.BufferAttribute(new Float32Array(n*4).fill(1),4).setUsage(T.DynamicDrawUsage);
+  const uv=[],indices=[];
+  for(let i=0;i<n;i+=2){
+    uv.push(0,0,0,1);
+    if((i/2)%count<count-1)indices.push(i,i+1,i+2,i+2,i+1,i+3);
+  }
+  geometry.setAttribute("position",positions);geometry.setAttribute("color",colors);
+  geometry.setAttribute("uv",new T.Float32BufferAttribute(uv,2));geometry.setIndex(indices);
+  const mat=new T.MeshBasicMaterial({map:texture(stamp),color:0xe3edf0,vertexColors:true,
+    transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
+  const ribbon=new T.Mesh(geometry,mat);ribbon.frustumCulled=false;ribbon.visible=false;scene.add(ribbon);
+  const tangent=new T.Vector3(),eye=new T.Vector3(),across=new T.Vector3();
+  let primed=false;
+  return {mesh:ribbon,update(time,amount,camera,models,order){
+    ribbon.visible=amount>.001;
+    if(!ribbon.visible){
+      for(const slot of slots)slot.size=0;
+      // Submit the initially degenerate mesh during grid warm-up.
+      ribbon.visible=!primed;primed=true;return;
+    }
+    // Keep each trail with its dragon across a lead change.
+    const pair=slots[0].id===order[1] || slots[2].id===order[0] ? [order[1],order[0]] : order;
+    let occupied=false;
+    slots.forEach((slot,s)=>{
+      const id=pair[s>>1],wing=models.get(id)?.wings[s%2];
+      if(slot.id!==id || time<slot.last || time-slot.last>.16)slot.size=0;
+      slot.id=id;
+      if(!wing || wing.tip===undefined){slot.size=0;}
+      else{
+        wing.mesh.updateWorldMatrix(true,false);
+        slot.tip.fromBufferAttribute(wing.geo.attributes.position,wing.tip).applyMatrix4(wing.mesh.matrixWorld);
+        if(!slot.size || time-slot.last>=.031){
+          slot.index=(slot.index+1)%count;slot.history[slot.index].copy(slot.tip);
+          slot.times[slot.index]=time;slot.last=time;slot.size=Math.min(count,slot.size+1);
+        }
+      }
+      occupied ||= slot.size>1;
+      let previous=slot.tip;
+      for(let j=0;j<count;j++){
+        const k=(slot.index-j+count)%count;
+        const p=j===0?slot.tip:j<slot.size?slot.history[k]:previous;
+        const next=j+1<slot.size?slot.history[(k+count-1)%count]:p;
+        const age=j===0?0:Math.min(1,(time-slot.times[k])/.50);
+        tangent.subVectors(previous,next);eye.subVectors(camera.position,p);
+        across.crossVectors(tangent,eye).normalize().multiplyScalar(.12+.21*age);
+        const fade=j<slot.size?amount*(1-age)*(1-age)*Math.min(1,(slot.size-j-1)/3):0;
+        const row=2*(s*count+j);
+        positions.setXYZ(row,p.x-across.x,p.y-across.y,p.z-across.z);
+        positions.setXYZ(row+1,p.x+across.x,p.y+across.y,p.z+across.z);
+        colors.setW(row,fade);colors.setW(row+1,fade);previous=p;
+      }
+    });
+    ribbon.visible=occupied;positions.needsUpdate=true;colors.needsUpdate=true;
+  }};
+}
+
+function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(dragons), duration=55) {
   const T = window.THREE;
   const renderer = new T.WebGLRenderer({antialias:true,alpha:false});
   renderer.setPixelRatio(1);
@@ -138,6 +206,28 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
   stripe.rotateX(-Math.PI/2);stripe.rotateY(Math.PI/2+finishPoint.yaw);
   const tile=texture(checkers);tile.magFilter=T.NearestFilter;
   mesh(scene,stripe,new T.MeshBasicMaterial({map:tile}),finishPoint.x,finishPoint.y+.04,finishPoint.z);
+  const courseMetres=DISTANCE_TOTAL[race.distance]||1800;
+  const markMat=new T.MeshBasicMaterial({map:texture(rcSprintInlay()),transparent:true,depthWrite:false});
+  const markGeo=new T.PlaneGeometry(2.8,1.45);markGeo.rotateX(-Math.PI/2);
+  const marks=new T.InstancedMesh(markGeo,markMat,12),mount=new T.Object3D(),markTint=new T.Color();
+  const glints=new T.BufferGeometry(),glintPositions=[];
+  const glintColors=new T.BufferAttribute(new Float32Array(24).fill(1),4).setUsage(T.DynamicDrawUsage);
+  let markCount=0;
+  for(const metres of RC_SPRINT_MARKS){
+    const station=distanceAt(1-metres/courseMetres);
+    for(const side of [-1,1])for(let j=0;j<metres/50;j++){
+      const p=coursePoint(station-j*1.22,side*(width-1.1));
+      mount.position.set(p.x,p.y+.07,p.z);mount.rotation.y=p.yaw;mount.updateMatrix();
+      if(j===0)glintPositions.push(p.x,p.y+.14,p.z);
+      marks.setMatrixAt(markCount,mount.matrix);marks.setColorAt(markCount++,markTint);
+    }
+  }
+  scene.add(marks);
+  glints.setAttribute("position",new T.Float32BufferAttribute(glintPositions,3));glints.setAttribute("color",glintColors);
+  const glintLights=new T.Points(glints,new T.PointsMaterial({size:3.1,map:texture(rcSprintGlint()),
+    vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+  glintLights.frustumCulled=false;scene.add(glintLights);
+  let warmGlints=true;
   const gate=new T.Group();scene.add(gate);gate.position.set(finishPoint.x,finishPoint.y,finishPoint.z);
   gate.rotation.y=finishPoint.yaw;
   const gold=0xc39548, enamel=0x294348;
@@ -654,7 +744,8 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
           }
           if(top>=0)rim.push(top*23+col,bottom*23+col);
         }
-        wings.push({geo,coords,side,mesh:m,rim});
+        const tip=rim.reduce((best,i)=>best===undefined || coords[i][2]>coords[best][2]?i:best,undefined);
+        wings.push({geo,coords,side,mesh:m,rim,tip});
       }
     }
     let footShadows=null;
@@ -665,6 +756,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     }
     return {group,body,wings,shadow,footShadows,tailPhase,outline,legRig,get face(){return face;}};
   }
+  const wake=rcChaseWingWake(T,scene,texture);
   const footStamp=new T.Object3D();
   const focus=new T.Vector3(),look=new T.Vector3(),offset=new T.Vector3();
   function modelFor(dr){
@@ -685,8 +777,9 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       (1-T.MathUtils.smoothstep(progress,start+.115,start+.18));
   }
   function draw(ctx,w,h,degrees,tau,progressAt,standings,directing,photo=false,lowSpec=false,gapLabel=""){
-    lakeClock.value=tau*55;
-    festivalClock.value=quietScenery?0:tau*55;
+    const seconds=tau*duration;
+    lakeClock.value=seconds;
+    festivalClock.value=quietScenery?0:seconds;
     const stationary=tau===lastTau;
     const key=[tau,w,h,directing?0:degrees,directing,photo,lowSpec,progressAt(standings[0]),progressAt(standings[1]),gapLabel,ctx.canvas.width,ctx.canvas.height].join("|");
     if(frozenFrame===key)return false;
@@ -694,6 +787,19 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     const points=new Map(), head=progressAt(standings[0]);
     let leadersLift=0;
     const headDistance=distanceAt(head);
+    const remaining=(1-head)*courseMetres;
+    const inLightRange=remaining<RC_SPRINT_MARKS[0]+20 && remaining>RC_SPRINT_MARKS[2]-24;
+    if(inLightRange || glintLights.visible){
+      let marker=0,glint=0;
+      for(const metres of RC_SPRINT_MARKS){
+        const lit=rcSprintLight(remaining-metres);
+        glintColors.setW(glint++,lit);glintColors.setW(glint++,lit);
+        markTint.setRGB(.31+.69*lit,.28+.72*lit,.25+.75*lit);
+        for(let j=0;j<2*metres/50;j++)marks.setColorAt(marker++,markTint);
+      }
+      marks.instanceColor.needsUpdate=true;glintColors.needsUpdate=true;
+      glintLights.visible=inLightRange || warmGlints;warmGlints=false;
+    }
     const finishBlend=T.MathUtils.smoothstep(head,.90,.985);
     const finishCamera=directing ? finishBlend : 0;
     const pull=directing && !photo && !quietScenery ?
@@ -705,7 +811,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       const leadGap=6*Math.asinh(Math.min(gap,secondGap)/25);
       const trailingGap=Math.max(0,gap-secondGap);
       const distance=T.MathUtils.lerp(headDistance-leadGap-14*Math.asinh(trailingGap/10),
-        distanceAt(progressAt(dr.id)),finishBlend);
+        distanceAt(progressAt(dr.id)),T.MathUtils.smoothstep(head,.76,.985));
       const rigBox=_rcDragonRigV2(dr.id)?.rig?._bbox;
       const noseOffset=rigBox ? (dr.id==="poro"?2.575:3.4) : 0;
       const pt=coursePoint(distance,(lanes[dr.id]-(dragons.length-1)/2)*laneSpacing);
@@ -718,7 +824,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       const pose=flight.sample(dr.id,progressAt(dr.id));
       pos.y+=pose.height; // The focus and nameplate follow the body; the shadow stays on the course.
       if(dr.id===standings[0] || dr.id===standings[1])leadersLift+=pose.height*.5;
-      const phase=tau*(dr.id==="poro"?354:316)+lanes[dr.id]*.9;
+      const phase=seconds*(dr.id==="poro"?354:316)/55+lanes[dr.id]*.9;
       const neck=m.face?.userData.neck;
       if(neck)neck.rotation.z=.032*Math.sin(phase-.95);
       m.tailPhase.value=phase*.64;
@@ -776,7 +882,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     }
     look.y+=2.95-leadersLift*.22;
     const reset=lastTau<0 || tau<lastTau || tau-lastTau>.025;
-    const dt=reset?1:Math.min(1,(tau-lastTau)*55);
+    const dt=reset?1:Math.min(1,(tau-lastTau)*duration);
     if(reset)focus.copy(look);
     else {
       // Carry the previous target along the course first. Damping only the
@@ -793,7 +899,10 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     const newShot=reset || directing!==wasDirecting;
     wasDirecting=directing;
     if(directing){
-      if(newShot)shotSide=lanes[standings[0]]>=lanes[standings[1]]?-1:1;
+      if(newShot)shotSide=head>=flight.start-.055 || lanes[standings[0]]<lanes[standings[1]]?1:-1;
+      // Open the final tracking shot on the same bank as the line camera.
+      // Settle the orbit during the wide view, before the noses reach the stripe.
+      if(head>=.65)shotSide=1;
       // Open the three-quarter shot toward both faces as the second nose
       // closes. Keep the chosen bank even if the order reverses.
       const gap=Math.max(0,headDistance-distanceAt(progressAt(standings[1])));
@@ -801,7 +910,8 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       const laneRoom=T.MathUtils.smoothstep(Math.abs(lanes[standings[0]]-lanes[standings[1]])*laneSpacing,2,10);
       const closeBearing=.46+duel*(.28+.48*laneRoom)+.07*Math.sin(tau*18);
       // From the high shot, see the field advance across the frame as well as into it.
-      const bearing=T.MathUtils.lerp(closeBearing,.48,.52*pull);
+      const straight=T.MathUtils.smoothstep(head,.76,.955);
+      const bearing=T.MathUtils.lerp(T.MathUtils.lerp(closeBearing,.48,.52*pull),.23,straight);
       const desired=shotSide>0?bearing:Math.PI-bearing;
       directorYaw=newShot?desired:directorYaw+(desired-directorYaw)*(1-Math.exp(-dt*2.4));
       a=directorYaw;
@@ -957,11 +1067,19 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       landscapeLens.quaternion.copy(photoLens.quaternion);
       landscapeLens.updateMatrixWorld();
     }
+    const gap=headDistance-distanceAt(progressAt(standings[1]));
+    const charge=T.MathUtils.smoothstep(head,flight.start,flight.start+.095)*
+      (1-T.MathUtils.smoothstep(head,.946,.99))*(1-T.MathUtils.smoothstep(gap,8,32));
+    wake.update(seconds,photo || quietScenery?0:charge*.83,camera,models,standings);
     if(photo){
       if(reflection)reflection.render(renderer,scene,landscapeLens,waterSurface,models,rw,rh,lowSpec);
       renderer.render(scene,landscapeLens);
     }
-    if(reflection)reflection.render(renderer,scene,lens,waterSurface,models,rw,rh,lowSpec);
+    if(reflection){
+      const visible=wake.mesh.visible;wake.mesh.visible=false;
+      try{reflection.render(renderer,scene,lens,waterSurface,models,rw,rh,lowSpec);}
+      finally{wake.mesh.visible=visible;}
+    }
     if(photo){
       const background=scene.background;
       scene.background=null;renderer.autoClear=false;

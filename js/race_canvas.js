@@ -29,7 +29,7 @@ function rcLoadChaseRuntime(){
     "js/race_chase_landscape.js?v=20261128k",
     "js/race_chase_legs.js?v=20261128d",
     "js/race_chase_head.js?v=20261128j",
-    "js/race_chase_camera.js?v=20261128k"
+    "js/race_chase_camera.js?v=20261129s1"
   ];
   return Promise.all(sources.map(src=>{
     if(!rcChaseScripts.has(src)){
@@ -228,6 +228,40 @@ function rcRaceTime(race) {
 // a new act of the race. Indexed to timeline.phaseIndexAt() (序盤/中盤/展開/終盤/
 // ゴール前). Index 0 is intentionally blank so the opening act doesn't double up
 // with the GO！ burst. Pure presentation: tune freely, the result never changes.
+// Brass inlays count down the last 150 metres in both race views.
+const RC_SPRINT_MARKS=[150,100,50];
+function rcSprintLight(metresToMark){
+  return smoothstep01((20-metresToMark)/20)*(1-smoothstep01((-metresToMark-4)/20));
+  function smoothstep01(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
+}
+function rcSprintGlint(){
+  if(rcSprintGlint.image)return rcSprintGlint.image;
+  const cv=document.createElement("canvas");cv.width=cv.height=96;
+  const g=cv.getContext("2d");g.translate(48,48);
+  for(const [height,alpha] of [[.34,.62],[.09,.95]]){
+    g.save();g.scale(1,height);
+    const glow=g.createRadialGradient(0,0,0,0,0,46);
+    glow.addColorStop(0,"rgba(255,247,202,"+alpha+")");
+    glow.addColorStop(.22,"rgba(255,214,133,"+alpha*.80+")");
+    glow.addColorStop(.58,"rgba(255,181,82,"+alpha*.26+")");glow.addColorStop(1,"rgba(255,167,61,0)");
+    g.fillStyle=glow;g.fillRect(-48,-48,96,96);g.restore();
+  }
+  rcSprintGlint.image=cv;return cv;
+}
+function rcSprintInlay(){
+  if(rcSprintInlay.image)return rcSprintInlay.image;
+  const cv=document.createElement("canvas");cv.width=96;cv.height=48;
+  const g=cv.getContext("2d");g.lineJoin="round";
+  // An enamel bed, a brass bezel and a narrow ivory lens. Open space on
+  // both sides keeps each marker legible at the road's grazing angle.
+  function chevron(inset,ink,width){
+    g.beginPath();g.moveTo(21+inset,8);g.lineTo(57+inset,24);g.lineTo(21+inset,40);
+    g.strokeStyle=ink;g.lineWidth=width;g.stroke();
+  }
+  chevron(0,"#393334",12);chevron(0,"#bf8c4c",7);chevron(1,"#ffefb2",3);
+  rcSprintInlay.image=cv;return cv;
+}
+
 const RC_PHASE_BANNERS = ["", "隊列形成", "中盤の攻防", "直線勝負！", "ゴール前！"];
 
 // ---------- colour helpers ----------
@@ -3320,7 +3354,7 @@ function startRaceCanvas(container, ctx) {
         return;
       }
       if(!chaseCamera){
-        chaseCamera=rcChaseCamera(race,dragons,laneOf,flight,chaseFronts);
+        chaseCamera=rcChaseCamera(race,dragons,laneOf,flight,chaseFronts,timeline.durationSecHint);
         chaseSurface.prepend(chaseCamera.surface);
       }else if(warmShots===2){
         chasePrepared=chaseCamera.warmupComplete();
@@ -3448,8 +3482,9 @@ function startRaceCanvas(container, ctx) {
       const pan=para.festival?.vista ? .09+.48*travel : para.slug==="caldera"?.035+.19*travel:.08+.84*travel;
       const left=-(para.width-cw)*pan;
       cctx.drawImage(para.vista,0,0,para.vista.width,para.sourceH,left,para.top,para.width,para.height);
-      if(para.slug==="vento" || para.slug==="lumina")rcWindSurvey2D(cctx,para.slug,p=>screenX(p,WINW),ch,_reduceMotion?0:S.tau*55);
-      if(para.festival)rcBroadcastFestival(cctx,para.standard,S.camL,WINW,cw,ch,_reduceMotion?0:S.tau);
+      const windTime=_reduceMotion?0:S.tau*timeline.durationSecHint;
+      if(para.slug==="vento" || para.slug==="lumina")rcWindSurvey2D(cctx,para.slug,p=>screenX(p,WINW),ch,windTime);
+      if(para.festival)rcBroadcastFestival(cctx,para.standard,S.camL,WINW,cw,ch,windTime);
       const offset=(S.camL*SREF)%para.trackW;
       cctx.save();
       cctx.translate(-offset,ch-para.trackH+1);
@@ -3735,6 +3770,24 @@ function startRaceCanvas(container, ctx) {
       cctx.fillStyle = "#fff8e4"; cctx.beginPath(); cctx.arc(px, py, r, 0, Math.PI * 2); cctx.fill();
     };
     const _gateBoxes = [];   // 門の看板の矩形（名前札がこれも避ける）
+    for(const metres of RC_SPRINT_MARKS){
+      const progress=1-metres/timeline.distanceMeters,mx=screenX(progress,WINW);
+      if(mx<-34 || mx>cw+34)continue;
+      const lit=rcSprintLight((progress-leaderP)*timeline.distanceMeters);
+      cctx.save();cctx.globalAlpha=.50+.50*lit;
+      const far=para?ch-para.trackH+4:g.top+trackBendY(progress)+3;
+      const near=para?ch*.95:g.bottom+trackBendY(progress)-4;
+      for(let j=0;j<metres/50;j++){
+        cctx.drawImage(rcSprintInlay(),mx-j*5-5,far,12,4);
+        cctx.drawImage(rcSprintInlay(),mx-j*7-7,near,16,6);
+      }
+      if(lit>.01){
+        cctx.globalAlpha=lit*.9;
+        cctx.drawImage(rcSprintGlint(),mx-12,far-8,24,20);
+        cctx.drawImage(rcSprintGlint(),mx-17,near-10,34,26);
+      }
+      cctx.restore();
+    }
     const goalX = screenX(1, WINW);
     const gateBot = para ? ch * 0.95 : g.bottom;
     if (goalX < cw + 40 && goalX > -40) {

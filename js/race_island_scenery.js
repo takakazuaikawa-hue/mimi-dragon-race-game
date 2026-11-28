@@ -145,12 +145,12 @@ function rcFestivalStandard(festival){
   for(const [p,c] of [[0,"#2f223b56"],[.22,"#fff4c71a"],[.46,"#321e321e"],[.73,"#fff2d330"],[1,"#231f332a"]])folds.addColorStop(p,c);
   g.fillStyle=folds;g.fillRect(0,0,144,240);rcFestivalCloths.set(festival,canvas);return canvas;
 }
-function rcBroadcastFestival(ctx,cloth,left,span,w,h,tau){
+function rcBroadcastFestival(ctx,cloth,left,span,w,h,seconds){
   const height=h*.122,base=h*.705;
   for(const [i,p] of RC_FESTIVAL_STATIONS.entries()){
     const x=w*(.08+.86*(p-left)/span);
     if(x< -height||x>w+height)continue;
-    const breeze=Math.sin(tau*55*1.8+i),arm=height*(.36+.032*breeze);
+    const breeze=Math.sin(seconds*1.8+i),arm=height*(.36+.032*breeze);
     ctx.save();ctx.translate(x,base);ctx.fillStyle="#654e40";ctx.fillRect(-1.6,-height*1.32,3.2,height*1.32);
     ctx.fillStyle="#d6ad62";ctx.fillRect(-3,-height*1.26,arm+7,2);
     ctx.drawImage(cloth,2,-height*1.23,arm,height*.82);ctx.restore();
@@ -252,10 +252,14 @@ function rcChaseFestival(T,scene,course,width,festival,clock,texture,night){
     const stagger=side<0?0:j===RC_FESTIVAL_STATIONS.length-1?-.025:.018;
     const p=RC_FESTIVAL_STATIONS[j]+stagger,s=course.distance(p);
     const at=course.point(s,side*(width+5.8)),high=j>7?5.8:4.8;
-    put(feet,at,-1.7,1.3,4.6,1.3);put(posts,at,high*.43,.20,high*1.15,.20);
-    const arm=course.point(s+1.10,side*(width+5.8));
-    put(arms,arm,high,2.7,.12,.12);put(crowns,at,high+.2,.38,.55,.38);
-    put(flags,arm,high-1.58,2.15,3.0,1);
+    // The final tracking camera follows the near verge. Keep its sight line
+    // open and carry the tall standards on the far side of the straight.
+    if(side<0 || p<.81){
+      put(feet,at,-1.7,1.3,4.6,1.3);put(posts,at,high*.43,.20,high*1.15,.20);
+      const arm=course.point(s+1.10,side*(width+5.8));
+      put(arms,arm,high,2.7,.12,.12);put(crowns,at,high+.2,.38,.55,.38);
+      put(flags,arm,high-1.58,2.15,3.0,1);
+    }
     const lamp=course.point(s-2.6,side*(width+4.65));
     put(feet,lamp,-1.65,1.08,4.1,1.08);put(bowls,lamp,.58,1.12,.32,1.12);
     put(lights,lamp,1.02,.67,festival.sign==="hare"?.85:1.05,.67);

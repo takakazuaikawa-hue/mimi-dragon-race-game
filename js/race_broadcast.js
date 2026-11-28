@@ -346,6 +346,15 @@ function buildBroadcast(timeline, ctx, opts) {
   };
   // レースの実尺（秒）。表示時間を字数から決めるのに要る。
   const raceSec = (timeline && timeline.durationSecHint) || 46;
+  // Use physical distance for live calls. Finish margin tiers use crossing
+  // times and are only meaningful once the dragons have reached the line.
+  function runningMargin(gap){
+    const metres=gap*timeline.distanceMeters;
+    if(metres<.35)return "鼻先";
+    if(metres<1)return "首差";
+    return Math.round(metres)+"メートル";
+  }
+
   // 局面ごとの“間”。終盤は詰めて畳みかけ、入場と余韻はゆったり。
   const beatOf = (tag) =>
     (tag === "final" || tag === "goal") ? BC_BEAT.rush
@@ -380,7 +389,7 @@ function buildBroadcast(timeline, ctx, opts) {
     //   画面の区間表示は先頭がコースの1/3・2/3に達した瞬間に替わる。台本の詰め込みと滞留で後ろへずれると、
     //   表示は「大旋回」なのに解説が「長直線スタート」を語る（Codexの通し試験で観測）。画面側が出す直前に確かめる。
     const sec = (vars && vars._sec != null) ? vars._sec : null;
-    cand.push({ tau, side, line, tag, pri: PRI[tag] != null ? PRI[tag] : 50, lead, sec });
+    cand.push({ tau, side, line, tag, gapTemplate:tpl.includes("{m}")?tpl:null, pri: PRI[tag] != null ? PRI[tag] : 50, lead, sec });
     // ★記録するのは「差し込み前の型」。
     //   pick() は型を照合しているのに、ここで差し込み後の文を記録していたため、
     //   {n} を含む行では一度も一致せず、重複防止が効いていなかった（実測で発覚）。
@@ -568,7 +577,7 @@ function buildBroadcast(timeline, ctx, opts) {
     const g = Math.max(0, timeline.progressAt(d.order[0], d.tau) - timeline.progressAt(d.order[1], d.tau));
     call(t, "getaway", ["out", "lead", "third", "settle", "lead", "third"][i], {
       n1: nameOf(d.order[0]), n2: nameOf(d.order[1]), n3: nameOf(d.order[2]),
-      m: marginTier(g).label, _lead: d.order[0]
+      m: runningMargin(g), _lead: d.order[0]
     // ★タグは "getaway"。ゲート開放の一言（"start"）とは別物にしておく。
     //   同じタグにすると、監査で「開放の瞬間」を除外したときに
     //   発走直後の実況まで一緒に消えて、無言を誤検出する（実際にやらかした）。
@@ -600,7 +609,7 @@ function buildBroadcast(timeline, ctx, opts) {
     const g = Math.max(0, timeline.progressAt(d.order[0], d.tau) - timeline.progressAt(d.order[1], d.tau));
     call(t, "midway", "lead", {
       n1: nameOf(d.order[0]), n2: nameOf(d.order[1]), n3: nameOf(d.order[2]),
-      m: marginTier(g).label, _lead: d.order[0]
+      m: runningMargin(g), _lead: d.order[0]
     }, "shape");
   });
 
@@ -621,7 +630,7 @@ function buildBroadcast(timeline, ctx, opts) {
       const g = Math.max(0, timeline.progressAt(d.order[0], d.tau) - timeline.progressAt(d.order[1], d.tau));
       call(mid2, "midway", i % 3 === 0 ? "lead" : (i % 3 === 1 ? "third" : "tight"), {
         n1: nameOf(d.order[0]), n2: nameOf(d.order[1]), n3: nameOf(d.order[2]),
-        m: marginTier(g).label, _lead: d.order[0]
+        m: runningMargin(g), _lead: d.order[0]
       }, "shape");
     }
   });
@@ -715,7 +724,7 @@ function buildBroadcast(timeline, ctx, opts) {
     const d = A.drive.reduce((best, x) =>
       Math.abs(x.tau - t) < Math.abs(best.tau - t) ? x : best, A.drive[0]);
     if (!d) break;
-    const m = marginTier(d.gap).label;
+    const m = runningMargin(d.gap);
     // 差が詰まっているのか、動かないのか、開いているのかで言い方を変える
     let key = "lead";
     if (prevGap != null) {
@@ -945,7 +954,22 @@ function buildBroadcast(timeline, ctx, opts) {
     if (callTaus.some(t => Math.abs(t - p.at) < 0.010)) p.at += 0.012;
   });
 
-  packed.forEach(p => script.push({ tau: p.at, side: p.side, line: p.line, tag: p.tag, hold: p.hold, lead: p.lead, sec: p.sec }));
+  packed.forEach(p => {
+    // Packing can move a call across an overtake. Read the actual pair and
+    // their separation at airtime, using the same timeline as the nameplates.
+    if(p.gapTemplate){
+      const [first,second,third]=timeline.standingsAt(p.at);
+      const gap=timeline.progressAt(first,p.at)-timeline.progressAt(second,p.at);
+      const vars={n1:nameOf(first),n2:nameOf(second),n3:nameOf(third),m:runningMargin(gap)};
+      let tpl=p.gapTemplate;
+      if(gap*timeline.distanceMeters>6 && /ぴたり|並走|並んで|離れない|しかない|危ない/.test(tpl)){
+        tpl="{n1}が前。追う{n2}とは{m}です。";
+      }
+      p.line=tpl.replace(/\{(\w+)\}/g,(_,key)=>vars[key]??"");
+      p.lead=first;
+    }
+    script.push({tau:p.at,side:p.side,line:p.line,tag:p.tag,hold:p.hold,lead:p.lead,sec:p.sec});
+  });
   script.sort((a, b) => a.tau - b.tau);
   A.dropped = dropped.map(d => ({ tag: d.tag, line: d.line }));   // 何を捨てたかは検証で見る
 
