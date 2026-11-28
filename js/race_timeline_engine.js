@@ -47,19 +47,8 @@ const TL_STYLE_TEMPO = {
 // telop and HUD stay in sync with what the dragons are doing on screen.
 const TL_PHASE_TAU = [0.18, 0.44, 0.66, 0.86, 1.01];
 
-// Wall-clock pacing (seconds at 1× speed). A race is meant to be a single
-// ~1-minute beat you actually want to watch; skip / 2× / 3× are the player-
-// friendly escape hatches layered on top in the canvas player. Kept in one
-// tunable place so race length stays data-driven (raise `base` for longer
-// races; this NEVER affects the finishing order, odds, payouts, or coins —
-// it is only how fast the fixed result is played back).
-const TL_DURATION = {
-  base: 46,         // seconds at the reference distance (snappier — was 54)
-  refMeters: 1200,  // distance that maps to `base`
-  perKm: 7,         // extra seconds per +1000m of distance
-  min: 42,          // never shorter than this at 1×
-  max: 56           // never longer than this at 1×
-};
+// Seconds from GO to the winner crossing at 1×, before the finish-camera slowdown.
+const TL_WINNER_SECONDS = { short: 39, mid: 49, long: 56, marathon: 63 };
 
 // Finish-line DRAMA profile (presentation only). The decided finalPower gaps
 // still set the WITHIN-group proportions, but we re-cast the crossings so the
@@ -320,11 +309,10 @@ function buildRaceTimeline(race, raceResult, oddsResult, bet) {
   const byId = {};
   dragons.forEach(dr => { byId[dr.id] = dr; });
 
-  // duration hint (wall-clock seconds at 1×) scales gently with distance
-  const durationSecHint = clamp(
-    TL_DURATION.base + (distanceMeters - TL_DURATION.refMeters) / 1000 * TL_DURATION.perKm,
-    TL_DURATION.min, TL_DURATION.max
-  );
+  // The normalized clock ends at the last finisher. Scale it by the winner's
+  // actual crossing so the size of the finishing spread does not shorten the race.
+  const winnerSeconds = TL_WINNER_SECONDS[race.distance] ?? TL_WINNER_SECONDS.mid;
+  const durationSecHint = winnerSeconds / leaderTau;
 
   return {
     raceId: race.id,
