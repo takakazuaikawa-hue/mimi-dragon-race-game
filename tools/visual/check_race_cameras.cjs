@@ -144,6 +144,18 @@ async function verify() {
         }
       });
       assert(frames >= 3, id+" chase did not render");
+      if(id===(requested[0] || ids[0])){
+        for(const view of ["実況","先頭追走","自動演出"]){
+          await page.getByRole("button",{name:view,exact:true}).click();
+          await page.evaluate(()=>{
+            const {racePlayer,timeline}=state.current;
+            racePlayer.seek(timeline.crossings[0].tau-.12/timeline.durationSecHint);
+            if(!document.querySelector(".rc-goal-call").hidden)throw Error("early goal call");
+            document.querySelector("#rc-play").click();
+          });
+          await page.locator(".rc-goal-call strong",{hasText:"ゴール！！"}).waitFor({state:"visible"});
+        }
+      }
       await page.getByRole("button",{name:"着順を見る"}).click();
       const joinError=await page.evaluate(()=>{
         // Observe the two main-scene passes, ignoring the lake reflection.

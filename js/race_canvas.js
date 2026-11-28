@@ -1935,6 +1935,7 @@ function startRaceCanvas(container, ctx) {
       <canvas id="rc-canvas"></canvas>
       <div class="rc-chase-surface" aria-hidden="true"><canvas class="rc-chase-labels"></canvas></div>
       <div class="rc-fitness" hidden></div>
+      <div class="rc-goal-call" role="status" hidden><strong>ゴール！！</strong><small hidden>写真判定</small></div>
       <div class="rc-camera-loading"><span role="status">出走竜を準備中…</span><button type="button" hidden>実況のみで発走</button></div>
       <button class="rc-play" id="rc-play" title="再生/一時停止">⏸</button>
     </div>
@@ -2060,6 +2061,21 @@ function startRaceCanvas(container, ctx) {
     }
     const hidden = fitnessRows.size === 0;
     if (fitnessCaption.hidden !== hidden) fitnessCaption.hidden = hidden;
+  }
+  const goalCall = wrap.querySelector(".rc-goal-call");
+  goalCall.querySelector("small").hidden = !timeline.photoFinish;
+  const goalHold = 1.85;
+  if (!_reduceMotion) {
+    for (const side of [-1, 1]) for (let i = 0; i < 7; i++) {
+      const foil = el("i", "");
+      foil.setAttribute("aria-hidden", "true");
+      foil.style.left = side < 0 ? "17%" : "80%";
+      foil.style.setProperty("--dx", side * (12 + (i * 13) % 45) + "px");
+      foil.style.setProperty("--peak", -(9 + (i * 17) % 31) + "px");
+      foil.style.setProperty("--drop", (8 + (i * 19) % 31) + "px");
+      foil.style.setProperty("--spin", (side * (40 + i * 27)) + "deg");
+      goalCall.appendChild(foil);
+    }
   }
   const controlsEl = wrap.querySelector("#rc-controls");
   const finishStripEl = wrap.querySelector("#rc-finishstrip");
@@ -2246,7 +2262,7 @@ function startRaceCanvas(container, ctx) {
     goFlash: 0,         // "GO！" burst after the countdown
     zoomBump: 0,        // extra push-in impulse from overtakes / close battles
     photoT: 0,          // finish-line flash, in seconds
-    photoUsed: false,   // 1着の鼻先ゴールで一度だけ発火
+    goalAge: 0,         // real playback seconds since the winning crossing
     flyIn: 0,           // R8-W6d: GOからの秒数——地面スタート→各飛行高度へ舞い上がる演出用（表示のみ）
     tapeAlpha: 1,       // ★A-1 発走テープの不透明度（GOで0へ＝弾けて消える・表示のみ）
     tapeBurst: false,   // テープ破断の粒を1度だけ出すためのフラグ
@@ -4521,20 +4537,6 @@ function startRaceCanvas(container, ctx) {
       const pgx = clamp(screenX(1, S._winw || 0.3), -20, cw + 20);
       cctx.fillStyle = "rgba(255,255,255," + (0.75 * pk).toFixed(3) + ")";
       cctx.fillRect(pgx - 1, 0, 2, ch);
-      if (timeline.photoFinish) {
-        cctx.save();
-        cctx.font = "800 13px 'Hiragino Sans','Yu Gothic','Meiryo',sans-serif";
-        cctx.textAlign = "center"; cctx.textBaseline = "middle";
-        const pw = cctx.measureText("📸 写真判定").width + 22;
-        cctx.fillStyle = "rgba(14,18,34,0.78)";
-        cctx.beginPath();
-        if (cctx.roundRect) cctx.roundRect(cw / 2 - pw / 2, ch * 0.20 - 12, pw, 24, 12); else cctx.rect(cw / 2 - pw / 2, ch * 0.20 - 12, pw, 24);
-        cctx.fill();
-        cctx.strokeStyle = "rgba(255,255,255,0.55)"; cctx.lineWidth = 1; cctx.stroke();
-        cctx.fillStyle = "#fff";
-        cctx.fillText("📸 写真判定", cw / 2, ch * 0.20 + 1);
-        cctx.restore();
-      }
     }
 
     // --- phase-entry banner (slides in from the side, holds, slides out) ---
@@ -5035,6 +5037,11 @@ function startRaceCanvas(container, ctx) {
     }
     if (S.finished) S.rewardT += dt;   // drives the goal-moment reward pop-in (spec #37)
 
+    if (!goalCall.hidden && (S.playing || S.finished)) {
+      S.goalAge += dt;
+      if (S.goalAge >= goalHold) goalCall.hidden = true;
+      else goalCall.style.setProperty("--goal-delay", -S.goalAge + "s");
+    }
     if (!S.playing || S.finished) return;
     // ambient terrain particles (embers / gusts / leaves) for the current section
     S.ambT -= dt;
@@ -5159,16 +5166,16 @@ function startRaceCanvas(container, ctx) {
         addFloat(gx, y, cr.place + "着", cr.place === 1 ? "#ffe06a" : "#cfe6ff", cr.place === 1);
         if (cr.place === 1) {
           S.tapeBroken = true;
-          S.banner = { text: "ゴール！", t: 0, max: 1.6 };   // 勝者がテープを切ったら「ゴール前！」の帯を「ゴール！」へ（表示のみ・Codex 4回め §6-7）
+          S.banner = null;
+          clearFitness();
+          S.goalAge = 0;
+          goalCall.style.setProperty("--goal-delay", "0s");
+          goalCall.hidden = false;
           S.shake = Math.max(S.shake, 5);
           spawnSpark(gx, y, "#ffffff");
-          addFloat(cw / 2, ch * 0.34, timeline.photoFinish ? "きわどい！" : "テープを切った！", "#fff");
-          // R8-W1: 鼻先がゴールした瞬間＝フォトフィニッシュ静止1拍（表示のみ・着順は確定済）
-          if (!S.photoUsed) {
-            S.photoUsed = true;
-            S.photoT = timeline.photoFinish ? 0.62 : 0.38;   // きわどい時は長め＋「写真判定」ラベル
-            if (window.Sfx) Sfx.play("tick", 0.55);           // シャッターの一打
-          }
+          S.photoT = _reduceMotion ? 0 : timeline.photoFinish ? 0.62 : 0.38;
+          window.Sfx?.play("tick", 0.55);
+          window.Sfx?.startCrowd?.();
         }
       }
     }
@@ -5290,8 +5297,7 @@ function startRaceCanvas(container, ctx) {
       S.celebrated = true;
       S.confettiT = 1.5;
       S.rewardT = 0;            // restart the reward pop-in
-      // ゴール演出：観客の歓声を鳴らし続け（結果を見るまでループ）＋ BGMを3秒フェードアウト（勝敗不問）
-      if (window.Sfx && Sfx.startCrowd) Sfx.startCrowd();
+      // Let the crowd from the crossing carry through the BGM fade.
       if (window.RaceBgm) RaceBgm.fadeOut(3000);
       spawnConfetti(90);
       spawnFirework(cw * 0.50, ch * 0.32, "#ffe06a");
@@ -5568,6 +5574,9 @@ function startRaceCanvas(container, ctx) {
       S.roll = -1;
       S.crossedSet = new Set(timeline.crossings.filter(c => S.tau >= c.tau).map(c => c.id));
       const _winCross = timeline.crossings.find(c => c.place === 1);
+      if (!goalCall.hidden || S.tapeBroken) window.Sfx?.stopCrowd?.();
+      goalCall.hidden = true;
+      S.photoT = 0;
       S.tapeBroken = !!(_winCross && S.tau >= _winCross.tau);
       // run-through state, reconstructed from the scrubbed time: each crossed dragon
       // has been coasting past the wire since its OWN crossing (presentation only).
