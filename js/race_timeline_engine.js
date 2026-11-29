@@ -90,6 +90,11 @@ function tlSmoothLerp(a, b, t) {
   return a + (b - a) * w;
 }
 
+// Own-time relative to the release. These same curves drive distance and flight pose.
+function tlKickWindow(u,from,to){const t=Math.max(0,Math.min(1,(u-from)/(to-from)));return t*t*(3-2*t)}
+function tlKickThrust(u){return tlKickWindow(u,-.006,.006)*(1-tlKickWindow(u,.029,.077))}
+function tlKickGather(u){return tlKickWindow(u,-.047,-.018)*(1-tlKickWindow(u,-.007,.004))}
+
 // Sample the piecewise-smooth tempo curve (6 non-uniform control points) at u.
 function tlSampleCtrl(ctrl, u) {
   if (u <= TL_CTRL_U[0]) return ctrl[0];
@@ -228,7 +233,7 @@ function buildRaceTimeline(race, raceResult, oddsResult, bet) {
     const isCloser = (style === "late" || style === "chase");
     if (idx < 3 || isCloser) {
       const su = (idx === 0) ? 0.80 + rng() * 0.10 : 0.72 + rng() * 0.16;
-      events.push({ type: "surge", u: su, amp: 0.10 + (isCloser ? 0.06 : 0) + rng() * 0.05 });
+      events.push({ type: "surge", u: su, reserveKick: isCloser && !entry.collapse, amp: 0.10 + (isCloser ? 0.06 : 0) + rng() * 0.05 });
     }
     // good start: front-running types that broke well
     if ((style === "escape" || style === "front") && phaseScore(entry, "early") >= phaseStats.early.mean) {
@@ -246,12 +251,15 @@ function buildRaceTimeline(race, raceResult, oddsResult, bet) {
         if (ev.type === "stumble") {
           const s = 0.045;
           v *= 1 - ev.depth * Math.exp(-((u - ev.u) * (u - ev.u)) / (s * s));
+        } else if (ev.reserveKick) {
+          const since = u - ev.u;
+          v *= 1 - .095 * tlKickGather(since) + (ev.amp + .25) * tlKickThrust(since);
         } else if (ev.type === "surge") {
           const s = 0.06;
           v *= 1 + ev.amp * Math.exp(-((u - ev.u) * (u - ev.u)) / (s * s));
         }
       }
-      tempo[g] = clamp(v, 0.45, 1.8);
+      tempo[g] = clamp(v, 0.45, isCloser && !entry.collapse ? 2.1 : 1.8);
     }
 
     // ---- cumulative distance C(u), normalised so C(1) = 1 exactly ----

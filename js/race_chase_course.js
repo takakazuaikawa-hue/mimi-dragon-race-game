@@ -80,7 +80,17 @@ function rcRaceFlight(race, dragons, rigs, reducedMotion, duration=55) {
     const tint=accent==="ember" || accent==="firegold" ? "amber" : accent==="snow" || accent==="mist" ? "ice" : "pearl";
     const period=dr.id==="poro"?1.28:design.build==="heavy"?2.05:1.72;
     const offsetCycles=Array.from(dr.id).reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0)/997;
-    return [dr.id,{dr,tint,period,offsetCycles,seed:i*1.81,cadence,rig:rigs[i],takeoff,crest:takeoff+(wind ? .17 : .105),
+    const kickAt=surge?.reserveKick?surge.u:null;
+    let strokeOffset=0;
+    if(kickAt!==null && !reducedMotion){
+      // Arrive at the top of the stroke when this dragon releases. Spread
+      // the phase correction over the gather so neither wing snaps into pose.
+      const lift=kickAt-.006;
+      const phase=i*1.81+cadence*duration*dr.finishTau*(lift*.48+tlInterp(dr._cum,lift)*.52);
+      const difference=Math.PI*.5-phase;
+      strokeOffset=Math.atan2(Math.sin(difference),Math.cos(difference));
+    }
+    return [dr.id,{dr,kickAt,strokeOffset,tint,period,offsetCycles,seed:i*1.81,cadence,rig:rigs[i],takeoff,crest:takeoff+(wind ? .17 : .105),
       metres:(wind ? 9 : confined ? 3.2 : 5.8)*(.68+wing*.005)}];
   }));
   const level = {height:0, pitch:0, stroke:0};
@@ -91,8 +101,12 @@ function rcRaceFlight(race, dragons, rigs, reducedMotion, duration=55) {
       const plan=plans.get(id),own=tau/plan.dr.finishTau;
       // Mix elapsed time with distance travelled. Acceleration increases
       // the beat frequency without a phase jump at a cut, pause or overtake.
+      const since=plan.kickAt===null?1:own-plan.kickAt;
+      const kick=tlKickThrust(since), gather=tlKickGather(since);
+      const reserve=plan.kickAt===null?0:1-tlKickWindow(own,.30,.62);
       const surge=plan.dr.events.reduce((peak,ev)=>{
         if(ev.type!=="surge")return peak;
+        if(ev.reserveKick)return Math.max(peak,kick);
         const d=Math.min(1,Math.abs(own-ev.u)/.055);
         return Math.max(peak,1-d*d*(3-2*d));
       },0);
@@ -104,14 +118,17 @@ function rcRaceFlight(race, dragons, rigs, reducedMotion, duration=55) {
       const breath=cycles-Math.floor(cycles);
       const inhale=Math.min(1,breath/.43),release=Math.max(0,Math.min(1,(breath-.43)/.37));
       const chest=Math.sin(inhale*Math.PI*.5)**2*(1-release*release*(3-2*release));
-      const phase=plan.seed+plan.cadence*(duration*(tau*.48+Math.min(p,1)*plan.dr.finishTau*.52));
+      const wingClock=duration*(tau*.48+Math.min(p,1)*plan.dr.finishTau*.52);
+      // Integrate a short burst of faster strokes; never restart the wing phase.
+      const phase=plan.seed+plan.cadence*wingClock+(plan.kickAt===null || reducedMotion?0:
+        plan.strokeOffset*tlKickWindow(since,-.067,-.009)+5.8*tlKickWindow(since,-.006,.060));
       const fatigue=plan.dr.collapse?Math.min(1,Math.max(0,(own-.68)*6)):0;
       const glide=Math.max(0,Math.min(1,(p-plan.crest)*19,(.91-p)*18))*
         (.5+.5*Math.sin(p*38+plan.seed))*(1-surge);
-      return {phase,breath,chest:reducedMotion?0:chest,cycle:Math.floor(cycles-.43),
+      return {phase,breath,kick:reducedMotion?0:kick,gather:reducedMotion?0:gather,reserve:reducedMotion?0:reserve,chest:reducedMotion?0:chest,cycle:Math.floor(cycles-.43),
         vapor:reducedMotion || p>=1?0:((race.weather==="fog" || race.region==="ミストレイク地域") ? .88 : .63)+.28*surge+.18*fatigue,
-        tint:plan.tint,charge:reducedMotion || p>=1?0:surge*(.30+.70*chest),power:reducedMotion?1:.95+.50*surge-.68*glide-.12*fatigue,
-        lean:reducedMotion?0:.052*surge-.036*fatigue,drive:reducedMotion?0:surge,glide:reducedMotion?0:glide};
+        tint:plan.tint,charge:reducedMotion || p>=1?0:surge*(.30+.70*chest),power:reducedMotion?1:.95+.50*surge-.22*reserve-.37*gather-.68*glide-.12*fatigue,
+        lean:reducedMotion?0:.052*surge+.088*kick-.10*gather-.036*fatigue,drive:reducedMotion?0:surge,glide:reducedMotion?0:glide};
     },
     sample(id,p) {
       const plan=plans.get(id);

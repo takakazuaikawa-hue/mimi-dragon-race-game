@@ -29,7 +29,7 @@ function rcLoadChaseRuntime(){
     "js/race_chase_landscape.js?v=20261129island4",
     "js/race_chase_legs.js?v=20261128d",
     "js/race_chase_head.js?v=20261129lungs1",
-    "js/race_chase_camera.js?v=20261129lungs1"
+    "js/race_chase_camera.js?v=20261129kick1"
   ];
   return Promise.all(sources.map(src=>{
     if(!rcChaseScripts.has(src)){
@@ -1182,6 +1182,22 @@ function _rcDrawRigV2Parts(ctx, parts, wingPh, wingAmp, tailPh, breathe, beat) {
 }
 // 打ち下ろしで体が浮く（揚力）。φ=0 で 0。単位＝体の高さに対する比。
 function _rcWingLift(ph) { return Math.sin(ph - 0.7) - Math.sin(-0.7); }
+function rcDrawKickSlipstream(ctx,w,h,beat,color){
+  // Two tapered strands peel off behind the flank. The pointed end stays
+  // clear of the next lane, while the brighter root travels with its runner.
+  const force=beat.kick,length=w*(.28+.83*force);
+  const x=-w*.69,y=-h*.42;
+  ctx.save();ctx.globalAlpha*=force*.75;
+  const grad=ctx.createLinearGradient(x-length,0,x,0);
+  grad.addColorStop(0,rcRgba(color,0));grad.addColorStop(.57,rcRgba(color,.54));grad.addColorStop(1,"rgba(244,251,255,.88)");ctx.fillStyle=grad;
+  for(const side of [-1,1]){
+    const root=y+side*h*.08,tip=y+side*h*.23,flutter=h*.045*Math.sin(beat.phase*.64+side);
+    ctx.beginPath();ctx.moveTo(x,root);
+    ctx.quadraticCurveTo(x-length*.45,tip+flutter,x-length,tip);
+    ctx.quadraticCurveTo(x-length*.41,tip+flutter+side*Math.max(1,h*.085),x,root);ctx.fill();
+  }
+  ctx.restore();
+}
 function rcDrawDragonRigV2(ctx, o) {
   const rig = RC_DRIG[o.id].rig, b = rig._bbox;
   const px = (o.scale || 1) * RC_DRG.px, g = o.gait || 0;
@@ -1200,6 +1216,7 @@ function rcDrawDragonRigV2(ctx, o) {
     const ng = ctx.createRadialGradient(0, -h * 0.45, 2, 0, -h * 0.45, rr); ng.addColorStop(0, rcRgba(gc, _au ? 0.8 : 0.6)); ng.addColorStop(0.6, rcRgba(gc, 0.14)); ng.addColorStop(1, rcRgba(gc, 0));
     ctx.fillStyle = ng; ctx.beginPath(); ctx.arc(0, -h * 0.45, rr, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
   ctx.imageSmoothingEnabled = true;
+  if(o.liveRunner && o.beat?.kick>.015)rcDrawKickSlipstream(ctx,w,h,o.beat,o.color||"#a7d6eb");
   ctx.translate(-w + 4, -h + 2);            // 鼻先アンカー（スプライトと同じ位置）
   const r = _rcRigV2At(rig, sc * _rcCtxScale(ctx));
   ctx.scale(sc / r.lv, sc / r.lv);
@@ -3580,9 +3597,12 @@ function startRaceCanvas(container, ctx) {
       // Frame the third runner when it is actually reeling in second.
       const third=framed[2],previous=Math.max(0,shotTime-1.4/timeline.durationSecHint);
       let pressure=0;
-      if(third && cameraMode==="director" && !photo && !replay){
+      if(third && (cameraMode==="director" || cameraMode==="chase") && !photo && !replay){
         const now=gapAt(shotTime,framed[1],third),then=gapAt(previous,framed[1],third);
-        pressure=clamp((24-now)/18,0,1)*clamp((then-now)/4,0,1);
+        const thirdBeat=flight.beat(third,position(third),shotTime);
+        const closing=clamp((then-now)/4,0,1);
+        const challenge=thirdBeat.kick*clamp((55-now)/34,0,1)*closing;
+        pressure=Math.max(challenge,cameraMode==="director"?clamp((24-now)/18,0,1)*closing:0);
       }
       const drawn=chaseCamera(chaseLabels,cw,ch,stackAngle,shotTime,position,framed,cameraMode==="director"||cameraMode==="pick"||photo||replay,photo,S.lowSpec && !photo,
         (S.finished && !replay) || photo?"":duelLabel(shotTime,framed),standings,pressure,betSet);
@@ -4141,6 +4161,7 @@ function startRaceCanvas(container, ctx) {
       }
       const bob = Math.sin(S.gait[dr.id]) * (1.6 + intensity);
       const flying=flight.sample(dr.id,P);
+      const beat=S.preT>0 || S.entryT>0 ? null : flight.beat(dr.id,P,S.tau);
       const altitudePx=Math.min(flying.height*ch*.009*laneDepth(dr),Math.max(0,baseY-ch*.20));
       const y = baseY + bob - altitudePx;
       // 順位変動の検知→ポップ生成（standingsはタイムライン由来＝表示のみ・数値非干渉）
@@ -4159,10 +4180,6 @@ function startRaceCanvas(container, ctx) {
           S.pops.push({ x: px2, y: y - 46 * laneDepth(dr), tx: "！", c: "#ff6a5e", t0: _popNow });
           S.pops.push({ x: px2 + 14, y: y - 58 * laneDepth(dr), tx: "💦", c: "#fff", t0: _popNow + 0.08, sz: 13 });   // 抜かれた焦り
           S.popCd[dr.id] = _popNow + 3.2;
-        } else if (intensity > 0.95 && ownU < 0.92 && _popNow > cd && Math.random() < 0.010) {
-          S.pops.push({ x: px2, y: y - 46 * laneDepth(dr), tx: "仕掛けた！", c: "#ffd34d", t0: _popNow });
-          S.pops.push({ x: px2 + 16, y: y - 60 * laneDepth(dr), tx: "🔥", c: "#fff", t0: _popNow + 0.08, sz: 13 });   // 闘志
-          S.popCd[dr.id] = _popNow + 5.0;
         }
       }
 
@@ -4211,7 +4228,10 @@ function startRaceCanvas(container, ctx) {
       // surge window
       let glow = 0, surging = false;
       for (const ev of dr.events) {
-        if (ev.type === "surge" && Math.abs(ownU - ev.u) < 0.06 && P < 1) {
+        if (ev.reserveKick) {
+          const thrust=tlKickThrust(ownU-ev.u);
+          if(thrust>.08 && P<1){surging=true;glow=Math.max(glow,thrust);}
+        } else if (ev.type === "surge" && Math.abs(ownU - ev.u) < 0.06 && P < 1) {
           surging = true; glow = Math.max(glow, 1 - Math.abs(ownU - ev.u) / 0.06);
         }
       }
@@ -4219,7 +4239,7 @@ function startRaceCanvas(container, ctx) {
       const finishedNow = P >= 1;
 
       // speed lines behind — longer & denser the faster it runs (sense of pace)
-      if (intensity > 0.3 && !down) {
+      if (intensity > 0.3 && !down && !beat?.kick && !beat?.gather && !(beat?.reserve>.25)) {
         cctx.strokeStyle = rcRgba(dr.color, 0.2 + 0.16 * intensity);
         cctx.lineWidth = 1.5;
         for (let l = 0; l < 5; l++) {
@@ -4315,7 +4335,7 @@ function startRaceCanvas(container, ctx) {
       // B-1 呼吸：待機中だけ縦に±1.5%（走行中は既存の gait bob があるので入れない）
       const _breath = _waiting ? 1 + Math.sin(_now3 * (Math.PI * 2 / 2.2) + dragonPhase(dr.id)) * 0.015 : 1;
       // B-4 首かしげ：待機中、竜ごとの周期で±2.5°を1往復＝「こちらに気づいた」感
-      let _tilt = -flying.pitch;
+      let _tilt = -flying.pitch + (beat ? .13*beat.kick-.10*beat.gather : 0);
       if (_waiting && !_reduceMotion) {
         const cyc = 6.5 + (dragonPhase(dr.id) % 3);
         const ph4 = (_now3 + dragonPhase(dr.id) * 2) % cyc;
@@ -4325,13 +4345,13 @@ function startRaceCanvas(container, ctx) {
         x: dcx, y: spriteY, scale: sprScale, id: dr.id,
         color: dr.color, style: dr.style, design: dragonDesign(dr.id),
         tint: (S._cmap || (S._cmap = (typeof rcDistinctColors === 'function' ? rcDistinctColors(dragons) : {})))[dr.id],
-        beat: S.preT>0 || S.entryT>0 ? null : flight.beat(dr.id,P,S.tau),
+        beat,
         gait: S.gait[dr.id], flap: S.gait[dr.id] * 0.6, mood: _mood,
         lean: intensity + (beh.lean || 0), down: down || beh.down, tumble: tumble, glow: glow, effort: effort,
         bank: bank, spread: spread, spin: beh.spin, squash: (beh.squash || 1) * _breath, grounded: S.entryT > 0
       };
       // B-3 スピード残像：全開の竜だけ後方に2枚（drawImage2回ぶんの低コスト＝キャッシュ不要）
-      if (intensity > 0.85 && !down && !_reduceMotion) {
+      if (intensity > 0.85 && !down && !_reduceMotion && !beat?.kick && !beat?.gather && !(beat?.reserve>.25)) {
         cctx.save();
         cctx.globalAlpha = _prevAlpha * 0.10;
         rcDrawDragon(cctx, Object.assign({}, _drawArgs, { x: dcx - 6 }));
@@ -4339,6 +4359,7 @@ function startRaceCanvas(container, ctx) {
         rcDrawDragon(cctx, Object.assign({}, _drawArgs, { x: dcx - 12 }));
         cctx.restore();
       }
+      _drawArgs.liveRunner = P<1 && !_waiting;
       _drawArgs.showBreath = _place<=2 && !_waiting && P<1;
       if (_tilt !== 0) {
         cctx.save();
@@ -5356,10 +5377,10 @@ function startRaceCanvas(container, ctx) {
           showFormEvent(dr, y, "つまずいた！", "#ff9a8a", true);
           S.pops.push({ x: screenX(timeline.progressAt(dr.id, S.tau), S._winw || 0.3) + 14, y: y - 14, tx: "💫", c: "#fff", t0: performance.now() / 1000, sz: 13 });   // 目回し
         }
-        if (ev.type === "surge" && prevU < ev.u && ownU >= ev.u && dr.rank <= 4) {
+        if (ev.type === "surge" && prevU < ev.u && ownU >= ev.u && (standNow.indexOf(dr.id)<4 || betSet.has(dr.id))) {
           ev._shouted = true;
           const gp = trackGeom(); const y = laneY(dr, gp) - 18;
-          showFormEvent(dr, y, "伸びる！", "#aef2b0", false);
+          showFormEvent(dr, y, ev.reserveKick?"仕掛けた！":"伸びる！", "#aef2b0", false);
         }
       }
     }

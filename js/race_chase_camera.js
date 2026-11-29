@@ -36,7 +36,7 @@ function rcLoadRaceFronts(dragons){
 
 // Short ribbons of condensed air stay where the outermost painted wing tip passed.
 function rcChaseWingWake(T,scene,texture){
-  const count=16, slots=Array.from({length:4},()=>({
+  const count=16, slots=Array.from({length:6},()=>({
     id:null,history:Array.from({length:count},()=>new T.Vector3()),times:new Float64Array(count),
     tip:new T.Vector3(),last:-Infinity,index:0,size:0
   }));
@@ -59,8 +59,8 @@ function rcChaseWingWake(T,scene,texture){
   const ribbon=new T.Mesh(geometry,mat);ribbon.frustumCulled=false;ribbon.visible=false;scene.add(ribbon);
   const tangent=new T.Vector3(),eye=new T.Vector3(),across=new T.Vector3();
   let primed=false;
-  return {mesh:ribbon,update(time,amount,camera,models,order){
-    ribbon.visible=amount>.001;
+  return {mesh:ribbon,update(time,base,camera,models,order,quiet){
+    ribbon.visible=!quiet && (base>.001 || order.slice(0,3).some(id=>(models.get(id)?.resp?.drive||0)>.015));
     if(!ribbon.visible){
       for(const slot of slots)slot.size=0;
       // Submit the initially degenerate mesh during grid warm-up.
@@ -70,10 +70,12 @@ function rcChaseWingWake(T,scene,texture){
     const pair=slots[0].id===order[1] || slots[2].id===order[0] ? [order[1],order[0]] : order;
     let occupied=false;
     slots.forEach((slot,s)=>{
-      const id=pair[s>>1],wing=models.get(id)?.wings[s%2];
+      const id=s<4?pair[s>>1]:order[2],model=models.get(id),wing=model?.wings[s%2];
+      const beat=model?.resp;
+      const amount=s<4?Math.max(base*(1-(beat?.reserve||0)),(beat?.drive||0)*.82,(beat?.kick||0)*1.32):beat?.kick||0;
       if(slot.id!==id || time<slot.last || time-slot.last>.16)slot.size=0;
       slot.id=id;
-      if(!wing || wing.tip===undefined){slot.size=0;}
+      if(amount<.001 || !wing || wing.tip===undefined){slot.size=0;}
       else{
         wing.mesh.updateWorldMatrix(true,false);
         slot.tip.fromBufferAttribute(wing.geo.attributes.position,wing.tip).applyMatrix4(wing.mesh.matrixWorld);
@@ -90,7 +92,7 @@ function rcChaseWingWake(T,scene,texture){
         const next=j+1<slot.size?slot.history[(k+count-1)%count]:p;
         const age=j===0?0:Math.min(1,(time-slot.times[k])/.50);
         tangent.subVectors(previous,next);eye.subVectors(camera.position,p);
-        across.crossVectors(tangent,eye).normalize().multiplyScalar(.12+.21*age);
+        across.crossVectors(tangent,eye).normalize().multiplyScalar((.12+.21*age)*(1+.55*(beat?.kick||0)));
         const fade=j<slot.size?amount*(1-age)*(1-age)*Math.min(1,(slot.size-j-1)/3):0;
         const row=2*(s*count+j);
         positions.setXYZ(row,p.x-across.x,p.y-across.y,p.z-across.z);
@@ -897,8 +899,9 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     }
     const finishBlend=T.MathUtils.smoothstep(head,.90,.985);
     const finishCamera=directing ? finishBlend : 0;
-    const pull=directing && !photo && !quietScenery ?
-      Math.max(pullAt(head,middlePullStart),pullAt(head,.735),.68*pressure*T.MathUtils.smoothstep(head,.15,.26)*(1-T.MathUtils.smoothstep(head,.80,.91))) : 0;
+    const overview=directing?Math.max(pullAt(head,middlePullStart),pullAt(head,.735)):0;
+    const pull=photo || quietScenery?0:Math.max(overview,.68*pressure*
+      T.MathUtils.smoothstep(head,.15,.26)*(1-T.MathUtils.smoothstep(head,.90,.96)));
     const headPoint=coursePoint(headDistance,0);
     for(const dr of dragons){
       const gap=headDistance-distanceAt(progressAt(dr.id));
@@ -962,9 +965,9 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
           const attr=geo.attributes.position;
           for(let i=col;i<coords.length;i+=columns){
             const [u,v,span,t]=coords[i];
-            const reach=span*.86*(.88+.12*t)*(1-.12*wrist*recovery),chord=-v*.72;
+            const reach=span*.86*(.88+.12*t)*(1-(.12+.17*beat.gather)*wrist*recovery),chord=-v*.72;
             const camber=.105*reach*(1-t)*Math.cos(wave);
-            attr.setXYZ(i,u*.53-v*.44-.13*span*wrist*recovery,reach*sin+chord*cos+camber,side*(reach*cos-chord*sin));
+            attr.setXYZ(i,u*.53-v*.44-(.13*recovery+.20*beat.kick)*span*wrist,reach*sin+chord*cos+camber,side*(reach*cos-chord*sin));
           }
         }
       }
@@ -1187,8 +1190,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     const gap=headDistance-distanceAt(progressAt(standings[1]));
     const charge=T.MathUtils.smoothstep(head,flight.start,flight.start+.095)*
       (1-T.MathUtils.smoothstep(head,.946,.99))*(1-T.MathUtils.smoothstep(gap,8,32));
-    const pressing=Math.max(drive.get(standings[0])||0,drive.get(standings[1])||0);
-    wake.update(seconds,photo || quietScenery?0:Math.max(charge*.55,pressing*.87),camera,models,standings);
+    wake.update(seconds,charge*.55,camera,models,standings,photo || quietScenery);
     breathCloud(lens,models,standings,photo || head>=1);
     trackSpray(seconds,standings,points,models,drive,quietScenery || photo || lowSpec || head>.97);
     if(photo){
