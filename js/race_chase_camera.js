@@ -1130,19 +1130,6 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     }
     const font=Math.max(11,Math.min(16,w*.023));
     ctx.font="600 "+font+"px system-ui";ctx.textBaseline="middle";ctx.textAlign="center";
-    if(finishCamera>.995){
-      // Pin the indicator to the distant curb. A vertical screen-space line
-      // through all eight lanes diverges from the painted stripe in perspective.
-      const rim=offset.copy(finishOrigin).addScaledVector(normal,-width);
-      rim.y+=.05;rim.project(lens);
-      const x=(1+rim.x)*w/2,y=(1-rim.y)*h/2;
-      if(x>2 && x<w-2 && y>24 && y<h){
-        const labelX=T.MathUtils.clamp(x,32,w-32);
-        ctx.fillStyle="#253337";ctx.fillRect(labelX-29,y-26,58,16);
-        ctx.fillStyle="#ffdf9c";ctx.fillText(photo?"決勝写真":"決勝線",labelX,y-18);
-        ctx.beginPath();ctx.moveTo(x-3,y-7);ctx.lineTo(x+3,y-7);ctx.lineTo(x,y-2);ctx.fill();
-      }
-    }
     // Place the pair together, in screen pixels. At portrait aspect ratios
     // an offset based on canvas height can leave a name a whole body away.
     const bodyBounds=standings.slice(0,2).map(id=>{
@@ -1173,7 +1160,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     const obstacles=bodyBounds.slice();
     if(viewport.width && viewport.height){
       const scaleX=w/viewport.width,scaleY=h/viewport.height;
-      for(const selector of [".rc-hud","#rc-board","#rc-yt","#rc-mine","#rc-play",".rc-fitness"]){
+      for(const selector of [".rc-hud","#rc-board","#rc-yt","#rc-mine","#rc-play",".rc-fitness",".rc-goal-call strong",".rc-replay-caption"]){
         const box=ctx.canvas.closest(".rc-stage").querySelector(selector)?.getBoundingClientRect();
         if(box?.height)obstacles.push({left:(box.left-viewport.left)*scaleX,right:(box.right-viewport.left)*scaleX,
           top:(box.top-viewport.top)*scaleY,bottom:(box.bottom-viewport.top)*scaleY});
@@ -1230,6 +1217,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       nameplates.set(id,{left:x-width/2,y,ax:anchor.x,ay:anchor.y,above,shift,time:now});
       x=Math.round(x);y=Math.round(y);
       box={left:x-width/2,right:x+width/2,top:y-height/2,bottom:y+height/2};
+      obstacles.push(box);
       const tint=i?"#e3eef3":"#ffda86";
       ctx.strokeStyle=tint;ctx.lineWidth=1.4;
       ctx.beginPath();ctx.moveTo(anchor.x,anchor.y);ctx.lineTo(T.MathUtils.clamp(anchor.x,box.left+5,box.right-5),above?box.bottom:box.top);ctx.stroke();
@@ -1237,6 +1225,26 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       ctx.fillRect(box.left,box.top,box.right-box.left,box.bottom-box.top);
       ctx.fillStyle=tint;ctx.fillText(label,x,y);
     });
+    // Place the curb marker after the moving nameplates have settled.
+    if(finishCamera>.995){
+      const rim=offset.copy(finishOrigin).addScaledVector(normal,-width);
+      rim.y+=.05;rim.project(lens);
+      const x=(1+rim.x)*w/2,y=(1-rim.y)*h/2;
+      if(x>2 && x<w-2 && y>24 && y<h){
+        ctx.fillStyle="#ffdf9c";ctx.beginPath();
+        ctx.moveTo(x-3,y-6);ctx.lineTo(x+3,y-6);ctx.lineTo(x,y-2);ctx.fill();
+        for(const shift of [0,38,-38,68,-68]){
+          const cx=T.MathUtils.clamp(x+shift,32,w-32);
+          const box={left:cx-30,right:cx+30,top:y-28,bottom:y-9};
+          if(obstacles.some(o=>overlap(box,o)>0))continue;
+          ctx.strokeStyle="#dfc18b";ctx.lineWidth=1;ctx.beginPath();
+          ctx.moveTo(x,y-7);ctx.lineTo(cx,y-12);ctx.stroke();
+          ctx.fillStyle="#253337";ctx.fillRect(cx-29,y-27,58,16);
+          ctx.fillStyle="#ffdf9c";ctx.fillText(photo?"決勝写真":"決勝線",cx,y-19);
+          break;
+        }
+      }
+    }
     ctx.restore();
     frozenFrame=photo||tau>=1||stationary ? key : null;
     return true;

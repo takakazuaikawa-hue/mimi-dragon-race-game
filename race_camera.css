@@ -272,3 +272,7 @@
 .rc-stage .rc-replay-caption[hidden] {display:none;}
 #app .rc-ended .rc-camera-choices {flex-shrink:1;flex-wrap:wrap;}
 .rc-goal-call small {font-size:clamp(12px,1.15vw,16px);border-bottom:1px solid #cfab61;}
+
+@media (min-width:700px) {
+  .rc-stage .rc-goal-call {left:auto;right:8%;top:clamp(66px,16%,92px);width:31%;}
+}
