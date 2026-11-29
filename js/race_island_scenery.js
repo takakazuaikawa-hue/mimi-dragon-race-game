@@ -471,16 +471,19 @@ function rcIslandTableau(race) {
       face("#d7c6a9",wrist,tip,[-1.1,.15,1.5*side,.28]);
     }
   }else{
-    for(let j=0;j<7;j++){
-      const a=j*Math.PI*2/7,b=(j+1)*Math.PI*2/7;
-      face(j%2?"#623c37":"#4a3736",[6*Math.cos(a),0,5*Math.sin(a)],[6*Math.cos(b),0,5*Math.sin(b)],
-        [2.35*Math.cos(b),2,2*Math.sin(b)],[2.35*Math.cos(a),2,2*Math.sin(a)]);
-      face("#ee883a",[0,1.8,0],[2.35*Math.cos(b),2,2*Math.sin(b)],[2.35*Math.cos(a),2,2*Math.sin(a)]);
+    // Wind carries small incandescent drops off the existing basalt face.
+    // A feathered envelope keeps the hot core inside each drop at close range.
+    for(let j=1;j<=26;j++){
+      const r=j%5===0?.24:.085+.06*(j%3),h=r*(j%5===0?3.3:1.65);
+      face(j%5===0?"#ff963e":"#ffc26b",[-r,-h,0,j],[r,-h,0,j],[r,h,0,j],[-r,h,0,j]);
     }
-    for(let j=1;j<=14;j++){
-      const r=j%3===0?.52:.30;
-      face(j%3===0?"#ffdc70":"#ff9041",[-r,0,0,j],[0,2*r,0,j],[r,0,0,j],[0,-2*r,0,j]);
-    }
+  }
+    let ember=null;
+  if(kind==="vent"){
+    ember=document.createElement("canvas");ember.width=ember.height=32;
+    const pen=ember.getContext("2d"),glow=pen.createRadialGradient(16,16,0,16,16,16);
+    glow.addColorStop(0,"#fff9ce");glow.addColorStop(.20,"#ffdd8e");glow.addColorStop(.43,"#ff9739bf");glow.addColorStop(1,"#fa4f0700");
+    pen.fillStyle=glow;pen.fillRect(0,0,32,32);
   }
   const stations=[.085,.29,.48,.685,.87];
   function point(out,vertex,t,i){
@@ -490,7 +493,7 @@ function rcIslandTableau(race) {
       const cycle=phase*.53+k*.381966,age=cycle-Math.floor(cycle),angle=k*2.39996;
       const spread=(4+k%4)*age;
       dx=spread*Math.cos(angle);dz=spread*Math.sin(angle);
-      dy=2+4*age*(1-age)*(5+k%6);
+      dy=.25+4*age*(1-age)*(2.5+k%5);
     }else if(kind==="sail"){
       dy=.22*Math.sin(phase*1.7)+.029*x*Math.sin(phase*.88);
       dx=.13*y*Math.sin(phase*.75);dz=k*Math.sin(phase*4);
@@ -504,19 +507,20 @@ function rcIslandTableau(race) {
     }
     out[0]=x+dx;out[1]=y+dy;out[2]=z+dz;return out;
   }
-  return {kind,facets,stations,point};
+  return {kind,facets,stations,point,ember};
 }
-function rcTableauChase(T,scene,tableau,course,land,width){
-  const positions=[],colors=[],local=[],basis=[],indices=[];
+function rcTableauChase(T,scene,tableau,course,land,width,texture){
+  const positions=[],colors=[],local=[],basis=[],indices=[],uv=[];
   for(const [i,progress] of tableau.stations.entries())for(const side of [-1,1]){
     const distance=course.distance(progress+(side>0?.037:0));
     const station=course.point(distance,side*(width+(tableau.kind==="sail"?38:22)));
     if(tableau.kind==="sail")station.y=-5.4;
-    if(tableau.kind==="vent")Object.assign(station,land.terrain((distance-course.start)/(course.end-course.start),.35,side));
+    if(tableau.kind==="vent")Object.assign(station,land.terrain((distance-course.start)/(course.end-course.start),.56,side));
     const scale=(tableau.kind==="sail"?.74:.82)+.18*Math.sin(i*3+side);
     const cs=scale*Math.cos(station.yaw),sn=scale*Math.sin(station.yaw);
     for(const {color,pts} of tableau.facets){
       const first=positions.length/3,c=new T.Color(color);
+      if(tableau.ember)uv.push(0,0,1,0,1,1,0,1);
       for(const [x,y,z,k=0] of pts){
         positions.push(station.x+x*cs+z*sn,station.y+y*scale,station.z-x*sn+z*cs);
         local.push(x,y,z,k);basis.push(cs,sn,scale,(i+side*.22)*1.71);colors.push(c.r,c.g,c.b);
@@ -533,9 +537,13 @@ function rcTableauChase(T,scene,tableau,course,land,width){
     sail:"d.y=.22*sin(t*1.7)+.029*p.x*sin(t*.88); d.x=.13*p.y*sin(t*.75); d.z=k*sin(t*4.);",
     bird:"d.x=7.*sin(t*.38);d.z=4.*cos(t*.38);d.y=10.+2.*sin(t*.52)+k*(.5+1.5*sin(t*3.1));",
     kite:"d.x=2.1*sin(t*.62)+k*.85*sin(t*3.+k);d.y=12.+1.25*sin(t*.82)+.14*p.x*cos(t*.62);d.z=2.2*cos(t*.62);",
-    vent:"if(k>0.){float a=fract(t*.53+k*.381966),r=(4.+mod(k,4.))*a;d=vec3(r*cos(k*2.39996),2.+4.*a*(1.-a)*(5.+mod(k,6.)),r*sin(k*2.39996));}"
+    vent:"if(k>0.){float a=fract(t*.53+k*.381966),r=(4.+mod(k,4.))*a;d=vec3(r*cos(k*2.39996),.25+4.*a*(1.-a)*(2.5+mod(k,5.)),r*sin(k*2.39996));}"
   };
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true});
+  if(tableau.ember){
+    geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+    mat.map=texture(tableau.ember);mat.transparent=true;mat.depthWrite=false;mat.blending=T.AdditiveBlending;mat.forceSinglePass=true;
+  }
   mat.customProgramCacheKey=()=>"course-tableau-"+tableau.kind;
   mat.onBeforeCompile=shader=>{
     shader.uniforms.siteTime=clock;
@@ -553,6 +561,12 @@ function rcTableauBroadcast(ctx,tableau,xAt,w,h,t){
     if(x< -35 || x>w+35)continue;
     const y=h*(tableau.kind==="sail"?.61:tableau.kind==="vent"?.65:.57);
     for(const {color,pts} of tableau.facets){
+      if(tableau.ember){
+        tableau.point(out,pts[0],t,i-.22);
+        const sw=unit*(pts[1][0]-pts[0][0]),sh=unit*(pts[2][1]-pts[0][1]);
+        ctx.drawImage(tableau.ember,x+unit*(out[0]+.48*out[2]),y-unit*(out[1]-.19*out[2])-sh,Math.max(1,sw),Math.max(1.5,sh));
+        continue;
+      }
       ctx.beginPath();pts.forEach((v,j)=>{
         tableau.point(out,v,t,i-.22);
         const px=x+unit*(out[0]+.48*out[2]),py=y-unit*(out[1]-.19*out[2]);

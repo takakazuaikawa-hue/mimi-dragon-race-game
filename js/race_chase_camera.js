@@ -329,7 +329,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
   flag.rotation.y=Math.PI/2;
   let disposed=false, sceneryReady=false;
   const festivalClock={value:0},quietScenery=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const tableau=rcTableauChase(T,scene,rcIslandTableau(race),course,land,width);
+  const tableau=rcTableauChase(T,scene,rcIslandTableau(race),course,land,width,texture);
   rcPassingLight(dirt,festivalClock,time);
   rcIslandAir(T,scene,course,land,slug,festival,festivalClock,texture,time);
   if(slug==="vento" || slug==="lumina")rcWindSurvey3D(T,scene,course,width,slug,festivalClock);
