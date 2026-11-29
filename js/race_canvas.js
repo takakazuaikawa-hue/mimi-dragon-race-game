@@ -2876,7 +2876,7 @@ function startRaceCanvas(container, ctx) {
   });
 
   // ---- camera (smoothed follow + dynamic zoom / vertical pan) ----
-  function updateCamera() {
+  function updateCamera(frameUnits=1) {
     const K = (timeline.leadPackSize || 3);
     let leaderP = 0, lastP = 1, leaderId = null;
     const ps = [];
@@ -2902,7 +2902,12 @@ function startRaceCanvas(container, ctx) {
     // and the field spreads out horizontally instead of clumping.
     const WINW = clamp((leaderP - focusLowerP) * 0.9 + 0.075, 0.135, 0.4);
     const targetL = leaderP - 0.66 * WINW;
-    S.camL += (targetL - S.camL) * 0.12;
+    S.camL += (targetL - S.camL) * (1 - Math.pow(0.88, frameUnits));
+    // Integrate actual travel at the current magnification. Multiplying all
+    // distance since the start by a changing zoom made the road slide backwards.
+    if (S.groundLeader == null) S.groundWidths = S.camL * .86 / WINW;
+    else S.groundWidths += (leaderP - S.groundLeader) * .86 / ((WINW + S._winw) * .5);
+    S.groundLeader = leaderP;
     S._winw = WINW;
 
     // push in near the finish and when the field bunches up; pull back when spread
@@ -2913,7 +2918,7 @@ function startRaceCanvas(container, ctx) {
     // the final stretch, so there are no mid-race "bumps" that read as a glitch.
     const fpEase = finishProx * finishProx;
     S.zoomT = S.finished ? 1.26 : (1 + 0.28 * fpEase + 0.03 * bunch);
-    S.zoom += (S.zoomT - S.zoom) * 0.07;
+    S.zoom += (S.zoomT - S.zoom) * (1 - Math.pow(0.93, frameUnits));
 
     // gentle vertical pan toward the leader's lane → the camera "follows"
     const g = trackGeom();
@@ -2921,11 +2926,11 @@ function startRaceCanvas(container, ctx) {
     let leadLaneY = centerY;
     if (leaderId) { const dr = timeline.byId[leaderId]; if (dr) leadLaneY = laneY(dr, g); }
     S.camYT = clamp((centerY - leadLaneY) * 0.22, -ch * 0.05, ch * 0.05);
-    S.camY += (S.camYT - S.camY) * 0.05;
+    S.camY += (S.camYT - S.camY) * (1 - Math.pow(0.95, frameUnits));
 
     // bank the camera through turn sections — a subtle roll that reads as a corner
     const tiltTarget = rcTerrainInfo(themeKeyAtP(leaderP)).turn ? 0.02 : 0;
-    S.tilt += (tiltTarget - S.tilt) * 0.04;
+    S.tilt += (tiltTarget - S.tilt) * (1 - Math.pow(0.96, frameUnits));
 
     return { leaderP, lastP, WINW, leaderId };
   }
@@ -3541,8 +3546,8 @@ function startRaceCanvas(container, ctx) {
     cctx.globalAlpha = 1;
   }
 
-  function draw() {
-    const cam = updateCamera();
+  function draw(frameUnits=1) {
+    const cam = updateCamera(frameUnits);
     const _preGo = (S.entryT > 0 || S.preT > 0) && !S.finished;
     S._preGo = _preGo;
     if(!_preGo)cheerForLeader(cam.leaderId,cam.leaderP);
@@ -3599,10 +3604,7 @@ function startRaceCanvas(container, ctx) {
     const WINW = cam.WINW;
     const leaderP = cam.leaderP;
     const g = trackGeom();
-    // SREF = screen px a fixed ground point travels per unit camL. EVERY scrolling
-    // cue (bunting, speed-streaks) is scaled off this so they move at the SAME real
-    // rate as the track — no element flies past on a different plane (= natural).
-    const SREF = (cw * 0.86) / WINW;
+    const groundPixels = cw * S.groundWidths;
 
     // Screen-shake is deliberately neutralised: viewport jitter wrecks immersion.
     // Impact now reads from zoom push-in + slow-mo + telop + confetti, never from
@@ -3624,7 +3626,7 @@ function startRaceCanvas(container, ctx) {
       rcTableauBroadcast(cctx,tableau,p=>screenX(p,WINW),cw,ch,windTime);
       if(para.slug==="vento" || para.slug==="lumina")rcWindSurvey2D(cctx,para.slug,p=>screenX(p,WINW),ch,windTime);
       if(para.festival)rcBroadcastFestival(cctx,para.standard,S.camL,WINW,cw,ch,windTime);
-      const offset=(S.camL*SREF)%para.trackW;
+      const offset=groundPixels%para.trackW;
       cctx.save();
       cctx.translate(-offset,ch-para.trackH+1);
       cctx.scale(para.trackW/para.tile.width,para.trackH/para.tile.height);
@@ -3716,7 +3718,7 @@ function startRaceCanvas(container, ctx) {
     // Stops naturally when the camera stops (start gate / after finish).
     // （パララックス野外では柵ごと出さない＝モックに無い競技場備品。聖龍スタジアムのみ残す）
     if (!para || para.slug === "stadium") {
-      const pGap = 30, pScroll = S.camL * SREF * 0.9;   // ~ground rate (slight parallax) → moves WITH the scene
+      const pGap = 30, pScroll = groundPixels * 0.9;   // ~ground rate (slight parallax) → moves WITH the scene
       const pcols = ["#ff6b8a", "#ffd34d", "#5ad1ff", "#9b8cff", "#7CFFB2"];
       const nC = pcols.length, first = Math.floor(pScroll / pGap), railY = g.top - 8;
       cctx.strokeStyle = "rgba(255,255,255,0.22)"; cctx.lineWidth = 1;
@@ -3861,7 +3863,7 @@ function startRaceCanvas(container, ctx) {
         cctx.fillStyle = "rgba(255,255,255," + a + ")";
         // scroll keyed to the REAL ground rate (× small blur factor) so streaks read
         // as motion blur ON the track — not objects flying past on another plane.
-        const off = (S.camL * SREF * mul + li * 23) % gap;
+        const off = (groundPixels * mul + li * 23) % gap;
         for (let sx = -off; sx < cw; sx += gap) {
           cctx.fillRect(sx, sy - 1, len, h);
         }
@@ -4491,7 +4493,7 @@ function startRaceCanvas(container, ctx) {
       cctx.save(); cctx.globalCompositeOperation = "lighter";
       for (let mi = 0; mi < nMote; mi++) {
         const sp2 = 0.35 + (mi % 4) * 0.16;
-        const mx = ((mi * 137.7 - (S.camL * SREF) * 0.35 * sp2 + tm * 6 * sp2) % (cw + 40) + (cw + 40)) % (cw + 40) - 20;
+        const mx = ((mi * 137.7 - groundPixels * 0.35 * sp2 + tm * 6 * sp2) % (cw + 40) + (cw + 40)) % (cw + 40) - 20;
         const my = ch * (0.16 + ((mi * 83) % 62) / 100) + Math.sin(tm * (0.7 + sp2) + mi * 2.4) * 9;
         const pl2 = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(tm * (1.3 + sp2) + mi));
         const mg = cctx.createRadialGradient(mx, my, 0, mx, my, 5.5);
@@ -4506,7 +4508,7 @@ function startRaceCanvas(container, ctx) {
     // --- R8-W6b: 近景シルエット帯（パララックス時・無機質対策）——画面最下端を岩や草の
     // 影が最速×1.3で流れる＝疾走感と奥行き。決定的ハッシュ配置・下端16px内＝竜は隠さない。 ---
     if (para && !S.finished) {
-      const fgScroll = S.camL * SREF * 1.3;
+      const fgScroll = groundPixels * 1.3;
       const stepFg = 34;
       cctx.fillStyle = "rgba(6,7,14,0.88)";
       for (let k = Math.floor(fgScroll / stepFg) - 1; k * stepFg - fgScroll < cw + stepFg; k++) {
@@ -5486,9 +5488,13 @@ function startRaceCanvas(container, ctx) {
   // =====================================================================
   // LOOP
   // =====================================================================
+  function resetFrameClock() { S.last = 0; }
   function frame(now) {
     if (!RC_ACTIVE || RC_ACTIVE.id !== loopId) return;        // superseded
     if (state.ui.screen !== "race_run") { stopRacePlayer(); return; }
+    if (document.hidden) {
+      resetFrameClock(); S.raf = requestAnimationFrame(frame); return;
+    }
     // ★省電力（2026-11-14）：ゴールして6秒たった（紙吹雪・花火・余韻が済んだ）あとの“結果を見る待ち”は30コマ/秒で描く。
     //   動きは経過時間で進むので速さ・順番は変わらない。走っている間（着順・展開の見え方）には一切かけない。
     if (S.finished && cameraMode!=="replay" && cameraMode!=="highlight" && S.finishedAt && now - S.finishedAt > 6000 && now - (S.last || 0) < 32) { S.raf = requestAnimationFrame(frame); return; }
@@ -5504,7 +5510,7 @@ function startRaceCanvas(container, ctx) {
       }
     }
     wrap.removeAttribute("data-camera-loading");
-    const dt = Math.min(0.05, (now - (S.last || now)) / 1000);
+
     // R8-W5: 低速機の自動検知——実フレーム間隔の移動平均が40ms超（<25fps）を2秒続けたら
     // 縮退モードに固定（レース中は戻さない＝ちらつき防止）。タブ復帰等の巨大間隔は無視。
     // window.__rcLowSpec = true で強制（デバッグ用レバー・表示のみ）。
@@ -5518,8 +5524,12 @@ function startRaceCanvas(container, ctx) {
       }
     }
     S.last = now;
-    update(dt);
-    draw();
+    // A slow draw still represents the full visible interval. Small updates
+    // preserve crossing cues and the slow-motion ramp, with only one paint.
+    const elapsed = Math.max(0, Math.min(.5, rawMs / 1000));
+    const steps = Math.max(1, Math.ceil(elapsed / .05));
+    for (let i = 0; i < steps; i++) update(elapsed / steps);
+    draw(elapsed * 60);
     S.raf = requestAnimationFrame(frame);
   }
 
@@ -5703,6 +5713,7 @@ function startRaceCanvas(container, ctx) {
       if (S.raf) cancelAnimationFrame(S.raf);
       S.raf = null;
       window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", resetFrameClock);
 
       if(chaseCamera){chaseCamera.dispose();chaseCamera=null;}
       chaseFronts?.clear();
@@ -5810,13 +5821,14 @@ function startRaceCanvas(container, ctx) {
         if (last) speak(last.side, last.line);   // 最後に喋った側を前面へ
       } catch (e) {}
       renderControls();   // スクラブ先が決着後なら「結果を見る」を出す（seekはonAllFinishedを通らない）
-      for (let i = 0; i < 80; i++) updateCamera();
-      draw();
+      S.groundLeader = null;
+      draw(Infinity);
     }
   };
   RC_ACTIVE = controller;
   state.current.racePlayer = controller;
 
+  document.addEventListener("visibilitychange", resetFrameClock);
   S.last = performance.now();
   S.raf = requestAnimationFrame(frame);
   return controller;
