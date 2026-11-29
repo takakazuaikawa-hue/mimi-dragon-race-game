@@ -26,10 +26,10 @@ const rcChaseScripts=new Map();
 function rcLoadChaseRuntime(){
   const sources=[
     "js/vendor/three-r160.min.js",
-    "js/race_chase_landscape.js?v=20261128k",
+    "js/race_chase_landscape.js?v=20261129island4",
     "js/race_chase_legs.js?v=20261128d",
     "js/race_chase_head.js?v=20261128j",
-    "js/race_chase_camera.js?v=20261129wire3"
+    "js/race_chase_camera.js?v=20261129island4"
   ];
   return Promise.all(sources.map(src=>{
     if(!rcChaseScripts.has(src)){
@@ -1146,7 +1146,7 @@ function rcDrawDragonRigV2(ctx, o) {
   const targetH = RC_DSP_H * (o.scale || 1) * (RC_SIZE_MUL[o.id] || 1);   // スプライトと同じ正規化＝大きさは今と同じ
   const sc = targetH / b.h, w = b.w * sc, h = b.h * sc;
   const bob = o.grounded ? Math.abs(Math.sin(g)) * 0.6 : Math.sin(g * 0.7) * (o.down ? 0.4 : 0.5);
-  const amp = o.grounded ? 0.05 : (o.down ? 0.10 : 0.18), wk = amp / 0.18, wph = g * 1.35;
+  const amp = o.grounded ? 0.05 : (o.down ? 0.10 : 0.18)*(o.beat?.power ?? 1), wk = amp / 0.18, wph = o.beat?.phase ?? g * 1.35;
   ctx.save();
   ctx.translate(o.x, o.y);
   if (o.spin) ctx.rotate(o.spin);
@@ -2117,6 +2117,7 @@ function startRaceCanvas(container, ctx) {
   }
   // Pan within one complete landscape. The moving foreground is the painted,
   // curb-aligned loop; peaks, buildings and clouds never cross a tile boundary.
+  const tableau=rcIslandTableau(race);
   let paraBaked=null;
   function bakePara(){
     paraBaked=null;
@@ -3342,7 +3343,30 @@ function startRaceCanvas(container, ctx) {
     pen.restore();
   }
 
-  let replayTau = 0;
+  let replayTau = 0, featuredPass, playingPass=null;
+  function raceHighlight(){
+    if(featuredPass!==undefined)return featuredPass;
+    featuredPass=null;
+    const sec=timeline.durationSecHint,w=1/sec;
+    let best=-Infinity;
+    for(let t=Math.max(.09,2*w);t<winnerCross.tau-7*w;t+=.33*w){
+      const before=timeline.standingsAt(t-w),after=timeline.standingsAt(t+w);
+      for(let rank=0;rank<after.length-1;rank++){
+        const id=after[rank],old=before.indexOf(id);
+        if(old<=rank || rank>2 && !betSet.has(id))continue;
+        const rival=before.slice(rank,old).find(other=>after.indexOf(other)>rank);
+        if(!rival)continue;
+        const score=(betSet.has(id)?12:0)+(3-rank)*4+Math.min(3,old-rank)+t;
+        if(score<=best)continue;
+        best=score;featuredPass={id,rival,from:Math.max(0,t-2.2*w),to:t+2.4*w};
+      }
+    }
+    return featuredPass;
+  }
+  function featuredOrder(order,pair){
+    const front=order.filter(id=>pair.includes(id));
+    return front.concat(order.filter(id=>!pair.includes(id)));
+  }
   function replayStart(){
     // Find the winner's last pass inside the final eight race-seconds. Sample
     // the race we just ran, including previews with no commentary analysis.
@@ -3384,7 +3408,7 @@ function startRaceCanvas(container, ctx) {
     console.warn("追走カメラを読み込めません",err);
     cameraUnavailable=true;cameraMode="broadcast";renderControls();
   });
-  const flight=rcRaceFlight(race,dragons,chaseRigs,_reduceMotion);
+  const flight=rcRaceFlight(race,dragons,chaseRigs,_reduceMotion,timeline.durationSecHint);
   const chaseArt=rcParaFor(race,null,RC_TIME_DIR[rcRaceTime(race)]);
   const broadcastStart=wrap.querySelector(".rc-camera-loading button");
   broadcastStart.onclick=()=>{
@@ -3435,7 +3459,8 @@ function startRaceCanvas(container, ctx) {
     if(!second || t>=timeline.crossings[0].tau)return "";
     const earlier=Math.max(0,t-1/timeline.durationSecHint);
     const gap=gapAt(t,first,second),previous=gapAt(earlier,first,second);
-    if(timeline.standingsAt(earlier)[0]!==first)return "先頭交代";
+    const prior=timeline.standingsAt(earlier);
+    if(prior.indexOf(first)>prior.indexOf(second))return timeline.standingsAt(t)[0]===first?"先頭交代":"逆転";
     if(gap<.5)return "横並び";
     const meters=gap<10?gap.toFixed(1):Math.round(gap);
     return meters+"m差"+(previous-gap>1?"に迫る":gap-previous>1?"に開く":"");
@@ -3477,8 +3502,8 @@ function startRaceCanvas(container, ctx) {
     const _preGo = (S.entryT > 0 || S.preT > 0) && !S.finished;
     S._preGo = _preGo;
     if(!_preGo)cheerForLeader(cam.leaderId,cam.leaderP);
-    const replay = cameraMode === "replay";
-    const cut = replay || cameraMode === "photo" || cameraMode === "chase" || (cameraMode === "director" &&
+    const replay = cameraMode === "replay" || cameraMode === "highlight";
+    const cut = replay || cameraMode === "pick" || cameraMode === "photo" || cameraMode === "chase" || (cameraMode === "director" &&
       !S.finished && ((cam.leaderP>.07 && cam.leaderP<flight.start-.13) ||
       cam.leaderP>flight.start-.055));
     const showingChase=cut && S.tau>0 && chasePrepared;
@@ -3494,15 +3519,31 @@ function startRaceCanvas(container, ctx) {
       const standings=S.finished && !photo && !replay ? finishOrder : timeline.standingsAt(shotTime);
       const position=photo ? id=>id===winningCrossing.id?1:timeline.progressAt(id,shotTime) : replay ? id=>timeline.progressAt(id,shotTime) : visProgress;
       sizeLabels();
-      const drawn=chaseCamera(chaseLabels,cw,ch,stackAngle,shotTime,position,standings,cameraMode==="director"||photo||replay,photo,S.lowSpec && !photo,
-        (S.finished && !replay) || photo?"":duelLabel(shotTime,standings));
+      let framed=standings;
+      if(cameraMode==="highlight" && playingPass)framed=featuredOrder(standings,[playingPass.id,playingPass.rival]);
+      else if(cameraMode==="pick"){
+        const picks=standings.filter(id=>betSet.has(id));
+        const pick=bet?.type==="wide"?picks[picks.length-1]:picks[0];
+        const rank=standings.indexOf(pick);
+        if(rank>=0)framed=featuredOrder(standings,[pick,standings[rank===0?1:rank-1]]);
+      }
+      // Frame the third runner when it is actually reeling in second.
+      const third=framed[2],previous=Math.max(0,shotTime-1.4/timeline.durationSecHint);
+      let pressure=0;
+      if(third && cameraMode==="director" && !photo && !replay){
+        const now=gapAt(shotTime,framed[1],third),then=gapAt(previous,framed[1],third);
+        pressure=clamp((24-now)/18,0,1)*clamp((then-now)/4,0,1);
+      }
+      const drawn=chaseCamera(chaseLabels,cw,ch,stackAngle,shotTime,position,framed,cameraMode==="director"||cameraMode==="pick"||photo||replay,photo,S.lowSpec && !photo,
+        (S.finished && !replay) || photo?"":duelLabel(shotTime,framed),standings,pressure,betSet);
       if(drawn && !S.finished)drawMinimap(chaseLabels);
       if(cameraMode==="director" && Number.isFinite(chaseCamera.angle)){
         stackAngle=chaseCamera.angle;
         if(angleDial && angleDial.valueAsNumber!==stackAngle){angleDial.value=String(stackAngle);angleValue.textContent=stackAngle+"°";}
       }
       if(replay){
-        rcSetTextIfChanged(replayMoment,"残り "+timeline.distanceRemainingAt(shotTime)+"m");
+        rcSetTextIfChanged(replayMoment,cameraMode==="highlight" && playingPass
+          ? commentaryName(playingPass.id)+"　"+(standings.indexOf(playingPass.id)+1)+"番手" : "残り "+timeline.distanceRemainingAt(shotTime)+"m");
         return;
       }
       if(photo) return;
@@ -3535,6 +3576,7 @@ function startRaceCanvas(container, ctx) {
       const left=-(para.width-cw)*pan;
       cctx.drawImage(para.vista,0,0,para.vista.width,para.sourceH,left,para.top,para.width,para.height);
       const windTime=_reduceMotion?0:S.tau*timeline.durationSecHint;
+      rcTableauBroadcast(cctx,tableau,p=>screenX(p,WINW),cw,ch,windTime);
       if(para.slug==="vento" || para.slug==="lumina")rcWindSurvey2D(cctx,para.slug,p=>screenX(p,WINW),ch,windTime);
       if(para.festival)rcBroadcastFestival(cctx,para.standard,S.camL,WINW,cw,ch,windTime);
       const offset=(S.camL*SREF)%para.trackW;
@@ -4236,6 +4278,7 @@ function startRaceCanvas(container, ctx) {
         x: dcx, y: spriteY, scale: sprScale, id: dr.id,
         color: dr.color, style: dr.style, design: dragonDesign(dr.id),
         tint: (S._cmap || (S._cmap = (typeof rcDistinctColors === 'function' ? rcDistinctColors(dragons) : {})))[dr.id],
+        beat: S.preT>0 || S.entryT>0 ? null : flight.beat(dr.id,P,S.tau),
         gait: S.gait[dr.id], flap: S.gait[dr.id] * 0.6, mood: _mood,
         lean: intensity + (beh.lean || 0), down: down || beh.down, tumble: tumble, glow: glow, effort: effort,
         bank: bank, spread: spread, spin: beh.spin, squash: (beh.squash || 1) * _breath, grounded: S.entryT > 0
@@ -5079,11 +5122,12 @@ function startRaceCanvas(container, ctx) {
       S.confettiT -= dt;
       if (Math.random() < 0.45) spawnConfetti(3);
     }
-    if(cameraMode==="replay"){
+    if(cameraMode==="highlight" || cameraMode==="replay"){
+      const clip=cameraMode==="highlight" && playingPass;
       const secondsLeft=(winnerCross.tau-replayTau)*timeline.durationSecHint;
       const blend=clamp(secondsLeft/1.25,0,1);
-      replayTau+=dt*(.24+.76*blend*blend*(3-2*blend))/timeline.durationSecHint;
-      if(replayTau>=winnerCross.tau){
+      replayTau+=dt*(clip?.85:.24+.76*blend*blend*(3-2*blend))/timeline.durationSecHint;
+      if(replayTau>=(clip?clip.to:winnerCross.tau)){
         cameraMode="photo";
         renderControls();
         chaseCamera?.resetLabels();
@@ -5337,6 +5381,7 @@ function startRaceCanvas(container, ctx) {
   }
 
   function onAllFinished() {
+    if(cameraMode==="pick")cameraMode="director";
     clearFitness();
     S.finished = true;
     if (!S.finishedAt) S.finishedAt = performance.now();   // 省電力：ゴール後しばらくしたら描く回数を減らす（frame の頭）
@@ -5389,7 +5434,7 @@ function startRaceCanvas(container, ctx) {
     if (state.ui.screen !== "race_run") { stopRacePlayer(); return; }
     // ★省電力（2026-11-14）：ゴールして6秒たった（紙吹雪・花火・余韻が済んだ）あとの“結果を見る待ち”は30コマ/秒で描く。
     //   動きは経過時間で進むので速さ・順番は変わらない。走っている間（着順・展開の見え方）には一切かけない。
-    if (S.finished && cameraMode!=="replay" && S.finishedAt && now - S.finishedAt > 6000 && now - (S.last || 0) < 32) { S.raf = requestAnimationFrame(frame); return; }
+    if (S.finished && cameraMode!=="replay" && cameraMode!=="highlight" && S.finishedAt && now - S.finishedAt > 6000 && now - (S.last || 0) < 32) { S.raf = requestAnimationFrame(frame); return; }
     if(!chasePrepared && !cameraUnavailable){
       const atGrid=S.tau===0 && !S.finished;
       if(atGrid && !wrap.hasAttribute("data-camera-loading")){
@@ -5438,16 +5483,20 @@ function startRaceCanvas(container, ctx) {
     const cameras=el("div","rc-camera-choices");
     cameras.setAttribute("role","group");cameras.setAttribute("aria-label","カメラ");
     wrap.classList.toggle("rc-photo",cameraMode==="photo");
-    replayCaption.hidden=cameraMode!=="replay";
+    replayCaption.hidden=cameraMode!=="replay" && cameraMode!=="highlight";
 
     const choices=[["broadcast","実況"],["chase","先頭追走"],["director","自動演出"]];
+    if(!S.finished && betSet.size)choices.push(["pick","応援追走"]);
+    if(S.finished && chasePrepared && raceHighlight())choices.push(["highlight","勝負どころ"]);
     if(S.finished && chasePrepared) choices.push(["replay","決着リプレイ"]);
     if(S.finished) choices.push(["photo","決勝写真"]);
     function selectCamera(key){
       cameraMode=key;
-      replayCaption.hidden=key!=="replay";
-      if(key==="replay"){
-        replayTau=replayStart();goalCall.hidden=true;chaseCamera?.resetLabels();
+      replayCaption.hidden=key!=="replay" && key!=="highlight";
+      if(!replayCaption.hidden){
+        playingPass=key==="highlight"?raceHighlight():null;
+        replayCaption.querySelector("b").textContent=playingPass?"勝負どころ":"決着リプレイ";
+        replayTau=playingPass?playingPass.from:replayStart();goalCall.hidden=true;chaseCamera?.resetLabels();
       }
       wrap.classList.toggle("rc-photo",key==="photo");
       for(const button of cameras.children){
@@ -5460,7 +5509,7 @@ function startRaceCanvas(container, ctx) {
       angleDial.parentElement.classList.toggle("rc-bearing-inactive",!adjustable);
       if(S.finished){
         growToFit();draw();
-        if(key==="photo" || key==="replay")stage.scrollIntoView({block:"start",behavior:"instant"});
+        if(key==="photo" || !replayCaption.hidden)stage.scrollIntoView({block:"start",behavior:"instant"});
       }
     }
     for (const [key,label] of choices) {
@@ -5651,7 +5700,7 @@ function startRaceCanvas(container, ctx) {
       }
       const _wid = _winCross ? _winCross.id : null;
       const _done = S.tau >= 1 || (_wid != null && S.crossClock[_wid] != null && S.crossClock[_wid] >= RUNOUT_DUR);
-      if(cameraMode==="replay" || (!_done && cameraMode==="photo")) cameraMode=_done?"photo":"chase";
+      if(cameraMode==="replay" || cameraMode==="highlight" || (!_done && cameraMode==="photo")) cameraMode=_done?"photo":"chase";
       S.finished = _done; S.finishedAnnounced = _done; S.celebrated = _done; S.confettiT = 0;
       if (!_done) S.finishedAt = 0;   // 巻き戻したら、ゴール後の省電力（frame の頭）を解く
 

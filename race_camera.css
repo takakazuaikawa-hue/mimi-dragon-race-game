@@ -276,3 +276,12 @@
 @media (min-width:700px) {
   .rc-stage .rc-goal-call {left:auto;right:8%;top:clamp(66px,16%,92px);width:31%;}
 }
+
+@media (max-width:600px){
+  #app .rc-ended .rc-camera-choices{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:3px;
+  }
+  #app .rc-ended .rc-camera-choices button {min-height:32px;}
+  #app .rc-ended .rc-camera-choices button[data-view="highlight"],
+  #app .rc-ended .rc-camera-choices button[data-view="replay"] {border-left:2px solid #a8894f;}
+}

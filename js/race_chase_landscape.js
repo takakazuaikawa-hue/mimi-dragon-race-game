@@ -170,7 +170,10 @@ function rcChaseLake(T,material,haze,clock){
       vec2 edge=min(uv,1.-uv);
       float valid=step(.001,reflectionClip.w)*smoothstep(0.,.025,min(edge.x,edge.y));
       diffuseColor.rgb=mix(diffuseColor.rgb,shoreLight,valid*(.46+.34*fresnel));
-      diffuseColor.rgb+=vec3(.014,.019,.022)*smoothstep(.71,1.36,wave)*falloff;
+      // Low silver crests sit in the same wind bands as the reflected shore.
+      float wind=.5+.5*sin(dot(lakePoint.xz,vec2(.047,-.074))-.21*lakeTime);
+      float crest=smoothstep(.84,1.32,wave)*falloff*wind;
+      diffuseColor.rgb+=mix(vec3(.018,.032,.036),vec3(.09,.13,.14),fresnel)*crest;
     `);
   };
   material.needsUpdate=true;
@@ -212,13 +215,13 @@ function rcLakesideFir(){
   let state=73;const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
   p.fillStyle="#373e39";p.beginPath();p.moveTo(77,2);p.lineTo(79,226);p.lineTo(74,226);p.fill();
   for(let tier=36;tier>=0;tier--){
-    const y=9+tier*5.0,spread=1.48*tier+3;
+    const y=8+tier*5.1,spread=(1.56*tier+3)*(.78+.22*Math.sin(tier*.78)**2);
     for(const side of [-1,1]){
-      const reach=spread*(.69+.44*rand()),sag=4+reach*.28,base=76+Math.sin(tier*.6)*1.1;
+      const reach=spread*(.50+.66*rand()),sag=2+reach*.22,base=76+Math.sin(tier*.39)*2.5;
       for(let k=0;k<30;k++){
         const u=k/29, x=base+side*reach*u;
         const by=y+sag*Math.sin(u*2.1),tips=(4+spread*.28)*(1-u*.66)*(.5+rand());
-        const light=Math.round(27+23*rand()+9*u+(side<0?6:0));
+        const light=Math.round(27+21*rand()+19*u+(side<0?15:0));
         p.strokeStyle="rgb("+light+","+(light+15)+","+(light+13)+")";p.lineWidth=1.5+2*(1-u);
         p.beginPath();p.moveTo(x,by);p.lineTo(x+side*(2+tips*.30),by+tips);p.stroke();
       }
@@ -239,10 +242,11 @@ function rcTracksidePlants(T,scene,course,width,slug,land,time,textures,ready,is
     const hash=k=>{const n=Math.sin(i*97.31+k*23.73+side*31.47)*4579.92;return n-Math.floor(n)};
     const u=(i+.14+.68*hash(1))/(grand?35:51),s=course.start+u*(course.end-course.start);
     if(slug==="mistlake" && hash(11)>.22){
-      for(let j=0;j<7;j++){
+      const copse=3+Math.floor(hash(91)*6);
+      for(let j=0;j<copse;j++){
         const v=.48+.44*hash(20+j);
         const pos=land.terrain(u+(hash(42+j)-.5)*.022,v,side);
-        if(pos.y>-5.34)batches[2].push({pos,height:4.3+hash(60+j)*7,flip:hash(78+j)>.5?1:-1});
+        if(pos.y>-5.34)batches[2].push({pos,height:3.4+9*hash(60+j)**1.6,flip:hash(78+j)>.5?1:-1});
       }
     }
     for(let n=0;n<1+Math.floor(hash(2)*3);n++){

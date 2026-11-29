@@ -196,6 +196,13 @@ async function verify() {
       if(id===(requested[0] || ids[0])){
         const replay=page.getByRole("button",{name:"決着リプレイ",exact:true});
         const caption=page.locator(".rc-replay-caption");
+        const pass=page.getByRole("button",{name:"勝負どころ",exact:true});
+        if(await pass.count()){
+          await pass.click();await caption.waitFor({state:"visible"});
+          assert.match(await caption.textContent(),/勝負どころ.+番手/);
+          await page.getByRole("button",{name:"決勝写真",exact:true}).click();
+          await caption.waitFor({state:"hidden"});
+        }
         await replay.click();await caption.waitFor({state:"visible"});
         const left=await caption.locator("span").textContent();
         await page.waitForFunction(previous=>document.querySelector(".rc-replay-caption span").textContent!==previous,left);

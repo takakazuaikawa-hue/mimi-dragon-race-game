@@ -102,6 +102,51 @@ function rcChaseWingWake(T,scene,texture){
   }};
 }
 
+// Airborne grit and spray originate behind the moving body, below its
+// trailing feet. Birth positions are retained while the dragon runs on.
+function rcTrackSpray(T,scene,slug,texture) {
+  const n=40,vertices=new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage);
+  const shades=new T.BufferAttribute(new Float32Array(n*4).fill(1),4).setUsage(T.DynamicDrawUsage);
+  const g=new T.BufferGeometry();g.setAttribute("position",vertices);g.setAttribute("color",shades);
+  const stamp=document.createElement("canvas");stamp.width=stamp.height=48;
+  const pen=stamp.getContext("2d"),wash=pen.createRadialGradient(23,24,2,24,24,23);
+  const wet=slug==="mistlake"||slug==="lumina";
+  wash.addColorStop(0,wet?"#e1f3ef":"#f7d7ae");wash.addColorStop(.35,wet?"#bededeaa":"#c2a27caa");wash.addColorStop(1,"transparent");
+  pen.fillStyle=wash;pen.fillRect(0,0,48,48);
+  const mat=new T.PointsMaterial({size:wet?.52:.88,map:texture(stamp),transparent:true,vertexColors:true,depthWrite:false});
+  const points=new T.Points(g,mat);points.frustumCulled=false;scene.add(points);
+  const drops=Array.from({length:n},()=>({birth:-10}));let slot=0,last=-10,lastTick=-1,primed=false;
+  return (seconds,order,positions,models,drive,quiet)=>{
+    if(quiet){points.visible=false;last=-10;return;}
+    if(seconds<last || seconds-last>.24){for(const p of drops)p.birth=-10;lastTick=-1;}
+    const tick=Math.floor(seconds*12);
+    if(tick!==lastTick){
+      for(const id of order.slice(0,2)){
+        const m=models.get(id),p=positions.get(id);if(!m || !p)continue;
+        if(m.wings.length && m.body.position.y>2.15)continue;
+        const effort=drive.get(id)||0;
+        if(m.wings.length && effort<.25)continue;
+        const yaw=m.group.rotation.y,sn=Math.sin(yaw),cs=Math.cos(yaw);
+        for(const side of [-1,1]){
+          const drop=drops[slot++%n],v=.5+.5*Math.sin(tick*17+slot*8);
+          Object.assign(drop,{birth:seconds,x:p.x-1.7*cs+side*.56*sn,y:m.group.position.y+.10,z:p.z+1.7*sn+side*.56*cs,
+            vx:-cs*(.8+v)+side*sn*v,vy:(wet?2.6:1.4)+v,vz:sn*(.8+v)+side*cs*v,life:.33+.27*v,alpha:.50+.35*effort});
+        }
+      }
+      lastTick=tick;
+    }
+    let active=false;
+    for(let i=0;i<n;i++){
+      const d=drops[i],a=seconds-d.birth;
+      if(a>=0 && a<d.life){
+        active=true;vertices.setXYZ(i,d.x+d.vx*a,d.y+d.vy*a-(wet?3.4:.9)*a*a,d.z+d.vz*a);
+        shades.setW(i,d.alpha*(1-a/d.life)**1.5);
+      }else shades.setW(i,0);
+    }
+    last=seconds;points.visible=active || !primed;primed=true;vertices.needsUpdate=true;shades.needsUpdate=true;
+  };
+}
+
 function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(dragons), duration=55) {
   const T = window.THREE;
   const renderer = new T.WebGLRenderer({antialias:true,alpha:false});
@@ -284,6 +329,8 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
   flag.rotation.y=Math.PI/2;
   let disposed=false, sceneryReady=false;
   const festivalClock={value:0},quietScenery=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const tableau=rcTableauChase(T,scene,rcIslandTableau(race),course,land,width);
+  rcPassingLight(dirt,festivalClock,time);
   rcIslandAir(T,scene,course,land,slug,festival,festivalClock,texture,time);
   if(slug==="vento" || slug==="lumina")rcWindSurvey3D(T,scene,course,width,slug,festivalClock);
   if(slug==="ringrosso" && !festival)rcRussetArcade(T,scene,course,width);
@@ -485,6 +532,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
         rcShrineCliffs(T,scene,course,land,bank.map,festivalClock,texture,time,shrineTrees);
       }
       if(slug==="caldera")rcLavaStrata(bank,festivalClock);
+      rcPassingLight(bank,festivalClock,time);
       for(const side of [-1,1]){
         mesh(scene,land.vergeGeometry(side),bank);
         mesh(scene,land.geometry(side),bank);
@@ -787,6 +835,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     return {group,body,wings,shadow,footShadows,tailPhase,outline,legRig,get face(){return face;}};
   }
   const wake=rcChaseWingWake(T,scene,texture);
+  const trackSpray=rcTrackSpray(T,scene,slug,texture),drive=new Map();
   const footStamp=new T.Object3D();
   const focus=new T.Vector3(),look=new T.Vector3(),offset=new T.Vector3();
   function modelFor(dr){
@@ -806,12 +855,13 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     return T.MathUtils.smoothstep(progress,start,start+.065)*
       (1-T.MathUtils.smoothstep(progress,start+.115,start+.18));
   }
-  function draw(ctx,w,h,degrees,tau,progressAt,standings,directing,photo=false,lowSpec=false,gapLabel=""){
+  function draw(ctx,w,h,degrees,tau,progressAt,standings,directing,photo=false,lowSpec=false,gapLabel="",raceOrder=standings,pressure=0,picks=null){
     const seconds=tau*duration;
     lakeClock.value=seconds;
     festivalClock.value=quietScenery?0:seconds;
+    tableau(festivalClock.value);
     const stationary=tau===lastTau;
-    const key=[tau,w,h,directing?0:degrees,directing,photo,lowSpec,progressAt(standings[0]),progressAt(standings[1]),gapLabel,ctx.canvas.width,ctx.canvas.height].join("|");
+    const key=[tau,w,h,directing?0:degrees,directing,photo,lowSpec,progressAt(standings[0]),progressAt(standings[1]),standings[0],standings[1],raceOrder.indexOf(standings[0]),raceOrder.indexOf(standings[1]),gapLabel,ctx.canvas.width,ctx.canvas.height].join("|");
     if(frozenFrame===key)return false;
     let a=degrees*Math.PI/180;
     const points=new Map(), head=progressAt(standings[0]);
@@ -833,12 +883,12 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     const finishBlend=T.MathUtils.smoothstep(head,.90,.985);
     const finishCamera=directing ? finishBlend : 0;
     const pull=directing && !photo && !quietScenery ?
-      Math.max(pullAt(head,middlePullStart),pullAt(head,.735)) : 0;
+      Math.max(pullAt(head,middlePullStart),pullAt(head,.735),.68*pressure*T.MathUtils.smoothstep(head,.15,.26)*(1-T.MathUtils.smoothstep(head,.80,.91))) : 0;
     const headPoint=coursePoint(headDistance,0);
     for(const dr of dragons){
       const gap=headDistance-distanceAt(progressAt(dr.id));
       const secondGap=headDistance-distanceAt(progressAt(standings[1]));
-      const leadGap=6*Math.asinh(Math.min(gap,secondGap)/25);
+      const leadGap=12*Math.asinh(Math.min(gap,secondGap)/16);
       const trailingGap=Math.max(0,gap-secondGap);
       const distance=T.MathUtils.lerp(headDistance-leadGap-14*Math.asinh(trailingGap/10),
         distanceAt(progressAt(dr.id)),T.MathUtils.smoothstep(head,.76,.985));
@@ -854,17 +904,18 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       const pose=flight.sample(dr.id,progressAt(dr.id));
       pos.y+=pose.height; // The focus and nameplate follow the body; the shadow stays on the course.
       if(dr.id===standings[0] || dr.id===standings[1])leadersLift+=pose.height*.5;
-      const phase=seconds*(dr.id==="poro"?354:316)/55+lanes[dr.id]*.9;
+      const beat=flight.beat(dr.id,progressAt(dr.id),tau);
+      const phase=beat.phase;drive.set(dr.id,beat.drive);
       const neck=m.face?.userData.neck;
       if(neck)neck.rotation.z=.032*Math.sin(phase-.95);
       m.tailPhase.value=phase*.64;
       const winged=m.wings.length>0;
       const grade=Math.atan2(coursePoint(distance+1,0).y-coursePoint(distance-1,0).y,2);
       const gait=m.legRig && !winged?distance*2*Math.PI/m.legRig.stride+lanes[dr.id]:phase;
-      const pitch=pose.pitch+(winged?.026:.012)*Math.cos(gait);
+      const pitch=pose.pitch-beat.lean+(winged?.026*beat.power:.012)*Math.cos(gait);
       m.body.rotation.z=pitch+(winged?0:grade);
-      const sole=m.legRig?rcPoseChaseLegs(m.legRig,gait,Math.min(1,pose.height/5),winged,pitch):0;
-      m.body.position.y=winged?1.65+pose.height+.24*Math.sin(phase-.75):(.032-sole)/Math.cos(grade);
+      const sole=m.legRig?rcPoseChaseLegs(m.legRig,gait,Math.min(1,pose.height/5+.26*beat.drive),winged,pitch):0;
+      m.body.position.y=winged?1.65+pose.height+.24*beat.power*Math.sin(phase-.75):(.032-sole)/Math.cos(grade);
       if(!winged)pos.y+=m.body.position.y-1.65;
       m.shadow.rotation.order="ZXY";m.shadow.rotation.z=grade;
       if(m.footShadows){
@@ -889,7 +940,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
         const t=m.wings[0].coords[col][3];
         const wave=phase-.72*t,stroke=Math.sin(wave);
         const wrist=t*t*(3-2*t),recovery=(1+Math.cos(wave))*.5;
-        const flap=.20+(.49+.16*pose.stroke)*stroke+.16*wrist*Math.sin(wave-.85);
+        const flap=.20+.075*beat.glide+(.49+.16*pose.stroke)*beat.power*stroke+.16*wrist*Math.sin(wave-.85);
         const sin=Math.sin(flap),cos=Math.cos(flap);
         for(const {geo,coords,side} of m.wings){
           const attr=geo.attributes.position;
@@ -938,7 +989,10 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       const gap=Math.max(0,headDistance-distanceAt(progressAt(standings[1])));
       const duel=1-T.MathUtils.smoothstep(gap,3,30);
       const laneRoom=T.MathUtils.smoothstep(Math.abs(lanes[standings[0]]-lanes[standings[1]])*laneSpacing,2,10);
-      const closeBearing=.46+duel*(.28+.48*laneRoom)+.07*Math.sin(tau*18);
+      const leadGapAlongCourse=12*Math.asinh(gap/16);
+      const laneSplit=Math.abs(lanes[standings[0]]-lanes[standings[1]])*laneSpacing;
+      const sideBearing=Math.min(.44,Math.atan2(leadGapAlongCourse*.30+1,laneSplit+1));
+      const closeBearing=sideBearing+duel*(.20+.42*laneRoom)+.035*Math.sin(tau*18);
       // From the high shot, see the field advance across the frame as well as into it.
       const straight=T.MathUtils.smoothstep(head,.76,.955);
       const bearing=T.MathUtils.lerp(T.MathUtils.lerp(closeBearing,.48,.52*pull),.23,straight);
@@ -1102,7 +1156,9 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     const gap=headDistance-distanceAt(progressAt(standings[1]));
     const charge=T.MathUtils.smoothstep(head,flight.start,flight.start+.095)*
       (1-T.MathUtils.smoothstep(head,.946,.99))*(1-T.MathUtils.smoothstep(gap,8,32));
-    wake.update(seconds,photo || quietScenery?0:charge*.83,camera,models,standings);
+    const pressing=Math.max(drive.get(standings[0])||0,drive.get(standings[1])||0);
+    wake.update(seconds,photo || quietScenery?0:Math.max(charge*.55,pressing*.87),camera,models,standings);
+    trackSpray(seconds,standings,points,models,drive,quietScenery || photo || lowSpec || head>.97);
     if(photo){
       if(reflection)reflection.render(renderer,scene,landscapeLens,waterSurface,models,rw,rh,lowSpec);
       renderer.render(scene,landscapeLens);
@@ -1175,7 +1231,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     labelWidth=w;labelHeight=h;labelPhoto=photo;
     const candidates=bodyBounds.map((body,i)=>{
       const previous=nameplates.get(standings[i]);
-      const label=(i+1)+"位 "+commentaryName(standings[i])+(gapLabel && i===(gapLabel==="先頭交代"?0:1)?"  "+gapLabel:""),width=ctx.measureText(label).width+14;
+      const label=(picks?.has(standings[i])?"◆ ":"")+(raceOrder.indexOf(standings[i])+1)+"位 "+commentaryName(standings[i])+(gapLabel && i===(gapLabel==="先頭交代"?0:1)?"  "+gapLabel:""),width=ctx.measureText(label).width+14;
       const height=font+7,cx=(body.left+body.right)/2;
       const options=[];
       for(const above of [false,true])for(const shift of [0,-.58,.58]){
@@ -1218,10 +1274,11 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       x=Math.round(x);y=Math.round(y);
       box={left:x-width/2,right:x+width/2,top:y-height/2,bottom:y+height/2};
       obstacles.push(box);
-      const tint=i?"#e3eef3":"#ffda86";
+      const picked=picks?.has(id);
+      const tint=picked?"#ffe38d":i?"#e3eef3":"#ffda86";
       ctx.strokeStyle=tint;ctx.lineWidth=1.4;
       ctx.beginPath();ctx.moveTo(anchor.x,anchor.y);ctx.lineTo(T.MathUtils.clamp(anchor.x,box.left+5,box.right-5),above?box.bottom:box.top);ctx.stroke();
-      ctx.fillStyle=i?"rgba(24,36,43,.94)":"rgba(70,46,16,.94)";
+      ctx.fillStyle=picked?"#554319":i?"rgba(24,36,43,.94)":"rgba(70,46,16,.94)";
       ctx.fillRect(box.left,box.top,box.right-box.left,box.bottom-box.top);
       ctx.fillStyle=tint;ctx.fillText(label,x,y);
     });

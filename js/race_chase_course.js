@@ -66,7 +66,7 @@ function rcChaseCourse(race) {
 
 // Height above the track, shared by both cameras. Sample by distance so
 // pausing, scrubbing and a change of leader never restart the manoeuvre.
-function rcRaceFlight(race, dragons, rigs, reducedMotion) {
+function rcRaceFlight(race, dragons, rigs, reducedMotion, duration=55) {
   const wind = race.mid === "aerial_wind_lane";
   const confined = race.mid === "crowded_bridge" || race.mid === "repeated_small_turns";
   const start = wind ? .30 : confined ? .61 : .46;
@@ -75,13 +75,30 @@ function rcRaceFlight(race, dragons, rigs, reducedMotion) {
     const surge = dr.events.find(ev => ev.type === "surge");
     const offset = surge ? Math.max(-.036,Math.min(.036,(surge.u-.55)*.12)) : 0;
     const takeoff = start+offset+(60-wing)*.0006;
-    return [dr.id,{rig:rigs[i],takeoff,crest:takeoff+(wind ? .17 : .105),
+    const cadence=(dr.id==="poro"?6.6:5.45)+(wing-55)*.012;
+    return [dr.id,{dr,seed:i*1.81,cadence,rig:rigs[i],takeoff,crest:takeoff+(wind ? .17 : .105),
       metres:(wind ? 9 : confined ? 3.2 : 5.8)*(.68+wing*.005)}];
   }));
   const level = {height:0, pitch:0, stroke:0};
   return {
     start,
     lastCrest:Math.max(...Array.from(plans.values(),plan=>plan.crest)),
+    beat(id,p,tau){
+      const plan=plans.get(id),own=tau/plan.dr.finishTau;
+      // Mix elapsed time with distance travelled. Acceleration increases
+      // the beat frequency without a phase jump at a cut, pause or overtake.
+      const surge=plan.dr.events.reduce((peak,ev)=>{
+        if(ev.type!=="surge")return peak;
+        const d=Math.min(1,Math.abs(own-ev.u)/.055);
+        return Math.max(peak,1-d*d*(3-2*d));
+      },0);
+      const phase=plan.seed+plan.cadence*(duration*(tau*.48+Math.min(p,1)*plan.dr.finishTau*.52));
+      const fatigue=plan.dr.collapse?Math.min(1,Math.max(0,(own-.68)*6)):0;
+      const glide=Math.max(0,Math.min(1,(p-plan.crest)*19,(.91-p)*18))*
+        (.5+.5*Math.sin(p*38+plan.seed))*(1-surge);
+      return {phase,power:reducedMotion?1:.95+.50*surge-.68*glide-.12*fatigue,
+        lean:reducedMotion?0:.052*surge-.036*fatigue,drive:reducedMotion?0:surge,glide:reducedMotion?0:glide};
+    },
     sample(id,p) {
       const plan=plans.get(id);
       if(reducedMotion || !plan || p<=plan.takeoff || p>=.90 ||

@@ -174,8 +174,18 @@ function rcRegionalHorizon(T,scene,sky,town,course,slug,texture){
   ink.fillStyle=air;ink.fillRect(0,0,atlas.width,atlas.height);
   // Both ends of the reverse plate terminate underneath the main painting.
   const reverse=atlas.width-span+overlap*2;
+  // L2 has a padded sky band above the ridgeline. Blend its painted slopes
+  // into the original sky, including on the reverse bank in the orbit shot.
+  const back=document.createElement("canvas");back.width=reverse;back.height=stripH;
+  const bg=back.getContext("2d");
+  const backTop=.24,backBottom=.74;
+  bg.drawImage(town,0,town.height*backTop,town.width,town.height*(backBottom-backTop),0,stripH*.30,reverse,stripH*.70);
+  bg.globalCompositeOperation="destination-in";
+  const mist=bg.createLinearGradient(0,stripH*.30,0,stripH*.51);
+  mist.addColorStop(0,"transparent");mist.addColorStop(1,"black");bg.fillStyle=mist;bg.fillRect(0,0,reverse,stripH);
   for(const x of [span-overlap,span-overlap-atlas.width]){
-    ink.drawImage(town,0,0,town.width,town.height*.74,x,cap+stripH*.065,reverse,stripH);
+    ink.drawImage(sky,sky.width*.015,0,sky.width*.38,sky.height*.66,x,cap,reverse,stripH);
+    ink.drawImage(back,x,cap,reverse,stripH);
   }
   const hero=document.createElement("canvas");hero.width=span+overlap*2;hero.height=atlas.height;
   const g=hero.getContext("2d");
@@ -410,4 +420,162 @@ function rcShrineCliffs(T,scene,course,land,limestone,clock,texture,time,treeSit
   };
   const spouts=new T.InstancedMesh(new T.PlaneGeometry(1,1),water,falls.length);
   falls.forEach((m,i)=>spouts.setMatrixAt(i,m));scene.add(spouts);
+}
+
+
+// Small, identifiable scenes on the outer bank. Both cameras use the same
+// silhouettes, colours, station and clock. Local coordinates are metres.
+function rcIslandTableau(race) {
+  const slug=RC_PARA_SLUG[race.region],festival=RC_ISLAND_FESTIVALS[race.region];
+  const kind=slug==="caldera"?"vent":festival || slug==="grandclock"?"kite":
+    slug==="mistlake" || slug==="lumina"?"sail":"bird";
+  const facets=[];
+  const face=(color,...pts)=>facets.push({color,pts});
+  // Encode moving extremities in the fourth component. Roots stay fixed.
+  if(kind==="sail"){
+    const bow=[7,1,0],stern=[-5,.8,0];
+    for(const side of [-1,1]){
+      face(side>0?"#80553e":"#4d3331",bow,[3,1,2*side],[-4,.9,1.7*side],stern,[-3,-.45,0],[3,-.5,0]);
+      face("#c3a170",bow,[3,1.12,2*side],[-4,1,1.7*side],stern);
+    }
+    face("#47392e",[-.28,.8,0],[.06,.8,0],[.04,10.8,0],[-.15,10.8,0]);
+    face("#fff0c8",[.2,10.2,0],[3.9,4.1,1.05],[5.2,2,.28],[.2,2.05,0]);
+    face("#cdbb91",[.2,10.2,0],[.6,4.2,1.3],[3.9,4.1,1.05]);
+    face("#ac6947",[-.5,8.3,0],[-.5,2,.1],[-4.75,2.25,-.35]);
+    // Sailcloth panels follow the bellied leech. Pick out the boom and
+    // the gunwale against the lake when the bow turns into silhouette.
+    for(let j=1;j<=5;j++){
+      const u=j/6,right=.2+5*u,y=10.2-8.2*u,belly=.4*Math.sin(Math.PI*u);
+      face("#e3c99f",[.2,y,.12+belly],[right,y-.28,.38+belly],[right-.04,y-.40,.38+belly],[.2,y-.10,.12+belly]);
+    }
+    for(const side of [-1,1]){
+      face("#bca883",[-4,1,1.72*side],[3,1.15,2.02*side],[6.9,1,0],[3,.92,2.0*side],[-4,.81,1.7*side]);
+      face("#6d5d4e",[-.16,10.4,0],[-.07,10.4,0],[-4.7,1,.8*side],[-4.8,1,.8*side]);
+    }
+    face("#6d513b",[.12,2.08,0],[5.5,1.96,.28],[5.5,1.78,.28],[.12,1.88,0]);
+    face("#f2b667",[-.12,10.7,0],[-3.1,10.3,0,1],[-.12,10.1,0]);
+  }else if(kind==="kite"){
+    const silk=festival?.silk||"#943f35",brass=festival?.trim||"#d8ad62";
+    face(silk,[0,3.6,0],[-3.4,.6,0,1],[0,-2.6,0]);
+    face(brass,[0,3.6,0],[0,-2.6,0],[3.4,.6,0,1]);
+    face("#fbebc5",[0,1.9,.08],[-.9,.5,.08],[0,-.45,.08],[.9,.5,.08]);
+    for(const side of [-1,1])for(let j=0;j<4;j++){
+      const a=[side*(1.3+.5*j),-1.55-j*1.2,0,j*.35+.15],b=[side*(1.8+.5*j),-2.75-j*1.2,0,j*.35+.5];
+      face(j%2?silk:brass,a,[a[0]+.32,a[1],0,a[3]], [b[0]+.20,b[1],0,b[3]],b);
+    }
+  }else if(kind==="bird"){
+    face("#5f5044",[2.3,.1,0],[.4,.5,.45],[-2.2,0,0],[.4,.5,-.45]);
+    for(const side of [-1,1]){
+      const wrist=[.2,.7,2*side,.42], tip=[-1.7,1.15,4.4*side,1];
+      face("#706555",[1,.2,0],wrist,tip,[-1.1,.15,1.5*side,.28],[-1,.12,0]);
+      face("#d7c6a9",wrist,tip,[-1.1,.15,1.5*side,.28]);
+    }
+  }else{
+    for(let j=0;j<7;j++){
+      const a=j*Math.PI*2/7,b=(j+1)*Math.PI*2/7;
+      face(j%2?"#623c37":"#4a3736",[6*Math.cos(a),0,5*Math.sin(a)],[6*Math.cos(b),0,5*Math.sin(b)],
+        [2.35*Math.cos(b),2,2*Math.sin(b)],[2.35*Math.cos(a),2,2*Math.sin(a)]);
+      face("#ee883a",[0,1.8,0],[2.35*Math.cos(b),2,2*Math.sin(b)],[2.35*Math.cos(a),2,2*Math.sin(a)]);
+    }
+    for(let j=1;j<=14;j++){
+      const r=j%3===0?.52:.30;
+      face(j%3===0?"#ffdc70":"#ff9041",[-r,0,0,j],[0,2*r,0,j],[r,0,0,j],[0,-2*r,0,j]);
+    }
+  }
+  const stations=[.085,.29,.48,.685,.87];
+  function point(out,vertex,t,i){
+    const [x,y,z,k=0]=vertex,phase=t+i*1.71;
+    let dx=0,dy=0,dz=0;
+    if(kind==="vent" && k){
+      const cycle=phase*.53+k*.381966,age=cycle-Math.floor(cycle),angle=k*2.39996;
+      const spread=(4+k%4)*age;
+      dx=spread*Math.cos(angle);dz=spread*Math.sin(angle);
+      dy=2+4*age*(1-age)*(5+k%6);
+    }else if(kind==="sail"){
+      dy=.22*Math.sin(phase*1.7)+.029*x*Math.sin(phase*.88);
+      dx=.13*y*Math.sin(phase*.75);dz=k*Math.sin(phase*4);
+    }else if(kind==="kite"){
+      dx=2.1*Math.sin(phase*.62)+k*.85*Math.sin(phase*3+k);
+      dy=12+1.25*Math.sin(phase*.82)+.14*x*Math.cos(phase*.62);
+      dz=2.2*Math.cos(phase*.62);
+    }else if(kind==="bird"){
+      dx=7*Math.sin(phase*.38);dz=4*Math.cos(phase*.38);
+      dy=10+2*Math.sin(phase*.52)+k*(.5+1.5*Math.sin(phase*3.1));
+    }
+    out[0]=x+dx;out[1]=y+dy;out[2]=z+dz;return out;
+  }
+  return {kind,facets,stations,point};
+}
+function rcTableauChase(T,scene,tableau,course,land,width){
+  const positions=[],colors=[],local=[],basis=[],indices=[];
+  for(const [i,progress] of tableau.stations.entries())for(const side of [-1,1]){
+    const distance=course.distance(progress+(side>0?.037:0));
+    const station=course.point(distance,side*(width+(tableau.kind==="sail"?38:22)));
+    if(tableau.kind==="sail")station.y=-5.4;
+    if(tableau.kind==="vent")Object.assign(station,land.terrain((distance-course.start)/(course.end-course.start),.35,side));
+    const scale=(tableau.kind==="sail"?.74:.82)+.18*Math.sin(i*3+side);
+    const cs=scale*Math.cos(station.yaw),sn=scale*Math.sin(station.yaw);
+    for(const {color,pts} of tableau.facets){
+      const first=positions.length/3,c=new T.Color(color);
+      for(const [x,y,z,k=0] of pts){
+        positions.push(station.x+x*cs+z*sn,station.y+y*scale,station.z-x*sn+z*cs);
+        local.push(x,y,z,k);basis.push(cs,sn,scale,(i+side*.22)*1.71);colors.push(c.r,c.g,c.b);
+      }
+      for(let j=1;j<pts.length-1;j++)indices.push(first,first+j,first+j+1);
+    }
+  }
+  // One static buffer for both banks. Only the scene clock changes each frame.
+  const geo=new T.BufferGeometry(),clock={value:0};
+  for(const [name,data,size] of [["position",positions,3],["color",colors,3],["localPoint",local,4],["siteBasis",basis,4]])
+    geo.setAttribute(name,new T.Float32BufferAttribute(data,size));
+  geo.setIndex(indices);
+  const motion={
+    sail:"d.y=.22*sin(t*1.7)+.029*p.x*sin(t*.88); d.x=.13*p.y*sin(t*.75); d.z=k*sin(t*4.);",
+    bird:"d.x=7.*sin(t*.38);d.z=4.*cos(t*.38);d.y=10.+2.*sin(t*.52)+k*(.5+1.5*sin(t*3.1));",
+    kite:"d.x=2.1*sin(t*.62)+k*.85*sin(t*3.+k);d.y=12.+1.25*sin(t*.82)+.14*p.x*cos(t*.62);d.z=2.2*cos(t*.62);",
+    vent:"if(k>0.){float a=fract(t*.53+k*.381966),r=(4.+mod(k,4.))*a;d=vec3(r*cos(k*2.39996),2.+4.*a*(1.-a)*(5.+mod(k,6.)),r*sin(k*2.39996));}"
+  };
+  const mat=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true});
+  mat.customProgramCacheKey=()=>"course-tableau-"+tableau.kind;
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.siteTime=clock;
+    shader.vertexShader="uniform float siteTime; attribute vec4 localPoint,siteBasis;\n"+shader.vertexShader.replace("#include <begin_vertex>",
+      "#include <begin_vertex>\n{vec3 p=localPoint.xyz,d=vec3(0.);float k=localPoint.w,t=siteTime+siteBasis.w;"+motion[tableau.kind]+
+      "transformed+=vec3(d.x*siteBasis.x+d.z*siteBasis.y,d.y*siteBasis.z,-d.x*siteBasis.y+d.z*siteBasis.x);}");
+  };
+  const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;scene.add(mesh);
+  return t=>{clock.value=t;};
+}
+function rcTableauBroadcast(ctx,tableau,xAt,w,h,t){
+  const out=[];
+  for(const [i,station] of tableau.stations.entries()){
+    const x=xAt(station),unit=h*(.0042+.0005*Math.sin(i*3-1));
+    if(x< -35 || x>w+35)continue;
+    const y=h*(tableau.kind==="sail"?.61:tableau.kind==="vent"?.65:.57);
+    for(const {color,pts} of tableau.facets){
+      ctx.beginPath();pts.forEach((v,j)=>{
+        tableau.point(out,v,t,i-.22);
+        const px=x+unit*(out[0]+.48*out[2]),py=y-unit*(out[1]-.19*out[2]);
+        if(j)ctx.lineTo(px,py);else ctx.moveTo(px,py);
+      });
+      ctx.closePath();ctx.fillStyle=color;ctx.fill();
+    }
+  }
+}
+
+function rcPassingLight(material,clock,time){
+  const key=material.customProgramCacheKey();
+  const previous=material.onBeforeCompile.bind(material);
+  material.customProgramCacheKey=()=>key+"-passing-light-"+time;
+  material.onBeforeCompile=shader=>{
+    previous(shader);
+    shader.uniforms.lightClock=clock;
+    shader.vertexShader="varying vec2 lightSite;\n"+shader.vertexShader.replace("#include <worldpos_vertex>",
+      "#include <worldpos_vertex>\nlightSite=(modelMatrix*vec4(transformed,1.)).xz;");
+    shader.fragmentShader="varying vec2 lightSite; uniform float lightClock;\n"+shader.fragmentShader.replace("#include <color_fragment>",
+      "#include <color_fragment>\nfloat along=dot(lightSite,vec2(.039,.021)); float across=dot(lightSite,vec2(-.015,.046));"+
+      "float light=smoothstep(-.65,.77,sin(along+lightClock*.09+.8*sin(across))+.47*sin(across*1.6-lightClock*.06));"+
+      (time==="night"||time==="dusk"?"diffuseColor.rgb*=mix(vec3(.83,.86,.96),vec3(1.04,1.04,1.09),light);":
+      "diffuseColor.rgb*=mix(vec3(.72,.80,.91),vec3(1.12,1.07,.99),light);"));
+  };
 }
