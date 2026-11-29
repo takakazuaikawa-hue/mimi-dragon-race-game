@@ -26,10 +26,10 @@ const rcChaseScripts=new Map();
 function rcLoadChaseRuntime(){
   const sources=[
     "js/vendor/three-r160.min.js",
-    "js/race_chase_landscape.js?v=20261129island4",
-    "js/race_chase_legs.js?v=20261128d",
+    "js/race_chase_landscape.js?v=20261130flight1",
+    "js/race_chase_legs.js?v=20261130flight1",
     "js/race_chase_head.js?v=20261129lungs1",
-    "js/race_chase_camera.js?v=20261129kick1"
+    "js/race_chase_camera.js?v=20261130flight1"
   ];
   return Promise.all(sources.map(src=>{
     if(!rcChaseScripts.has(src)){
@@ -1085,7 +1085,7 @@ function _rcRigV2At(rig, eff) {
         c.width = Math.max(1, Math.round(img.width * lv)); c.height = Math.max(1, Math.round(img.height * lv));
         const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height); img = c;
       }
-      return { role: p.role, _img: img, rect: { x: p.rect.x * lv, y: p.rect.y * lv }, pivot: { x: p.pivot.x * lv, y: p.pivot.y * lv } };
+      return { role: p.role, source:p, _img: img, rect: { x: p.rect.x * lv, y: p.rect.y * lv }, pivot: { x: p.pivot.x * lv, y: p.pivot.y * lv } };
     }) };
   }
   return r;
@@ -1098,10 +1098,10 @@ function _rcCtxScale(ctx) {
 }
 // 根元(右)固定のしなり。_rcBendStrips と同じ波だが「位相0＝元の絵そのまま」になるよう基準位置からの差分で動かす
 // （図鑑・馬券カード・スカウト等の静止画は gait:0 で描くので、翼が歪まず絵のとおりに見える）。
-function _rcBendStripsV2(ctx, img, bx, by, phase, amp, sqy) {
+function _rcBendStripsV2(ctx, img, bx, by, phase, amp, sqy, sourceHeight=img.height) {
   // 帯の数は画面上の幅に合わせる（約3px/帯）。固定10本だとウィニングカット（150px）で
   // 帯のずれが階段状のギザギザに見えていた（2026-09-25 実機録画で確認）。
-  const W = img.width, H = img.height, n = Math.max(8, Math.min(64, Math.round(W * _rcCtxScale(ctx) / 3))), step = W / n;
+  const W = img.width, H = sourceHeight, n = Math.max(8, Math.min(64, Math.round(W * _rcCtxScale(ctx) / 3))), step = W / n;
   for (let i = 0; i < n; i++) {
     const u = 1 - (i + 0.5) / n, k = u * u;                           // 0=付け根(右) .. 1=先端(左)
     const off = (Math.sin(phase + u * 1.6) - Math.sin(u * 1.6) + 0.25 * (Math.sin(2 * phase + u * 1.6) - Math.sin(u * 1.6))) * amp * k * H;
@@ -1163,14 +1163,52 @@ function rcScaleCharge(ctx,part,x,y,beat){
   ctx.globalAlpha*=.45*beat.charge;
   ctx.drawImage(part._charge,x,y,part._img.width,part._img.height);
 }
-function _rcDrawRigV2Parts(ctx, parts, wingPh, wingAmp, tailPh, breathe, beat) {
+// Cut at the underside recorded for this animal. Shearing the lower strips
+// about that line leaves the shoulder attached throughout stance and recovery.
+function rcProfileStride(ctx,part,bx,by,body,fit,motion,breathe){
+  const img=part._img,w=img.width,h=img.height;
+  const localX=u=>Math.max(0,Math.min(w,Math.round(body.rect.x+body._img.width*u-part.rect.x)));
+  const cut=Math.max(0,Math.min(h,Math.round(body.rect.y+body._img.height*fit[0]-part.rect.y)));
+  if(cut>0){
+    if(part.role==="tail")_rcBendStripsV2(ctx,img,bx,by,motion.phase*.64-.9,.09,null,cut);
+    else ctx.drawImage(img,0,0,w,cut,bx,by-cut*breathe,w,cut*(1+breathe));
+  }
+  if(cut===h)return;
+  const split=localX((fit[1]+fit[3])*.5+.04),end=localX(fit[3]+.16),begin=localX(fit[1]-.13);
+  const y=by+cut,height=h-cut;
+  if(begin)ctx.drawImage(img,0,cut,begin,height,bx,y,begin,height);
+  for(let leg=0;leg<2;leg++){
+    const x=leg?split:begin,width=(leg?end:split)-x;if(width<=0)continue;
+    const cycle=motion.stride-(leg?.44:0)*2*Math.PI;
+    const fold=(1-Math.cos(cycle))*.5;
+    ctx.save();ctx.translate(bx+x,y);
+    ctx.transform(1,0,-.48*Math.sin(cycle),1-.24*fold*fold,0,0);
+    ctx.drawImage(img,x,cut,width,height,0,0,width,height);ctx.restore();
+  }
+  if(end<w)ctx.drawImage(img,end,cut,w-end,height,bx+end,y,w-end,height);
+}
+
+function rcProfileWing(ctx,img,bx,by,beat){
+  const dir=-bx>img.width*.5?-1:1;
+  const k=beat.amplitude;
+  ctx.rotate(-dir*k*.37*beat.extension);
+  const fold=k*beat.recovery;
+  ctx.transform(1-.13*fold,0,-dir*.07*fold,1-.16*fold,0,0);
+  _rcBendStripsV2(ctx,img,bx,by,beat.phase-.86,.105*k,1-.18*k*(1-beat.extension)*.5);
+}
+function _rcDrawRigV2Parts(ctx, parts, wingPh, wingAmp, tailPh, breathe, beat, motion, feet) {
   const k = wingAmp / 0.18;                                            // 既存の強さ指定（0.18＝全力の羽ばたき）を倍率に
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i]; if (!p._img) continue;
     const bx = p.rect.x - p.pivot.x, by = p.rect.y - p.pivot.y;
     ctx.save();
     ctx.translate(p.pivot.x, p.pivot.y);
-    if (p.role === 'wing') _rcWingFlapV2(ctx, p._img, bx, by, wingPh, k);                 // 翼根固定の回転＋遠近＋しなり
+    if(motion && p.role==='wing')rcProfileWing(ctx,p._single||p._img,bx,by,motion);
+    else if(feet && (p.role==='body'||p.role==='tail')){
+      rcProfileStride(ctx,p,bx,by,feet.body,feet.fit,motion,breathe);
+      if(p.role==='body' && beat?.charge>.015)rcScaleCharge(ctx,p,bx,by,beat);
+    }
+    else if (p.role === 'wing') _rcWingFlapV2(ctx, p._img, bx, by, wingPh, k);                 // 翼根固定の回転＋遠近＋しなり
     else if (p.role === 'tail') _rcBendStripsV2(ctx, p._img, bx, by, tailPh, 0.16);      // 尾の付け根固定（翼より遅れてしなる）
     else {
       if (p.role === 'body') ctx.scale(1, 1 + breathe);
@@ -1203,15 +1241,15 @@ function rcDrawDragonRigV2(ctx, o) {
   const px = (o.scale || 1) * RC_DRG.px, g = o.gait || 0;
   const targetH = RC_DSP_H * (o.scale || 1) * (RC_SIZE_MUL[o.id] || 1);   // スプライトと同じ正規化＝大きさは今と同じ
   const sc = targetH / b.h, w = b.w * sc, h = b.h * sc;
-  const bob = o.grounded ? Math.abs(Math.sin(g)) * 0.6 : Math.sin(g * 0.7) * (o.down ? 0.4 : 0.5);
+  const bob = o.beat ? 0 : o.grounded ? Math.abs(Math.sin(g)) * 0.6 : Math.sin(g * 0.7) * (o.down ? 0.4 : 0.5);
   const amp = o.grounded ? 0.05 : (o.down ? 0.10 : 0.18)*(o.beat?.power ?? 1), wk = amp / 0.18, wph = o.beat?.phase ?? g * 1.35;
   ctx.save();
   ctx.translate(o.x, o.y);
   if (o.spin) ctx.rotate(o.spin);
   if (o.tumble) ctx.rotate(o.tumble);
-  ctx.rotate(-(o.lean || 0) * 0.05 + (o.bank || 0) * 0.10 + 0.02 * wk * _rcWingStroke(wph));   // 打ち下ろしで機首が少し上がる
+  ctx.rotate(-(o.lean || 0) * 0.05 + (o.bank || 0) * 0.10 + (o.beat ? -.045*o.beat.heave : 0.02 * wk * _rcWingStroke(wph)));   // 打ち下ろしで機首が少し上がる
   if (o.squash && o.squash !== 1) { const sq = Math.max(0.7, Math.min(1.3, o.squash)); ctx.scale(2 - sq, sq); }
-  ctx.translate(0, -bob * px * 0.9 + h * 0.035 * wk * _rcWingLift(wph));                        // 打ち下ろしで体が浮く（揚力）
+  ctx.translate(0, -bob * px * 0.9 + (o.beat ? -h*.039*o.beat.heave : h*.035*wk*_rcWingLift(wph)));                        // 打ち下ろしで体が浮く（揚力）
   { const _au = o.design && o.design.aura; ctx.save(); ctx.globalAlpha = _au ? 0.34 : 0.20; const gc = _au || rcShade(o.color || '#888', 46), rr = (_au ? 0.62 : 0.5) * Math.max(w, h);
     const ng = ctx.createRadialGradient(0, -h * 0.45, 2, 0, -h * 0.45, rr); ng.addColorStop(0, rcRgba(gc, _au ? 0.8 : 0.6)); ng.addColorStop(0.6, rcRgba(gc, 0.14)); ng.addColorStop(1, rcRgba(gc, 0));
     ctx.fillStyle = ng; ctx.beginPath(); ctx.arc(0, -h * 0.45, rr, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
@@ -1222,7 +1260,30 @@ function rcDrawDragonRigV2(ctx, o) {
   ctx.scale(sc / r.lv, sc / r.lv);
   ctx.translate(-b.x * r.lv, -b.y * r.lv);
   const breathe=o.beat ? .029*o.beat.chest : Math.sin(g*.5)*.012;
-  _rcDrawRigV2Parts(ctx,r.parts,wph,amp,wph-1.3,breathe,o.showBreath?o.beat:null);
+  const motion=o.beat?.mobile?o.beat:null;
+  if(motion && r.feet===undefined){
+    const wing=r.parts.find(p=>p.role==="wing");
+    if(wing){
+      const src=wing.source,art=src._single || (src._single=rcSingleWing(o.id,src._img));
+      if(r.lv===1)wing._single=art;
+      else{
+        const mip=document.createElement("canvas");mip.width=Math.max(1,Math.round(art.width*r.lv));mip.height=wing._img.height;
+        mip.getContext("2d").drawImage(art,0,0,mip.width,mip.height);wing._single=mip;
+      }
+      r.wing=wing;
+    }
+    const body=r.parts.find(p=>p.role==="body"),fit=typeof RC_LEG_LANDMARKS!=="undefined" && RC_LEG_LANDMARKS[o.id];
+    r.feet=body && fit && !r.parts.some(p=>p.role==="wing")?{body,fit}:null;
+  }
+  if(motion && r.wing){
+    const p=r.wing,img=p._single;
+    // The far shoulder is visible over the withers. Foreshorten its wing
+    // towards the vanishing point and let the painted body occlude its root.
+    ctx.save();ctx.translate(p.pivot.x+img.width*.025,p.pivot.y-img.height*.05);
+    ctx.transform(.82,-.075,.17,.89,0,0);
+    rcProfileWing(ctx,img,p.rect.x-p.pivot.x,p.rect.y-p.pivot.y,motion);ctx.restore();
+  }
+  _rcDrawRigV2Parts(ctx,r.parts,wph,amp,wph-1.3,breathe,o.showBreath?o.beat:null,motion,motion && r.feet);
   if(o.showBreath && o.beat?.vapor)rcBroadcastBreath(ctx,rig,r,o.beat,o.id,breathe);
   ctx.restore();
 }
@@ -2187,7 +2248,7 @@ function startRaceCanvas(container, ctx) {
     const art=rcParaFor(race,()=>{if(document.contains(canvas))bakePara();},RC_TIME_DIR[time]);
     if(!art?.ok)return;
     skyBase=null;
-    const [vista,,near]=art.imgs, px=Math.min(2,dpr || 1);
+    const [vista,shore,near]=art.imgs, px=Math.min(2,dpr || 1);
     const festival=RC_ISLAND_FESTIVALS[race.region];
     const sourceH=vista.height*(festival?.vista?1:.83);
     const scale=Math.max(cw*1.28/vista.width,ch/sourceH);
@@ -2202,7 +2263,28 @@ function startRaceCanvas(container, ctx) {
     const feather=pen.createLinearGradient(0,0,0,tile.height*.17);
     feather.addColorStop(0,"transparent");feather.addColorStop(1,"black");
     pen.globalCompositeOperation="destination-in";pen.fillStyle=feather;pen.fillRect(0,0,tile.width,tile.height);
-    paraBaked={slug:art.slug,festival,standard:festival && rcFestivalStandard(festival),vista,sourceH,width,height,top,haze:conf.haze,trackW,trackH,tile,
+    // L2 is the painted near shore / stands. Keep its alpha skyline and
+    // feather out the baked track at the foot, where the scrolling L3 takes over.
+    const mid=document.createElement("canvas");
+    const midH=ch*(festival?.vista ? .17 : .24),section=.34;
+    mid.height=Math.max(1,Math.round(midH*px));mid.width=Math.round(mid.height*shore.width/(shore.height*section));
+    const bank=mid.getContext("2d");
+    bank.drawImage(shore,0,shore.height*.32,shore.width,shore.height*section,0,0,mid.width,mid.height);
+    const mask=bank.createLinearGradient(0,0,0,mid.height);
+    mask.addColorStop(0,"transparent");mask.addColorStop(.24,"black");mask.addColorStop(.79,"black");mask.addColorStop(1,"transparent");
+    bank.globalCompositeOperation="destination-in";bank.fillStyle=mask;bank.fillRect(0,0,mid.width,mid.height);
+    // Crossfade the last eighth into the first. Track travel can now carry
+    // the shore past the camera continuously without a join or a mirrored town.
+    const lap=Math.max(2,Math.round(mid.width*.125)),loop=document.createElement("canvas");
+    loop.width=mid.width-lap;loop.height=mid.height;
+    const mix=loop.getContext("2d");mix.drawImage(mid,-lap,0);
+    const edge=document.createElement("canvas");edge.width=lap;edge.height=mid.height;
+    const blend=edge.getContext("2d");blend.drawImage(mid,0,0);
+    const seam=blend.createLinearGradient(0,0,lap,0);seam.addColorStop(0,"transparent");seam.addColorStop(1,"black");
+    blend.globalCompositeOperation="destination-in";blend.fillStyle=seam;blend.fillRect(0,0,lap,edge.height);
+    mix.drawImage(edge,loop.width-lap,0);
+    const midW=loop.width/px;
+    paraBaked={mid:loop,midW,midH,slug:art.slug,festival,standard:festival && rcFestivalStandard(festival),vista,sourceH,width,height,top,haze:conf.haze,trackW,trackH,tile,
       road:cctx.createPattern(tile,"repeat-x")};
   }
   // ★走る絵の高さは幅だけで決める（下限280px）。
@@ -3662,6 +3744,8 @@ function startRaceCanvas(container, ctx) {
       const pan=para.festival?.vista ? .09+.48*travel : para.slug==="caldera"?.035+.19*travel:.08+.84*travel;
       const left=-(para.width-cw)*pan;
       cctx.drawImage(para.vista,0,0,para.vista.width,para.sourceH,left,para.top,para.width,para.height);
+      const shoreOffset=((groundPixels*.36%para.midW)+para.midW)%para.midW;
+      for(let x=-shoreOffset;x<cw;x+=para.midW)cctx.drawImage(para.mid,x,ch*.84-para.midH,para.midW+.3,para.midH);
       const windTime=_reduceMotion?0:S.tau*timeline.durationSecHint;
       rcTableauBroadcast(cctx,tableau,p=>screenX(p,WINW),cw,ch,windTime);
       if(para.slug==="vento" || para.slug==="lumina")rcWindSurvey2D(cctx,para.slug,p=>screenX(p,WINW),ch,windTime);
@@ -4179,10 +4263,10 @@ function startRaceCanvas(container, ctx) {
           }
         }
       }
-      const bob = Math.sin(S.gait[dr.id]) * (1.6 + intensity);
       const flying=flight.sample(dr.id,P);
       const beat=S.preT>0 || S.entryT>0 ? null : flight.beat(dr.id,P,S.tau);
       const altitudePx=Math.min(flying.height*ch*.009*laneDepth(dr),Math.max(0,baseY-ch*.20));
+      const bob=beat?(beat.mobile && beat.winged===false ? -1.4*Math.cos(beat.stride*2) : 0):Math.sin(S.gait[dr.id])*(1.6+intensity);
       const y = baseY + bob - altitudePx;
       // 順位変動の検知→ポップ生成（standingsはタイムライン由来＝表示のみ・数値非干渉）
       if (_popsOn && S.prevStand && x > cw * 0.06 && x < cw * 0.94) {
@@ -4371,15 +4455,6 @@ function startRaceCanvas(container, ctx) {
         lean: intensity + (beh.lean || 0), down: down || beh.down, tumble: tumble, glow: glow, effort: effort,
         bank: bank, spread: spread, spin: beh.spin, squash: (beh.squash || 1) * _breath, grounded: S.entryT > 0
       };
-      // B-3 スピード残像：全開の竜だけ後方に2枚（drawImage2回ぶんの低コスト＝キャッシュ不要）
-      if (intensity > 0.85 && !down && !_reduceMotion && !beat?.kick && !beat?.gather && !(beat?.reserve>.25)) {
-        cctx.save();
-        cctx.globalAlpha = _prevAlpha * 0.10;
-        rcDrawDragon(cctx, Object.assign({}, _drawArgs, { x: dcx - 6 }));
-        cctx.globalAlpha = _prevAlpha * 0.05;
-        rcDrawDragon(cctx, Object.assign({}, _drawArgs, { x: dcx - 12 }));
-        cctx.restore();
-      }
       _drawArgs.liveRunner = P<1 && !_waiting;
       _drawArgs.showBreath = _place<=2 && !_waiting && P<1;
       if (_tilt !== 0) {

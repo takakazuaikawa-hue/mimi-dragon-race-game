@@ -67,6 +67,7 @@ function rcChaseCourse(race) {
 // Height above the track, shared by both cameras. Sample by distance so
 // pausing, scrubbing and a change of leader never restart the manoeuvre.
 function rcRaceFlight(race, dragons, rigs, reducedMotion, duration=55) {
+  const course=rcChaseCourse(race);
   const wind = race.mid === "aerial_wind_lane";
   const confined = race.mid === "crowded_bridge" || race.mid === "repeated_small_turns";
   const start = wind ? .30 : confined ? .61 : .46;
@@ -95,7 +96,8 @@ function rcRaceFlight(race, dragons, rigs, reducedMotion, duration=55) {
   }));
   const level = {height:0, pitch:0, stroke:0};
   return {
-    start,
+    start,course,
+    setStride(id,length){plans.get(id).stride=length;},
     lastCrest:Math.max(...Array.from(plans.values(),plan=>plan.crest)),
     beat(id,p,tau){
       const plan=plans.get(id),own=tau/plan.dr.finishTau;
@@ -125,7 +127,15 @@ function rcRaceFlight(race, dragons, rigs, reducedMotion, duration=55) {
       const fatigue=plan.dr.collapse?Math.min(1,Math.max(0,(own-.68)*6)):0;
       const glide=Math.max(0,Math.min(1,(p-plan.crest)*19,(.91-p)*18))*
         (.5+.5*Math.sin(p*38+plan.seed))*(1-surge);
-      return {phase,breath,kick:reducedMotion?0:kick,gather:reducedMotion?0:gather,reserve:reducedMotion?0:reserve,chest:reducedMotion?0:chest,cycle:Math.floor(cycles-.43),
+      // The loaded downstroke is shorter than the return. Body lift follows
+      // the shoulder; the wrist keeps travelling after the shoulder turns.
+      const swing=phase+.30*(1-Math.sin(phase));
+      const extension=Math.sin(swing),recovery=(1+Math.cos(swing))*.5;
+      const amplitude=reducedMotion?0:(.93+.39*surge-.19*reserve-.27*gather)*(1-.86*glide);
+      if(plan.winged==null && plan.rig?.ok)plan.winged=plan.rig.rig.parts.some(part=>part.role==="wing");
+      const heave=plan.winged?amplitude*Math.sin(swing-2.67):0;
+      const stride=plan.seed+course.distance(p)*2*Math.PI/(plan.stride||4.0);
+      return {phase,breath,winged:plan.winged,extension,recovery,amplitude,heave,stride,mobile:!reducedMotion,kick:reducedMotion?0:kick,gather:reducedMotion?0:gather,reserve:reducedMotion?0:reserve,chest:reducedMotion?0:chest,cycle:Math.floor(cycles-.43),
         vapor:reducedMotion || p>=1?0:((race.weather==="fog" || race.region==="ミストレイク地域") ? .88 : .63)+.28*surge+.18*fatigue,
         tint:plan.tint,charge:reducedMotion || p>=1?0:surge*(.30+.70*chest),power:reducedMotion?1:.95+.50*surge-.22*reserve-.37*gather-.68*glide-.12*fatigue,
         lean:reducedMotion?0:.052*surge+.088*kick-.10*gather-.036*fatigue,drive:reducedMotion?0:surge,glide:reducedMotion?0:glide};
@@ -160,6 +170,67 @@ const RC_CHASE_PAINT = {
 // Neutral alpha is shared by the WebGL puffs and the tinted broadcast stamps.
 const RC_BREATH_COLORS={amber:"#ffd3a2",ice:"#c3efff",pearl:"#e1e8e5"};
 const rcBreathStamps=new Map();
+// Each race painting contains both wings. These points trace the visible
+// leading edge to the near wrist, then the forearm back to its shoulder.
+// Coordinates are percentages of the original cutout, independent of its mip.
+const RC_NEAR_WING={
+  akane:[68,0,74,9,69,91],arashi:[53,2,66,17,68,92],baran:[57,0,77,13,73,87],benio:[45,7,64,14,62,92],
+  chiri:[58,3,65,33,66,82],enma:[53,0,66,2,62,86],gando:[59,2,70,12,63,78],gekka:[26,5,66,42,65,90],
+  glaze:[32,7,66,37,62,91],goka:[46,3,68,8,65,89],guren:[45,7,60,13,59,90],hayao:[52,0,69,15,69,88],
+  hayate:[50,1,65,17,64,89],hibana:[50,0,65,17,65,89],kabe:[45,0,57,5,49,95],kazemaru:[46,0,78,21,65,88],
+  kirari:[31,0,65,36,64,88],kogane:[45,0,63,15,62,88],miruka:[23,12,68,50,66,91],momu:[49,2,65,25,67,85],
+  murasame:[26,8,65,42,64,90],nagi:[44,0,68,16,63,94],phenix:[39,31,69,43,71,91],poro:[28,21,71,53,69,91],
+  raijin:[47,0,66,20,64,91],raiou:[44,12,63,30,61,87],raika:[28,25,67,30,65,91],reppu:[46,0,74,33,67,90],
+  rosso:[51,2,72,27,68,93],rubel:[34,4,71,45,68,90],sazare:[47,0,70,26,63,91],senpu:[48,0,67,29,62,91],
+  seram:[15,10,78,34,80,90],shakunetsu:[42,9,59,17,59,91],shio:[51,0,68,18,62,89],shirahae:[25,9,69,44,68,91],
+  sora:[48,1,72,11,65,90],souten:[36,22,66,43,67,95],stella:[37,13,63,40,71,96],susu:[49,1,64,17,62,89],
+  tenku:[54,1,77,10,64,92],tsumuji:[45,1,69,29,66,91],yoi:[25,9,65,43,63,91],yomi:[28,11,66,46,63,89],
+  yugiri:[26,5,72,38,68,91],yumeji:[46,2,69,35,68,86]
+};
+function rcSingleWing(id,img){
+  const fit=RC_NEAR_WING[id];
+  if(!fit)return img;
+  const [start,top,wrist,y,root,base]=fit;
+  const w=img.width/100,h=img.height/100;
+  const cut=document.createElement("canvas");
+  cut.width=Math.max(1,Math.ceil((Math.max(wrist+5,root+1))*w));cut.height=img.height;
+  const pen=cut.getContext("2d");
+  pen.scale(w,h);pen.beginPath();pen.moveTo(0,0);pen.lineTo(start,0);pen.lineTo(start,top);
+  pen.quadraticCurveTo((start+wrist)*.51,top+(y-top)*.21,wrist,y);
+  pen.quadraticCurveTo(wrist+4,y-1,wrist+5,y+6);
+  pen.quadraticCurveTo(wrist+1,y+4,wrist-1,y+8);
+  pen.bezierCurveTo(wrist-5,y+14,root-8,base-15,root,base);
+  pen.quadraticCurveTo(root-4,base+3,root-10,base-1);
+  pen.lineTo(0,100);pen.closePath();pen.clip();pen.setTransform(1,0,0,1,0,0);
+  pen.drawImage(img,0,0);
+  // Discard disconnected flecks from the far wing or painted toes. Classify
+  // only a thumbnail; the final edge and colour still come from the full art.
+  const stamp=document.createElement("canvas");stamp.width=80;stamp.height=64;
+  const small=stamp.getContext("2d",{willReadFrequently:true});small.drawImage(cut,0,0,80,64);
+  const frame=small.getImageData(0,0,80,64),labels=new Uint16Array(80*64),queue=new Uint16Array(labels.length);
+  let label=0,largest=0,area=0;
+  for(let i=0;i<labels.length;i++){
+    if(labels[i] || frame.data[i*4+3]<35)continue;
+    label++;let length=1;queue[0]=i;labels[i]=label;
+    for(let j=0;j<length;j++){
+      const pos=queue[j],x=pos%80;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        const n=pos+80*dy+dx;
+        if(x+dx<0 || x+dx>=80 || n<0 || n>=labels.length || labels[n] || frame.data[n*4+3]<35)continue;
+        labels[n]=label;queue[length++]=n;
+      }
+    }
+    if(length>area){area=length;largest=label;}
+  }
+  if(label>1){
+    // Cut only isolated painted cells; leave fully transparent cells and
+    // antialiased contour pixels around the retained component untouched.
+    for(let i=0;i<labels.length;i++)frame.data[4*i+3]=labels[i] && labels[i]!==largest?0:255;
+    small.putImageData(frame,0,0);pen.globalCompositeOperation="destination-in";pen.drawImage(stamp,0,0,cut.width,cut.height);
+  }
+  return cut;
+}
+
 function rcBreathStamp(color){
   if(rcBreathStamps.has(color))return rcBreathStamps.get(color);
   const cv=document.createElement("canvas");cv.width=72;cv.height=48;

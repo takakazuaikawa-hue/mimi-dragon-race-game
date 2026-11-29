@@ -178,7 +178,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
   }
   // The broad clock stadium has an apron outside its eight racing lanes.
   const laneSpacing=4.8, width=(race.region==="グランドクロック地域"?9.8:laneSpacing)*4.15;
-  const course=rcChaseCourse(race), coursePoint=course.point, distanceAt=course.distance;
+  const course=flight.course, coursePoint=course.point, distanceAt=course.distance;
   const slug=RC_PARA_SLUG[race.region] || "stadium", grandclock=slug==="grandclock";
   const paint=RC_CHASE_PAINT[slug] || RC_CHASE_PAINT.grandclock;
   const festival=RC_ISLAND_FESTIVALS[race.region];
@@ -332,7 +332,9 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
   let disposed=false, sceneryReady=false;
   const festivalClock={value:0},quietScenery=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const tableau=rcTableauChase(T,scene,rcIslandTableau(race),course,land,width,texture);
+  const rockGrain=rcGroundGrain(T);textures.push(rockGrain);
   rcPassingLight(dirt,festivalClock,time);
+  rcTerrainFinish(dirt,rockGrain,slug,festival?.vista,false);
   rcIslandAir(T,scene,course,land,slug,festival,festivalClock,texture,time);
   if(slug==="vento" || slug==="lumina")rcWindSurvey3D(T,scene,course,width,slug,festivalClock);
   if(slug==="ringrosso" && !festival)rcRussetArcade(T,scene,course,width);
@@ -535,6 +537,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       }
       if(slug==="caldera")rcLavaStrata(bank,festivalClock);
       rcPassingLight(bank,festivalClock,time);
+      rcTerrainFinish(bank,rockGrain,slug,festival?.vista,true);
       for(const side of [-1,1]){
         mesh(scene,land.vergeGeometry(side),bank);
         mesh(scene,land.geometry(side),bank);
@@ -670,6 +673,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     const rect=parts.find(p=>p.role==="body")?.rect||b;
     if(dr.id==="poro")rcPoroProfileTrim(T,body,canvas,rect,b,k);
     const legRig=rcChaseLegs(T,dr.id,body,canvas,rect,b,k,texture,!!wing);
+    if(legRig && !wing)flight.setStride(dr.id,legRig.stride);
     const mat=imageMaterial(texture(canvas));
     // Sample the side art into two joined relief surfaces. Alpha retains the
     // full-resolution scales, eyes and silhouette even for a close camera.
@@ -796,21 +800,29 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     }
     const wings=[];
     if(wing){
-      const r=wing.rect,p=wing.pivot,dir=p.x>r.x+r.w/2?-1:1;
-      const wmat=imageMaterial(texture(wing._img));
+      const source=wing._single || (wing._single=rcSingleWing(dr.id,wing._img));
+      const r={...wing.rect,w:wing.rect.w*source.width/wing._img.width},p=wing.pivot;
+      const dir=p.x>r.x+r.w/2?-1:1;
+      const wmat=imageMaterial(texture(source));
+      // Use the deformed membrane for light and shade on its painted surface.
+      wmat.onBeforeCompile=shader=>{
+        shader.vertexShader="varying vec3 membraneSite;\n"+shader.vertexShader.replace("#include <project_vertex>",
+          "#include <project_vertex>\nmembraneSite=(modelMatrix*vec4(transformed,1.)).xyz;");
+        shader.fragmentShader="varying vec3 membraneSite;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
+          #include <map_fragment>
+          vec3 n=cross(dFdx(membraneSite),dFdy(membraneSite));
+          n*=inversesqrt(max(dot(n,n),1.e-10));
+          float sky=dot(n,vec3(-.34,.87,.35))*.5+.5;
+          diffuseColor.rgb*=mix(vec3(.65,.72,.84),vec3(1.15,1.10,1.04),sky);`);
+      };
       // The shoulder marker lies inside a side-view cutout. Find the actual
       // root edge in its alpha mask before unrolling the span into depth.
       const wm=document.createElement("canvas");wm.width=64;wm.height=40;
-      const wc=wm.getContext("2d");wc.drawImage(wing._img,0,0,64,40);
+      const wc=wm.getContext("2d");wc.drawImage(source,0,0,64,40);
       const wa=wc.getImageData(0,0,64,40).data;
-      let weight=0,rootV=0;
-      for(let x=0;x<64;x++)for(let y=0;y<40;y++){
-        const inward=dir<0?63-x:x;
-        if(inward>8)continue;
-        const w=wa[4*(y*64+x)+3]*(9-inward);
-        weight+=w;rootV+=w*(y+.5)/40;
-      }
-      rootV=weight?rootV/weight:(p.y-r.y)/r.h;
+      // The wrist projects beyond the shoulder in profile. Its painted
+      // highlight is not the joint; use the registered anatomical pivot.
+      const rootV=T.MathUtils.clamp((p.y-r.y)/r.h,0,1);
       for(const side of [-1,1]){
         const geo=new T.PlaneGeometry(1,1,22,9),m=mesh(body,geo,wmat);
         m.frustumCulled=false;
@@ -926,15 +938,15 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       m.resp=beat;m.lungs.value=beat.chest;m.heat.value=beat.charge;
       const phase=beat.phase;drive.set(dr.id,beat.drive);
       const neck=m.face?.userData.neck;
-      if(neck)neck.rotation.z=.032*Math.sin(phase-.95);
+      if(neck)neck.rotation.z=beat.mobile?-.031*beat.heave+.024*beat.gather:0;
       m.tailPhase.value=phase*.64;
       const winged=m.wings.length>0;
       const grade=Math.atan2(coursePoint(distance+1,0).y-coursePoint(distance-1,0).y,2);
-      const gait=m.legRig && !winged?distance*2*Math.PI/m.legRig.stride+lanes[dr.id]:phase;
-      const pitch=pose.pitch-beat.lean+(winged?.026*beat.power:.012)*Math.cos(gait);
+      const gait=winged?phase:beat.stride;
+      const pitch=pose.pitch-beat.lean+(winged?.052*beat.heave:beat.mobile?.042*Math.sin(gait-.65):0);
       m.body.rotation.z=pitch+(winged?0:grade);
-      const sole=m.legRig?rcPoseChaseLegs(m.legRig,gait,Math.min(1,pose.height/5+.26*beat.drive),winged,pitch):0;
-      m.body.position.y=winged?1.65+pose.height+.24*beat.power*Math.sin(phase-.75):(.032-sole)/Math.cos(grade);
+      const sole=m.legRig?rcPoseChaseLegs(m.legRig,gait,Math.min(1,pose.height/5+.26*beat.drive),winged,pitch,beat):0;
+      m.body.position.y=winged?1.65+pose.height+.32*beat.heave:(.032-sole)/Math.cos(grade);
       if(!winged)pos.y+=m.body.position.y-1.65;
       m.shadow.rotation.order="ZXY";m.shadow.rotation.z=grade;
       if(m.footShadows){
@@ -957,17 +969,18 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       const columns=m.wings[0].geo.parameters.widthSegments+1;
       for(let col=0;col<columns;col++){
         const t=m.wings[0].coords[col][3];
-        const wave=phase-.72*t,stroke=Math.sin(wave);
-        const wrist=t*t*(3-2*t),recovery=(1+Math.cos(wave))*.5;
-        const flap=.20+.075*beat.glide+(.49+.16*pose.stroke)*beat.power*stroke+.16*wrist*Math.sin(wave-.85);
+        const wrist=t*t*(3-2*t),wave=phase-.86*wrist;
+        const swing=wave+.30*(1-Math.sin(wave)),recovery=(1+Math.cos(swing))*.5;
+        const flap=.17+.09*beat.glide+beat.amplitude*((.68+.12*pose.stroke)*Math.sin(swing)
+          +.20*wrist*Math.sin(swing-.92));
         const sin=Math.sin(flap),cos=Math.cos(flap);
         for(const {geo,coords,side} of m.wings){
           const attr=geo.attributes.position;
           for(let i=col;i<coords.length;i+=columns){
             const [u,v,span,t]=coords[i];
-            const reach=span*.86*(.88+.12*t)*(1-(.12+.17*beat.gather)*wrist*recovery),chord=-v*.72;
-            const camber=.105*reach*(1-t)*Math.cos(wave);
-            attr.setXYZ(i,u*.53-v*.44-(.13*recovery+.20*beat.kick)*span*wrist,reach*sin+chord*cos+camber,side*(reach*cos-chord*sin));
+            const reach=span*1.12*(.88+.12*t)*(1-beat.amplitude*(.22+.12*beat.gather)*wrist*recovery),chord=-v*.72;
+            const camber=.24*beat.amplitude*reach*(1-t)*(1-recovery);
+            attr.setXYZ(i,u*.53-v*.44-(.24*recovery*beat.amplitude+.11*beat.kick)*span*wrist,reach*sin+chord*cos+camber,side*(reach*cos-chord*sin));
           }
         }
       }

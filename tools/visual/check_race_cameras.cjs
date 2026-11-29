@@ -55,6 +55,14 @@ async function verify() {
       await page.waitForFunction(()=>state.current.racePlayer?.cameraReady,null,{timeout:90000});
       const frames = await page.evaluate(() => {
         const race = state.current.race, course = rcChaseCourse(race);
+        // A double-wing painting mapped onto each shoulder yields four
+        // silhouettes in the front view. Check the actual warmed race assets.
+        for(const dr of state.current.timeline.dragons){
+          const rig=_rcDragonRigV2(dr.id).rig,wing=rig.parts.find(p=>p.role==="wing");
+          if(wing && (!wing._single || wing._single.width>=wing._img.width)){
+            throw Error(dr.id+" needs an isolated flight membrane");
+          }
+        }
         for (const progress of [0, 1/3, 2/3, 1]) {
           for (const lane of [-34.3, 0, 34.3]) {
             const a = course.point(course.distance(progress), lane);

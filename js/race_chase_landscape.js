@@ -39,6 +39,7 @@ function rcChaseLandscape(T, course, width, slug, venue){
     p.y+=relief;
     return p;
   }
+  const surfaces=new Map();
   function geometry(side){
     const positions=[],uv=[],flow=[],colors=[],indices=[];
     for(let i=0;i<=sections;i++){
@@ -61,6 +62,7 @@ function rcChaseLandscape(T, course, width, slug, venue){
     g.setAttribute("color",new T.Float32BufferAttribute(colors,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
     g.setAttribute("flowCoord",new T.Float32BufferAttribute(flow,2));
     g.setIndex(indices);g.computeVertexNormals();
+    surfaces.set(side,g.attributes.position);
     const normals=g.attributes.normal,shades=g.attributes.color;
     for(let i=0;i<normals.count;i++){
       const up=normals.getY(i)<0?-1:1;
@@ -95,7 +97,23 @@ function rcChaseLandscape(T, course, width, slug, venue){
     g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.setAttribute("color",new T.Float32BufferAttribute(shades,3));
     g.setAttribute("flowCoord",new T.Float32BufferAttribute(flow,2));g.setIndex(indices);return g;
   }
-  return {terrain,geometry,vergeGeometry,cliff,lake,sections};
+  // Return the point on the rendered triangle, including its slope. A plant
+  // placed on the analytic height alone can hover above a broad cliff facet.
+  function surface(u,v,side){
+    const pos=surfaces.get(side);
+    if(!pos || u<0 || u>1 || v<0 || v>levels[levels.length-1])return terrain(u,v,side);
+    const row=Math.min(sections-1,Math.floor(u*sections)),du=u*sections-row;
+    let col=0;while(col<levels.length-2 && levels[col+1]<v)col++;
+    const dv=(v-levels[col])/(levels[col+1]-levels[col]),a=row*levels.length+col,d=a+levels.length+1;
+    const b=dv<=du?a+levels.length:a+1,wa=1-Math.max(du,dv),wc=Math.min(du,dv),wb=1-wa-wc;
+    const x=pos.getX(a),y=pos.getY(a),z=pos.getZ(a);
+    const bx=pos.getX(b)-x,by=pos.getY(b)-y,bz=pos.getZ(b)-z;
+    const dx=pos.getX(d)-x,dy=pos.getY(d)-y,dz=pos.getZ(d)-z;
+    const det=bx*dz-dx*bz;
+    return {x:x+wb*bx+wc*dx,y:y+wb*by+wc*dy,z:z+wb*bz+wc*dz,
+      slopeX:Math.abs(det)>.0001?(by*dz-dy*bz)/det:0,slopeZ:Math.abs(det)>.0001?(bx*dy-dx*by)/det:0};
+  }
+  return {terrain:surface,geometry,vergeGeometry,cliff,lake,sections};
 }
 
 // Broken reflections of the lamps on either edge of the wet road.
@@ -259,6 +277,31 @@ function rcTracksidePlants(T,scene,course,width,slug,land,time,textures,ready,is
       batches[kind].push({pos,height,flip:hash(5+n)>.5?1:-1});
     }
   }
+  // Root small groups in the level shoulder just beyond the course edge.
+  // Distant vegetation alone barely moves when the leaders accelerate.
+  for(const side of [-1,1])for(let i=0;i<(grand?40:56);i++){
+    const sample=k=>{const v=Math.sin(i*81.7+side*39.1+k*13.92)*43758.51;return v-Math.floor(v);};
+    const station=course.start+(i+.2+.59*sample(1))*(course.end-course.start)/(grand?40:56);
+    for(let j=0;j<1+Math.floor(3*sample(2));j++){
+      const pos=course.point(station+j*(.9+sample(5)),side*(width+1.55+1.3*sample(3+j)));
+      const rock=sample(8+j)<(high?.65:lake?.29:.19);
+      batches[rock?0:1].push({pos,height:(grand?.44:high?.95:.68)*(.40+.82*sample(12+j)),flip:sample(6+j)>.5?-1:1});
+    }
+  }
+  const ground=[],shade=[],faces=[];
+  for(const batch of batches)for(const {pos,height} of batch){
+    const base=ground.length/3,r=Math.min(1.45,height*.36);
+    ground.push(pos.x,pos.y+.031,pos.z);shade.push(.065,.056,.049,.34);
+    for(let j=0;j<8;j++){
+      const angle=j*Math.PI/4,dx=r*1.35*Math.cos(angle),dz=r*Math.sin(angle);
+      ground.push(pos.x+dx,pos.y+.031+dx*(pos.slopeX||0)+dz*(pos.slopeZ||0),pos.z+dz);
+      shade.push(.065,.056,.049,0);faces.push(base,base+1+(j+1)%8,base+j+1);
+    }
+  }
+  const contact=new T.BufferGeometry();
+  contact.setAttribute("position",new T.Float32BufferAttribute(ground,3));
+  contact.setAttribute("color",new T.Float32BufferAttribute(shade,4));contact.setIndex(faces);
+  scene.add(new T.Mesh(contact,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide})));
   species.forEach((name,kind)=>{
     const batch=batches[kind];if(!batch.length)return;
     function place(img){
@@ -286,4 +329,48 @@ function rcTracksidePlants(T,scene,course,width,slug,land,time,textures,ready,is
       const img=new Image();img.onload=()=>place(img);img.src="images/scout/props/"+name+".webp";
     }
   });
+}
+
+/* The same continuous stone seam can be followed from a terrace over its
+   lip. Sample in world space so the drawing survives corners and camera cuts. */
+function rcGroundGrain(T){
+  let seed=7193;
+  const pixels=new Uint8Array(128*128);
+  for(let i=0;i<pixels.length;i++){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    pixels[i]=seed>>>24;
+  }
+  const map=new T.DataTexture(pixels,128,128,T.RedFormat);
+  map.wrapS=map.wrapT=T.RepeatWrapping;
+  map.minFilter=T.LinearMipMapLinearFilter;map.magFilter=T.LinearFilter;
+  map.generateMipmaps=true;map.needsUpdate=true;
+  return map;
+}
+function rcTerrainFinish(material,map,slug,vista,bank){
+  const previous=material.onBeforeCompile.bind(material),key=material.customProgramCacheKey();
+  const cliff=slug==="vento" || slug==="caldera" || slug==="ringrosso";
+  const water=slug==="mistlake" || slug==="lumina";
+  material.customProgramCacheKey=()=>key+"-soil-"+slug+"-"+vista+"-"+bank;
+  material.onBeforeCompile=shader=>{
+    previous(shader);shader.uniforms.rockGrain={value:map};
+    shader.vertexShader="varying vec3 soilSite;\n"+shader.vertexShader.replace("#include <project_vertex>",
+      "#include <project_vertex>\nsoilSite=(modelMatrix*vec4(transformed,1.)).xyz;");
+    shader.fragmentShader="varying vec3 soilSite; uniform sampler2D rockGrain;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
+      #include <map_fragment>
+      vec2 site=soilSite.xz+soilSite.y*vec2(.21,.68);
+      float bed=texture2D(rockGrain,site*.0013).r;
+      float chips=texture2D(rockGrain,site*.0181).r;
+      float sand=texture2D(rockGrain,site*.108).r;
+      float seam=texture2D(rockGrain,vec2(site.x*.0016+site.y*.0008,soilSite.y*.007+bed*.023+chips*.002)).r*2.-1.;
+      float ledge=smoothstep(.38,.93,seam);
+      ${bank && cliff?`float strata=.71+.38*bed+.13*ledge+.12*chips;
+        diffuseColor.rgb*=strata*mix(vec3(.83,.89,1.02),vec3(1.22,1.04,.87),ledge);
+        diffuseColor.rgb+=vec3(.012,.009,.006)*smoothstep(.72,.98,seam)*chips;`:
+        water?`float wet=smoothstep(.18,.78,bed+.18*chips);
+        diffuseColor.rgb*=mix(vec3(.72,.84,.95),vec3(1.06,1.05,.97),wet);
+        diffuseColor.rgb+=vec3(.015,.027,.037)*(1.-wet)*smoothstep(.48,.83,sand);`:
+        `diffuseColor.rgb*=mix(vec3(.78,.81,.86),vec3(1.12,1.09,1.02),bed)*(.87+.25*chips);
+        diffuseColor.rgb+=vec3(.025,.023,.016)*smoothstep(.63,.92,sand)*chips;`}
+    `);
+  };
 }

@@ -193,7 +193,7 @@ function rcChaseLegs(T,id,body,canvas,rect,b,k,texture,winged){
   return legs.length?{legs,hatchling:id==="poro",stride:3.50*Math.min(...legs.map(l=>l.l1+l.l2))}:null;
 }
 
-function rcPoseChaseLegs(rig,phase,lift,winged,pitch){
+function rcPoseChaseLegs(rig,phase,lift,winged,pitch,flight){
   let lowest=Infinity,clearance=Infinity;
   for(const leg of rig.legs){
     const {root,hinge,ankle,fore,side,l1,l2,a1,a2,bend}=leg;
@@ -203,15 +203,16 @@ function rcPoseChaseLegs(rig,phase,lift,winged,pitch){
     const cycle=phase-footfall*2*Math.PI;
     if(winged){
       const beat=Math.sin(cycle);
+      const tuck=(flight?.kick||0)*.31+(flight?.glide||0)*.20;
       if(rig.hatchling){
         root.scale.y=.78;
-        root.rotation.z=(fore?.11:-.22)+.12*Math.sin(cycle-.48);
+        root.rotation.z=(fore?.11:-.22)+.12*Math.sin(cycle-.48)-.36*tuck;
         hinge.rotation.z=bend*(.46+.12*Math.cos(cycle-.84));
         ankle.rotation.z=-.34*hinge.rotation.z+.09*Math.sin(cycle-1.1);
         continue;
       }
-      root.rotation.z=(fore?-.13:-.25)-.10*lift+.10*beat;
-      hinge.rotation.z=bend*(.24+.12*lift+.085*Math.cos(cycle-.35));
+      root.rotation.z=(fore?-.13:-.25)-.10*lift+.10*beat-tuck;
+      hinge.rotation.z=bend*(.24+.12*lift+tuck*.85+.085*Math.cos(cycle-.35));
       ankle.rotation.z=.10*Math.sin(cycle-.8)-hinge.rotation.z*.35;
       continue;
     }
