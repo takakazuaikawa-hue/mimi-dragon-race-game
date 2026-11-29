@@ -210,6 +210,8 @@ function rcPoroHead(T,body,img,rect,b,k,flank,texture){
   neck.position.set((rect.x-b.x+.56*rect.w-b.w/2)*k,(b.h-rect.y+b.y-.55*rect.h)*k,0);
   for(const part of neck.children)part.position.sub(neck.position);
   face.userData.neck=neck;face.userData.mix=mix;
+  face.userData.profileMuzzle={u:.994,v:.625};
+  face.userData.nares=[2,steps-2].map(i=>({pos:new T.Vector3().fromBufferAttribute(geometry.attributes.position,Math.round(9*bands/(profile.length-1))*(steps+1)+i),turn:new T.Vector3()}));
   return face;
 }
 
@@ -317,5 +319,15 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
     s.fragmentShader="uniform vec3 headCut;\n"+s.fragmentShader.replace("#include <alphatest_fragment>","if(vMapUv.x>=headCut.x && vMapUv.y>=headCut.y && vMapUv.y<=headCut.z)discard;\n#include <alphatest_fragment>");
   };
   flank.needsUpdate=true;
-  const head=new T.Mesh(geometry,material);head.userData.mix=mix;body.add(head);return head;
+  const head=new T.Mesh(geometry,material);head.userData.mix=mix;
+  // A pair of vertices on the muzzle ring, with the same portrait morph as
+  // the skin. The exhale therefore stays on the snout even when seen head-on.
+  head.userData.nares=[-.27,.27].map(q=>{
+    const i=Math.round((Math.asin(q)/Math.PI+.5)*steps)+1;
+    const n=Math.round(noseV*rings)*cols+i;
+    return {pos:new T.Vector3().fromBufferAttribute(geometry.attributes.position,n),
+      turn:new T.Vector3().fromBufferAttribute(geometry.attributes.turnPose,n)};
+  });
+  head.userData.profileMuzzle={u:ends[row(noseY)],v:noseY};
+  body.add(head);return head;
 }

@@ -28,8 +28,8 @@ function rcLoadChaseRuntime(){
     "js/vendor/three-r160.min.js",
     "js/race_chase_landscape.js?v=20261129island4",
     "js/race_chase_legs.js?v=20261128d",
-    "js/race_chase_head.js?v=20261128j",
-    "js/race_chase_camera.js?v=20261129island6"
+    "js/race_chase_head.js?v=20261129lungs1",
+    "js/race_chase_camera.js?v=20261129lungs1"
   ];
   return Promise.all(sources.map(src=>{
     if(!rcChaseScripts.has(src)){
@@ -1125,7 +1125,45 @@ function _rcWingFlapV2(ctx, img, bx, by, ph, k) {
   ctx.rotate(-rot);
   _rcBendStripsV2(ctx, img, bx, by, ph - 0.9, 0.07 * k, sy);           // 翼端は少し遅れてついてくる
 }
-function _rcDrawRigV2Parts(ctx, parts, wingPh, wingAmp, tailPh, breathe) {
+function rcBroadcastMuzzle(rig,part){
+  if(!rig._profileMuzzle){
+    const cv=document.createElement("canvas");cv.width=cv.height=64;
+    const pen=cv.getContext("2d",{willReadFrequently:true});pen.drawImage(part._img,0,0,64,64);
+    const pixels=pen.getImageData(0,0,64,64).data;
+    let far=0,row=32;
+    for(let y=20;y<53;y++)for(let x=63;x>far;x--)if(pixels[(64*y+x)*4+3]>100){far=x;row=y;break;}
+    rig._profileMuzzle={u:(far+.5)/64,v:(row+.5)/64};
+  }
+  return rig._profileMuzzle;
+}
+function rcBroadcastBreath(ctx,rig,r,beat,id,breathe){
+  const part=r.parts.find(p=>p.role==="body");if(!part?._img)return;
+  const muzzle=rcBroadcastMuzzle(rig,part);
+  const x=part.rect.x+muzzle.u*part._img.width;
+  const y=part.pivot.y+(part.rect.y-part.pivot.y+muzzle.v*part._img.height)*(1+breathe);
+  const unit=rig._bbox.w*r.lv/(id==="poro"?5.15:6.8),alpha=ctx.globalAlpha;
+  const stamp=rcBreathStamp(RC_BREATH_COLORS[beat.tint]);
+  for(let i=4;i>=0;i--){
+    const puff=rcBreathParcel(beat,i);if(!puff)continue;
+    ctx.globalAlpha=alpha*puff.opacity;
+    ctx.drawImage(stamp,x+unit*(puff.ahead-.70*puff.size),y-unit*(puff.up+.40*puff.size),unit*1.55*puff.size,unit*.84*puff.size);
+  }
+  ctx.globalAlpha=alpha;
+}
+function rcScaleCharge(ctx,part,x,y,beat){
+  if(!part._charge){
+    const cv=document.createElement("canvas");cv.width=96;cv.height=72;
+    const pen=cv.getContext("2d"),tint=RC_BREATH_COLORS[beat.tint];
+    pen.translate(61,37);pen.scale(24,22);
+    const glow=pen.createRadialGradient(0,0,0,0,0,1);
+    glow.addColorStop(0,tint);glow.addColorStop(1,tint+"00");
+    pen.fillStyle=glow;pen.fillRect(-1,-1,2,2);pen.setTransform(1,0,0,1,0,0);
+    pen.globalCompositeOperation="destination-in";pen.drawImage(part._img,0,0,96,72);part._charge=cv;
+  }
+  ctx.globalAlpha*=.45*beat.charge;
+  ctx.drawImage(part._charge,x,y,part._img.width,part._img.height);
+}
+function _rcDrawRigV2Parts(ctx, parts, wingPh, wingAmp, tailPh, breathe, beat) {
   const k = wingAmp / 0.18;                                            // 既存の強さ指定（0.18＝全力の羽ばたき）を倍率に
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i]; if (!p._img) continue;
@@ -1134,7 +1172,11 @@ function _rcDrawRigV2Parts(ctx, parts, wingPh, wingAmp, tailPh, breathe) {
     ctx.translate(p.pivot.x, p.pivot.y);
     if (p.role === 'wing') _rcWingFlapV2(ctx, p._img, bx, by, wingPh, k);                 // 翼根固定の回転＋遠近＋しなり
     else if (p.role === 'tail') _rcBendStripsV2(ctx, p._img, bx, by, tailPh, 0.16);      // 尾の付け根固定（翼より遅れてしなる）
-    else { if (p.role === 'body') ctx.scale(1, 1 + breathe); ctx.drawImage(p._img, bx, by); }
+    else {
+      if (p.role === 'body') ctx.scale(1, 1 + breathe);
+      ctx.drawImage(p._img, bx, by);
+      if(p.role==='body' && beat?.charge>.015)rcScaleCharge(ctx,p,bx,by,beat);
+    }
     ctx.restore();
   }
 }
@@ -1162,7 +1204,9 @@ function rcDrawDragonRigV2(ctx, o) {
   const r = _rcRigV2At(rig, sc * _rcCtxScale(ctx));
   ctx.scale(sc / r.lv, sc / r.lv);
   ctx.translate(-b.x * r.lv, -b.y * r.lv);
-  _rcDrawRigV2Parts(ctx, r.parts, wph, amp, wph - 1.3, Math.sin(g * 0.5) * 0.012);   // 尾は翼より遅れてしなる
+  const breathe=o.beat ? .029*o.beat.chest : Math.sin(g*.5)*.012;
+  _rcDrawRigV2Parts(ctx,r.parts,wph,amp,wph-1.3,breathe,o.showBreath?o.beat:null);
+  if(o.showBreath && o.beat?.vapor)rcBroadcastBreath(ctx,rig,r,o.beat,o.id,breathe);
   ctx.restore();
 }
 // レース中の「順位＋名前」の札を、竜を全員描いた後にまとめて重ならないよう配置して描く（表示のみ）。
@@ -3527,6 +3571,7 @@ function startRaceCanvas(container, ctx) {
         const rank=standings.indexOf(pick);
         if(rank>=0)framed=featuredOrder(standings,[pick,standings[rank===0?1:rank-1]]);
       }
+      S.breathFocus=framed[0];
       // Frame the third runner when it is actually reeling in second.
       const third=framed[2],previous=Math.max(0,shotTime-1.4/timeline.durationSecHint);
       let pressure=0;
@@ -4292,6 +4337,7 @@ function startRaceCanvas(container, ctx) {
         rcDrawDragon(cctx, Object.assign({}, _drawArgs, { x: dcx - 12 }));
         cctx.restore();
       }
+      _drawArgs.showBreath = _place<=2 && !_waiting && P<1;
       if (_tilt !== 0) {
         cctx.save();
         cctx.translate(bodyCx, spriteY); cctx.rotate(_tilt); cctx.translate(-bodyCx, -spriteY);
@@ -5250,7 +5296,18 @@ function startRaceCanvas(container, ctx) {
     }
 
     const standNow = timeline.standingsAt(S.tau);
+
     updateFitness(prevTau, dt, standNow);
+    if(S.speed===1 && leadPnow<.98 && chaseSurface.classList.contains("is-live") && window.Sfx){
+      const id=S.breathFocus||standNow[0],now=S.tau*timeline.durationSecHint;
+      if(S.lastExhale==null || now<S.lastExhale || now-S.lastExhale>2.5){
+        const current=flight.beat(id,timeline.progressAt(id,S.tau),S.tau);
+        if(current.cycle!==flight.beat(id,timeline.progressAt(id,prevTau),prevTau).cycle){
+          Sfx.play("exhale",id==="poro"?1.28:current.tint==="amber"?.86:1);
+          S.lastExhale=now;
+        }
+      }
+    }
 
     // detect crossings between prevTau and S.tau
     for (const cr of timeline.crossings) {
@@ -5666,6 +5723,7 @@ function startRaceCanvas(container, ctx) {
       // play doesn't fire a phantom overtake callout on the first frame
       S.preT = 0; S.goFlash = 0; S.prevStand = null;
       S.tau = Math.max(0, Math.min(1, t));
+      S.lastExhale=null;
       // don't replay a phase banner from a scrub; re-baseline the phase marker
       S.banner = null; S.phaseShown = timeline.phaseIndexAt(S.tau);
       // Rebuild all presentation/ceremony state from the target time so that

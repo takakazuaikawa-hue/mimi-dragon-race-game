@@ -129,6 +129,16 @@ var Sfx = (function () {
     var t = ctx.currentTime + 0.01;
     try {
       switch (name) {
+
+        case "exhale": {
+          const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+          src.buffer=crowdBuffer();filter.type="bandpass";filter.Q.value=.65;
+          filter.frequency.setValueAtTime(1250*pr,t);filter.frequency.exponentialRampToValueAtTime(460*pr,t+.32);
+          gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.15,t+.055);
+          gain.gain.exponentialRampToValueAtTime(.0001,t+.35);
+          src.connect(filter);filter.connect(gain);gain.connect(master);src.start(t,.55);src.stop(t+.36);
+          break;
+        }
         case "finish": // brief strike at the wire; the rising fifth carries into the crowd
           noise(t, .045, .085, 2900);
           tone(196, t, .24, "sine", .23);

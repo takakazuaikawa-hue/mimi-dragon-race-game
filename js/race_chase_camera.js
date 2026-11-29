@@ -709,6 +709,19 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
           "#include <begin_vertex>\ntransformed.z+=.39*tailWeight*sin(tailPhase-1.35*tailWeight); transformed.y+=.105*tailWeight*cos(tailPhase-1.5*tailWeight);");
       };
     }
+
+    const lungs={value:0},heat={value:0};
+    const chestBounds=new T.Vector4((rect.x-b.x)/b.w,(rect.y-b.y)/b.h,rect.w/b.w,rect.h/b.h);
+    const heatTone={value:new T.Color(RC_BREATH_COLORS[flight.beat(dr.id,0,0).tint])};
+    const tailShader=mat.onBeforeCompile;
+    mat.onBeforeCompile=function(shader,renderer){
+      tailShader.call(this,shader,renderer);
+      Object.assign(shader.uniforms,{lungs,heat,heatTone,chestBounds:{value:chestBounds}});
+      shader.vertexShader="uniform float lungs; uniform vec4 chestBounds; varying float throat;\n"+shader.vertexShader.replace("#include <begin_vertex>",
+        "#include <begin_vertex>\nvec2 q=(vec2(uv.x,1.-uv.y)-chestBounds.xy)/chestBounds.zw; vec2 rib=(q-vec2(.52,.54))*vec2(6.,4.); float fullness=lungs*exp(-dot(rib,rib)); transformed.z*=1.+.17*fullness; transformed.y+=.085*fullness; vec2 neck=(q-vec2(.64,.52))*vec2(7.,5.); throat=exp(-dot(neck,neck));");
+      shader.fragmentShader="uniform float heat; uniform vec3 heatTone; varying float throat;\n"+shader.fragmentShader.replace("#include <map_fragment>",
+        "#include <map_fragment>\ndiffuseColor.rgb+=heatTone*.32*heat*throat*clamp(.2+dot(diffuseColor.rgb,vec3(.5,1.,.3)),.2,1.);");
+    };
     for(let x=0;x<=nx;x++){
       const bodyX=(b.x+b.w*x/nx-rect.x)/rect.w;
       const head=bodyX>.69;
@@ -774,6 +787,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
         if(disposed)return;
         frozenFrame=null;
         face=rcChaseHead(T,dr.id,body,img,canvas,rect,b,k,depth,nx,ny,mat,texture);
+        rig._profileMuzzle=face.userData.profileMuzzle;
       };
       if(img.complete && img.naturalWidth)attachFace();
       else img.addEventListener("load",attachFace,{once:true});
@@ -832,8 +846,9 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       footShadows=new T.InstancedMesh(pad,shadows,4);
       footShadows.frustumCulled=false;group.add(footShadows);
     }
-    return {group,body,wings,shadow,footShadows,tailPhase,outline,legRig,get face(){return face;}};
+    return {group,body,wings,shadow,footShadows,tailPhase,lungs,heat,outline,legRig,get face(){return face;}};
   }
+  const breathCloud=rcChaseBreath(T,scene,texture);
   const wake=rcChaseWingWake(T,scene,texture);
   const trackSpray=rcTrackSpray(T,scene,slug,texture),drive=new Map();
   const footStamp=new T.Object3D();
@@ -905,6 +920,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       pos.y+=pose.height; // The focus and nameplate follow the body; the shadow stays on the course.
       if(dr.id===standings[0] || dr.id===standings[1])leadersLift+=pose.height*.5;
       const beat=flight.beat(dr.id,progressAt(dr.id),tau);
+      m.resp=beat;m.lungs.value=beat.chest;m.heat.value=beat.charge;
       const phase=beat.phase;drive.set(dr.id,beat.drive);
       const neck=m.face?.userData.neck;
       if(neck)neck.rotation.z=.032*Math.sin(phase-.95);
@@ -1077,6 +1093,14 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
         model.group.updateWorldMatrix(true,true);
         const leadFit=fit;
         for(const point of model.outline){eye.copy(point).applyMatrix4(model.body.matrixWorld);framePoint();}
+
+        // Reserve a steady pocket beyond the muzzle throughout the cycle;
+        // fitting each puff separately would move the lens with every breath.
+        const muzzle=model.face?.userData.nares?.[0];
+        if(muzzle && !quietScenery && !finishCamera){
+          eye.copy(muzzle.pos).addScaledVector(muzzle.turn,model.face.userData.mix.value);
+          eye.x+=1.65;eye.applyMatrix4(model.face.matrixWorld);framePoint();
+        }
         for(const wing of model.wings)for(const i of wing.rim){
           eye.fromBufferAttribute(wing.geo.attributes.position,i).applyMatrix4(wing.mesh.matrixWorld);framePoint();
         }
@@ -1165,6 +1189,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       (1-T.MathUtils.smoothstep(head,.946,.99))*(1-T.MathUtils.smoothstep(gap,8,32));
     const pressing=Math.max(drive.get(standings[0])||0,drive.get(standings[1])||0);
     wake.update(seconds,photo || quietScenery?0:Math.max(charge*.55,pressing*.87),camera,models,standings);
+    breathCloud(lens,models,standings,photo || head>=1);
     trackSpray(seconds,standings,points,models,drive,quietScenery || photo || lowSpec || head>.97);
     if(photo){
       if(reflection)reflection.render(renderer,scene,landscapeLens,waterSurface,models,rw,rh,lowSpec);
@@ -1339,4 +1364,44 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
   };
   draw.dispose=()=>{disposed=true;if(warmFence)gl.deleteSync(warmFence);reflection?.dispose();const mats=new Set();scene.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose();if(o.geometry)o.geometry.dispose();if(o.material)for(const m of [].concat(o.material))mats.add(m);});mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();};
   return draw;
+}
+
+function rcChaseBreath(T,scene,texture){
+  const geometry=new T.BufferGeometry(),slots=20,indices=[],uv=[];
+  const xyz=new T.Float32BufferAttribute(slots*12,3).setUsage(T.DynamicDrawUsage);
+  const rgba=new T.Float32BufferAttribute(slots*16,4).setUsage(T.DynamicDrawUsage);
+  for(let i=0;i<slots;i++){
+    const n=i*4;indices.push(n,n+1,n+2,n,n+2,n+3);uv.push(0,0,1,0,1,1,0,1);
+  }
+  geometry.setAttribute("position",xyz);geometry.setAttribute("color",rgba);
+  geometry.setAttribute("uv",new T.Float32BufferAttribute(uv,2));geometry.setIndex(indices);
+  const material=new T.MeshBasicMaterial({map:texture(rcBreathStamp("#ffffff")),transparent:true,depthWrite:false,vertexColors:true});
+  const cloud=new T.Mesh(geometry,material);cloud.name="race-breath";cloud.frustumCulled=false;scene.add(cloud);
+  const colors=Object.fromEntries(Object.entries(RC_BREATH_COLORS).map(([key,v])=>[key,new T.Color(v)]));
+  const origin=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3();
+  return function update(lens,models,standings,hidden){
+    right.setFromMatrixColumn(lens.matrixWorld,0);up.setFromMatrixColumn(lens.matrixWorld,1);
+    let count=0;
+    for(let j=0;!hidden && j<2;j++){
+      const m=models.get(standings[j]),face=m?.face,beat=m?.resp;
+      if(!face?.userData.nares || !beat?.vapor)continue;
+      face.updateWorldMatrix(true,false);
+      for(let i=4;i>=0;i--){
+        const puff=rcBreathParcel(beat,i);if(!puff)continue;
+        const color=colors[beat.tint];
+        for(const nare of face.userData.nares){
+          origin.copy(nare.pos).addScaledVector(nare.turn,face.userData.mix.value);
+          origin.x+=puff.ahead;origin.y+=puff.up;origin.z+=Math.sign(nare.pos.z)*puff.spread;
+          origin.applyMatrix4(face.matrixWorld);
+          for(let v=0;v<4;v++){
+            const x=(v===0||v===3?-1:1)*puff.size*.78,y=(v<2?-1:1)*puff.size*.43;
+            xyz.setXYZ(count,origin.x+x*right.x+y*up.x,origin.y+x*right.y+y*up.y,origin.z+x*right.z+y*up.z);
+            rgba.setXYZW(count++,color.r,color.g,color.b,puff.opacity);
+          }
+        }
+      }
+    }
+    geometry.setDrawRange(0,count/4*6);
+    if(count){xyz.needsUpdate=true;rgba.needsUpdate=true;}
+  };
 }

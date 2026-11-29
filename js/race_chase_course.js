@@ -76,7 +76,11 @@ function rcRaceFlight(race, dragons, rigs, reducedMotion, duration=55) {
     const offset = surge ? Math.max(-.036,Math.min(.036,(surge.u-.55)*.12)) : 0;
     const takeoff = start+offset+(60-wing)*.0006;
     const cadence=(dr.id==="poro"?6.6:5.45)+(wing-55)*.012;
-    return [dr.id,{dr,seed:i*1.81,cadence,rig:rigs[i],takeoff,crest:takeoff+(wind ? .17 : .105),
+    const design=dragonDesign(dr.id),accent=design.accent;
+    const tint=accent==="ember" || accent==="firegold" ? "amber" : accent==="snow" || accent==="mist" ? "ice" : "pearl";
+    const period=dr.id==="poro"?1.28:design.build==="heavy"?2.05:1.72;
+    const offsetCycles=Array.from(dr.id).reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0)/997;
+    return [dr.id,{dr,tint,period,offsetCycles,seed:i*1.81,cadence,rig:rigs[i],takeoff,crest:takeoff+(wind ? .17 : .105),
       metres:(wind ? 9 : confined ? 3.2 : 5.8)*(.68+wing*.005)}];
   }));
   const level = {height:0, pitch:0, stroke:0};
@@ -92,11 +96,21 @@ function rcRaceFlight(race, dragons, rigs, reducedMotion, duration=55) {
         const d=Math.min(1,Math.abs(own-ev.u)/.055);
         return Math.max(peak,1-d*d*(3-2*d));
       },0);
+      // Integrate distance into the respiratory clock. A surge or a late
+      // fade shortens the breaths smoothly, including on a backward seek.
+      const cycles=plan.offsetCycles+duration*(.46*tau+.54*Math.min(1,p)*plan.dr.finishTau)/plan.period+
+        (plan.dr.collapse?2.8*Math.max(0,own-.68)**2:0)+
+        plan.dr.events.reduce((n,e)=>e.type==="surge"?n+.30*Math.atan((own-e.u)*32)/Math.PI:n,0);
+      const breath=cycles-Math.floor(cycles);
+      const inhale=Math.min(1,breath/.43),release=Math.max(0,Math.min(1,(breath-.43)/.37));
+      const chest=Math.sin(inhale*Math.PI*.5)**2*(1-release*release*(3-2*release));
       const phase=plan.seed+plan.cadence*(duration*(tau*.48+Math.min(p,1)*plan.dr.finishTau*.52));
       const fatigue=plan.dr.collapse?Math.min(1,Math.max(0,(own-.68)*6)):0;
       const glide=Math.max(0,Math.min(1,(p-plan.crest)*19,(.91-p)*18))*
         (.5+.5*Math.sin(p*38+plan.seed))*(1-surge);
-      return {phase,power:reducedMotion?1:.95+.50*surge-.68*glide-.12*fatigue,
+      return {phase,breath,chest:reducedMotion?0:chest,cycle:Math.floor(cycles-.43),
+        vapor:reducedMotion || p>=1?0:((race.weather==="fog" || race.region==="ミストレイク地域") ? .88 : .63)+.28*surge+.18*fatigue,
+        tint:plan.tint,charge:reducedMotion || p>=1?0:surge*(.30+.70*chest),power:reducedMotion?1:.95+.50*surge-.68*glide-.12*fatigue,
         lean:reducedMotion?0:.052*surge-.036*fatigue,drive:reducedMotion?0:surge,glide:reducedMotion?0:glide};
     },
     sample(id,p) {
@@ -125,3 +139,29 @@ const RC_CHASE_PAINT = {
   notte:     {road:[.38,.56,.11,.08], verge:[.48,.82,.12,.10]},
   lapan:     {road:[.37,.56,.11,.09], verge:[.64,.82,.11,.10]}
 };
+
+// Neutral alpha is shared by the WebGL puffs and the tinted broadcast stamps.
+const RC_BREATH_COLORS={amber:"#ffd3a2",ice:"#c3efff",pearl:"#e1e8e5"};
+const rcBreathStamps=new Map();
+function rcBreathStamp(color){
+  if(rcBreathStamps.has(color))return rcBreathStamps.get(color);
+  const cv=document.createElement("canvas");cv.width=72;cv.height=48;
+  const pen=cv.getContext("2d");
+  for(const [x,y,rx,ry,a] of [[29,25,26,12,.76],[42,20,19,12,.62],[48,28,18,9,.38],[20,26,16,6,.46]]){
+    pen.save();pen.translate(x,y);pen.scale(rx,ry);
+    const g=pen.createRadialGradient(0,0,0,0,0,1);
+    g.addColorStop(0,color);g.addColorStop(.42,color+"bb");g.addColorStop(1,color+"00");
+    pen.globalAlpha=a;pen.fillStyle=g;pen.fillRect(-1,-1,2,2);pen.restore();
+  }
+  rcBreathStamps.set(color,cv);return cv;
+}
+// Sequential parcels separate from the nostril during the outward stroke.
+// Fixed phases let the same exhale survive an orbit, pause or replay.
+function rcBreathParcel(beat,i){
+  const a=(beat.breath-.43-i*.046)/.36;
+  if(a<=0 || a>=1 || !beat.vapor)return null;
+  const power=1+beat.drive*.52;
+  return {ahead:(.12+1.65*a)*power,up:.035-.12*a+.69*a*a,
+    spread:.07+.56*a,size:(.27+1.28*a)*power,
+    opacity:Math.sin(Math.min(1,a*6)*Math.PI*.5)*(1-a)**1.12*beat.vapor};
+}
