@@ -4253,7 +4253,8 @@ function startRaceCanvas(container, ctx) {
 
       // dust at feet (scale with speed) — kicked up harder the faster it runs
       if (flying.height<.6 && !down && intensity > 0.3 && Math.random() < (S.crossClock[dr.id] != null ? 0.2 : 0.6)) spawnDust(drawX, baseY + 14, intensity > 0.8 ? 2 : 1, intensity);
-      if (surging && Math.random() < 0.5) spawnSpark(drawX, y - 4, dr.color);
+      // The closer's wingtip wake already marks its launch. Keep the face clear.
+      if (surging && !_reduceMotion && !beat?.kick && Math.random() < 0.5) spawnSpark(drawX, y - 4, dr.color);
 
       // gait advance handled in update(); draw sprite (depth-scaled). Sized so
       // the whole field reads cleanly at the start without crowding/overlap.
