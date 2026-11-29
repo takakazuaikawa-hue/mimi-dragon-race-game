@@ -60,7 +60,7 @@ function rcChaseWingWake(T,scene,texture){
   const tangent=new T.Vector3(),eye=new T.Vector3(),across=new T.Vector3();
   let primed=false;
   return {mesh:ribbon,update(time,base,camera,models,order,quiet){
-    ribbon.visible=!quiet && (base>.001 || order.slice(0,3).some(id=>(models.get(id)?.resp?.drive||0)>.015));
+    ribbon.visible=!quiet && (base>.001 || order.slice(0,3).some(id=>(models.get(id)?.resp?.drive||0)>.015 || (models.get(id)?.resp?.thrust||0)>.025));
     if(!ribbon.visible){
       for(const slot of slots)slot.size=0;
       // Submit the initially degenerate mesh during grid warm-up.
@@ -72,7 +72,7 @@ function rcChaseWingWake(T,scene,texture){
     slots.forEach((slot,s)=>{
       const id=s<4?pair[s>>1]:order[2],model=models.get(id),wing=model?.wings[s%2];
       const beat=model?.resp;
-      const amount=s<4?Math.max(base*(1-(beat?.reserve||0)),(beat?.drive||0)*.82,(beat?.kick||0)*1.32):beat?.kick||0;
+      const amount=s<4?Math.max(base*(1-(beat?.reserve||0)),(beat?.drive||0)*.82,(beat?.thrust||0)*1.38):beat?.thrust||0;
       if(slot.id!==id || time<slot.last || time-slot.last>.16)slot.size=0;
       slot.id=id;
       if(amount<.001 || !wing || wing.tip===undefined){slot.size=0;}
@@ -92,7 +92,7 @@ function rcChaseWingWake(T,scene,texture){
         const next=j+1<slot.size?slot.history[(k+count-1)%count]:p;
         const age=j===0?0:Math.min(1,(time-slot.times[k])/.50);
         tangent.subVectors(previous,next);eye.subVectors(camera.position,p);
-        across.crossVectors(tangent,eye).normalize().multiplyScalar((.12+.21*age)*(1+.55*(beat?.kick||0)));
+        across.crossVectors(tangent,eye).normalize().multiplyScalar((.12+.21*age)*(1+.55*(beat?.thrust||0)));
         const fade=j<slot.size?amount*(1-age)*(1-age)*Math.min(1,(slot.size-j-1)/3):0;
         const row=2*(s*count+j);
         positions.setXYZ(row,p.x-across.x,p.y-across.y,p.z-across.z);
@@ -945,7 +945,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       const gait=winged?phase:beat.stride;
       const pitch=pose.pitch-beat.lean+(winged?.052*beat.heave:beat.mobile?.042*Math.sin(gait-.65):0);
       m.body.rotation.z=pitch+(winged?0:grade);
-      const sole=m.legRig?rcPoseChaseLegs(m.legRig,gait,Math.min(1,pose.height/5+.26*beat.drive),winged,pitch,beat):0;
+      const sole=m.legRig?rcPoseChaseLegs(m.legRig,gait,Math.min(1,pose.height/5+.23*beat.drive+.21*beat.accel),winged,pitch,beat):0;
       m.body.position.y=winged?1.65+pose.height+.32*beat.heave:(.032-sole)/Math.cos(grade);
       if(!winged)pos.y+=m.body.position.y-1.65;
       m.shadow.rotation.order="ZXY";m.shadow.rotation.z=grade;
@@ -993,6 +993,12 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       offset.addVectors(third,fourth).multiplyScalar(.5).sub(look).clampLength(0,12);
       look.addScaledVector(offset,.60*pull);
     }
+    // The pair can gain a little ground on the tracking camera as they launch.
+    // Ease back onto the normal composition before reaching the line camera.
+    const impulse=Math.max(models.get(standings[0])?.resp?.accel||0,models.get(standings[1])?.resp?.accel||0);
+    const lag=photo?0:2.1*impulse*(1-finishBlend);
+    look.x-=lag*Math.cos(headPoint.yaw);
+    look.z+=lag*Math.sin(headPoint.yaw);
     look.y+=2.95-leadersLift*.22;
     const reset=lastTau<0 || tau<lastTau || tau-lastTau>.025;
     const dt=reset?1:Math.min(1,(tau-lastTau)*duration);

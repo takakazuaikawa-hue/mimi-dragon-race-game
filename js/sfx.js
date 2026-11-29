@@ -139,12 +139,20 @@ var Sfx = (function () {
           src.connect(filter);filter.connect(gain);gain.connect(master);src.start(t,.55);src.stop(t+.36);
           break;
         }
-        case "finish": // brief strike at the wire; the rising fifth carries into the crowd
-          noise(t, .045, .085, 2900);
-          tone(196, t, .24, "sine", .23);
-          tone(392, t+.022, .32, "triangle", .19);
-          tone(587.33, t+.12, .42, "triangle", .14);
-          tone(1174.66, t+.125, .22, "sine", .045);
+        case "wingRush":
+          noise(t,.15,.10,940);
+          noise(t+.07,.20,.055,2850);
+          break;
+        case "finish": // Strike on the wire, then an answering brass-like cadence under the crowd.
+          noise(t,.065,.10,3000);
+          tone(196,t,.36,"sine",.27);
+          tone(392,t,.32,"triangle",.22);
+          tone(587.33,t+.045,.37,"triangle",.16);
+          tone(739.99,t+.24,.22,"triangle",.12);
+          tone(783.99,t+.42,.68,"triangle",.16);
+          tone(493.88,t+.42,.62,"triangle",.09);
+          tone(392,t+.42,.72,"sine",.13);
+          tone(1567.98,t+.44,.48,"sine",.035);
           break;
         case "win": // pleasant rising triad
           arp([C5, E5, G5], t, 0.08, 0.2, "triangle", 0.28);

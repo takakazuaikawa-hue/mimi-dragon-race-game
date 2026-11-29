@@ -217,19 +217,23 @@
 .rc-fitness-row span { color:#f6f4e9; font-size:.9em; }
 
 /* The winning call occupies the clear sky between the standings and the wire. */
+#app .rc-stage > canvas.rc-celebration {
+  position:absolute; inset:0; z-index:3; width:100%; height:100%; pointer-events:none; background:transparent;
+}
+#app .rc-stage > canvas.rc-celebration[hidden] {display:none;}
 .rc-stage .rc-goal-call {
-  position:absolute; z-index:5; top:clamp(72px,23%,132px);
+  position:absolute; z-index:5; top:clamp(60px,16%,106px);
   left:min(31%,158px); right:6%; text-align:center; pointer-events:none;
   color:#fff3bf; line-height:1; isolation:isolate;
 }
 .rc-stage .rc-goal-call[hidden], .rc-photo .rc-goal-call, .rc-goal-call small[hidden] { display:none; }
 .rc-goal-call strong {
   display:block; width:max-content; margin:auto; position:relative; z-index:1;
-  font:1000 clamp(36px,8vw,68px)/1.08 system-ui,sans-serif;
+  font:1000 clamp(42px,9.8vw,80px)/1.08 system-ui,sans-serif;
   letter-spacing:-.095em; padding-right:.1em; color:#fff4bb;
-  -webkit-text-stroke:1.4px #492415; paint-order:stroke fill;
-  text-shadow:0 2px #bb8135, 0 4px #693918, 0 5px 9px #23150fe6;
-  animation:rc-goal-letter 1.85s both paused;
+  -webkit-text-stroke:2.5px #593019; paint-order:stroke fill;
+  text-shadow:0 2px #ffd27e, 0 4px #aa642d, 0 6px #57301d, 0 8px 12px #23150fa8;
+  animation:rc-goal-letter var(--goal-duration,2.45s) both paused;
 }
 .rc-goal-call strong::after {
   content:""; position:absolute; left:4%; right:5%; bottom:-4px; height:2px;
@@ -238,17 +242,17 @@
 .rc-goal-call small {
   display:table; margin:6px auto 0; padding:3px 8px; border-radius:2px;
   color:#fff2cb; background:#30251ee0; font:700 11px/1.15 system-ui,sans-serif;
-  animation:rc-goal-caption 1.85s both paused;
+  animation:rc-goal-caption var(--goal-duration,2.45s) both paused;
 }
 .rc-goal-call i {
   position:absolute; top:55%; width:3px; height:7px;
   background:linear-gradient(#fffad8,#e6aa46); border-radius:1px;
-  animation:rc-goal-foil 1.85s both paused;
+  animation:rc-goal-foil var(--goal-duration,2.45s) both paused;
 }
 .rc-goal-call :is(strong,small,i) { animation-delay:var(--goal-delay,0s); }
 @keyframes rc-goal-letter {
   0% {transform:translateY(3px) skewX(-10deg) scale(.88);opacity:1;}
-  11% {transform:skewX(-8deg) scale(1.08);}
+  7% {transform:skewX(-8deg) scale(1.12);}
   23%,84% {transform:skewX(-8deg) scale(1);opacity:1;}
   100% {transform:skewX(-8deg);opacity:0;}
 }

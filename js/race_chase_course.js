@@ -94,9 +94,20 @@ function rcRaceFlight(race, dragons, rigs, reducedMotion, duration=55) {
     return [dr.id,{dr,kickAt,strokeOffset,tint,period,offsetCycles,seed:i*1.81,cadence,rig:rigs[i],takeoff,crest:takeoff+(wind ? .17 : .105),
       metres:(wind ? 9 : confined ? 3.2 : 5.8)*(.68+wing*.005)}];
   }));
+  // Compare adjacent intervals of course travel on the race clock. This also
+  // works on the first frame after a camera cut or a backwards seek.
+  function acceleration(id,tau){
+    const dr=plans.get(id).dr;
+    const own=tau/dr.finishTau, step=.46/(duration*dr.finishTau);
+    if(reducedMotion || own<3*step || own>=1)return 0;
+    const recent=tlInterp(dr._cum,own)-tlInterp(dr._cum,own-step);
+    const before=(tlInterp(dr._cum,own-step)-tlInterp(dr._cum,own-3*step))*.5;
+    const gain=Math.max(0,Math.min(1,(recent-before)/Math.max(step*.35,before)/.25));
+    return gain*gain*(3-2*gain);
+  }
   const level = {height:0, pitch:0, stroke:0};
   return {
-    start,course,
+    start,course,acceleration,
     setStride(id,length){plans.get(id).stride=length;},
     lastCrest:Math.max(...Array.from(plans.values(),plan=>plan.crest)),
     beat(id,p,tau){
@@ -131,14 +142,16 @@ function rcRaceFlight(race, dragons, rigs, reducedMotion, duration=55) {
       // the shoulder; the wrist keeps travelling after the shoulder turns.
       const swing=phase+.30*(1-Math.sin(phase));
       const extension=Math.sin(swing),recovery=(1+Math.cos(swing))*.5;
-      const amplitude=reducedMotion?0:(.93+.39*surge-.19*reserve-.27*gather)*(1-.86*glide);
+      const accel=acceleration(id,tau);
+      const thrust=reducedMotion?0:Math.max(kick*.84,accel);
+      const amplitude=reducedMotion?0:(.93+.30*surge+.20*accel-.19*reserve-.27*gather)*(1-.86*glide);
       if(plan.winged==null && plan.rig?.ok)plan.winged=plan.rig.rig.parts.some(part=>part.role==="wing");
       const heave=plan.winged?amplitude*Math.sin(swing-2.67):0;
       const stride=plan.seed+course.distance(p)*2*Math.PI/(plan.stride||4.0);
-      return {phase,breath,winged:plan.winged,extension,recovery,amplitude,heave,stride,mobile:!reducedMotion,kick:reducedMotion?0:kick,gather:reducedMotion?0:gather,reserve:reducedMotion?0:reserve,chest:reducedMotion?0:chest,cycle:Math.floor(cycles-.43),
+      return {phase,breath,accel,thrust,winged:plan.winged,extension,recovery,amplitude,heave,stride,mobile:!reducedMotion,kick:reducedMotion?0:kick,gather:reducedMotion?0:gather,reserve:reducedMotion?0:reserve,chest:reducedMotion?0:chest,cycle:Math.floor(cycles-.43),
         vapor:reducedMotion || p>=1?0:((race.weather==="fog" || race.region==="ミストレイク地域") ? .88 : .63)+.28*surge+.18*fatigue,
         tint:plan.tint,charge:reducedMotion || p>=1?0:surge*(.30+.70*chest),power:reducedMotion?1:.95+.50*surge-.22*reserve-.37*gather-.68*glide-.12*fatigue,
-        lean:reducedMotion?0:.052*surge+.088*kick-.10*gather-.036*fatigue,drive:reducedMotion?0:surge,glide:reducedMotion?0:glide};
+        lean:reducedMotion?0:.046*surge+.060*kick+.065*accel-.10*gather-.036*fatigue,drive:reducedMotion?0:surge,glide:reducedMotion?0:glide};
     },
     sample(id,p) {
       const plan=plans.get(id);

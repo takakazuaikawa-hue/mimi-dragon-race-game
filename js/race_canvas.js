@@ -29,7 +29,7 @@ function rcLoadChaseRuntime(){
     "js/race_chase_landscape.js?v=20261130flight1",
     "js/race_chase_legs.js?v=20261130flight1",
     "js/race_chase_head.js?v=20261129lungs1",
-    "js/race_chase_camera.js?v=20261130flight1"
+    "js/race_chase_camera.js?v=20261130wire2"
   ];
   return Promise.all(sources.map(src=>{
     if(!rcChaseScripts.has(src)){
@@ -1223,7 +1223,7 @@ function _rcWingLift(ph) { return Math.sin(ph - 0.7) - Math.sin(-0.7); }
 function rcDrawKickSlipstream(ctx,w,h,beat,color){
   // Two tapered strands peel off behind the flank. The pointed end stays
   // clear of the next lane, while the brighter root travels with its runner.
-  const force=beat.kick,length=w*(.28+.83*force);
+  const force=beat.thrust,length=w*(.32+1.02*force);
   const x=-w*.69,y=-h*.42;
   ctx.save();ctx.globalAlpha*=force*.75;
   const grad=ctx.createLinearGradient(x-length,0,x,0);
@@ -1254,7 +1254,7 @@ function rcDrawDragonRigV2(ctx, o) {
     const ng = ctx.createRadialGradient(0, -h * 0.45, 2, 0, -h * 0.45, rr); ng.addColorStop(0, rcRgba(gc, _au ? 0.8 : 0.6)); ng.addColorStop(0.6, rcRgba(gc, 0.14)); ng.addColorStop(1, rcRgba(gc, 0));
     ctx.fillStyle = ng; ctx.beginPath(); ctx.arc(0, -h * 0.45, rr, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
   ctx.imageSmoothingEnabled = true;
-  if(o.liveRunner && o.beat?.kick>.015)rcDrawKickSlipstream(ctx,w,h,o.beat,o.color||"#a7d6eb");
+  if(o.liveRunner && o.beat?.thrust>.015)rcDrawKickSlipstream(ctx,w,h,o.beat,o.color||"#a7d6eb");
   ctx.translate(-w + 4, -h + 2);            // 鼻先アンカー（スプライトと同じ位置）
   const r = _rcRigV2At(rig, sc * _rcCtxScale(ctx));
   ctx.scale(sc / r.lv, sc / r.lv);
@@ -1775,7 +1775,7 @@ function startRaceCanvas(container, ctx) {
   // Hold a close finish long enough to read the two noses. A clear winner
   // carries more speed through the line and the crowd takes over sooner.
   const gapMix = clamp((wireGap - 1.2) / 15, 0, 1);
-  const wireRate = .23 + .23 * gapMix * gapMix * (3 - 2 * gapMix);
+  const wireRate = .20 + .10 * gapMix * gapMix * (3 - 2 * gapMix);
   let stopped=false;
   let broadcastLabels=Object.create(null);
   // Bound decoded art across meetings while keeping returning entrants warm.
@@ -2064,6 +2064,7 @@ function startRaceCanvas(container, ctx) {
       <canvas id="rc-canvas"></canvas>
       <div class="rc-chase-surface" aria-hidden="true"><canvas class="rc-chase-labels"></canvas></div>
       <div class="rc-fitness" hidden></div>
+      <canvas class="rc-celebration" width="1" height="1" aria-hidden="true" hidden></canvas>
       <div class="rc-goal-call" role="status" hidden><strong>ゴール！！</strong><small></small></div>
       <div class="rc-replay-caption" hidden><b>決着リプレイ</b><span></span></div>
       <div class="rc-camera-loading"><span role="status">出走竜を準備中…</span><button type="button" hidden>実況のみで発走</button></div>
@@ -2197,7 +2198,8 @@ function startRaceCanvas(container, ctx) {
   const winnerCall = "1着　" + commentaryName(winnerCross.id);
   const replayCaption = wrap.querySelector(".rc-replay-caption");
   const replayMoment = replayCaption.querySelector("span");
-  const goalHold = 1.85;
+  const goalHold = 2.45;
+  goalCall.style.setProperty("--goal-duration",goalHold+"s");
   if (!_reduceMotion) {
     for (const side of [-1, 1]) for (let i = 0; i < 7; i++) {
       const foil = el("i", "");
@@ -3018,7 +3020,8 @@ function startRaceCanvas(container, ctx) {
     // ground (mapped through WINW) scrolls past noticeably faster → real speed,
     // and the field spreads out horizontally instead of clumping.
     const WINW = clamp((leaderP - focusLowerP) * 0.9 + 0.075, 0.135, 0.4);
-    const targetL = leaderP - 0.66 * WINW;
+    const lag=leaderId?flight.acceleration(leaderId,S.tau)*(1-S._finishFade):0;
+    const targetL = leaderP - (.66+.057*lag)*WINW;
     S.camL += (targetL - S.camL) * (1 - Math.pow(0.88, frameUnits));
     // Integrate actual travel at the current magnification. Multiplying all
     // distance since the start by a changing zoom made the road slide backwards.
@@ -3072,8 +3075,8 @@ function startRaceCanvas(container, ctx) {
     if (!win || S.finished) return 1;
     const coast = S.crossClock[win.id];
     const ramp = coast == null
-      ? (win.tau - S.tau) * timeline.durationSecHint / .90
-      : (coast - .12) / .80;
+      ? (win.tau - S.tau) * timeline.durationSecHint / .74
+      : (coast - .24) / .90;
     const u = clamp(ramp, 0, 1);
     return wireRate + (1 - wireRate) * u * u * (3 - 2 * u);
   }
@@ -3644,23 +3647,38 @@ function startRaceCanvas(container, ctx) {
       S._fsCheered=true;Sfx.play("cheer",1.05);
     }
   }
-  function drawScreenParticles(){
-    // --- screen-space FX: confetti ribbons + firework sparks ---
-    for (const p of S.particles) {
-      if (!p.scr) continue;
-      const a = clamp(p.life, 0, 1);
-      if (p.kind === "confetti") {
-        cctx.save();
-        cctx.translate(p.x, p.y); cctx.rotate(p.rot || 0);
-        cctx.globalAlpha = a; cctx.fillStyle = p.color;
-        cctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.55);
-        cctx.restore();
-      } else {
-        cctx.globalAlpha = a; cctx.fillStyle = p.color || "#ffe9a8";
-        cctx.beginPath(); cctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); cctx.fill();
+  const celebration=wrap.querySelector(".rc-celebration");
+  let celebrationCtx;
+  function drawCelebration(live){
+    if (!live || !S.particles.some(p=>p.scr)) {
+      if(!celebration.hidden){
+        celebration.hidden=true;
+        celebration.width=celebration.height=1;
+      }
+      return;
+    }
+    celebration.hidden=false;
+    if(celebration.width!==canvas.width || celebration.height!==canvas.height){
+      celebration.width=canvas.width;celebration.height=canvas.height;
+    }
+    const ctx=celebrationCtx ||= celebration.getContext("2d");
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cw,ch);
+    for(const p of S.particles){
+      if(!p.scr)continue;
+      ctx.globalAlpha=Math.min(1,p.life*1.65);
+      ctx.fillStyle=p.color;
+      if(p.kind==="confetti"){
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+        const face=.20+.80*Math.abs(Math.cos(p.rot));
+        ctx.fillRect(-p.size*.5,-p.size*.25,p.size,p.size*.55*face);
+        ctx.restore();
+      }else{
+        ctx.strokeStyle=p.color;ctx.lineWidth=p.size*.9;ctx.beginPath();
+        ctx.moveTo(p.x-p.vx*.046,p.y-p.vy*.046);ctx.lineTo(p.x,p.y);ctx.stroke();
+        ctx.fillStyle="#fff6d6";ctx.beginPath();ctx.arc(p.x,p.y,p.size*.68,0,Math.PI*2);ctx.fill();
       }
     }
-    cctx.globalAlpha = 1;
+    ctx.globalAlpha=1;
   }
 
   function draw(frameUnits=1) {
@@ -3674,6 +3692,7 @@ function startRaceCanvas(container, ctx) {
       !S.finished && ((cam.leaderP>.07 && cam.leaderP<flight.start-.13) ||
       cam.leaderP>flight.start-.055));
     const showingChase=cut && S.tau>0 && chasePrepared;
+    drawCelebration(!replay && cameraMode!=="photo");
     if(showingChase!==chaseSurface.classList.contains("is-live")){
       broadcastLabels=Object.create(null);
       chaseCamera?.resetLabels();
@@ -3790,7 +3809,6 @@ function startRaceCanvas(container, ctx) {
 
     // Keep the venue in the victory shot and clear the course for the winner.
     if(S.finished && rcHasDragonSprite(finishOrder[0])){
-      drawScreenParticles();
       rcDrawWinnerCut(cctx,finishOrder[0],cw/2,ch*.64,Math.max(.22,S.rewardT),cw);
       const ranks=Object.fromEntries(finishOrder.map((id,i)=>[id,i+1]));
       updateRaceHud(leaderP,finishOrder,ranks);
@@ -4440,7 +4458,7 @@ function startRaceCanvas(container, ctx) {
       // B-1 呼吸：待機中だけ縦に±1.5%（走行中は既存の gait bob があるので入れない）
       const _breath = _waiting ? 1 + Math.sin(_now3 * (Math.PI * 2 / 2.2) + dragonPhase(dr.id)) * 0.015 : 1;
       // B-4 首かしげ：待機中、竜ごとの周期で±2.5°を1往復＝「こちらに気づいた」感
-      let _tilt = -flying.pitch + (beat ? .13*beat.kick-.10*beat.gather : 0);
+      let _tilt = -flying.pitch + (beat ? .085*beat.kick+.070*beat.accel-.10*beat.gather : 0);
       if (_waiting && !_reduceMotion) {
         const cyc = 6.5 + (dragonPhase(dr.id) % 3);
         const ph4 = (_now3 + dragonPhase(dr.id) * 2) % cyc;
@@ -4657,7 +4675,6 @@ function startRaceCanvas(container, ctx) {
     // --- finish dim (so confetti & banner pop) ---
     if (S.finished) { cctx.fillStyle = "rgba(8,10,20,0.32)"; cctx.fillRect(0, 0, cw, ch); }
 
-    drawScreenParticles();
 
     // --- PRE-RACE ATMOSPHERE during the entrance: the arena dims with a quickening
     // heartbeat and camera flashes pop from the stands — building the ドキドキ tension. ---
@@ -5246,6 +5263,7 @@ function startRaceCanvas(container, ctx) {
     // particles — world FX run on slow-mo time so dust hangs during the run-out;
     // screen-space confetti keeps real time
     for (const p of S.particles) {
+      if(p.scr && !S.playing && !S.finished)continue;
       const pdt = p.scr ? dt : sdt;
       p.x += p.vx * pdt; p.y += p.vy * pdt;
       if (p.kind === "confetti") {
@@ -5301,7 +5319,11 @@ function startRaceCanvas(container, ctx) {
     if (S.finished) S.rewardT += dt;   // drives the goal-moment reward pop-in (spec #37)
 
     if (!goalCall.hidden && (S.playing || S.finished)) {
+      const before=S.goalAge;
       S.goalAge += dt;
+      if(!_reduceMotion && before<.46 && S.goalAge>=.46){
+        spawnFirework(cw*.74,ch*.17,"#ffd88d");
+      }
       if (photoCall && S.goalAge >= .56 && goalVerdict.textContent !== winnerCall) goalVerdict.textContent = winnerCall;
       if (S.goalAge >= goalHold) goalCall.hidden = true;
       else goalCall.style.setProperty("--goal-delay", -S.goalAge + "s");
@@ -5438,15 +5460,21 @@ function startRaceCanvas(container, ctx) {
         const g = trackGeom();
         const gx = screenX(1, S._winw || 0.3);
         const y = laneY(dr, g) - 14;
-        addFloat(gx, y, cr.place + "着", cr.place === 1 ? "#ffe06a" : "#cfe6ff", cr.place === 1);
+        if(cr.place>1)addFloat(gx,y,cr.place+"着","#cfe6ff",false);
         if (cr.place === 1) {
           S.tapeBroken = true;
           S.banner = null;
+          S.floats.length = 0;
           clearFitness();
           S.goalAge = 0;
           goalCall.style.setProperty("--goal-delay", "0s");
           goalVerdict.textContent = photoCall ? "写真判定" : winnerCall;
           goalCall.hidden = false;
+          if(!_reduceMotion){
+            spawnFirework(cw*.16,ch*.34,"#ffca60");
+            spawnFirework(cw*.88,ch*.28,"#fff1b6");
+            spawnConfetti(S.lowSpec?16:30);
+          }
           S.shake = Math.max(S.shake, 5);
           spawnSpark(gx, y, "#ffffff");
           S.photoT = _reduceMotion ? 0 : photoCall ? 0.62 : 0.38;
@@ -5476,6 +5504,7 @@ function startRaceCanvas(container, ctx) {
         if (ev.type === "surge" && prevU < ev.u && ownU >= ev.u && (standNow.indexOf(dr.id)<4 || betSet.has(dr.id))) {
           ev._shouted = true;
           const gp = trackGeom(); const y = laneY(dr, gp) - 18;
+          if(ev.reserveKick && standNow.indexOf(dr.id)<3 && S.speed===1 && !S.tapeBroken)window.Sfx?.play("wingRush");
           showFormEvent(dr, y, ev.reserveKick?"仕掛けた！":"伸びる！", "#aef2b0", false);
         }
       }
@@ -5570,22 +5599,16 @@ function startRaceCanvas(container, ctx) {
     //   τ の到達に頼らず、決着したこの場で残りを吐き出す。
     if(raceDesk)syncRaceCall(1,finishOrder);
     else flushTelop();
-    // celebration! confetti rain + a triple firework over the winner's line
+    // A lighter second curtain accompanies the official results.
     if (!S.celebrated) {
       S.celebrated = true;
-      S.confettiT = 1.5;
+      S.confettiT = _reduceMotion?0:.80;
       S.rewardT = 0;            // restart the reward pop-in
       // Let the crowd from the crossing carry through the BGM fade.
       if (window.RaceBgm) RaceBgm.fadeOut(3000);
-      spawnConfetti(90);
-      spawnFirework(cw * 0.50, ch * 0.32, "#ffe06a");
-      spawnFirework(cw * 0.30, ch * 0.42, "#ff7aa0");
-      spawnFirework(cw * 0.70, ch * 0.42, "#7fd1ff");
-      // an extra pop when the player's bet lands
-      const _betHit = computeBetHit();
-      if (_betHit === true) {
-        spawnConfetti(60);
-        spawnFirework(cw * 0.50, ch * 0.50, "#8df0a6");
+      if(!_reduceMotion){
+        spawnConfetti(S.lowSpec?18:38);
+        if(computeBetHit()===true)spawnFirework(cw*.80,ch*.26,"#a9f0c1");
       }
       // goal-moment reward sound (spec #37) — synthesized, mutable, no files
       try {
@@ -5880,6 +5903,7 @@ function startRaceCanvas(container, ctx) {
       const _winCross = timeline.crossings.find(c => c.place === 1);
       if (!goalCall.hidden || S.tapeBroken) window.Sfx?.stopCrowd?.();
       goalCall.hidden = true;
+      S.particles=S.particles.filter(p=>!p.scr);
       S.photoT = 0;
       S.tapeBroken = !!(_winCross && S.tau >= _winCross.tau);
       // run-through state, reconstructed from the scrubbed time: each crossed dragon

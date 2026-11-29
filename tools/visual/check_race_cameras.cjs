@@ -158,10 +158,18 @@ async function verify() {
           await page.evaluate(()=>{
             const {racePlayer,timeline}=state.current;
             racePlayer.seek(timeline.crossings[0].tau-.12/timeline.durationSecHint);
-            if(!document.querySelector(".rc-goal-call").hidden)throw Error("early goal call");
+            if(!document.querySelector(".rc-goal-call").hidden || !document.querySelector(".rc-celebration").hidden)
+              throw Error("goal effects visible before the crossing");
             document.querySelector("#rc-play").click();
           });
           await page.locator(".rc-goal-call strong",{hasText:"ゴール！！"}).waitFor({state:"visible"});
+          const painted=await page.locator(".rc-celebration").evaluate(layer=>{
+            if(layer.hidden || !layer.getBoundingClientRect().width || getComputedStyle(layer).backgroundColor!=="rgba(0, 0, 0, 0)")return false;
+            const pixels=layer.getContext("2d").getImageData(0,0,layer.width,layer.height).data;
+            for(let i=3;i<pixels.length;i+=4)if(pixels[i]>128)return true;
+            return false;
+          });
+          assert(painted,id+" "+view+" did not paint the winning burst");
         }
       }
       await page.getByRole("button",{name:"着順を見る"}).click();
