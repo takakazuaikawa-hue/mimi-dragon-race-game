@@ -194,7 +194,7 @@ function buildBroadcastData(race, raceResult, bet, oddsResult, timeline) {
   // timeline 省略時は従来どおり phaseScore 順（後方互換）。
   const _byId = {}; entries.forEach(e => { _byId[e.dragon.id] = e; });
   const _PIDS = ["early", "mid", "development", "late", "finish"];
-  const _TAU = (typeof TL_PHASE_TAU !== "undefined") ? TL_PHASE_TAU : [0.18, 0.44, 0.66, 0.86, 1.01];
+  const _TAU = timeline?.phaseEndTaus || [0.18, 0.44, 0.66, 0.86, 1.01];
   const _phaseOrder = (meta) => {
     if (meta.id === "finish") return [...entries].sort((a, b) => a.rank - b.rank);   // ゴール＝確定着順で固定
     if (timeline && typeof timeline.standingsAt === "function") {

@@ -193,6 +193,19 @@ async function verify() {
       }));
       assert(result.photo && result.clearLine && result.photoInView && result.callVisible, id+" finish and commentary "+JSON.stringify(result));
       assert.deepEqual(result.rows,result.expected,id+" finish order");
+      if(id===(requested[0] || ids[0])){
+        const replay=page.getByRole("button",{name:"決着リプレイ",exact:true});
+        const caption=page.locator(".rc-replay-caption");
+        await replay.click();await caption.waitFor({state:"visible"});
+        const left=await caption.locator("span").textContent();
+        await page.waitForFunction(previous=>document.querySelector(".rc-replay-caption span").textContent!==previous,left);
+        await page.getByRole("button",{name:"先頭追走",exact:true}).click();
+        await caption.waitFor({state:"hidden"});
+        await replay.click();await caption.waitFor({state:"visible"});
+        await page.locator(".rc-wrap.rc-photo").waitFor({timeout:55000});
+        await caption.waitFor({state:"hidden"});
+        assert.deepEqual(await page.locator("#rc-finishstrip .rc-fs-row").allTextContents(),result.rows,id+" replay changed finish order");
+      }
       assert.deepEqual(errors, [], id);
       console.log(id);
     }

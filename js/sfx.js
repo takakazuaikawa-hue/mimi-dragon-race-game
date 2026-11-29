@@ -129,6 +129,13 @@ var Sfx = (function () {
     var t = ctx.currentTime + 0.01;
     try {
       switch (name) {
+        case "finish": // brief strike at the wire; the rising fifth carries into the crowd
+          noise(t, .045, .085, 2900);
+          tone(196, t, .24, "sine", .23);
+          tone(392, t+.022, .32, "triangle", .19);
+          tone(587.33, t+.12, .42, "triangle", .14);
+          tone(1174.66, t+.125, .22, "sine", .045);
+          break;
         case "win": // pleasant rising triad
           arp([C5, E5, G5], t, 0.08, 0.2, "triangle", 0.28);
           noise(t + 0.18, 0.18, 0.06, 5200);
@@ -186,6 +193,7 @@ var Sfx = (function () {
           tone(165, t + 0.05, 0.28, "sine", 0.16, 120);
           break;
         case "start": // レーススタートの号砲「パーンッ」（鋭い破裂音）
+          crowdBuffer();
           noise(t, 0.09, 0.45, 1600);                       // 破裂の胴
           noise(t, 0.07, 0.48, 3400);                       // 明るい芯（パッ）
           noise(t, 0.045, 0.36, 6500);                      // エア感の立ち上がり
@@ -228,6 +236,15 @@ var Sfx = (function () {
   var CROWD_HOLD = 4.4;    // 湧いてから持続する長さ（主LFO 約2.2秒/波 × 2波・ユーザー指定）
   var CROWD_TAIL = 2.0;    // そこから引くまでの余韻（長めに取って余韻を残す・ユーザー指定）
   var _crowdEndT = null;   // 自動終了のタイマー（音源の後始末用）
+  var crowdNoise = null;
+  function crowdBuffer(){
+    if (!crowdNoise) {
+      crowdNoise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*2),ctx.sampleRate);
+      var samples=crowdNoise.getChannelData(0);
+      for(var i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+    }
+    return crowdNoise;
+  }
   function startCrowd() {
     if (muted) return;
     if (!ensure()) return;
@@ -246,10 +263,7 @@ var Sfx = (function () {
       out.gain.setValueAtTime(0.40, now + CROWD_HOLD);          // ここまで持続（3波ぶん）
       out.gain.exponentialRampToValueAtTime(0.0001, now + CROWD_HOLD + CROWD_TAIL);   // 余韻を残して引く
       out.connect(master);
-      var len = Math.floor(ctx.sampleRate * 2);                 // 2秒ループのホワイトノイズ
-      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
-      var data = buf.getChannelData(0);
-      for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      var buf=crowdBuffer();
       // 低域を厚く＝地鳴りのような重さ。サブ＆ロー帯を足し、高域は控えめに。
       var bands = [
         { f: 110,  q: 0.4, g: 0.78 },   // 地鳴り（サブ）

@@ -242,6 +242,36 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     for(const y of [.45,3.9,5.35])cylinder(gate,0,y,z,.35,.36,.18,gold);
     mesh(gate,new T.SphereGeometry(.42,16,10),matte(gold),0,5.83,z);
   }
+  // Two continuous strips share an edge until the winning lane opens them.
+  const winner=dragons.reduce((a,b)=>a.finishTau<b.finishTau?a:b);
+  const winningLane=(lanes[winner.id]-(dragons.length-1)/2)*laneSpacing;
+  const folds=12, cloth=new T.BufferGeometry(), seams=[];
+  const clothPos=new T.BufferAttribute(new Float32Array((folds+1)*12),3).setUsage(T.DynamicDrawUsage);
+  for(let side=0;side<2;side++)for(let i=0;i<folds;i++){
+    const a=(side*(folds+1)+i)*2;seams.push(a,a+1,a+2,a+1,a+3,a+2);
+  }
+  cloth.setIndex(seams);cloth.setAttribute("position",clothPos);
+  const silk=new T.MeshBasicMaterial({color:0xffdfa1,side:T.DoubleSide,transparent:true,depthWrite:false});
+  const tape=mesh(gate,cloth,silk);tape.frustumCulled=false;
+  let lastFold=-1;
+  function drawTape(tau,photo){
+    const age=(tau-winner.finishTau)*duration;
+    tape.visible=!photo && age<.85 && !(quietScenery && age>=0);
+    if(!tape.visible)return;
+    const t=T.MathUtils.clamp(age/.85,0,1);
+    if(t===lastFold)return;
+    lastFold=t;silk.opacity=.95*(1-t*t);
+    for(let side=0;side<2;side++)for(let i=0;i<=folds;i++){
+      const f=i/folds,end=(side?1:-1)*(width+.7);
+      const z=T.MathUtils.lerp(end,winningLane,f*(1-.75*t*t));
+      const curl=f*f*Math.sin(t*Math.PI);
+      const y=T.MathUtils.lerp(2.15,.32,(z+width+.7)/(2*(width+.7)))+curl*(1.4+.45*Math.sin(f*7-t*6));
+      const x=curl*(4+.6*Math.sin(f*8-t*5));
+      const a=2*(side*(folds+1)+i);
+      clothPos.setXYZ(a,x,y-.11,z);clothPos.setXYZ(a+1,x,y+.11,z);
+    }
+    clothPos.needsUpdate=true;
+  }
   // The finish sign is carried by the far standard.
   const sign=document.createElement("canvas");sign.width=512;sign.height=192;
   const ink=sign.getContext("2d");
@@ -952,8 +982,10 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
         liveTarget.addScaledVector(forward,pan);
         liveTarget.y=first.y+2.1;
       }
-      const photoPosition=finishOrigin.clone().addScaledVector(normal,width+24);
-      photoPosition.y+=10.5;
+      const leadGap=Math.abs(offset.subVectors(first,second).dot(forward));
+      const standoff=width+24+28*(1-T.MathUtils.smoothstep(leadGap,2,9));
+      const photoPosition=finishOrigin.clone().addScaledVector(normal,standoff);
+      photoPosition.y+=2.8+(10.5-2.8)*standoff/(width+24);
       photoPosition.addScaledVector(forward,pan);
       target.lerp(liveTarget,finishCamera);camera.position.lerp(photoPosition,finishCamera);
     }
@@ -1033,7 +1065,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     if(rw!==lastWidth||rh!==lastHeight){renderer.setSize(rw,rh,false);lastWidth=rw;lastHeight=rh;}
     camera.updateMatrixWorld();
     let lens=camera;
-    gate.visible=!photo;
+    gate.visible=!photo;drawTape(tau,photo);
     if(photo){
       // A line camera has no perspective advantage for the near lane.
       const leading=first.clone().sub(finishOrigin).dot(forward);
@@ -1099,13 +1131,17 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     const font=Math.max(11,Math.min(16,w*.023));
     ctx.font="600 "+font+"px system-ui";ctx.textBaseline="middle";ctx.textAlign="center";
     if(finishCamera>.995){
-      const line=finishTarget.clone().project(lens);
-      const sx=(line.x+1)*w/2;
-      ctx.strokeStyle="rgba(255,225,151,.86)";ctx.lineWidth=1;
-      ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(sx,h*.19);ctx.lineTo(sx,h*.82);
-      ctx.stroke();ctx.setLineDash([]);
-      ctx.fillStyle="#28343a";ctx.fillRect(sx-40,h*.18-10,80,20);
-      ctx.fillStyle="#ffdf9c";ctx.fillText(photo?"決勝写真":"決勝線",sx,h*.18);
+      // Pin the indicator to the distant curb. A vertical screen-space line
+      // through all eight lanes diverges from the painted stripe in perspective.
+      const rim=offset.copy(finishOrigin).addScaledVector(normal,-width);
+      rim.y+=.05;rim.project(lens);
+      const x=(1+rim.x)*w/2,y=(1-rim.y)*h/2;
+      if(x>2 && x<w-2 && y>24 && y<h){
+        const labelX=T.MathUtils.clamp(x,32,w-32);
+        ctx.fillStyle="#253337";ctx.fillRect(labelX-29,y-26,58,16);
+        ctx.fillStyle="#ffdf9c";ctx.fillText(photo?"決勝写真":"決勝線",labelX,y-18);
+        ctx.beginPath();ctx.moveTo(x-3,y-7);ctx.lineTo(x+3,y-7);ctx.lineTo(x,y-2);ctx.fill();
+      }
     }
     // Place the pair together, in screen pixels. At portrait aspect ratios
     // an offset based on canvas height can leave a name a whole body away.

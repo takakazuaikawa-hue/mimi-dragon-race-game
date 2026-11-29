@@ -43,9 +43,8 @@ const TL_STYLE_TEMPO = {
   chase:  [0.82, 0.87, 0.96, 1.07, 1.19, 1.15]
 };
 
-// τ thresholds that map the shared clock onto the 5 commentary phases, so the
-// telop and HUD stay in sync with what the dragons are doing on screen.
-const TL_PHASE_TAU = [0.18, 0.44, 0.66, 0.86, 1.01];
+// Course-distance fractions at the end of each broadcast phase.
+const TL_PHASE_PROGRESS = [0.18, 0.44, 0.66, 0.86, 1.01];
 
 // Seconds from GO to the winner crossing at 1×, before the finish-camera slowdown.
 const TL_WINNER_SECONDS = { short: 39, mid: 49, long: 56, marathon: 63 };
@@ -185,7 +184,14 @@ function buildRaceTimeline(race, raceResult, oddsResult, bet) {
   const leaderTau = 1 - spread;
   const finishTaus = q.map(qi => leaderTau + qi * spread);
   // Win-margin closeness → photo finish; the lead trio is always a close group.
-  const photoFinish = N > 1 && (finishTaus[1] - finishTaus[0]) < spread * 0.085;
+  if (N > 2) {
+    // A nearly tied score can produce a genuine nose finish. Blend back into
+    // the ordinary spacing without changing the winner or the rest of the field.
+    const powerGap = Math.max(0, entries[0].finalPower - entries[1].finalPower);
+    const t = clamp(powerGap / .65, 0, 1);
+    const separation = tlSmoothLerp(.012, 1, t);
+    finishTaus[1] = leaderTau + (finishTaus[1] - leaderTau) * separation;
+  }
   const closeFinish = N > 1 && (finishTaus[Math.min(K, N) - 1] - finishTaus[0]) < spread * 0.42;
 
   // ---- 2) per-dragon tempo curve + cumulative distance + events ----
@@ -293,6 +299,14 @@ function buildRaceTimeline(race, raceResult, oddsResult, bet) {
     }
   }
 
+  function progress(dr, tau) {
+    // The shared grid can straddle the wire. Sample the final partial cell
+    // on the dragon's own clock so its nose reaches 1 exactly at its crossing.
+    if (tau >= Math.floor(dr.finishTau * TL_GRID) / TL_GRID)
+      return tlInterp(dr._cum, Math.min(1, tau / dr.finishTau));
+    return tlInterp(dr.P, tau);
+  }
+
   // ---- 4) crossings, in guaranteed finish order ----
   const ordered = [...dragons].sort((a, b) => a.finishTau - b.finishTau);
   const crossings = ordered.map((dr, i) => ({ id: dr.id, tau: dr.finishTau, place: i + 1 }));
@@ -311,10 +325,26 @@ function buildRaceTimeline(race, raceResult, oddsResult, bet) {
 
   // The normalized clock ends at the last finisher. Scale it by the winner's
   // actual crossing so the size of the finishing spread does not shorten the race.
+  const wireGapMeters = N > 1
+    ? (1 - progress(ordered[1], ordered[0].finishTau)) * distanceMeters
+    : Infinity;
   const winnerSeconds = TL_WINNER_SECONDS[race.distance] ?? TL_WINNER_SECONDS.mid;
   const durationSecHint = winnerSeconds / leaderTau;
 
+  // Sample the standings at the same course landmarks used by the live HUD.
+  const phaseEndTaus = TL_PHASE_PROGRESS.map(mark => {
+    if (mark >= 1) return leaderTau;
+    let lo = 0, hi = leaderTau;
+    for (let i = 0; i < 16; i++) {
+      const mid = (lo + hi) / 2;
+      if (dragons.some(dr => progress(dr, mid) >= mark)) hi = mid;
+      else lo = mid;
+    }
+    return hi;
+  });
+
   return {
+    phaseEndTaus,
     raceId: race.id,
     race,
     distanceMeters,
@@ -325,22 +355,23 @@ function buildRaceTimeline(race, raceResult, oddsResult, bet) {
     order: ordered.map(dr => dr.id),
     leadPackSize: K,                              // size of the climactic group
     leadPackIds: ordered.slice(0, K).map(dr => dr.id),  // the dead-heat trio (finish order)
-    photoFinish,
+    wireGapMeters,
+    photoFinish: wireGapMeters <= 1.2,
     closeFinish,
     durationSecHint,
 
     // ---- query helpers used by the renderer ----
-    progressAt(id, tau) { const dr = byId[id]; return dr ? tlInterp(dr.P, clamp(tau, 0, 1)) : 0; },
+    progressAt(id, tau) { const dr = byId[id]; return dr ? progress(dr, clamp(tau, 0, 1)) : 0; },
     speedAt(id, tau)    { const dr = byId[id]; return dr ? tlInterp(dr.V, clamp(tau, 0, 1)) : 0; },
     leaderProgressAt(tau) {
-      let m = 0; for (const dr of dragons) { const p = tlInterp(dr.P, tau); if (p > m) m = p; } return m;
+      let m = 0; for (const dr of dragons) { const p = progress(dr, tau); if (p > m) m = p; } return m;
     },
     distanceRemainingAt(tau) {
       return Math.max(0, Math.round((1 - this.leaderProgressAt(tau)) * distanceMeters));
     },
     standingsAt(tau) {
       return dragons
-        .map(dr => ({ id: dr.id, p: tlInterp(dr.P, tau), finishTau: dr.finishTau }))
+        .map(dr => ({ id: dr.id, p: progress(dr, tau), finishTau: dr.finishTau }))
         // ★進みが同じ竜の並べ方（2026-11-12）。以前は常に「ゴールした順」で並べていたので、
         //   全頭の進みが0の発走前（τ=0）に、順位表と名札へ**最終着順がそのまま出ていた**
         //   （Codex の通し試験と自分の画像の両方で、全8頭一致を確認）。
@@ -350,8 +381,9 @@ function buildRaceTimeline(race, raceResult, oddsResult, bet) {
         .map(x => x.id);
     },
     phaseIndexAt(tau) {
-      for (let i = 0; i < TL_PHASE_TAU.length; i++) if (tau <= TL_PHASE_TAU[i]) return i;
-      return TL_PHASE_TAU.length - 1;
+      const progress = this.leaderProgressAt(tau);
+      for (let i = 0; i < TL_PHASE_PROGRESS.length; i++) if (progress <= TL_PHASE_PROGRESS[i]) return i;
+      return TL_PHASE_PROGRESS.length - 1;
     }
   };
 }
