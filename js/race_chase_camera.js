@@ -996,7 +996,14 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       // From the high shot, see the field advance across the frame as well as into it.
       const straight=T.MathUtils.smoothstep(head,.76,.955);
       const bearing=T.MathUtils.lerp(T.MathUtils.lerp(closeBearing,.48,.52*pull),.23,straight);
-      const desired=shotSide>0?bearing:Math.PI-bearing;
+      // On a deep pair, looking too far up-course can put the trailing
+      // nose several body lengths ahead on screen. Keep the same bank,
+      // but ease toward broadside when lane parallax opposes the lead.
+      const dx=first.x-second.x,dz=first.z-second.z;
+      const along=Math.max(0,dx*Math.cos(headPoint.yaw)-dz*Math.sin(headPoint.yaw));
+      const nearer=shotSide*(dx*Math.sin(headPoint.yaw)+dz*Math.cos(headPoint.yaw));
+      const readable=nearer>1?Math.min(bearing,Math.atan2(along*.62+.16,nearer)):bearing;
+      const desired=shotSide>0?readable:Math.PI-readable;
       directorYaw=newShot?desired:directorYaw+(desired-directorYaw)*(1-Math.exp(-dt*2.4));
       a=directorYaw;
     }
