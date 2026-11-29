@@ -303,6 +303,107 @@ function bcAnalyze(timeline, ctx) {
 // -----------------------------------------------------------------------------
 // 2) 構成＋執筆 — 局面ごとに「何を語るか」を決めて台詞を割り当てる
 // -----------------------------------------------------------------------------
+function bcRaceDesk(timeline,script,nameOf){
+  const seconds=timeline.durationSecHint,wire=timeline.crossings[0].tau;
+  const tracks={call:[],color:[]},events=[];
+  const gap=(a,b,t)=>(timeline.progressAt(a,t)-timeline.progressAt(b,t))*timeline.distanceMeters;
+  const trend=(a,b,t)=>gap(a,b,t)-gap(a,b,Math.max(0,t-.8/seconds));
+  const positions=(order)=>order[1]?"先頭は"+nameOf(order[0])+"、2番手は"+nameOf(order[1])+"です。":nameOf(order[0])+"が先頭です。";
+  for(const row of script){
+    const {group,key,tag,tau,side,template,vars}=row;
+    if(tag==="entry" || tag==="countdown" || tag==="cutin" || tag==="lead" || group==="final" && key==="leadFlip")continue;
+    const cue={...row};
+    if(tag==="chat")cue.sec=Math.min(2,Math.floor(timeline.leaderProgressAt(tau)*3));
+    if(tag==="goal"){cue.tau=Math.max(wire,tau);tracks[side].push(cue);continue;}
+    if(tau>=wire)continue;
+    const order=timeline.standingsAt(tau),[first,second,third]=order;
+    const measured=group==="gap" || template && /\{n[123]\}|\{st1\}|\{m\}/.test(template);
+    if(measured && second){
+      const distance=gap(first,second,tau),change=trend(first,second,tau);
+      const ids=[first,second,third],values={...vars,n1:nameOf(first),n2:nameOf(second),n3:third?nameOf(third):"",st1:typeof STYLE_LABEL!=="undefined"?STYLE_LABEL[timeline.byId[first].style]:""};
+      cue.ranks=ids.map((id,i)=>id && (template.includes("{n"+(i+1)+"}") || i===0 && template.includes("{st1}"))?id:null);
+      cue.lead=null;
+      if(template.includes("{m}") || group==="gap"){
+        cue.ranks=[first,second];
+        if(side==="call"){
+          const mark=timeline.distanceRemainingAt(tau);
+          cue.line="残り"+mark+"m地点、"+nameOf(first)+"と"+nameOf(second)+"の差は"+(distance<1?"1m未満":Math.round(distance)+"m")+"！";
+        }else{
+          cue.direction=key==="widen"?1:-1;
+          if(change*cue.direction<=.5)continue;
+          cue.line=template.replace(/\{(\w+)\}/g,(_,k)=>values[k]??"");
+        }
+      }else{
+        cue.line=template.replace(/\{(\w+)\}/g,(_,k)=>values[k]??"");
+        if(side==="call" && distance>6 && /すぐ後ろ|射程|ぴたり|並走/.test(template)){cue.ranks=[first,second];cue.line=positions(order);}
+        if(key==="third" && third){cue.ranks[1]=second;cue.ranks[2]=third;cue.line="3番手は"+nameOf(third)+"。前には"+nameOf(second)+"がいます。";}
+      }
+    }else if(group==="final" && key==="closing"){
+      const id=timeline.dragons.find(d=>nameOf(d.id)===vars.n)?.id;
+      const rank=order.indexOf(id);
+      if(rank<1 || trend(order[rank-1],id,tau)>=-.5)continue;
+      cue.chasing=[order[rank-1],id];
+    }else if(group==="final" && key==="escape" || group==="signature" && key==="front"){
+      if(nameOf(first)!==vars.n)continue;
+      cue.lead=first;
+    }else if(group==="final" && key==="straight"){
+      cue.line="決勝線まで、残り"+timeline.distanceRemainingAt(tau)+"m地点を通過！";
+    }
+    tracks[side].push(cue);
+  }
+  // Resolve the actual crossing inside the sampled cell. A challenger
+  // has to be physically ahead, even where the board breaks a tie by id.
+  const grid=timeline.grid||360;
+  let before=timeline.standingsAt(0);
+  for(let i=1;i<=Math.ceil(wire*grid);i++){
+    const t=Math.min(wire,i/grid),order=timeline.standingsAt(t);
+    if(t>1.5/seconds)for(let rank=0;rank<Math.min(3,order.length);rank++){
+      const id=order[rank],old=before.indexOf(id),rival=before[rank];
+      if(old<=rank || order.indexOf(rival)<=rank || gap(id,rival,t)<=0)continue;
+      let lo=(i-1)/grid,hi=t;
+      for(let j=0;j<18;j++){const mid=(lo+hi)*.5;if(gap(id,rival,mid)>0)hi=mid;else lo=mid;}
+      const ranks=[];ranks[rank]=id;
+      events.push({tau:hi,end:hi+2.2/seconds,priority:rank===0?3:1,ranks,id,rival,
+        line:nameOf(id)+"が"+nameOf(rival)+"をかわして"+(rank===0?"先頭":(rank+1)+"番手")+"！"});
+    }
+    before=order;
+  }
+  for(const d of timeline.dragons)for(const e of d.events){
+    if(!e.reserveKick)continue;
+    const tau=e.u*d.finishTau,rank=timeline.standingsAt(tau).indexOf(d.id);
+    if(rank>2 || tau>=wire)continue;
+    events.push({tau,end:tau+1.8/seconds,priority:2,id:d.id,line:nameOf(d.id)+"が仕掛けた！",
+      analysis:nameOf(d.id)+"、序盤に温存した脚がここで生きました。"});
+  }
+  events.sort((a,b)=>a.tau-b.tau);
+  function latest(rows,t){
+    let lo=0,hi=rows.length;
+    while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid].tau<=t)lo=mid+1;else hi=mid;}
+    return lo-1;
+  }
+  function valid(c,t,order){
+    if(!c || c.tag==="chat" && timeline.leaderProgressAt(t)>=.60 || c.lead && c.lead!==order[0] || c.ranks?.some((id,i)=>id && id!==order[i]))return false;
+    if(c.sec!=null && Math.min(2,Math.floor(timeline.leaderProgressAt(t)*3))!==c.sec)return false;
+    if(c.direction && trend(order[0],order[1],t)*c.direction<=.5)return false;
+    if(c.chasing){const [a,b]=c.chasing,rank=order.indexOf(b);if(rank<1 || order[rank-1]!==a || trend(a,b,t)>=-.5)return false;}
+    return true;
+  }
+  return function at(t,order=timeline.standingsAt(t)){
+    const call=tracks.call[latest(tracks.call,t)],color=tracks.color[latest(tracks.color,t)];
+    if(t>=wire)return {call:call?.tag==="goal"?call.line:nameOf(timeline.crossings[0].id)+"、ゴール！",color:color?.tag==="goal"?color.line:""};
+    let action=null,kick=null;
+    for(let i=latest(events,t);i>=0 && (t-events[i].tau)*seconds<=4.5;i--){
+      const e=events[i];
+      if(!kick && e.analysis && order.indexOf(e.id)<3)kick=e;
+      if(t<=e.end && valid(e,t,order) && (!e.rival || gap(e.id,e.rival,t)>0) && (!action || e.priority>action.priority))action=e;
+    }
+    const lastEvent=events[latest(events,t)];
+    const current=valid(call,t,order) && (!lastEvent || call.tau>=lastEvent.tau);
+    const colorCurrent=valid(color,t,order) && (!lastEvent || color.tau>=lastEvent.tau || color.tag==="course" || color.tag==="chat");
+    return {call:action?.line || (current?call.line:positions(order)),color:kick?.analysis || (colorCurrent?color.line:""),urgent:!!action};
+  };
+}
+
 function buildBroadcast(timeline, ctx, opts) {
   opts = opts || {};
   const nameOf = opts.nameOf || (id => id);
@@ -380,7 +481,7 @@ function buildBroadcast(timeline, ctx, opts) {
     signature: 46, // 本領発揮
     course: 34     // コース説明＝いちばん先に削ってよい
   };
-  const say = (tau, side, tpl, vars, tag) => {
+  const say = (tau, side, tpl, vars, tag, group, key) => {
     if (!tpl) return false;
     const line = String(tpl).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : ""));
     // ★「いま先頭は◯◯」と言い切る行には、その竜のidを持たせる（lead・2026-11-12）。画面側が出す直前に「まだ本当か」を確かめ、古くなった行は出さない（Codexの通し試験：順位表はセラム1位なのに実況は「バラン先頭！」）。読むだけ＝着順・オッズ・配当には触れない。
@@ -389,7 +490,7 @@ function buildBroadcast(timeline, ctx, opts) {
     //   画面の区間表示は先頭がコースの1/3・2/3に達した瞬間に替わる。台本の詰め込みと滞留で後ろへずれると、
     //   表示は「大旋回」なのに解説が「長直線スタート」を語る（Codexの通し試験で観測）。画面側が出す直前に確かめる。
     const sec = (vars && vars._sec != null) ? vars._sec : null;
-    cand.push({ tau, side, line, tag, gapTemplate:tpl.includes("{m}")?tpl:null, pri: PRI[tag] != null ? PRI[tag] : 50, lead, sec });
+    cand.push({ tau, side, line, tag, group, key, vars, tpl, gapTemplate:tpl.includes("{m}")?tpl:null, pri: PRI[tag] != null ? PRI[tag] : 50, lead, sec });
     // ★記録するのは「差し込み前の型」。
     //   pick() は型を照合しているのに、ここで差し込み後の文を記録していたため、
     //   {n} を含む行では一度も一致せず、重複防止が効いていなかった（実測で発覚）。
@@ -433,10 +534,10 @@ function buildBroadcast(timeline, ctx, opts) {
     return e.call || null;
   };
   const call  = (tau, group, key, vars, tag) => {
-    seed++; return say(tau, "call", pick(poolOf(group, key, "call"), "call"), vars, tag);
+    seed++; return say(tau, "call", pick(poolOf(group, key, "call"), "call"), vars, tag, group, key);
   };
   const color = (tau, group, key, vars, tag) => {
-    seed++; return say(tau, "color", pick(poolOf(group, key, "color"), "color"), vars, tag);
+    seed++; return say(tau, "color", pick(poolOf(group, key, "color"), "color"), vars, tag, group, key);
   };
 
   // 区間の名前と、そこで効く能力
@@ -799,12 +900,9 @@ function buildBroadcast(timeline, ctx, opts) {
       }
     })();
     A.prophecyHit = hit;
-    // ★答え合わせは決着では言わない。
-    //   画面には勝った竜が大写しになっている。そこで解説が自分の予想の採点を
-    //   始めるのは筋違い（ユーザー指摘）。見立ての当否は、決着の少し前に
-    //   一言だけ触れて済ませる。決着の場は、竜を讃えるために空ける。
+    // 確定した結果については決勝線を越えてから答え合わせする。
     const vv = { n: nameOf(A.winner), t: prophecy.targetName, st: prophecy.targetStyle };
-    say(D - 0.030, "color", pick(poolOf("verdict", hit ? "hit" : "miss", "color"), "color"), vv, "final");
+    say(D + 0.001, "color", pick(poolOf("verdict", hit ? "hit" : "miss", "color"), "color"), vv, "goal");
   }
 
   // ── カットイン ──────────────────────────────────────────────────
@@ -968,7 +1066,8 @@ function buildBroadcast(timeline, ctx, opts) {
       p.line=tpl.replace(/\{(\w+)\}/g,(_,key)=>vars[key]??"");
       p.lead=first;
     }
-    script.push({tau:p.at,side:p.side,line:p.line,tag:p.tag,hold:p.hold,lead:p.lead,sec:p.sec});
+    script.push({tau:p.at,side:p.side,line:p.line,tag:p.tag,hold:p.hold,lead:p.lead,sec:p.sec,
+      group:p.group,key:p.key,template:p.tpl,vars:p.vars});
   });
   script.sort((a, b) => a.tau - b.tau);
   A.dropped = dropped.map(d => ({ tag: d.tag, line: d.line }));   // 何を捨てたかは検証で見る

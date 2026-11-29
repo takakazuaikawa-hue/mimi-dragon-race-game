@@ -2390,16 +2390,17 @@ function startRaceCanvas(container, ctx) {
   //   局面ごとに「何を語るか」を決めた台本を、そのまま流す。
   //   ロード画面の裏で組み立てておいたものがあれば、それを使う（再計算しない）。
   let telopSchedule = [];
-  let _bcAnalysis = null;
+  let _bcAnalysis = null, raceDesk = null;
   try {
     if (typeof buildBroadcast === "function") {
       const pre = ctx.broadcastScript;
-      const bc = pre || buildBroadcast(timeline,
+      const bc = pre?.script?.some(row=>row.template) ? pre : buildBroadcast(timeline,
         { race, bet, oddsResult, raceResult, trialForms: ctx.trialForms },
         { commentator: _commentator,
           nameOf: (id) => (typeof commentaryName === "function" ? commentaryName(id) : id) });
       telopSchedule = (bc.script || []).map(x => ({ tau: x.tau, line: x.line, side: x.side, tag: x.tag, lead: x.lead, sec: x.sec, fired: false }));
       _bcAnalysis = bc.analysis || null;
+      raceDesk=bcRaceDesk(timeline,bc.script,commentaryName);
     }
   } catch (e) { telopSchedule = []; }
 
@@ -2507,7 +2508,7 @@ function startRaceCanvas(container, ctx) {
     });
   }
   function _telopShow(line, side, tag, lead, sec) {
-    shownLines.push({ line: line, side: side });
+    shownLines.push({ line, side, tau:S.tau });
     // ★雑談には区間が付いていないので、区間が替わっても吹き出しに残り、終盤の直線まで読めていた
     //   （Codex 3回め：A2 の短い直線・残り309m で匂いの雑談）。出した時点の区間を持たせ、替わったら上と同じく消す。
     if (tag === "chat" && sec == null) { try { sec = thirdAtP(clamp(timeline.leaderProgressAt(S.tau), 0, 1)); } catch (e) {} }
@@ -2637,7 +2638,22 @@ function startRaceCanvas(container, ctx) {
   //   1行だけにすると画面上の文字量が一気に減り「実況が薄い」と感じられた（ユーザー指摘）。
   //   ひとつ前を薄く残すと、目を離していても流れが拾える＝読み物としての厚みが出る。
   const _said = { call: [], color: [] };
-  function speak(side, line) {
+  const visibleCall={call:null,color:null};
+  function syncRaceCall(time,order,photoPending=false,record=true){
+    const next=raceDesk(time,order);
+    if(photoPending){next.call="決勝線を通過！ 写真判定です。";next.color="";}
+    for(const side of ["color","call"]){
+      if(visibleCall[side]===next[side])continue;
+      visibleCall[side]=next[side];
+      speak(side,next[side],!next[side] || !S.playing || S.finished || photoPending || side==="call" && next.urgent);
+      if(next[side] && record){
+        shownLines.push({line:next[side],side,tau:S.tau});
+        _telopLog("say",side,next[side],"live",null);
+        if(S.showLog)renderLog();
+      }
+    }
+  }
+  function speak(side, line, instant=false) {
     const isL = side !== "color";
     const key = isL ? "call" : "color";
     const bub = isL ? _ytEl.bl : _ytEl.br;
@@ -2664,7 +2680,9 @@ function startRaceCanvas(container, ctx) {
     //   逆に言えば「打ち終わる前に次の行が来た」＝その行は長すぎる、と目で分かる。
     //   ユーザー提案：出方そのものが可読性の確認になる。
     //   ★倍速(2×/3×)ではタイムライン全体が縮むので、打つ速さも同じだけ上げる。
-    typeInto(d, line, key);
+    if(instant){
+      clearInterval(_typeT[key]);_typeT[key]=null;d.dataset.full=line;d.textContent=line;
+    }else typeInto(d, line, key);
     bub.classList.toggle("is-hot", isL && TELOP_HOT.test(line));
     // 喋った側を前に出し、もう片方を沈める＝どちらが今しゃべっているか一目で分かる
     if (_ytEl.l) _ytEl.l.classList.toggle("talking", isL);
@@ -3569,6 +3587,7 @@ function startRaceCanvas(container, ctx) {
     S._preGo = _preGo;
     if(!_preGo)cheerForLeader(cam.leaderId,cam.leaderP);
     const replay = cameraMode === "replay" || cameraMode === "highlight";
+    if(raceDesk && S.finished && !replay)syncRaceCall(1,finishOrder,false,false);
     const cut = replay || cameraMode === "pick" || cameraMode === "photo" || cameraMode === "chase" || (cameraMode === "director" &&
       !S.finished && ((cam.leaderP>.07 && cam.leaderP<flight.start-.13) ||
       cam.leaderP>flight.start-.055));
@@ -3612,11 +3631,12 @@ function startRaceCanvas(container, ctx) {
         if(angleDial && angleDial.valueAsNumber!==stackAngle){angleDial.value=String(stackAngle);angleValue.textContent=stackAngle+"°";}
       }
       if(replay){
+        if(raceDesk)syncRaceCall(shotTime,standings,false,false);
         rcSetTextIfChanged(replayMoment,cameraMode==="highlight" && playingPass
           ? commentaryName(playingPass.id)+"　"+(standings.indexOf(playingPass.id)+1)+"番手" : "残り "+timeline.distanceRemainingAt(shotTime)+"m");
         return;
       }
-      if(photo) return;
+      if(photo)return;
       const ranks = Object.fromEntries(standings.map((id,i)=>[id,i+1]));
       updateRaceHud(cam.leaderP,standings,ranks);
       return;
@@ -5453,8 +5473,8 @@ function startRaceCanvas(container, ctx) {
       }
     }
 
-    pumpTelop();
-    telopPump();   // ★積まれた核の行を、滞留が明けた順に1本ずつ
+    if(raceDesk)syncRaceCall(S.tau,standNow,S.tapeBroken && photoCall && S.goalAge<.56);
+    else {pumpTelop();telopPump();}   // ★積まれた核の行を、滞留が明けた順に1本ずつ
 
     // safety net only: the run-out block ends the race after the winner crosses.
     // This catches the degenerate case where no winner-crossing was ever detected.
@@ -5473,7 +5493,8 @@ function startRaceCanvas(container, ctx) {
     //   実況が止まってしまっていた（ユーザー指摘）。原因は、勝者が走り切った
     //   瞬間にここへ直接飛ぶ経路があり、テロップを進める処理を通らないため。
     //   τ の到達に頼らず、決着したこの場で残りを吐き出す。
-    flushTelop();
+    if(raceDesk)syncRaceCall(1,finishOrder);
+    else flushTelop();
     // celebration! confetti rain + a triple firework over the winner's line
     if (!S.celebrated) {
       S.celebrated = true;
@@ -5587,6 +5608,7 @@ function startRaceCanvas(container, ctx) {
         replayCaption.querySelector("b").textContent=playingPass?"勝負どころ":"決着リプレイ";
         replayTau=playingPass?playingPass.from:replayStart();goalCall.hidden=true;chaseCamera?.resetLabels();
       }
+      if(S.showLog)renderLog();
       wrap.classList.toggle("rc-photo",key==="photo");
       for(const button of cameras.children){
         const selected=button.dataset.view===key;
@@ -5675,6 +5697,11 @@ function startRaceCanvas(container, ctx) {
   }
   function renderLog() {
     logEl.innerHTML = "";
+    if(raceDesk){
+      const limit=(cameraMode==="highlight" || cameraMode==="replay")?replayTau:S.tau;
+      for(const row of shownLines)if(row.tau<=limit)logEl.appendChild(el("div","log-line",(row.side==="color"?"解説　":"実況　")+row.line));
+      return;
+    }
     (broadcast.phases || []).forEach((p, i) => {
       logEl.appendChild(el("div", "log-phase", `【${p.label} ${p.sectionName}】`));
       ((commentary[i] && commentary[i].lines) || []).forEach(line => logEl.appendChild(el("div", "log-line", line)));
@@ -5823,6 +5850,12 @@ function startRaceCanvas(container, ctx) {
       //   走らず、駒送りすると二人の吹き出しが入場時の台詞のまま固まる（実測で確認）。
       //   スクラブ先までの行を「もう喋った」ことにして、左右それぞれ最後の一言を復元する。
       try {
+        _telopQ.length=0;
+        if(raceDesk){
+          while(shownLines.length && shownLines[shownLines.length-1].tau>S.tau)shownLines.pop();
+          visibleCall.call=visibleCall.color=null;
+          syncRaceCall(_done?1:S.tau,timeline.standingsAt(S.tau));
+        }else{
         shownLines.length = 0;
         _said.call.length = 0; _said.color.length = 0;   // 2行バッファも巻き戻す（前の行が残らないように）
         telopSchedule.forEach(t => {
@@ -5841,6 +5874,7 @@ function startRaceCanvas(container, ctx) {
         lastNOf("color", 2).forEach(s => speak("color", s));
         const last = shownLines[shownLines.length - 1];
         if (last) speak(last.side, last.line);   // 最後に喋った側を前面へ
+        }
       } catch (e) {}
       renderControls();   // スクラブ先が決着後なら「結果を見る」を出す（seekはonAllFinishedを通らない）
       S.groundLeader = null;

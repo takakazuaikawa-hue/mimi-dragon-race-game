@@ -1,8 +1,5 @@
 #!/usr/bin/env node
-// 実況の「先頭を言い切る行」が、画面に出る瞬間にまだ本当かを、画面なしで測る（確認専用）。
-// 台本（race_broadcast.js）を本物のエンジンで作り、race_canvas.js の滞留キューを同じ規則で再現する。
-// 使い方: node tools/sim_telop_stale.js [本数]   （既定200。ゲーム本体には手を入れない・読むだけ）
-// ★race_canvas.js の滞留の規則（TELOP_DWELL_MIN/MAX・500字/分・キュー上限・核タグ）を変えたら、ここの写しも合わせること。
+// 確認用: node tools/sim_telop_stale.js [本数]。本編が使う実況を実際の順位・仕掛け・決勝線と照合。
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const ROOT = path.resolve(__dirname, ".."), N = parseInt(process.argv[2], 10) || 200;
@@ -16,90 +13,54 @@ sandbox.window = sandbox; sandbox.globalThis = sandbox; vm.createContext(sandbox
 const FILES = ["js/utils.js", "js/data_dragons.js", "js/data_courses.js", "js/data_weather.js", "js/data_ranks.js", "js/data_races.js", "js/data_dragons_ext.js", "js/race_engine.js", "js/odds_engine.js", "js/broadcast_engine.js", "js/commentary_data.js", "js/race_timeline_engine.js", "js/data_commentators.js", "js/race_broadcast.js", "js/data_broadcast_lines.js", "js/data_broadcast_rare.js", "js/data_broadcast_chatter.js"];
 const parts = ["var state = { player: { collection: {}, lastCommentator: null } };"];
 for (const f of FILES) parts.push("\n//# " + f + "\n" + fs.readFileSync(path.join(ROOT, f), "utf8"));
-parts.push(";({ RACES, runRace, simulateMarket, buildRaceTimeline, buildBroadcast, RACE_COMMENTATORS, commentaryName })");
+parts.push(";({ RACES, runRace, simulateMarket, buildRaceTimeline, buildBroadcast, RACE_COMMENTATORS, commentaryName, bcRaceDesk, tlRng })");
 const S = vm.runInContext(parts.join("\n"), sandbox, { filename: "bundle.js" });
 
-const CORE = { start: 1, countdown: 1, signature: 1, cutin: 1, lead: 1, final: 1, goal: 1, course: 1 };
-function simulate(tl, script, decideTau, dropStale) {
-  const sec = tl.durationSecHint, FPS = 60, dt = 1 / FPS;
-  const items = script.filter(x => x.tag !== "entry" && x.tag !== "countdown" && x.tag !== "goal").map(x => Object.assign({ fired: false }, x));
-  let lastAt = -1e9, lastLen = 20, q = [], getaway = 0;
-  const shown = [], stale = []; let drops = 0;
-  const dwell = () => Math.max(1500, Math.min(2900, lastLen / 500 * 60 * 1000));
-  const isCore = tag => CORE[tag] || (tag === "getaway" && getaway < 1);
-  const top = tau => tl.standingsAt(tau)[0];
-  const third = tau => { const P = tl.leaderProgressAt(Math.min(1, tau)); return P < 1 / 3 ? 0 : P < 2 / 3 ? 1 : 2; };   // 画面の区間表示と同じ区切り
-  const secWrong = (it, tau) => it.sec != null && third(tau) !== it.sec;
-  const LATE = 0.62;   // 終盤の入口（race_broadcast.js BC_MID_END と同じ）。ここを過ぎた雑談は「終盤の雑談」
-  // 画面の規則の写し（race_canvas.js _telopStale）：τ0.62 以降・区間表示が終盤・先頭の進み0.60以上 のどれかなら雑談は出さない
-  const chatLate = (it, tau) => it.tag === "chat" && (tau > LATE || third(tau) >= 2 || tl.leaderProgressAt(Math.min(1, tau)) >= 0.60);
-  const isStale = (it, tau) => dropStale && ((it.lead != null && top(tau) !== it.lead) || secWrong(it, tau) || chatLate(it, tau));
-  const show = (it, now, tau) => { if (it.tag === "getaway") getaway++; lastAt = now; lastLen = it.line.length; shown.push({ t: now / 1000, tau, it, wrong: it.lead != null && top(tau) !== it.lead, wrongSec: secWrong(it, tau) }); };
-  const endT = decideTau * sec;
-  for (let t = 0; t <= endT; t += dt) {
-    const tau = t / sec, now = t * 1000;
-    for (const it of items) {
-      if (it.fired || tau < it.tau) continue;
-      it.fired = true;
-      if (it.tag === "start") { drops += q.length; q = []; show(it, now, tau); continue; }
-      if (isStale(it, tau)) { stale.push({ tau, it }); continue; }
-      if (now - lastAt >= dwell()) { show(it, now, tau); continue; }
-      q.push(it);
-      for (;;) { let i = q.findIndex(x => !isCore(x.tag)); const cap = i < 0 ? 4 : 2; if (q.length <= cap) break; if (i < 0) i = 0; q.splice(i, 1); drops++; }
+const assert = require("node:assert/strict");
+const races = S.RACES.filter(race => race && race.id);
+const names = id => S.commentaryName(id);
+let samples = 0, passes = 0, kicks = 0;
+for (let i = 0; i < N; i++) {
+  const race = races[i % races.length];
+  sandbox.raceRandom = S.tlRng(i + 1);
+  vm.runInContext("Math.random = raceRandom", sandbox);
+  const raceResult = S.runRace(race), oddsResult = S.simulateMarket(race);
+  const tl = S.buildRaceTimeline(race, raceResult, oddsResult, null);
+  const ctx = { race, raceResult, oddsResult };
+  const opts = { nameOf: names, commentator: S.RACE_COMMENTATORS[i % S.RACE_COMMENTATORS.length] };
+  const { script } = S.buildBroadcast(tl, ctx, opts);
+  const desk = S.bcRaceDesk(tl, script, names);
+  const goalLines = new Set(script.filter(row => row.tag === "goal").map(row => row.line));
+  const wire = tl.crossings[0].tau, step = 1 / (24 * tl.durationSecHint);
+  let lastLine;
+  for (let t = .045; t < wire; t += step) {
+    const order = tl.standingsAt(t), { call, color } = desk(t, order);
+    const where = race.id + " seed=" + (i + 1) + " t=" + t + " " + call;
+    assert.ok(!goalLines.has(call) && !goalLines.has(color), where);
+    const pass = call.match(/^(.+)が(.+)をかわして(先頭|[23]番手)！$/);
+    if (pass) {
+      const rank = pass[3] === "先頭" ? 0 : Number(pass[3][0]) - 1;
+      const id = order[rank], rival = order.find(other => names(other) === pass[2]);
+      assert.equal(names(id), pass[1], where);
+      assert.ok(rival && tl.progressAt(id, t) > tl.progressAt(rival, t), where);
+      if (call !== lastLine) passes++;
     }
-    if (q.length && now - lastAt >= dwell()) {
-      while (q.length) { const it = q.shift(); if (isStale(it, tau)) { stale.push({ tau, it }); continue; } show(it, now, tau); break; }
+    const kick = call.match(/^(.+)が仕掛けた！$/);
+    if (kick) {
+      const d = tl.dragons.find(dragon => names(dragon.id) === kick[1]);
+      assert.ok(d && d.events.some(e => {
+        const age = (t - e.u * d.finishTau) * tl.durationSecHint;
+        return e.reserveKick && age >= 0 && age <= 1.8 + 1e-7;
+      }), where);
+      if (call !== lastLine) kicks++;
     }
+    const pair = call.match(/^先頭は(.+)、2番手は(.+)です。$/);
+    if (pair) assert.deepEqual(pair.slice(1), [names(order[0]), names(order[1])], where);
+    samples++;
+    lastLine = call;
   }
-  let maxGap = 0, gaps4 = 0;
-  for (let i = 1; i < shown.length; i++) { const g = shown[i].t - shown[i - 1].t; if (g > maxGap) maxGap = g; if (g > 4) gaps4++; }
-  const tailGap = endT - (shown.length ? shown[shown.length - 1].t : 0);
-  if (tailGap > maxGap) maxGap = tailGap;
-  const last8 = shown.filter(x => x.t >= endT - 8).length;
-  return { shown, stale, drops, maxGap, gaps4, last8, wrong: shown.filter(x => x.wrong), wrongSec: shown.filter(x => x.wrongSec), secShown: shown.filter(x => x.it.sec != null), secStale: stale.filter(x => x.it.sec != null),
-    chatShown: shown.filter(x => x.it.tag === "chat"), chatLateShown: shown.filter(x => x.it.tag === "chat" && x.tau > LATE), chatAll: items.filter(x => x.tag === "chat").length };
+  const before = desk(wire - step);
+  assert.ok(desk(wire).call.includes(names(tl.crossings[0].id)), race.id + " at finish");
+  assert.deepEqual(desk(wire - step), before, race.id + " replay");
 }
-
-const races = S.RACES.filter(r => r && r.id);
-const agg = { 0: { lines: 0, claims: 0, wrong: 0, racesWrong: 0, stale: 0, drops: 0, maxGap: 0, sumMaxGap: 0, gaps4: 0, last8: 0, wrongByTag: {}, lagWrong: [] },
-              1: { lines: 0, claims: 0, wrong: 0, racesWrong: 0, stale: 0, drops: 0, maxGap: 0, sumMaxGap: 0, gaps4: 0, last8: 0, wrongByTag: {}, lagWrong: [] } };
-let done = 0, examples = [];
-for (let n = 0; n < N; n++) {
-  const race = races[n % races.length];
-  let tl, bc;
-  try {
-    const rr = S.runRace(race), or_ = S.simulateMarket(race);
-    tl = S.buildRaceTimeline(race, rr, or_, null);
-    const cm = S.RACE_COMMENTATORS[n % S.RACE_COMMENTATORS.length];
-    bc = S.buildBroadcast(tl, { race, oddsResult: or_, raceResult: rr }, { commentator: cm, nameOf: id => S.commentaryName(id) });
-  } catch (e) { if (n < 3) console.error("skip:", e.message); continue; }
-  if (!bc || !bc.script) continue;
-  done++;
-  const D = (bc.analysis && bc.analysis.decideTau) || 1;
-  [0, 1].forEach(mode => {
-    const r = simulate(tl, bc.script, D, mode === 1), a = agg[mode];
-    a.lines += r.shown.length; a.claims += r.shown.filter(x => x.it.lead != null).length; a.wrong += r.wrong.length; if (r.wrong.length) a.racesWrong++;
-    a.stale += r.stale.length; a.drops += r.drops; a.sumMaxGap += r.maxGap; if (r.maxGap > a.maxGap) a.maxGap = r.maxGap; a.gaps4 += r.gaps4; a.last8 += r.last8;
-    a.chat = a.chat || { all: 0, shown: 0, late: 0 }; a.chat.all += r.chatAll; a.chat.shown += r.chatShown.length; a.chat.late += r.chatLateShown.length;
-    a.sec = a.sec || { shown: [0, 0, 0], wrong: [0, 0, 0], stale: [0, 0, 0] };
-    r.secShown.forEach(x => { a.sec.shown[x.it.sec]++; }); r.wrongSec.forEach(x => { a.sec.wrong[x.it.sec]++; }); r.secStale.forEach(x => { a.sec.stale[x.it.sec]++; });
-    if (mode === 0 && r.wrongSec.length && (a.secEx = a.secEx || []).length < 4) { const x = r.wrongSec[0]; a.secEx.push(`${race.id} [区間${x.it.sec}の話]「${x.it.line}」が出たのは τ${x.tau.toFixed(3)}（台本τ${x.it.tau.toFixed(3)}）`); }
-    r.wrong.forEach(x => { a.wrongByTag[x.it.tag] = (a.wrongByTag[x.it.tag] || 0) + 1; a.lagWrong.push((x.tau - x.it.tau) * tl.durationSecHint); });
-    if (mode === 0 && r.wrong.length && examples.length < 6) { const x = r.wrong[0]; examples.push(`${race.id} τ${x.tau.toFixed(3)}（台本の位置τ${x.it.tau.toFixed(3)}・${((x.tau - x.it.tau) * tl.durationSecHint).toFixed(1)}秒遅れ） [${x.it.tag}]「${x.it.line}」 ←そのとき本当の先頭=${S.commentaryName(tl.standingsAt(x.tau)[0])}`); }
-  });
-}
-const pr = (name, a) => {
-  const lag = a.lagWrong.slice().sort((x, y) => x - y);
-  console.log(`【${name}】 出た行=${(a.lines / done).toFixed(1)}本/戦  先頭を言い切った行=${(a.claims / done).toFixed(1)}本/戦`);
-  console.log(`   食い違ったまま出た行=${a.wrong}本（${(a.wrong / done).toFixed(2)}本/戦・1本でも出たレース=${a.racesWrong}/${done}＝${(a.racesWrong / done * 100).toFixed(0)}%） タグ別=${JSON.stringify(a.wrongByTag)}`);
-  console.log(`   古くなって出さなかった行=${(a.stale / done).toFixed(2)}本/戦  通常の間引き=${(a.drops / done).toFixed(2)}本/戦`);
-  console.log(`   最長の無言：平均${(a.sumMaxGap / done).toFixed(2)}秒・最悪${a.maxGap.toFixed(2)}秒  4秒超の無言=${(a.gaps4 / done).toFixed(2)}回/戦  決着前8秒に出た行=${(a.last8 / done).toFixed(2)}本/戦`);
-  if (a.sec) console.log(`   区間を語る行（序盤/中盤/終盤）：出た=${a.sec.shown.map(v => (v / done).toFixed(2)).join("/")}本/戦  うち画面の区間表示と違う=${a.sec.wrong.map(v => (v / done).toFixed(2)).join("/")}  古くて出さなかった=${a.sec.stale.map(v => (v / done).toFixed(2)).join("/")}`);
-  if (a.chat) console.log(`   中盤の雑談：台本にある=${(a.chat.all / done).toFixed(2)}本/戦  出た=${(a.chat.shown / done).toFixed(2)}  うち終盤（τ0.62以降）に出た=${(a.chat.late / done).toFixed(2)}`);
-  (a.secEx || []).forEach(e => console.log("     例: " + e));
-  if (lag.length) console.log(`   食い違った行の遅れ（台本の位置から）：中央${lag[Math.floor(lag.length / 2)].toFixed(1)}秒・最大${lag[lag.length - 1].toFixed(1)}秒`);
-};
-console.log(`レース数=${done}`);
-pr("直す前（そのまま出す）", agg[0]);
-pr("直した後（古い行は出さない）", agg[1]);
-console.log("例（直す前に出ていた食い違い）:"); examples.forEach(e => console.log("  " + e));
+console.log(JSON.stringify({ races: N, samples, passes, kicks }));
