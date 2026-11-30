@@ -45,11 +45,13 @@ html {
   background: var(--bg-world);   /* PC枠(§SCREEN_SIZE_RULES.md)＝bodyが9:16枠になった時、周囲(レターボックス)を埋める常設地 */
   background-color: #0e1b1e;     /* iOS がページの外側を塗る色は単色だけ（模様は無視）＝無いと白い帯になる */
 }
-/* iOS 26 のホーム画面起動（viewport-fit=cover＋black-translucent）は、ページが画面より低いと
-   表示範囲がステータスバーの高さ分だけ短くなり、下に帯が出る（WebKit 301108）。
-   ページを画面の高さ以上にすると全画面をもらえる。100lvh で上限＝不透明なステータスバーの端末で縦に動かないように（WebKit 316008）。 */
-@media (display-mode: standalone) {
-  html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
+/* iOS 26 のホーム画面起動（viewport-fit=cover＋black-translucent）：表示範囲がステータスバーの分だけ短くなり、
+   上は時計の帯の下にもぐって切れ、下にその分の帯が出る。上の安全域(env)は 0 と報告されることがある（WebKit 301108/301994）。
+   js/screen_fit.js が実測した画面の高さ(--screen-h)まで html を伸ばして全画面をもらい、
+   縮んでいた分（実測したステータスバーの高さ --sb-top）を上の余白にする。 */
+@media (max-width: 539px) {
+  html.is-standalone { min-height: var(--screen-h, 100%); }
+  html.is-standalone body { box-sizing: border-box; padding-top: var(--sb-top, 0px); }   /* 縮んでいない端末は 0＝従来どおり */
 }
 body {
   font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
