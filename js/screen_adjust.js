@@ -52,6 +52,43 @@
 
   if (adj.top || adj.bottom) apply();
 
+  // ── 全画面モード（試験・2026-12-01・Codex の診断より）：新しく置いたアイコンは「ページが画面より高くない間だけ」
+  //   表示範囲が短くなる報告がある（券選択＝長いページは正常、ホーム＝画面に固定・レース＝1画面に収める、が短い）。
+  //   ページを画面より 1px だけ高くして（style.css の html.fit-probe）、全画面が戻るかを実機で試す。既定 OFF＝何もしない。
+  var KEY_FULL = "mimi_screen_fullfix";
+  var full = false;
+  try { full = localStorage.getItem(KEY_FULL) === "1"; } catch (e) {}
+  function applyFull() {
+    root.classList.toggle("fit-probe", full);
+    try { requestAnimationFrame(function () { requestAnimationFrame(function () { window.dispatchEvent(new Event("resize")); }); }); } catch (e) {}
+  }
+  function setFull(on) {
+    full = !!on;
+    try { if (full) localStorage.setItem(KEY_FULL, "1"); else localStorage.removeItem(KEY_FULL); } catch (e) {}
+    applyFull();
+  }
+  if (full) applyFull();
+
+  // 実測（どちらの状態の端末かを見分ける）：画面・表示・固定の層・100lvh・上の安全域・ページの高さ
+  function measure() {
+    var b = document.body; if (!b) return "";
+    function probe(css) {
+      var d = document.createElement("div");
+      d.style.cssText = "position:fixed;left:0;width:0;visibility:hidden;pointer-events:none;" + css;
+      b.appendChild(d); var r = d.getBoundingClientRect(); var cs = getComputedStyle(d);
+      var o = { h: Math.round(r.height), pt: Math.round(parseFloat(cs.paddingTop) || 0) };
+      d.remove(); return o;
+    }
+    var fx = probe("top:0;bottom:0;");
+    var lv = probe("top:0;height:100lvh;");
+    var sa = probe("top:0;height:0;padding-top:env(safe-area-inset-top,0px);");
+    var vv = window.visualViewport;
+    return "画面 " + Math.max(screen.height, screen.width) + "・表示 " + window.innerHeight +
+      "・client " + root.clientHeight + (vv ? "・vv " + Math.round(vv.height) : "") +
+      "・固定 " + fx.h + "・lvh " + lv.h + "・上env " + sa.pt +
+      "・ページ " + root.scrollHeight + (standalone ? "・ホーム画面起動" : "・ブラウザ") + (full ? "・全画面ON" : "");
+  }
+
   // ── 調整パネル（タイトル・設定から開く）。画面の真ん中に出す＝上下どちらが切れていても押せる
   function openPanel() {
     var old = document.getElementById("scr-adj-panel");
@@ -74,6 +111,12 @@
       r._show = show; return r;
     }
     var rTop = row("上の余白", "＋で画面全体を下へ", function () { return adj.top; }, function (v) { set(v, adj.bottom); });
+    var fullRow = document.createElement("div"); fullRow.className = "scr-adj-row";
+    fullRow.innerHTML = '<div class="scr-adj-lb"><b>全画面モード（試験）</b><small>下に白い帯が出る時に試す</small></div>';
+    var bFull = document.createElement("button"); bFull.className = "scr-adj-full";
+    function showFull() { bFull.textContent = full ? "ON" : "OFF"; bFull.classList.toggle("on", full); }
+    bFull.onclick = function () { setFull(!full); showFull(); setTimeout(paint, 300); };
+    showFull(); fullRow.appendChild(bFull);
     var rBot = row("下の端", "＋で下へ伸ばす／−で上へ詰める", function () { return adj.bottom; }, function (v) { set(adj.top, v); });
     var head = document.createElement("div"); head.className = "scr-adj-h"; head.textContent = "📐 画面合わせ";
     var note = document.createElement("div"); note.className = "scr-adj-note";
@@ -83,12 +126,12 @@
     var bReset = document.createElement("button"); bReset.textContent = "元に戻す";
     var bClose = document.createElement("button"); bClose.className = "scr-adj-ok"; bClose.textContent = "閉じる";
     var ro = document.createElement("div"); ro.className = "scr-adj-ro";
-    function paint() { rTop._show(); rBot._show(); ro.textContent = readout() + "・上 " + adj.top + " / 下 " + adj.bottom; }
+    function paint() { rTop._show(); rBot._show(); ro.textContent = measure() + "・上 " + adj.top + " / 下 " + adj.bottom; }
     bAuto.onclick = function () { set(autoTop(), 0); paint(); };
-    bReset.onclick = function () { set(0, 0); paint(); };
+    bReset.onclick = function () { set(0, 0); setFull(false); showFull(); setTimeout(paint, 300); };
     bClose.onclick = function () { pane.remove(); root.classList.remove("scr-adj-editing"); };
     btns.appendChild(bAuto); btns.appendChild(bReset); btns.appendChild(bClose);
-    [head, rTop, rBot, btns, note, ro].forEach(function (n) { pane.appendChild(n); });
+    [head, fullRow, rTop, rBot, btns, note, ro].forEach(function (n) { pane.appendChild(n); });
     document.body.appendChild(pane);
     paint();
   }
@@ -96,6 +139,8 @@
   window.ScreenAdjust = {
     top: function () { return adj.top; },
     bottom: function () { return adj.bottom; },
-    open: openPanel
+    open: openPanel,
+    full: function () { return full; },
+    measure: measure
   };
 })();
