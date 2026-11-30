@@ -9,7 +9,10 @@
 <meta name="theme-color" content="#16262d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- 2026-12-01：black-translucent をやめて default に。iOS 26 以降、black-translucent で新しく置いたアイコンは
+     ステータスバーの裏がぼけて上の文字が読めず、レースの絵も小さくなる（前に置いたアイコンは置いた時の扱いを覚えていて影響なし）。
+     default は白い帯の下からゲームが始まる＝前のアイコンと同じ見え方。この指定はアイコンを置いた時だけ読まれる。 -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ミミ競竜">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
