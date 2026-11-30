@@ -566,7 +566,9 @@ function renderHome() {
       var fcs = getComputedStyle(frame);
       h = frame.clientHeight - (parseFloat(fcs.paddingTop) || 0) - (parseFloat(fcs.paddingBottom) || 0);
     } else {
-      h = (window.visualViewport ? window.visualViewport.height : window.innerHeight);
+      // 画面合わせ（js/screen_fit.js）：見えている高さの実測−設定の詰め量。iOS 26 のホーム画面起動の下端切れ対策
+      h = (window.ScreenFit && window.ScreenFit.height() > 0) ? window.ScreenFit.height()
+        : (window.visualViewport ? window.visualViewport.height : window.innerHeight);
       if (frame) {
         var fr = frame.getBoundingClientRect();
         h -= Math.max(0, fr.top);   // ヘッダー等で枠が下がっている分

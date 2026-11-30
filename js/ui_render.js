@@ -1170,6 +1170,21 @@ function renderSettings() {
   };
   app.appendChild(el("div", "as-hint2", INFO_DESC[state.ui.infoLevel] || ""));
 
+  // 画面合わせ（js/screen_fit.js）：ホーム画面から起動した時などに下端が切れる端末向け。自動＝実測に合わせる
+  if (window.ScreenFit) {
+    app.appendChild(el("div", "as-sec", "画面合わせ（下が切れる時）"));
+    const fitSeg = el("div", "set-seg");
+    const curTrim = ScreenFit.trim();
+    ScreenFit.TRIMS.forEach(px => {
+      const b = el("button", "set-seg-b" + (curTrim === px ? " on" : ""), px ? `−${px}` : "自動");
+      b.onclick = () => { ScreenFit.setTrim(px); renderSettings(); };
+      fitSeg.appendChild(b);
+    });
+    app.appendChild(fitSeg);
+    app.appendChild(el("div", "as-hint2", "ふつうは「自動」のまま。ホーム画面のボタンや下の帯が切れる時は、切れなくなるまで数字（下を詰める量）を上げてください。"));
+    app.appendChild(el("div", "set-fit-ro", ScreenFit.readout()));
+  }
+
   // ★撤去（2026-07-31・IA整理）：ここにあった「竜の村のようす」カード（救済・賭金倍率・解放竜）は
   //   暮らし画面の「🏅 暮らしレベル」カードと同じ内容の重複表示だった。もともと村画面が
   //   孤立していたので設定に入口を足した応急処置だったが、暮らしが正面の置き場所になったので不要。
