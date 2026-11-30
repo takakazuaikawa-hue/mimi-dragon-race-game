@@ -2402,16 +2402,8 @@ function startRaceCanvas(container, ctx) {
       if (Math.abs(target - ch) > 2) { applyStageH(target); draw(); }
       // 後から組み上がる部分があるので、実際に溢れていたら baseH まで段階的に戻す。
       let guard = 0;
-      // 全画面モード（js/screen_adjust.js・style.css の html.fit-probe）が効いている時＝ホーム画面起動・縦持ちのスマホは、
-      //   html をわざと画面より 1px 高くしているので、ページ全体の高さではなく body の中身の下端で溢れを数える
-      //   （わざと足した高さで絵を縮めない）。Safari のタブ・PC は従来どおり
-      const probeOn = !framed && document.documentElement.classList.contains("fit-probe") &&
-        !!(window.matchMedia && window.matchMedia("(display-mode: standalone) and (max-width: 539px) and (orientation: portrait)").matches);
-      const overPx = () => probeOn
-        ? Math.ceil(document.body.getBoundingClientRect().bottom + window.scrollY - viewport.clientHeight)
-        : viewport.scrollHeight - viewport.clientHeight;
-      while (overPx() > 1 && ch > photoFloor && guard++ < 12) {
-        applyStageH(Math.max(photoFloor, ch - Math.max(4, overPx())));
+      while (viewport.scrollHeight > viewport.clientHeight + 1 && ch > photoFloor && guard++ < 12) {
+        applyStageH(Math.max(photoFloor, ch - Math.max(4, viewport.scrollHeight - viewport.clientHeight)));
         draw();
       }
     } catch (e) { /* 測れなくても従来の高さで動く */ }
