@@ -46,6 +46,30 @@ function rcLoadChaseRuntime(){
   }));
 }
 
+// The finish title is drawn with the player so its first frame needs no font or lettering download.
+const RC_GOAL_LETTERING = `<svg class="rc-goal-title" aria-hidden="true" focusable="false" viewBox="0 0 440 112" width="440" height="112">
+  <defs>
+    <linearGradient id="rc-finish-ivory" x2=".16" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fffdf0"/><stop offset=".58" stop-color="#fff4cd"/><stop offset="1" stop-color="#efc681"/>
+    </linearGradient>
+    <g id="rc-finish-inscription">
+      <!-- ゴ: leave room above the upper right turn for the paired dakuten. -->
+      <path d="M14 33 Q19 36 31 35 L87 29 Q94 28 99 22 L115 33 Q111 37 109 43 L92 78 Q97 80 99 84 Q69 83 39 87 Q23 89 13 93 L5 79 Q15 81 31 79 L75 74 Q84 55 88 41 Q57 43 24 49 Z"/>
+      <path d="M92 9 Q101 10 113 16 L109 25 Q105 19 92 9 Z M109 4 Q120 5 129 10 L126 18 Q120 12 109 4 Z"/>
+      <!-- ー: a single accelerating horizontal stroke. -->
+      <path d="M119 53 Q128 57 145 55 L183 52 Q194 51 204 47 L211 57 Q198 60 180 61 L148 63 Q133 64 123 68 Z"/>
+      <!-- ル: two independent downstrokes and an open rising terminal. -->
+      <path d="M230 33 Q237 34 250 40 Q247 46 244 54 C237 75 223 90 200 98 C217 84 227 66 231 47 Q233 38 230 33 Z"/>
+      <path d="M257 18 Q268 19 283 28 Q279 34 277 42 L269 74 C285 70 306 58 326 42 C315 63 294 81 268 93 L261 99 L247 87 Q251 82 253 74 L261 32 Q262 24 257 18 Z"/>
+      <!-- Each exclamation tapers into a separate lozenge. -->
+      <path d="M349 20 L371 13 Q366 31 356 49 L344 71 L335 72 Q342 49 346 29 Z M336 77 Q343 80 349 85 L339 99 Q330 96 325 90 Z"/>
+      <path d="M389 18 L410 11 Q405 31 394 52 L385 69 L376 71 Q382 48 386 27 Z M377 76 Q385 79 390 84 L380 98 Q373 95 366 90 Z"/>
+    </g>
+  </defs>
+  <use href="#rc-finish-inscription" transform="translate(2 3)" fill="#361510" stroke="#361510" stroke-width="5" stroke-linejoin="round"/>
+  <use href="#rc-finish-inscription" fill="url(#rc-finish-ivory)" stroke="#9a5929" stroke-width="2" stroke-linejoin="round" paint-order="stroke fill"/>
+</svg>`;
+
 let RC_ACTIVE = null;
 
 function stopRacePlayer() {
@@ -2073,7 +2097,7 @@ function startRaceCanvas(container, ctx) {
       <div class="rc-chase-surface" aria-hidden="true"><canvas class="rc-chase-labels"></canvas></div>
       <div class="rc-fitness" hidden></div>
       <canvas class="rc-celebration" width="1" height="1" aria-hidden="true" hidden></canvas>
-      <div class="rc-goal-call" role="status" hidden><strong><img src="images/race_ui/goal_banner.webp" width="1200" height="195" alt=""><span>ゴール！！</span></strong><small></small></div>
+      <div class="rc-goal-call" role="status" hidden><strong><img src="images/race_ui/goal_banner.webp" width="1200" height="195" alt="">${RC_GOAL_LETTERING}<span>ゴール！！</span></strong><small></small></div>
       <div class="rc-replay-caption" hidden><b>決着リプレイ</b><span></span></div>
       <div class="rc-camera-loading"><span role="status">出走竜を準備中…</span><button type="button" hidden>実況のみで発走</button></div>
       <button class="rc-play" id="rc-play" title="再生/一時停止">⏸</button>

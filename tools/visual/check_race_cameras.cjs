@@ -171,34 +171,38 @@ async function verify() {
       if(id===(requested[0] || ids[0])){
         for(const view of ["実況","先頭追走","自動演出"]){
           await page.getByRole("button",{name:view,exact:true}).click();
-          await page.evaluate(()=>{
+          const { centred, painted }=await page.evaluate(async()=>{
             const {racePlayer,timeline}=state.current;
+            const call=document.querySelector(".rc-goal-call"), layer=document.querySelector(".rc-celebration");
             racePlayer.seek(timeline.crossings[0].tau-.12/timeline.durationSecHint);
-            if(!document.querySelector(".rc-goal-call").hidden || !document.querySelector(".rc-celebration").hidden)
-              throw Error("goal effects visible before the crossing");
-            document.querySelector("#rc-play").click();
+            if(!call.hidden || !layer.hidden)throw Error("goal effects visible before the crossing");
+            // Capture lettering and particles from the same draw, even when the
+            // machine running Playwright takes a while to return a screenshot.
+            await new Promise((resolve,reject)=>{
+              const observer=new MutationObserver(()=>{
+                if(call.hidden)return;
+                observer.disconnect();clearTimeout(timeout);resolve();
+              });
+              const timeout=setTimeout(()=>{observer.disconnect();reject(Error("no finish call"));},15000);
+              observer.observe(call,{attributes:true,attributeFilter:["hidden"]});
+              document.querySelector("#rc-play").click();
+            });
+            const img=call.querySelector('img[src="images/race_ui/goal_banner.webp"]');
+            const title=call.querySelector("svg.rc-goal-title"),r=img.getBoundingClientRect();
+            const stage=call.closest(".rc-stage").getBoundingClientRect();
+            const centred=call.textContent.includes("ゴール！！") && img.naturalWidth>0 &&
+              title?.getBBox().width>400 && title.getBoundingClientRect().width>=r.width*.48 &&
+              r.width>=Math.min(stage.width*.9,875) &&
+              Math.abs((r.left+r.width/2)-(stage.left+stage.width/2))<2 &&
+              Math.abs((r.top+r.height/2)-(stage.top+stage.height/2))<2;
+            let painted=false;
+            if(!layer.hidden && layer.getBoundingClientRect().width && getComputedStyle(layer).backgroundColor==="rgba(0, 0, 0, 0)"){
+              const pixels=layer.getContext("2d").getImageData(0,0,layer.width,layer.height).data;
+              for(let i=3;i<pixels.length;i+=4)if(pixels[i]>128){painted=true;break;}
+            }
+            return { centred, painted };
           });
-          await page.locator(".rc-goal-call strong",{hasText:"ゴール！！"}).waitFor({state:"visible"});
-          const ribbon=page.locator('.rc-goal-call img[src="images/race_ui/goal_banner.webp"]');
-          assert(await ribbon.evaluate(img=>{
-            const call=img.closest(".rc-goal-call"), stage=call.closest(".rc-stage").getBoundingClientRect();
-            const age=call.style.getPropertyValue("--goal-delay");
-            // Read the impact frame even if the browser delivered the visibility
-            // notification after the ribbon had started moving up for the finishers.
-            call.style.setProperty("--goal-delay","0s");
-            try {
-              const r=img.getBoundingClientRect();
-              return img.naturalWidth>0 && r.width>=Math.min(stage.width*.9,875) &&
-                Math.abs((r.left+r.width/2)-(stage.left+stage.width/2))<2 &&
-                Math.abs((r.top+r.height/2)-(stage.top+stage.height/2))<2;
-            } finally { call.style.setProperty("--goal-delay",age); }
-          }),id+" missing or off-centre goal ribbon");
-          const painted=await page.locator(".rc-celebration").evaluate(layer=>{
-            if(layer.hidden || !layer.getBoundingClientRect().width || getComputedStyle(layer).backgroundColor!=="rgba(0, 0, 0, 0)")return false;
-            const pixels=layer.getContext("2d").getImageData(0,0,layer.width,layer.height).data;
-            for(let i=3;i<pixels.length;i+=4)if(pixels[i]>128)return true;
-            return false;
-          });
+          assert(centred,id+" "+view+" missing or off-centre goal lettering");
           assert(painted,id+" "+view+" did not paint the winning burst");
         }
       }
