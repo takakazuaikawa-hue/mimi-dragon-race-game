@@ -43,15 +43,6 @@ html {
   touch-action: manipulation;
   overscroll-behavior: none;
   background: var(--bg-world);   /* PC枠(§SCREEN_SIZE_RULES.md)＝bodyが9:16枠になった時、周囲(レターボックス)を埋める常設地 */
-  background-color: #0e1b1e;     /* iOS がページの外側を塗る色は単色だけ（模様は無視）＝無いと白い帯になる */
-}
-/* iOS 26 のホーム画面起動（viewport-fit=cover＋black-translucent）：表示範囲がステータスバーの分だけ短くなり、
-   上は時計の帯の下にもぐって切れ、下にその分の帯が出る。上の安全域(env)は 0 と報告されることがある（WebKit 301108/301994）。
-   js/screen_fit.js が実測した画面の高さ(--screen-h)まで html を伸ばして全画面をもらい、
-   縮んでいた分（実測したステータスバーの高さ --sb-top）を上の余白にする。 */
-@media (max-width: 539px) {
-  html.is-standalone { min-height: var(--screen-h, 100%); }
-  html.is-standalone body { box-sizing: border-box; padding-top: var(--sb-top, 0px); }   /* 縮んでいない端末は 0＝従来どおり */
 }
 body {
   font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
@@ -11059,21 +11050,3 @@ body.home-mode #app::before { display: none; }
 .dlg-open .dlg-wait-pill { visibility: hidden; }
 @keyframes dlgWaitPulse { 0%,100% { box-shadow: 0 6px 20px rgba(0,0,0,.5), 0 0 8px rgba(255,211,77,.25); } 50% { box-shadow: 0 6px 20px rgba(0,0,0,.5), 0 0 20px rgba(255,211,77,.6); } }
 @media (prefers-reduced-motion: reduce) { .dlg-wait-pill { animation: none; } }
-
-/* ===== 画面合わせ（2026-12-01・js/screen_fit.js）=====
-   iOS 26 系のホーム画面起動で 100dvh / 100% が見えている範囲より高くなり下端が切れる件。
-   JS で測った「見えている高さ − 設定の詰め量」を --app-h に入れ、スマホの全画面(ホーム/タイトル)はそれに合わせる。
-   PC枠(min-width:540px)は body が 9:16 の端末なので対象外。 */
-@media (max-width: 539px) {
-  html.has-app-h body { min-height: var(--app-h); }
-  html.has-app-h body.home-mode, html.has-app-h body.title-mode { height: var(--app-h); bottom: auto; }
-  html.has-app-h .title-screen { min-height: var(--app-h); }
-  html.has-app-h body.title-mode .title-screen { height: var(--app-h); }
-  /* 手動で詰めた分は、スクロールする画面の末尾にも余白として足す（最後の行まで届くように） */
-  html.has-app-h body:not(.home-mode):not(.title-mode) { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--fit-trim, 0px)); }
-}
-@media (orientation: landscape) and (max-height: 560px) {
-  html.has-app-h body.home-mode, html.has-app-h body.title-mode { height: auto; }
-  html.has-app-h .title-screen, html.has-app-h body.title-mode .title-screen { min-height: auto; height: auto; }
-}
-.set-fit-ro { font-size: 11px; color: #9fb3ad; margin: 4px 2px 0; font-variant-numeric: tabular-nums; }

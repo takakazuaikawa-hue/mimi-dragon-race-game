@@ -2382,14 +2382,7 @@ function startRaceCanvas(container, ctx) {
         if (n.parentElement) below += parseFloat(getComputedStyle(n.parentElement).paddingBottom) || 0;
         if (framed && n.parentElement === app) break;
       }
-      // スマホは「見えている高さ」の実測（js/screen_fit.js）を使う。iOS 26 のホーム画面起動では
-      //   documentElement.clientHeight が見えている範囲より高く出て、走る絵の下が切れるため。
-      const fitH = (!framed && window.ScreenFit && window.ScreenFit.height() > 0) ? window.ScreenFit.height() : 0;
-      const viewH = fitH ? Math.min(viewport.clientHeight, fitH) : viewport.clientHeight;
-      const overflowPx = () => framed ? viewport.scrollHeight - viewport.clientHeight
-        : Math.max(viewport.scrollHeight - viewport.clientHeight,
-            Math.round(wrap.getBoundingClientRect().bottom + window.scrollY + below - viewH));
-      const room = viewH - above - restInWrap - below - 4;
+      const room = viewport.clientHeight - above - restInWrap - below - 4;
       // 初期表示は上位と購入した竜。前回自分で全頭を開いた場合はその選択を復元する。
       try {
         if (!boardAutoDone && boardFootEl) {
@@ -2404,14 +2397,13 @@ function startRaceCanvas(container, ctx) {
       // Leave the photo, its call and the camera buttons accessible together
       // even when the results extend below a short landscape viewport.
       const photoFloor=cameraMode==="photo"?Math.min(baseH,Math.max(170,
-        viewH-wrap.querySelector("#rc-yt").offsetHeight-controlsEl.offsetHeight-12)):baseH;
+        viewport.clientHeight-wrap.querySelector("#rc-yt").offsetHeight-controlsEl.offsetHeight-12)):baseH;
       const target = Math.round(Math.max(photoFloor, Math.min(RC_STAGE_MAX, room)));
       if (Math.abs(target - ch) > 2) { applyStageH(target); draw(); }
       // 後から組み上がる部分があるので、実際に溢れていたら baseH まで段階的に戻す。
       let guard = 0;
-      let over;
-      while ((over = overflowPx()) > 1 && ch > photoFloor && guard++ < 12) {
-        applyStageH(Math.max(photoFloor, ch - Math.max(4, over)));
+      while (viewport.scrollHeight > viewport.clientHeight + 1 && ch > photoFloor && guard++ < 12) {
+        applyStageH(Math.max(photoFloor, ch - Math.max(4, viewport.scrollHeight - viewport.clientHeight)));
         draw();
       }
     } catch (e) { /* 測れなくても従来の高さで動く */ }
@@ -2423,12 +2415,6 @@ function startRaceCanvas(container, ctx) {
   const initialFit=requestAnimationFrame(growToFit);
   const earlyFit=setTimeout(growToFit,280);
   const lateFit=setTimeout(growToFit,900);     // 実況の吹き出しなど、遅れて高さが決まるものへの念押し
-  // ★「ときどき狭い」件（2026-12-01）：上の3回の測り時に一時的な帯（解放の知らせ・会話・画像の読み込み待ち）で
-  //   ページが高いと、溢れ防止で走る絵が下限まで縮み、その後は回転などの resize が無い限り戻らなかった。
-  //   測り直しを数秒後まで足し、アプリに戻った時にも測り直す（room は毎回測り直すので、伸ばせる時は伸びる）。
-  const laterFits=[1800,3500,6000].map(ms=>setTimeout(growToFit,ms));
-  const refitOnShow=()=>{ if(!document.hidden) setTimeout(growToFit,250); };
-  document.addEventListener("visibilitychange", refitOnShow);
 
   // ---- playback state ----
   const S = {
@@ -5965,7 +5951,6 @@ function startRaceCanvas(container, ctx) {
       window.Sfx?.stopRaceTakes?.();
       window.Sfx?.stopVenueSignal?.();
       cancelAnimationFrame(initialFit);clearTimeout(earlyFit);clearTimeout(lateFit);
-      laterFits.forEach(clearTimeout);document.removeEventListener("visibilitychange", refitOnShow);
       if(state.current?.racePlayer===controller)state.current.racePlayer=null;
       if (S.raf) cancelAnimationFrame(S.raf);
       S.raf = null;

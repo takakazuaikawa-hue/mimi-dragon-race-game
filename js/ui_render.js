@@ -1170,8 +1170,6 @@ function renderSettings() {
   };
   app.appendChild(el("div", "as-hint2", INFO_DESC[state.ui.infoLevel] || ""));
 
-  // 画面合わせ：自動のみ（js/screen_fit.js・style.css の display-mode: standalone）。手動の詰め量は帯に効かないので撤去
-
   // ★撤去（2026-07-31・IA整理）：ここにあった「竜の村のようす」カード（救済・賭金倍率・解放竜）は
   //   暮らし画面の「🏅 暮らしレベル」カードと同じ内容の重複表示だった。もともと村画面が
   //   孤立していたので設定に入口を足した応急処置だったが、暮らしが正面の置き場所になったので不要。
