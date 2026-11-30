@@ -116,7 +116,7 @@ assert.ok(ctx.snsData().myPosts.every(post => replies(post).length === 1));
 assert.equal(nativeState(), beforeMorePosts, "repeated posting farmed native progression");
 assert.deepEqual(replies(null), []);
 // Real outfit and dragon catalogs, map gates, and discovery journal.
-for (const file of ['data_assets.js','data_dragons.js','island_discovery_stories.js','island_discovery.js'])
+for (const file of ['data_assets.js','data_dragons.js','island_discovery_stories.js','island_discovery.js','island_care.js'])
   vm.runInContext(read(file),ctx,{filename:file});
 ctx.chapterRead = id => id === '3';
 const player = ctx.state.player;
@@ -150,5 +150,37 @@ player.wins=0;
 assert.equal(replies(ctx.addMyPost('施錠中',ctx.outfitImg(suit.id),suit))[0].spotId,undefined);
 assert.equal(ctx.snsRouteOpen('furununo'),false);
 assert.deepEqual(replies({...friend,img:data.market.photo}),[]);
+player.wins = 10;
+player.meals.eaten.g_pasta = true;
+const archivedMeal = add('backbistro','gourmet');
+const originalWaterReply = replies(archivedMeal);
+const D = ctx.IslandDiscovery;
+const at = place => ({enabled:true,currentSpotId:place,openSpots:['market','tanada','kirimina','tsubo_roji']});
+const observe = (clue, spot) => { player.islandDiscovery = D.observe(player.islandDiscovery,clue,at(spot)); };
+observe('water_jars','market'); observe('water_fork','tanada');
+assert.equal(ctx.snsWaterQuestions()[0].caseId,'water');
+player.islandDiscovery = D.propose(player.islandDiscovery,'water','upstream',['water_jars','water_fork'],at('tanada'));
+player.islandDiscovery = D.inspect(player.islandDiscovery,'water','trace',at('tanada'));
+let questions = ctx.snsWaterQuestions();
+assert.deepEqual(plain(questions.map(q=>q.spotId)),['tanada','kirimina']);
+assert.match(questions[0].say,/縄が緩んで/);
+const repair = ctx.IslandCare.purchase(player);
+player.islandCare = repair.care; player.coins = repair.coins;
+assert.match(ctx.snsWaterQuestions()[0].say,/一緒に締めた/);
+assert.equal(replies(add('backbistro','gourmet'))[0].spotId,undefined);
+const atHarbor = nativeState();
+const residentCard = new Node('div'); ctx._igPlaceReplyRows(residentCard,replies(archivedMeal));
+assert.match(visibleText(residentCard),/霧港で、帰り荷/);
+assert.equal(nativeState(),atHarbor,'reading the answer awarded fieldwork or changed finances');
+assert.deepEqual(replies(archivedMeal),originalWaterReply,'an old published reply was rewritten');
+observe('return_cargo','kirimina');
+assert.equal(ctx.snsWaterQuestions()[1].spotId,'tsubo_roji');
+observe('vinegar_crates','tsubo_roji');
+assert.equal(ctx.snsWaterQuestions()[1].caseId,'trade');
+player.islandDiscovery = D.propose(player.islandDiscovery,'trade','roundtrip',['return_cargo','vinegar_crates'],at('kirimina'));
+player.islandDiscovery = D.inspect(player.islandDiscovery,'trade','labels',at('kirimina'));
+assert.match(ctx.snsWaterQuestions()[1].label,/読み返す/);
+player.wins=0;
+assert.equal(ctx.snsWaterQuestions().length,0);
 console.log(JSON.stringify({ ok: true, subjectRequiresOwnershipAndExactImage: true, realRoutesAndRevisits:true, sourceCapturedAtPublication: true, noCaptionInference: true, viewVisitPhotoMealDistinct: true,
   noLegacyBackfill: true, unknownCastExcluded: true, residentNotMimi: true, npcReplyChoicesPreserved: true, postLimit: 40, nativeStateAndEngagementUnchanged: true }));

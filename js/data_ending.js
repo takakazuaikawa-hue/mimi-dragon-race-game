@@ -9,7 +9,7 @@
 //
 // ─ 差し替える場所 ───────────────────────────────────────────────
 //   ENDING_CONFIG … 背景・スクロール秒数・送り出しVNのON/OFF・実在クレジット
-//   ENDING_VN     … 顧問たちの「送り出し」セリフ（[話者, セリフ, 表情] のタプル）
+//   ENDING_VN     … 顧問たちの「送り出し」セリフ。映像の行は通常の Dialogue 台本と同じオブジェクト。
 //   STAFF_ROLL    … スタッフロールの中身（ブロックを上から順に並べるだけ）
 //
 // ─ STAFF_ROLL のブロック型（type）─────────────────────────────────
@@ -43,12 +43,13 @@ const ENDING_CONFIG = {
     { role: "企画・原案",                 name: "あいかわ" },
     { role: "脚本・実装・演出（ほか全般）", name: "Claude Code" },
     { role: "画像制作",                   name: "ChatGPT" },
-    { role: "音楽",                       name: "Suno" }
+    { role: "音楽",                       name: "Suno" },
+    { role: "キャラクターボイス",          name: "Irodori-TTS（MIT License, Aratako）" }
   ]
 };
 
 // ───────────────────────────────────────────────────────────────
-// 送り出しVN（在りし日の声で・各キャラ一言）。Dialogue 台本＝[話者ID, セリフ, 表情]。
+// 送り出しVN（在りし日の声で・各キャラ一言）。
 // 表情を省くと自動推定。narrator はナレーション（立ち絵なし）。
 // ───────────────────────────────────────────────────────────────
 const ENDING_VN = [
@@ -61,8 +62,17 @@ const ENDING_VN = [
   ["makura",    "次に気になる名前ができたら、聞かせてくれよ。カメラは、そのあとだ！"],
   ["celestia",  "次はどんな場所に辿り着くのかな。……わたしも、見に行こうかな。"],
   ["mimi",      "旅先にも来るんですか。じゃあ、お店を探しておきます。", "smile"],
-  ["narrator",  "霧の向こうで船の鐘が鳴った。ミミは、朝の灯りの方へ歩き出す。"]
+  { s: "narrator", t: "霧の向こうで船の鐘が鳴った。ミミは、朝の灯りの方へ歩き出す。",
+    bg: "images/story/late/island_new_dawn.webp", shot: "island-dawn" }
 ];
+
+function endingSendoff(lastLetter) {
+  if (!lastLetter) return ENDING_VN;
+  return ENDING_VN.flatMap(line => line[0] === "sumika" ? [
+    ["sumika", "ミミ様、受取帳の控えをどうぞ。いちばん新しいのは、" + lastLetter.season + "の便りです。"],
+    ["narrator", lastLetter.text]
+  ] : [line]);
+}
 
 // ───────────────────────────────────────────────────────────────
 // スタッフロール本体。上から順に流れる。並べ替え・追加・削除はここだけで完結。

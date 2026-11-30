@@ -3,6 +3,72 @@
   "use strict";
   const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const available = () => typeof ReadingJournal !== "undefined" && typeof chapterRead === "function" && chapterRead("3");
+  function hasSeramSketch() {
+    return typeof IslandDiscovery !== "undefined" && IslandDiscovery.exportDiscoveries(state.player.islandDiscovery)
+      .some(finding => finding.caseId === "dragon_trace");
+  }
+  function watchCourse(race) {
+    const phase = race.mid === "aerial_wind_lane" ? "mid" : "late";
+    const section = getSection(phase, race[phase]);
+    return { phase, section: section.label, ability: termTopStats(section.weights, 1)[0] };
+  }
+  function canWatch(race) {
+    return chapterRead("4") && !chapterRead("5") && !raceSinceChapter("4") &&
+      getRaceDragons(race).some(dragon => dragon.id === "seram") && hasSeramSketch();
+  }
+  window.appendSeramWatchRoutes = function (host) {
+    if (!hasSeramSketch()) return;
+    const races = RACES.filter(race => race.rank <= state.player.rank && getRaceDragons(race).some(dragon => dragon.id === "seram"));
+    const wind = races.find(race => race.mid === "aerial_wind_lane" || race.late === "tailwind_straight");
+    const contrast = races.find(race => race.weather === "clear" && race !== wind) || races.find(race => race !== wind);
+    const choices = [...new Set([wind, contrast].filter(Boolean))];
+    if (!choices.length) return;
+    const routes = el("div", "rj-watch-routes");
+    routes.appendChild(el("p", "", "櫓で風を待っていたセラム。競走でも、どこで順位を動かすか追ってみよう。"));
+    choices.forEach(race => {
+      const button = el("button", "secondary", raceFullName(race) + " · " + watchCourse(race).section + "を見る");
+      button.onclick = () => renderRaceDetail(race);
+      routes.appendChild(button);
+    });
+    host.appendChild(routes);
+  };
+  window.appendSeramWatchPrediction = function (host, current) {
+    if (!canWatch(current.race)) return;
+    const raceId = current.race.id, count = state.player.completedRaces || 0;
+    const course = watchCourse(current.race);
+    const box = el("section", "rj-watch");
+    box.appendChild(el("h3", "", "櫓で見た翼を、出走表でも追う"));
+    box.appendChild(el("p", "", "セラムは風が変わるのを待って翼を開いた。この一戦の「" + course.section + "」で問われるのは" + course.ability + "。区間の前と後で、順位はどう動く？"));
+    box.appendChild(el("small", "", "観察する竜と、券で選ぶ竜は別でも大丈夫。"));
+    const actions = el("div", "rj-watch-actions");
+    const choices = [["rise", "順位を上げる"], ["hold", "順位は上がらない"]];
+    for (const [guess, label] of choices) {
+      const button = el("button", "secondary", label);
+      button.dataset.guess = guess;
+      const chosen = current.fieldWatchDraft;
+      button.setAttribute("aria-pressed", String(chosen?.raceId === raceId && chosen.count === count && chosen.guess === guess));
+      button.onclick = () => {
+        if (state.current !== current || current.race.id !== raceId || (state.player.completedRaces || 0) !== count) return;
+        current.fieldWatchDraft = { raceId, count, guess, phase: course.phase, section: course.section };
+        for (const option of actions.children) option.setAttribute("aria-pressed", String(option === button));
+      };
+      actions.appendChild(button);
+    }
+    box.appendChild(actions);
+    host.appendChild(box);
+  };
+  window.lockSeramWatch = function (current) {
+    const draft = current.fieldWatchDraft;
+    current.fieldWatchDraft = null;
+    current.fieldWatch = draft && draft.raceId === current.race.id && draft.count === (state.player.completedRaces || 0) && canWatch(current.race) ? draft : null;
+  };
+  function watchedResult(current) {
+    const w = current.fieldWatch;
+    if (!w || w.raceId !== current.race.id || w.count + 1 !== state.player.completedRaces) return null;
+    const splits = raceSplitRanks(current, "seram");
+    if (!splits) return null;
+    return { section: w.section, guess: w.guess, before: w.phase === "mid" ? splits.early : splits.mid, after: w.phase === "mid" ? splits.mid : splits.final };
+  }
   function catalog() {
     return DRAGONS.map(d => ({ id: d.id, name: d.id === "poro" && !(typeof poroFound === "function" && poroFound()) ? "泣き虫の竜" : d.name }));
   }
@@ -19,13 +85,14 @@
       const row = s && c.raceResult.entries.find(e => e.dragon.name === s.fullName);
       if (row) trace = { dragonId: row.dragon.id, earlyRank: s.a, midRank: s.b, section: s.sec, stat: s.stat, pace: s.pace, popularity: s.pop };
     } catch (e) {}
-    return ReadingJournal.capture(state.player, c, catalog(), { raceName: typeof raceFullName === "function" ? raceFullName(c.race) : c.race.cup, trace });
+    return ReadingJournal.capture(state.player, c, catalog(), { raceName: typeof raceFullName === "function" ? raceFullName(c.race) : c.race.cup, trace, fieldWatch: watchedResult(c) });
   }
   window.appendReadingJournalResult = function (app, current) {
     if (!available()) return;
     const n = candidate(current); if (!n) return;
     const saved = notes().some(x => x.id === n.id), box = el("div", "rj-result");
-    box.innerHTML = art(n) + `<div><small>${esc(ReadingJournal.oracleAccount(n) || ReadingJournal.reasonLabel(n.reason) + "で選んだ、一戦")}</small><b>${ranks(n)}</b><button class="rj-pin"${saved ? " disabled" : ""}>${saved ? "✓ 読みの手帖に残した" : "この読みを、手帖に残す"}</button></div><button class="rj-help" aria-label="読みの手帖について">？</button>`;
+    const watchLine = ReadingJournal.fieldWatchLine(n.fieldWatch);
+    box.innerHTML = art(n) + `<div><small>${esc(ReadingJournal.oracleAccount(n) || ReadingJournal.reasonLabel(n.reason) + "で選んだ、一戦")}</small><b>${ranks(n)}</b>${watchLine ? `<p class="rj-watch-result">${esc(watchLine)}</p>` : ""}<button class="rj-pin"${saved ? " disabled" : ""}>${saved ? "✓ 読みの手帖に残した" : "この読みを、手帖に残す"}</button></div><button class="rj-help" aria-label="読みの手帖について">？</button>`;
     box.querySelector(".rj-help").onclick = help;
     box.querySelector(".rj-pin").onclick = () => {
       const pinned = ReadingJournal.pin(notes(), n);
@@ -47,6 +114,7 @@
           if (goal.go && (!goal.goIf || goal.goIf()) && (!goal.directIf || goal.directIf())) cue.onclick = () => goal.go();
         }
       }
+      if (typeof refreshResultActions === "function") refreshResultActions();
       if (typeof _showUnlockToast === "function") _showUnlockToast("✍️ この一戦の読みを、手帖に残した。");
     };
     app.appendChild(box);
@@ -59,6 +127,7 @@
       (saved.length ? `<details class="rj-entries"${state.ui._openReadingJournal ? " open" : ""}><summary>残した一戦を読み返す <small>${saved.length} / 6</small></summary><div class="rj-cards">` + saved.slice().reverse().map(n =>
         `<article class="rj-note">${art(n)}<div class="rj-note-copy"><small>${n.completedRace}戦め · ${esc(n.raceName)}</small><h4>${esc(ReadingJournal.oracleAccount(n) || ReadingJournal.reasonLabel(n.reason) + "で、この子を選んだ。")}</h4><p>${ranks(n)}<br>${n.hit ? "このときの券は的中。" : "このときの券は届かなかった。"}</p>` +
         (n.trace ? `<p class="rj-trace">序盤${n.trace.earlyRank}番手 → 中盤${n.trace.midRank}番手<br>${esc(n.trace.section)}${n.trace.stat ? " · " + esc(n.trace.stat) : ""}</p>` : "") +
+        (n.fieldWatch ? `<p>${esc(ReadingJournal.fieldWatchLine(n.fieldWatch))}</p>` : "") +
         `<button class="rj-remove" data-remove-note="${esc(n.id)}">この一戦を手帖から外す</button></div></article>`).join("") + '</div></details>' : '<p class="rj-empty">結果画面で、残したい一戦を選べます。<br>外れた読みも、次に比べる手掛かりになる。</p>') +
       '<p class="rj-next">この手帖は、終章の「最後の一面」にも持ち込めます。</p>' +
       (state.current && state.current.settled && candidate(state.current) && !saved.some(n => n.id === candidate(state.current).id) ? '<button class="rj-return-result">いまの結果へ戻って、一戦を残す</button>' : "");

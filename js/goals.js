@@ -76,11 +76,17 @@ function _gChHint(chId, need, reward) {
   if (need.length) return "あと：" + need.join(" ／ ") + (reward ? "　→ " + reward : "");
   return "条件はそろった！ 📖物語で第" + chId + "話を読もう。";
 }
+function chapterRaceHint(previous) {
+  if (!_gRead(previous) || raceSinceChapter(previous)) return "";
+  return "第" + previous + "話のあとにレースをあと1戦完走する（勝敗不問）";
+}
 function _gCh3Hint() {
   try {
     var need = [];
     if (!_gRead("2")) need.push("📖 第2話を読む");
     if (((state.player && state.player.wins) || 0) < 1) need.push("🏆 はじめての勝利（単勝で1着）");
+    const race = chapterRaceHint("2");
+    if (race) need.push(race);
     return _gChHint("3", need, "🌱くらしツリー・生活資産");
   } catch (e) { return "第2話を読み、はじめて単勝を当てると第3話へ。"; }
 }
@@ -88,7 +94,9 @@ function _gCh4Hint() {
   try {
     if (!_gRead("3")) return "まず第3話を読む。";
     if (chapterAvailable("4")) return _gChHint("4", [], "");
-    return chapterFourLifeStatus().requirements.map(item => item.label).join("か、") +
+    const race = chapterRaceHint("3");
+    if (chapterFourEntryMet()) return _gChHint("4", race ? [race] : [], "");
+    return (race ? race + "。あわせて、" : "") + chapterFourLifeStatus().requirements.map(item => item.label).join("か、") +
       "。到達最高資産100万でも読める（あと" + _gAmt(storyUnlockAt("4") - _gPeak()) + "）。";
   } catch (e) { return chapterUnlockHint("4"); }
 }
@@ -97,11 +105,14 @@ function _gCh5Hint() {
   try {
     if (!_gRead("4")) return "まず第4話を読む。";
     if (chapterAvailable("5")) return _gChHint("5", [], "");
-    if (!makuraPostReviewed()) return _gFlag("phoneBought") ? "自分で選んだ写真と言葉を投稿し、届いた反応を第4話でマクラと読もう。前に出した投稿も使えます。" : "マクラに配信用スマホの相談をしよう。手持ちが足りないときは、マクラが立て替えてくれます。";
+    const race = chapterRaceHint("4");
+    if (chapterFiveEntryMet()) return _gChHint("5", race ? [race] : [], "");
+    const raceNote = race ? race + "。あわせて、" : "";
+    if (!makuraPostReviewed()) return raceNote + (_gFlag("phoneBought") ? "自分で選んだ写真と言葉を投稿し、届いた反応を第4話でマクラと読もう。前に出した投稿も使えます。" : "マクラに配信用スマホの相談をしよう。手持ちが足りないときは、マクラが立て替えてくれます。");
     const field = chapterFiveFieldStatus();
     const missing = field.requirements.filter(item => !item.done).map(item =>
       item.id === "findings" ? "現地で確かめた発見 あと" + (item.target - item.count) + "件" : item.label);
-    return missing.join(" ／ ") + "。到達最高資産1億でも読める（あと" + _gAmt(storyUnlockAt("5") - _gPeak()) + "）。";
+    return raceNote + missing.join(" ／ ") + "。到達最高資産1億でも読める（あと" + _gAmt(storyUnlockAt("5") - _gPeak()) + "）。";
   } catch (e) { return chapterUnlockHint("5"); }
 }
 function _gScouted() {
@@ -270,6 +281,23 @@ function nextGoal() {
     return byId("protect");
   }
   for (var i = 0; i < GOALS.length; i++) if (!goalDone(GOALS[i])) return GOALS[i];
+  return null;
+}
+
+// 結果を閉じる前にできる、本編の次の行動。レースだけが残る場合は従来の出走表へ。
+function resultStoryAction() {
+  const chapter = nextUnreadChapter();
+  if (chapter && ["1", "2", "3", "4", "5"].includes(chapter.id)) {
+    return { label: "第" + chapter.id + "話の出会いへ", go: () => renderStoryChapter(chapter.id) };
+  }
+  const goal = nextGoal();
+  if (goal?.id === "firstOutfit") return { label: "モールで普段着を試す", go: goal.go };
+  if (_gRead("3") && !_gRead("4") && !chapterFourEntryMet()) {
+    return { label: "島で、暮らしを見つけに行く", go: renderChapterThreeJourney };
+  }
+  if (_gRead("4") && !_gRead("5") && !chapterFiveEntryMet()) {
+    return { label: makuraPostReviewed() ? "島で、次の手掛かりを探す" : "マクラと、島の便りを届ける", go: renderChapterFourJourney };
+  }
   return null;
 }
 // ★門番つきの表示関数も公開（ホーム／目標一覧の両方が同じ伏字ルールを使うため）。

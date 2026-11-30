@@ -67,6 +67,7 @@ function screenMap() {
     race_detail:     function () { hasRace ? renderRaceDetail(state.current.race) : renderRaceSelect(); },
     race_run:        function () { hasResult ? renderRaceRun() : renderRaceSelect(); },
     result:          function () { hasResult ? renderResult() : renderRaceSelect(); },
+    race_talk:       function () { renderRaceTalk(); },
     analysis:        function () { hasResult ? renderAnalysis() : renderRaceSelect(); },
     assets:          function () { renderAssets(); },
     economy:         function () { (((typeof assetsConceptOpen !== "function") || assetsConceptOpen()) ? opt("renderEconomy", "renderAssets") : opt("renderAssets", "renderHome"))(); },   // ★資産の開示前は暮らしへ（ASSET_ONBOARDING §3）

@@ -14,6 +14,18 @@
 // 完全に表示専用＝goals.js の done(state) を読むだけ。js/goals.js
 // Fourth chapter's destinations share the real map/scout gates. This screen
 // never purchases, scouts, confirms a discovery, or changes chapter progress.
+function appendChapterRaceStep(host, previous) {
+  const hint = chapterRaceHint(previous);
+  if (!hint) return;
+  const row = el("section", "c4-route");
+  row.appendChild(el("p", null, hint + "。集めた手掛かりはそのまま使えます。"));
+  if (previous === "4" && window.appendSeramWatchRoutes) appendSeramWatchRoutes(row);
+  const go = el("button", "secondary", "次の出走表を見る");
+  go.onclick = renderRaceSelect;
+  row.appendChild(go);
+  host.appendChild(row);
+}
+
 function appendNextStoryEncounter(host, allowed) {
   if (typeof nextUnreadChapter !== "function" || typeof renderStoryChapter !== "function") return false;
   const next = nextUnreadChapter();
@@ -39,7 +51,8 @@ function renderChapterThreeJourney() {
   hero.appendChild(el("h2", null, "誰かに話したいことを、ひとつ。"));
   hero.appendChild(el("p", null, "スミカに教わった暮らしの守り方。その先は、自分が気になる方へ。今日の一着や一杯を誰かと話すか、景色の奥の仕事を確かめてみよう。"));
   app.appendChild(hero);
-  app.appendChild(el("p", "c3-invitation", "どちらかの寄り道から、次の出会いへ。新しい買い物や追加の勝利は必要ありません。"));
+  appendChapterRaceStep(app, "3");
+  app.appendChild(el("p", "c3-invitation", chapterFourEntryMet() ? "次の出会いへ持っていく体験は、もうそろっています。" : "どちらかの寄り道から、次の出会いへ。新しい買い物や追加の勝利は必要ありません。"));
   const choices = el("div", "c4-destinations");
   const daily = el("section", "c4-destination");
   const dailyImg = el("img"); dailyImg.src = "images/konron/spots/mall_tropical_atrium.png"; dailyImg.alt = ""; daily.appendChild(dailyImg);
@@ -110,7 +123,7 @@ function appendMakuraPostDesk(app) {
     if (post.img) { const photo = el("img"); photo.src = post.img; photo.alt = subject.name; photo.width = 120; card.appendChild(photo); }
     line("ミミの投稿「" + post.text + "」");
     line("この投稿への反応 " + reacts + "件");
-    if (reply) line(reply.by + "「" + reply.back + "」");
+    if (reply) _igPlaceReplyRows(card, [reply]);
     const comment = {
       dragon: subject.name + "の名前から始めたんだね。旗の前で録った二本目、思い出した。",
       outfit: subject.name + "を選んだんだ。竜が走っていない時間のミミちゃんも、これで見えるね。",
@@ -145,7 +158,8 @@ function renderChapterFourJourney(revisit) {
   app.appendChild(hero);
   appendMakuraPostDesk(app);
   if (chapterRead("5")) { button(app, "第4話の記事へ", () => renderStoryChapter("4")); return; }
-  if (typeof chapterFiveFieldStatus === "function") {
+  appendChapterRaceStep(app, "4");
+  if (typeof chapterFiveFieldStatus === "function" && assetsPeak(state) < storyUnlockAt("5")) {
     const status = chapterFiveFieldStatus(p), route = el("section", "c4-route");
     route.appendChild(el("h3", null, "島を知って、物語の先へ"));
     if (status.hint) route.appendChild(el("p", null, status.hint));

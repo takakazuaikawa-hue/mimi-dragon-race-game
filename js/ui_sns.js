@@ -241,6 +241,26 @@ function _igPlaceReplyRows(host, replies) {
     const row = el("div", "ig-com");
     const author = document.createElement("b"); author.textContent = (r.ic || "💬") + " " + r.by;
     row.appendChild(author); row.appendChild(document.createTextNode(" " + r.back)); host.appendChild(row);
+    const questions = r.by === '市場の水汲み当番' ? snsWaterQuestions() : [];
+    if (questions.length) {
+      for (const q of questions) {
+        const conversation = el('details', 'id-field-hint');
+        conversation.appendChild(el('summary', '', q.ask));
+        conversation.appendChild(el('p', '', '水番「' + q.say + '」'));
+        const follow = el('button', 'secondary', q.label + ' ›');
+        follow.onclick = () => {
+          const overlay = follow.closest('.navpop-ov');
+          if (q.spotId) {
+            if (!snsRouteOpen(q.spotId) || !kmGotoSpot(q.spotId)) return;
+          } else {
+            renderIslandDiscovery(q.caseId);
+          }
+          overlay?.remove();
+        };
+        conversation.appendChild(follow); host.appendChild(conversation);
+      }
+      return;
+    }
     if (r.spotId && snsRouteOpen(r.spotId)) {
       const b = el('button','secondary');
       b.textContent = KONRON_SPOTS[r.spotId].name + 'を地図で開く ›';

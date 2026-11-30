@@ -361,8 +361,22 @@
   //   （以前は1本ずつしか閉じず、初回チュートリアルなどで押しても次の会話が即始まり「スキップが効かない」に見えた）
   //   飛ばした会話も Promise は解決する＝呼び出し側の後処理（フラグ付け等）は通常どおり走る。表示だけ出さない。
   var ticketSeq = 0, skipUpTo = 0, skipGraceUntil = 0;
+  var collectingRaceTalk = null, raceTalk = [], raceTalkButton = null;
   function play(script, options) {
     var lines = normalize(script);
+    if (collectingRaceTalk && lines.length) {
+      const pending = new Promise(function (resolve, reject) {
+        collectingRaceTalk.push({
+          key: options && options.raceTalkKey,
+          start: function () {
+            play(lines, options).then(resolve, reject);
+            return pending;
+          },
+          discard: resolve
+        });
+      });
+      return pending;
+    }
     if (fastMs > 0) options = assign(assign({}, options || {}), { instant: true, autoAdvance: true, autoMs: fastMs });
     var ticket = ++ticketSeq;
     chain = chain.then(function () {
@@ -374,6 +388,56 @@
       return run(lines, options || {});
     });
     return chain;
+  }
+
+  function refreshRaceTalk() {
+    if (typeof state === "undefined") return;
+    raceTalk = raceTalk.filter(function (offer) {
+      if (offer.player === state.player) return true;
+      offer.jobs.forEach(function (job) { job.discard(); });
+      return false;
+    });
+    const onResult = state.ui.screen === "result";
+    const onHome = state.ui.screen === "home";
+    const host = document.getElementById("race-talk-slot");
+    const ready = raceTalk.some(function (offer) { return onHome || offer.at <= Date.now(); });
+    if (!(onResult || onHome) || !host || !ready) {
+      if (raceTalkButton) raceTalkButton.remove();
+      return;
+    }
+    if (!raceTalkButton) {
+      raceTalkButton = document.createElement("button");
+      raceTalkButton.type = "button";
+      raceTalkButton.className = "dlg-wait-pill";
+      raceTalkButton.textContent = "💬 レース後の話を聞く ▸";
+      raceTalkButton.onclick = function () {
+        if (state.ui.screen !== "result" && state.ui.screen !== "home") return;
+        const now = Date.now(), queued = [];
+        raceTalk = raceTalk.filter(function (offer) {
+          if (offer.player !== state.player || (state.ui.screen === "result" && offer.at > now)) return true;
+          queued.push(...offer.jobs);
+          return false;
+        });
+        refreshRaceTalk();
+        if (queued.length && state.ui.screen === "home") renderRaceTalk();
+        queued.forEach(function (job) { job.start(); });
+      };
+    }
+    if (raceTalkButton.parentElement !== host) host.appendChild(raceTalkButton);
+  }
+
+  function startOfferedRaceTalk(key) {
+    if (!key) return null;
+    for (const offer of raceTalk) {
+      if (offer.player !== state.player) continue;
+      const index = offer.jobs.findIndex(job => job.key === key);
+      if (index < 0) continue;
+      const [job] = offer.jobs.splice(index, 1);
+      raceTalk = raceTalk.filter(item => item.jobs.length);
+      refreshRaceTalk();
+      return job.start();
+    }
+    return null;
   }
 
   function run(lines, options) {
@@ -469,6 +533,11 @@
     // ★効果音：se: 明示 > fx の自動対応（FX_SE）。Sfx未ロードでも安全。
     var se = line.se || (line.fx && FX_SE[line.fx]);
     if (se && global.Sfx && Sfx.play) { try { Sfx.play(se); } catch (e) {} }
+    // ★声（voice.js）：manifest にある「話者＋文」だけ鳴る。前の声はここで止まる。
+    if (global.Voice) {
+      if (opts.silent) Voice.stop();
+      else { Voice.prepare(queue, idx); Voice.playLine(line); }
+    }
 
     startType(line.t, line);
   }
@@ -603,7 +672,7 @@
       shown = u.at + u.s.length;             // 打った文字数（外の判定と互換）
       k++;
       if (Math.floor(shown / 3) !== Math.floor((shown - u.s.length) / 3)
-          && global.Sfx && Sfx.play && !opts.silent) { try { Sfx.play("tick"); } catch (e) {} }   // タイプ音（3文字ごと・小さく）
+          && global.Sfx && Sfx.play && !opts.silent && !global.Voice?.isPlaying()) { try { Sfx.play("tick"); } catch (e) {} }   // タイプ音（3文字ごと・小さく）
       if (k >= units.length) {
         typing = false;
         setTimeout(function () { if (!typing) { d.next.style.visibility = "visible"; maybeAuto(); } }, lineWait + 190);
@@ -624,7 +693,11 @@
     clearTimeout(autoTimer);
     // ★検証用の早送りでは autoMs で待ち時間を上書きできる（既定は読み切りサイズに応じた自然な間）。
     var wait = (opts.autoMs != null) ? opts.autoMs : (900 + full.length * 42);
-    autoTimer = setTimeout(function () { if (queue && !typing) advance(); }, wait);
+    autoTimer = setTimeout(function nextWhenReady() {
+      if (!queue || typing || !dom.log.classList.contains("hidden")) return;
+      if (opts.autoMs == null && global.Voice?.isPlaying()) autoTimer = setTimeout(nextWhenReady, 150);
+      else advance();
+    }, wait);
   }
 
   function openLog() {
@@ -683,6 +756,7 @@
 
   function finish() {
     typing = false; clearTimeout(typeTimer); clearTimeout(autoTimer);
+    if (global.Voice && Voice.stop) { try { Voice.stop(); } catch (e) {} }
     clearBg();   // ★背景は台本ごと＝次の無関係な会話に前の場面を持ち越さない
     clearStandees();   // ★立ち絵も同じ理由で空にする（前のキャラを次の会話へ持ち越さない）
     if (dom) { dom.overlay.classList.add("hidden"); dom.overlay.classList.remove("encounter-mode"); dom.log.classList.add("hidden"); }
@@ -732,36 +806,24 @@
       holdUntil = Math.max(holdUntil, Date.now() + ms);
       chain = chain.then(function () { return new Promise(function (res) { setTimeout(res, ms); }); });
     },
-    // ★「間」のあと、プレイヤーが押してから会話を始める（2026-11-23・Codex 指摘「結果のあとの会話が時間で勝手に始まる」）。
-    //   minMs 待っても後ろに会話が並んでいなければ、そのまま通す（何も出ない一戦で待たせない）。
-    //   並んでいれば「💬 話しかけられています」の札を出し、札か画面のどこかを押したら始める。押されなくても maxMs で始める（詰まらせない）。
-    holdForTap: function (minMs, maxMs) {
-      if (fastMs > 0) return;
-      minMs = +minMs || 0; maxMs = Math.max(minMs, +maxMs || 15000);
-      var gateTicket = ticketSeq, t0 = Date.now();
-      holdUntil = Math.max(holdUntil, t0 + maxMs);
-      chain = chain.then(function () {
-        return new Promise(function (res) {
-          var done = false, pill = null, armT = 0, maxT = 0;
-          function go() {
-            if (done) return; done = true; holdUntil = 0;
-            clearTimeout(armT); clearTimeout(maxT);
-            document.removeEventListener("pointerdown", go, true);
-            if (pill && pill.parentNode) pill.parentNode.removeChild(pill);
-            res();
-          }
-          armT = setTimeout(function () {
-            if (ticketSeq <= gateTicket) { go(); return; }   // 後ろに会話が無い
-            pill = document.createElement("button");
-            pill.type = "button"; pill.className = "dlg-wait-pill";
-            pill.innerHTML = "💬 話しかけられています <b>▸</b>";
-            document.body.appendChild(pill);
-            document.addEventListener("pointerdown", go, true);
-            maxT = setTimeout(go, Math.max(0, maxMs - (Date.now() - t0)));
-          }, Math.max(0, minMs - (Date.now() - t0)));
-        });
-      });
+    // この精算で生じた話だけを、結果・ホームの専用ボタンから再生する。
+    // 物語など別の導線の会話は通常どおり再生できる。
+    offerRaceTalk: function (delay, prepare) {
+      if (fastMs > 0) { prepare(); return; }
+      const jobs = [];
+      const player = state.player;
+      collectingRaceTalk = jobs;
+      try { prepare(); } finally {
+        collectingRaceTalk = null;
+        if (jobs.length) {
+          raceTalk.push({ player, jobs, at: Date.now() + delay });
+          holdUntil = Math.max(holdUntil, Date.now() + delay);
+          setTimeout(refreshRaceTalk, delay);
+        }
+      }
     },
+    refreshRaceTalk: refreshRaceTalk,
+    startOfferedRaceTalk: startOfferedRaceTalk,
     // 「間」の最中か。utils.js の uiBusy が見る＝解放のお知らせなども、この間は割り込まない。
     isHolding: function () { return Date.now() < holdUntil; },
     // 検証用：セリフは通常どおり描画したまま、クリックを待たず自動で先へ進める。

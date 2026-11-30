@@ -236,6 +236,7 @@ var RaceBgm = (function () {
   // ★B-3 ダッキング：勝利/レジェンダリー等の効果音が鳴る瞬間だけBGMを下げ、静かに戻す。
   //   触るのは**BGMの音量だけ**（効果音側は一切変えない）。曲の再生位置もそのまま。
   var DUCK_MUL = 0.35, DUCK_HOLD = 200, DUCK_BACK = 1200;
+  // hold＝下げたまま保つ ms（台詞の声は長さぶん）、mul＝下げる倍率。省略時は効果音用の既定値。
   function duck(hold, mul) {
     if (!audio) return;
     _clearDuck();

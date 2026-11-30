@@ -310,6 +310,39 @@ body:has(#app .bd-head) #header { display: none; }
 #app .bd-cs-ic { font-size: 12px; }
 #app .bd-cs small { font-size: 10px; color: var(--cs-sub); }
 
+#app .rj-watch {
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid var(--cs-line);
+  border-radius: 12px;
+  background: var(--cs-card);
+  color: var(--cs-text);
+}
+#app .rj-watch h3 { margin: 0; font-size: 15px; color: inherit; }
+#app .rj-watch p { margin: 6px 0; font-size: 13px; line-height: 1.6; }
+#app .rj-watch small { color: var(--cs-sub); }
+#app .rj-watch-actions, #app .rj-watch-routes { display: flex; flex-wrap: wrap; gap: 8px; }
+#app .rj-watch-actions { margin-top: 8px; }
+#app .rj-watch-actions button { min-height: 40px; }
+#app .rj-watch-actions button[aria-pressed="true"] { color: var(--cs-gold-ink); background: var(--cs-gold); }
+#app .rj-watch-routes { margin: 8px 0; }
+#app .rj-watch-routes p { flex-basis: 100%; margin: 0; }
+#app .rj-watch-result { margin: 6px 0 9px; font-size: 12px; line-height: 1.6; }
+#app .race-study-preview p { margin: 4px 0 0; line-height: 1.7; }
+#app .race-study-result {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--cs-card);
+  color: var(--cs-text);
+  font-size: 13px;
+  line-height: 1.65;
+}
+#app .race-study-result h3 { margin: 0; font-size: 15px; color: inherit; }
+#app .race-study-result p { margin: 4px 0 6px; }
+#app .race-study-result summary { cursor: pointer; padding: 6px 0; }
+#app .race-study-result button { display: block; min-height: 40px; margin: 6px 0 0; max-width: 100%; }
+
 /* --- 出走カード：大きな絵（人気の丸札を重ねる）／名前と脚質／オッズの札 --- */
 #app .bet-pick-grid { grid-template-columns: 1fr; gap: 8px; }
 #app .bet-pick-card {
@@ -440,6 +473,11 @@ body:has(#app .rs-hero) .s4-embers { display: none; }
 #app .rs-pick { display: none; }   /* 「選んだ竜」は確定の掲示板の自分の行が引き継ぐ */
 
 /* --- 確定の掲示板 --- */
+#app .rs-actions.has-story-action { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 8px; }
+#app .rs-actions.has-story-action .rs-next { grid-column: 1 / -1; min-height: 43px; }
+#app .rs-actions.has-story-action .rs-other-race { min-height: 36px; }
+#app .rs-actions.has-story-action .rs-other-race:nth-child(2) { grid-column: 1 / -1; }
+
 #app .rs-board { margin: 0 0 12px; padding: 4px 0 6px; border-radius: 14px; background: var(--cs-card); }
 #app .rb-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px 6px; }
 #app .rb-kakutei { padding: 2px 8px; border-radius: 4px; background: #d6452f; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .12em; }

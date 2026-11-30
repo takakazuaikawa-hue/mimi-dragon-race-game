@@ -16,12 +16,31 @@ for(const [chapter,expected] of [['2','readCh2'],['3','readCh3'],['4','meetMakur
  const before=run(c,'JSON.stringify(state)');assert.equal(run(c,'nextGoal().id'),expected);assert.equal(run(c,'JSON.stringify(state)'),before);
  run(c,'__opened=null;renderStoryChapter=id=>__opened=id;renderStory=()=>__opened="list";nextGoal().go()');
  assert.equal(c.__opened,chapter);
+ assert.equal(run(c,'resultStoryAction().label'),'第'+chapter+'話の出会いへ');
+ run(c,'__opened=null;resultStoryAction().go()');assert.equal(c.__opened,chapter);
+}
+// Conditions from an older save remain sufficient. The same conditions on a
+// new save must advertise the missing post-chapter race, including asset routes.
+for(const [previous,chapter,goalId] of [['2','3','readCh3'],['3','4','meetMakura'],['4','5','meetCelestia']]){
+ const c=fresh();
+ Object.assign(c,{previous,chapter,goalId});
+ run(c,'chapterApply(chapter,{read:false});this.chapterGoal=GOALS.find(g=>g.id===goalId)');
+ assert.equal(run(c,'chapterAvailable(chapter)'),true);
+ run(c,'setStoryFlag("_chapter_read_race_"+previous,state.player.completedRaces)');
+ assert.equal(run(c,'chapterAvailable(chapter)'),false);
+ const waiting=run(c,'goalHintSafe(chapterGoal)');
+ assert.match(waiting,new RegExp('第'+previous+'話のあとにレースをあと1戦完走する'));
+ assert.doesNotMatch(waiting,/条件はそろった|あと0|発見/);
+ run(c,'state.player.completedRaces++');
+ assert.equal(run(c,'chapterAvailable(chapter)'),true);
+ assert.match(run(c,'goalHintSafe(chapterGoal)'),/条件はそろった/);
 }
 {
  const c=fresh();assert.equal(run(c,'nextGoal().id'),'readCh1');
  run(c,'setStoryFlag("_chapter_intro_1",true)');assert.equal(run(c,'nextGoal().id'),'firstRace');
  run(c,'state.player.completedRaces=1;state.player.coins=1500;state.player.maxCoinsReached=1500;mallUnlocked=()=>true');
  assert.equal(run(c,'nextGoal().id'),'firstOutfit');
+ assert.equal(run(c,'resultStoryAction().label'),'モールで普段着を試す');
  run(c,'setStoryFlag("celestiaStrangerSeen",true)');
  assert.equal(run(c,'goalDone(GOALS.find(g=>g.id==="meetCelestia"))'),false);
 }

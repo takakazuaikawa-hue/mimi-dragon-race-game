@@ -20,6 +20,20 @@
     return partner ? "一着は神眼が告げた" + named.name + "。ワイドの相手には、自分で" + partner.name + "を選んだ。"
       : "神眼が一着に挙げた" + named.name + "の" + (note.betType === "place" ? "複勝" : "単勝") + "を買った。";
   }
+  function normalizeFieldWatch(watch) {
+    if (!watch || !["rise", "hold"].includes(watch.guess) ||
+        !integer(watch.before, 1, 64) || !integer(watch.after, 1, 64)) return null;
+    const section = text(watch.section, 70);
+    return section ? { section, guess: watch.guess, before: watch.before, after: watch.after } : null;
+  }
+  function fieldWatchLine(watch) {
+    const w = normalizeFieldWatch(watch);
+    if (!w) return "";
+    const actual = w.after < w.before;
+    const guess = w.guess === "rise";
+    return "セラムの「" + w.section + "」は " + w.before + "位 → " + w.after + "位。" +
+      (guess ? "順位を上げる" : "順位は上がらない") + "と読み、" + (actual === guess ? "読みどおりだった。" : "読みとは違った。");
+  }
   function normalizeNotes(raw, catalog) {
     if (!Array.isArray(raw)) return [];
     const lookup = Array.isArray(catalog) ? new Map(catalog.map(d => [d.id, d.name])) : null, out = [], ids = new Set();
@@ -33,7 +47,8 @@
       const trace = t && selections.some(s => s.dragonId === t.dragonId) && integer(t.earlyRank, 1, 64) && integer(t.midRank, 1, 64)
         ? { dragonId: t.dragonId, earlyRank: t.earlyRank, midRank: t.midRank, section: text(t.section, 70), stat: text(t.stat, 20), pace: text(t.pace, 20), popularity: integer(t.popularity, 1, 64) ? t.popularity : 0 } : null;
       const oracle = selections.some(s => s.dragonId === n.oracleDragonId && s.rank === 1) ? {oracleDragonId:n.oracleDragonId} : {};
-      ids.add(n.id); out.push({ id: n.id, completedRace: n.completedRace, raceId: n.raceId, raceName, region, reason: n.reason, betType: n.betType, hit: n.hit, selections, trace, ...oracle });
+      const fieldWatch = normalizeFieldWatch(n.fieldWatch);
+      ids.add(n.id); out.push({ id: n.id, completedRace: n.completedRace, raceId: n.raceId, raceName, region, reason: n.reason, betType: n.betType, hit: n.hit, selections, trace, ...oracle, ...(fieldWatch ? { fieldWatch } : {}) });
     });
     return out.sort((a, b) => a.completedRace - b.completedRace).slice(-6);
   }
@@ -46,7 +61,7 @@
     });
     return normalizeNotes([{ id: "race-" + p.completedRaces, completedRace: p.completedRaces, raceId: c.race.id,
       raceName: d.raceName || c.race.cup || c.race.id, region: c.race.region || "", reason: c.betReasonUsed,
-      betType: c.bet.type, hit: c.betResult.hit, selections, trace: d.trace || null, oracleDragonId:oracleSelection(c) }], catalog)[0] || null;
+      betType: c.bet.type, hit: c.betResult.hit, selections, trace: d.trace || null, fieldWatch: d.fieldWatch, oracleDragonId:oracleSelection(c) }], catalog)[0] || null;
   }
   function pin(raw, candidate) {
     const notes = normalizeNotes(raw), note = normalizeNotes([candidate])[0];
@@ -60,5 +75,5 @@
     const notes = normalizeNotes(raw), ids = new Set(dragonIds || []);
     return notes.slice().reverse().find(n => n.selections.some(s => ids.has(s.dragonId))) || notes.slice().reverse().find(n => race && n.region === race.region) || null;
   }
-  return { normalizeNotes, capture, pin, remove, forRace, oracleSelection, oracleAccount, reasonLabel: key => Object.hasOwn(REASONS, key) ? REASONS[key] : "" };
+  return { normalizeNotes, capture, pin, remove, forRace, oracleSelection, oracleAccount, fieldWatchLine, reasonLabel: key => Object.hasOwn(REASONS, key) ? REASONS[key] : "" };
 });

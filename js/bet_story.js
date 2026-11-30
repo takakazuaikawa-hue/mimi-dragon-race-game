@@ -26,6 +26,23 @@ const BS_SEG_JP = ["序盤", "中盤", "終盤"];
 
 function _bsPos(n) { return n === 1 ? "先頭" : n + "番手"; }
 
+// レース中継と同じ区間境界。賭けなかった竜も観察できる。
+function raceSplitRanks(c, id) {
+  const timeline = c.timeline || (typeof buildRaceTimeline === "function"
+    ? buildRaceTimeline(c.race, c.raceResult, c.oddsResult, c.bet) : null);
+  if (!timeline || typeof timeline.standingsAt !== "function") return null;
+  const position = fraction => {
+    let time = 1;
+    for (let step = 1; step <= 400; step++) {
+      if (timeline.leaderProgressAt(step / 400) >= fraction) { time = step / 400; break; }
+    }
+    return timeline.standingsAt(time).indexOf(id) + 1;
+  };
+  const early = position(1 / 3), mid = position(2 / 3);
+  const final = c.raceResult.entries.find(row => row.dragon.id === id)?.rank;
+  return early && mid && final ? { early, mid, final } : null;
+}
+
 // 自分の竜を1頭に決める。ワイドは2頭なので、外れなら「届かなかったほう」、当たりなら「上の着順のほう」。
 function _bsPickMine(c, hit) {
   const sel = (c.bet && c.bet.selections) || [];
@@ -33,6 +50,96 @@ function _bsPickMine(c, hit) {
   const idx = sel.map(id => ordered.findIndex(e => e.dragon.id === id)).filter(i => i >= 0);
   if (!idx.length) return -1;
   return hit ? Math.min.apply(null, idx) : Math.max.apply(null, idx);
+}
+
+// 前走の観察を次の実在する出走表へ持っていく。券の選択はそれぞれのレースで行う。
+function rememberRaceStudy(c) {
+  const entries = c.raceResult.entries;
+  const picked = entries[_bsPickMine(c, !!c.betResult.hit)];
+  const runners = [...new Set([picked, entries[0]].filter(Boolean))].map(entry => {
+    const split = raceSplitRanks(c, entry.dragon.id);
+    return split && { id: entry.dragon.id, role: entry === picked ? "picked" : "winner", ...split };
+  }).filter(Boolean);
+  return { raceId: c.race.id, count: state.player.completedRaces, runners };
+}
+
+function raceStudyChoices(record, races) {
+  const origin = races.find(race => race.id === record?.raceId);
+  if (!origin || !Array.isArray(record.runners)) return [];
+  const available = races.filter(race => race.rank <= state.player.rank && race.id !== origin.id);
+  const used = new Set();
+  return record.runners.slice(0, 2).flatMap(runner => {
+    if (!runner) return [];
+    const reference = DRAGONS.find(dr => dr.id === runner.id);
+    if (!reference || ![runner.early, runner.mid, runner.final].every(n => Number.isInteger(n) && n >= 1 && n <= 64)) return [];
+    const candidates = available.flatMap(target => {
+      const phase = ["late", "mid", "early"].find(p => target[p] !== origin[p]);
+      if (!phase) return [];
+      return getRaceDragons(target).filter(dragon => dragon && dragon.style === reference.style && !used.has(target.id + ":" + dragon.id))
+        .map(dragon => ({ origin, target, phase, dragon, reference, runner }));
+    });
+    const choice = candidates.find(item => item.dragon === reference && item.phase === "late") ||
+      candidates.find(item => item.dragon === reference) || candidates[0];
+    if (!choice) return [];
+    used.add(choice.target.id + ":" + choice.dragon.id);
+    return [choice];
+  });
+}
+
+function activeRaceStudy(race) {
+  const study = state.ui.raceStudy, record = state.player.lastRaceStudy;
+  if (!study || !record || study.raceId !== race.id || study.count !== state.player.completedRaces || record.count !== study.count) return null;
+  return raceStudyChoices(record, RACES).find(choice => choice.target.id === race.id && choice.dragon.id === study.dragonId) || null;
+}
+
+function appendRaceStudyPreview(host, race) {
+  const choice = activeRaceStudy(race);
+  if (!choice) return false;
+  const { origin, target, phase, dragon, reference, runner } = choice;
+  const box = el("section", "bd-lesson race-study-preview");
+  box.appendChild(el("b", "", raceStudyName(dragon) + "を「" + raceStudyTerrain(target, phase) + "」で見る"));
+  const link = dragon === reference ? "同じ竜が出走。" : "前走の" + raceStudyName(reference) + "と同じ「" + STYLE_LABEL[reference.style] + "」の竜。";
+  box.appendChild(el("p", "", link + " 前走は「" + raceStudyTerrain(origin, phase) + "」。" + raceStudyPositions(runner, phase) + "を、今日の走りと見比べよう。券で選ぶ竜は自由。"));
+  host.appendChild(box);
+  return true;
+}
+
+function raceStudyTerrain(race, phase) { return getSection(phase, race[phase]).label; }
+function raceStudyPositions(split, phase) {
+  if (phase === "mid") return "序盤" + split.early + "位 → 中盤" + split.mid + "位、最終" + split.final + "着";
+  return (phase === "early" ? "序盤" + split.early : "中盤" + split.mid) + "位 → " + split.final + "着";
+}
+function raceStudyName(dragon) { return dragon.id === "poro" && !poroFound() ? "泣き虫の竜" : dragon.name; }
+
+function appendRaceStudyResult(host, current) {
+  const comparison = current.raceStudy;
+  const after = comparison && raceSplitRanks(current, comparison.dragon.id);
+  const record = state.player.lastRaceStudy;
+  const choices = record?.count === state.player.completedRaces && !playerBroke() ? raceStudyChoices(record, RACES) : [];
+  if (!after && !choices.length) return;
+  const box = el("section", "race-study-result");
+  if (after && comparison.target.id === current.race.id) {
+    box.appendChild(el("h3", "", "同じ脚質、違うコースでの走り"));
+    box.appendChild(el("p", "", "前走の" + raceStudyName(comparison.reference) + "は" + raceStudyPositions(comparison.runner, comparison.phase) + "。今回の" + raceStudyName(comparison.dragon) + "は" + raceStudyPositions(after, comparison.phase) + "。"));
+  }
+  if (choices.length) {
+    const details = el("details", "");
+    details.open = state.player.completedRaces <= 2;
+    details.appendChild(el("summary", "", "次の一戦で、どの走りを見比べる？"));
+    choices.forEach(({ target, phase, dragon, reference, runner }) => {
+      const from = runner.role === "winner" ? "勝った" : "券で選んだ";
+      const label = from + raceStudyName(reference) + (dragon === reference ? "を再び見る" : "と同じ脚質の" + raceStudyName(dragon) + "を見る");
+      const button = el("button", "secondary", label + " · " + raceStudyTerrain(target, phase));
+      button.onclick = () => {
+        if (state.current !== current || state.player.lastRaceStudy !== record) return;
+        state.ui.raceStudy = { raceId: target.id, dragonId: dragon.id, count: record.count };
+        renderRaceDetail(target);
+      };
+      details.appendChild(button);
+    });
+    box.appendChild(details);
+  }
+  host.appendChild(box);
 }
 
 // この一戦の「自分の竜の道のり」。読めなければ null（呼び元は従来の総括文へ落ちる）。
@@ -56,15 +163,9 @@ function _bsBuild(c) {
   const need = c.bet.type === "win" ? 1 : 3;
 
   // 画面と同じタイムライン（同じ入力なら同じものができる＝決定的）。無ければ作る。読むだけ。
-  const tl = c.timeline || (typeof buildRaceTimeline === "function"
-    ? buildRaceTimeline(c.race, c.raceResult, c.oddsResult, c.bet) : null);
-  if (!tl || typeof tl.standingsAt !== "function") return null;
-
-  // 先頭が 1/3・2/3 に達した時刻を探し、そのときの自分の順位を読む。
-  const tauAt = frac => { for (let g = 1; g <= 400; g++) { const t = g / 400; if (tl.leaderProgressAt(t) >= frac) return t; } return 1; };
-  const posAt = tau => { const i = tl.standingsAt(tau).indexOf(d.id); return i < 0 ? 0 : i + 1; };
-  const a = posAt(tauAt(1 / 3)), b = posAt(tauAt(2 / 3)), f = rank;
-  if (!a || !b) return null;
+  const splits = raceSplitRanks(c, d.id);
+  if (!splits) return null;
+  const { early: a, mid: b } = splits, f = rank;
 
   // 区間の名前と、その区間でいちばん重く問われる能力。
   const keys = [c.race.early, c.race.mid, c.race.late], phases = ["early", "mid", "late"];

@@ -15,9 +15,9 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="manifest" href="manifest.json">
 <title>ミミのドラゴンレース紀行 ／ 転生したらバニーガールだった私の汎用スキル《ぱほぱほ》だけがレベルアップな件</title>
-<link rel="stylesheet" href="style.css?v=20261127b">
+<link rel="stylesheet" href="style.css?v=20261130storysound1">
 <link rel="stylesheet" href="shingan-festival.css?v=20261126a">
-<link rel="stylesheet" href="race_screens.css?v=20261127e">
+<link rel="stylesheet" href="race_screens.css?v=20261130storysound1">
 <link rel="stylesheet" href="race_camera.css?v=20261130lens1">
 </head>
 <body class="title-mode">
@@ -70,8 +70,8 @@
 <script src="js/utils.js?v=20261126a"></script>
 <!-- ✨ ミニアニメ（傑作☆3／モール制覇／開花の瞬間に光だけ乗せる・素材が無ければ何も出ない） -->
 <script src="js/miniclip.js?v=20261127a"></script>
-<script src="js/sfx.js?v=20261130calls2"></script>
-<script src="js/bgm.js?v=20261130crowd1"></script>
+<script src="js/sfx.js?v=20261130storysound1"></script>
+<script src="js/bgm.js?v=20261130storysound1"></script>
 <!-- ゾーンBGM（ホーム/モール等を画面追従で自動再生・RaceBgm共有・表示専用） -->
 <script src="js/bgm_zones.js?v=20261127race"></script>
 <script src="js/data_dragons.js?v=20261126a"></script>
@@ -108,7 +108,7 @@
 <script src="js/race_canvas.js?v=20261130calls2"></script>
 <script src="js/event_hooks.js?v=20261126a"></script>
 <script src="js/event_registry.js?v=20261130mizu1"></script>
-<script src="js/goals.js?v=20261126a"></script>
+<script src="js/goals.js?v=20261130storysound1"></script>
 <script src="js/progression.js?v=20261126a"></script>
 <!-- 章の「状態」の単一記述＝デバッグ章ジャンプ＋整合診断。解放ゲートの正本は data_assets.js の
      chapterAvailable のまま（ここは3つ目のゲートを作らない）。正本=docs/CHAPTER_STATE_DESIGN.md -->
@@ -119,20 +119,20 @@
 <!-- 物語の小イベント（短い挿話・進行で解放・再読可・表示専用メタ） -->
 <script src="js/data_story_events.js?v=20261126a"></script>
 <!-- SNS（タイムライン/ファンレター・表示専用メタ） -->
-<script src="js/sns.js?v=20261126a"></script>
+<script src="js/sns.js?v=20261130storysound1"></script>
 <!-- 次の一手エンジン（島の一日ループの結線・docs/GAME_EXPERIENCE_DESIGN.md §3・表示専用） -->
 <script src="js/next_suggest.js?v=20261126a"></script>
-<script src="js/ui_render.js?v=20261127racedesk"></script>
+<script src="js/ui_render.js?v=20261130storysound1"></script>
 <!-- ui_render.jsからの分割（CODEMAP §6）：目標/食事＝ui_meta、暮らし系＝ui_assets -->
-<script src="js/ui_home.js?v=20261126a"></script>
-<script src="js/ui_meta.js?v=20261126a"></script>
+<script src="js/ui_home.js?v=20261130storysound1"></script>
+<script src="js/ui_meta.js?v=20261130storysound1"></script>
 <script src="js/ui_assets.js?v=20261126a"></script>
 <!-- 習い事の実地稽古：モール/島めぐりの遊びが習い事8種を育てる（§6.5・ui_assets.jsのSKILL_SHIHANの後） -->
 <script src="js/field_lessons.js?v=20261126a"></script>
 <!-- 🏦 島の経済（暮らし配下・終章の絶滅メーター本体もここに集約・表示専用メタ） -->
 <script src="js/shingan_trial_bridge.js?v=20261126a"></script>
-<script src="js/reading_journal.js?v=20261126a"></script>
-<script src="js/reading_journal_ui.js?v=20261126a"></script>
+<script src="js/reading_journal.js?v=20261130storysound1"></script>
+<script src="js/reading_journal_ui.js?v=20261130storysound1"></script>
 <script src="js/ui_economy.js?v=20261126a"></script>
 <!-- 🏆 コレクション・やり込み（各収集の達成度＝得点＋ミニゲーム・表示専用メタ） -->
 <script src="js/ui_collection_score.js?v=20261126a"></script>
@@ -155,7 +155,7 @@
 <script src="js/scene_konron.js?v=20261126a"></script>
 <script src="js/story_reveal.js?v=20261126a"></script>
 <script src="js/ui_story.js?v=20261127c"></script>
-<script src="js/ui_sns.js?v=20261126a"></script>
+<script src="js/ui_sns.js?v=20261130storysound1"></script>
 <!-- ショッピングモール（station SQUARE風ライト・ポータル／renderMall を ui_render から移設） -->
 <!-- 衣装ミッション＋ご褒美CG（きせかえ画面が使う＝ui_mall.js の前） -->
 <script src="js/costume_missions.js?v=20261126a"></script>
@@ -169,8 +169,9 @@
 <script src="js/dex_view.js?v=20261126a"></script>
 <!-- 一人称ビューの3Dレンダラ（テクスチャ質感・30fpsゲート付きで既定ON・?mall2dで従来2Dへ退避） -->
 <script src="js/mall_view_3d.js?v=20261126a"></script>
-<script src="js/dialogue.js?v=20261127c"></script>
-<script src="js/data_dialogue.js?v=20261127e"></script>
+<script src="js/voice.js?v=20261130storysound1"></script>
+<script src="js/dialogue.js?v=20261130storysound1"></script>
+<script src="js/data_dialogue.js?v=20261130storysound1"></script>
 <!-- 竜スカウト「発見＆交渉」：データ＋純ロジック（しぐさ→心情→交渉術／表示専用・docs/SCOUT_NEGOTIATION_DESIGN.md） -->
 <script src="js/data_scout.js?v=20261126a"></script>
 <!-- 竜ごとの伝承（3段解禁の読み物・スカウト体験と図鑑コレクションの核・表示専用） -->
@@ -183,8 +184,8 @@
 <script src="js/paho_cutin.js?v=20261126a"></script>
 <!-- 泣き虫竜ポロ：相棒キャラ／物語アーク／龍舎・スカウト・グルメレース解放（表示専用メタ） -->
 <script src="js/rival.js?v=20261126a"></script>
-<script src="js/bet_story.js?v=20261126a"></script>
-<script src="js/poro.js?v=20261126a"></script>
+<script src="js/bet_story.js?v=20261130storysound1"></script>
+<script src="js/poro.js?v=20261130storysound1"></script>
 <!-- スカウトUI：ロケ段階ハブ（マスク）＋交渉エンカウンター（poro.js の renderScout を後勝ち上書き） -->
 <script src="js/ui_scout.js?v=20261126a"></script>
 <!-- ポロのグルメレース（クリア後ミニゲーム・横スクロール・表示専用） -->
@@ -201,8 +202,8 @@
 <!-- 5章 島づくり（富を島に投資→絶滅メーター押し戻し→島テキスト進化・docs/ISLAND_INVEST_DESIGN.md・表示専用メタ） -->
 <script src="js/island.js?v=20261126a"></script>
 <!-- エンディング演出＆スタッフロール（表示専用・データ駆動／レース数値に非干渉） -->
-<script src="js/data_ending.js?v=20261126a"></script>
-<script src="js/ending_engine.js?v=20261126a"></script>
+<script src="js/data_ending.js?v=20261130storysound1"></script>
+<script src="js/ending_engine.js?v=20261130storysound1"></script>
 <!-- Live2Dリグ竜ランタイム（マスコット/レース竜用・表示専用） -->
 <script src="live2d/js/util.js?v=20261126a"></script>
 <script src="live2d/js/rig.js?v=20261126a"></script>
@@ -212,7 +213,7 @@
 <!-- レスポンシブ自己診断（開発用・表示専用／設定デバッグの🩺から実行） -->
 <script src="js/devcheck.js?v=20261126a"></script>
 <!-- 画面レジストリ＋直接ジャンプ（goto/rerenderCurrent/?go=・開発高速化） -->
-<script src="js/nav.js?v=20261126a"></script>
+<script src="js/nav.js?v=20261130storysound1"></script>
 <!-- 島側の行動フックの結線（後勝ちラップのみ・既存の個別反応は不変）。
      hunger/photo_game/ui_konron_map/ui_scout より後＝それらのラッパの外側になる。
      正本=docs/REWARD_LOOP_DESIGN.md -->
@@ -225,7 +226,7 @@
 <!-- Freeze the festival dependencies only after the real island records exist. Boot last. -->
 <script src="js/island_care.js?v=20261126a"></script>
 <script src="js/shingan_festival.js?v=20261126a"></script>
-<script src="js/shingan_festival_ui.js?v=20261126a"></script>
+<script src="js/shingan_festival_ui.js?v=20261130storysound1"></script>
 <script src="js/island_care_ui.js?v=20261126a"></script>
 <script src="js/main.js?v=20261127c"></script>
 </body>

@@ -37,7 +37,7 @@ const SCREEN_DEPTH = {
   title: 0, home: 1,
   race_select: 2, village: 2, collection: 2, assets: 2, help: 2, settings: 2, mall: 2, stable: 2, scout: 2,
   story: 3, consult: 3, race_detail: 3, life_tree: 3, life_collection: 3, active_skills: 3, economy: 3, collection_score: 3, poro_gourmet: 3,
-  story_read: 4, race_run: 4, result: 5, analysis: 6,
+  story_read: 4, race_run: 4, result: 5, race_talk: 5, analysis: 6,
   kiko: 2, kiko_read: 3
 };
 let _prevScreen = null;
@@ -62,6 +62,7 @@ let _heroRect = null;   // rect of a tapped card, to expand from on the next scr
 function beginScreen() {
   const app = $("app");
   const screen = state.ui.screen;
+  if (window.Dialogue?.refreshRaceTalk) Dialogue.refreshRaceTalk();
   const prev = _prevScreen;
   app.classList.remove("nav-fwd", "nav-back", "nav-same", "nav-racestart", "kt-page", "lr-page", "hl-clip", "kiko-page", "ke-page", "yt-page", "kw-page");   // 観光(.kt-page)/暮らし(.lr-page)/紀行(.kiko-page)/メディア(.yt-page)のテーマ・ホームのはみ出しクリップ(hl-clip)を他画面へ漏らさない
   // ★kw-page（島歩き）を足した理由（2026-08-01・ユーザー報告「島の一枚絵が消えた」）：
@@ -377,7 +378,9 @@ function playSakeOutfitGiftVN() {
     const row = entries.find(entry => entry.dragon && entry.dragon.id === id); return row && row.dragon.name;
   }).filter(Boolean);
   const script = sakeOutfitGiftScript(met, observed);
+  const recipient = state.player;
   Dialogue.play(script.before).then(() => {
+    if (state.player !== recipient) return;
     try {
       if (typeof wearOutfit === "function") wearOutfit("jungle"); else state.player.outfit = "jungle";
       if (typeof saveGame === "function") saveGame();
@@ -533,6 +536,7 @@ function showVolumePanel() {
       `<input type="range" class="vol-slider vol-bgm" min="0" max="100" value="${bgmV}"><span class="vol-pct vol-bgm-pct">${bgmV}%</span></div>` +
     `<div class="vol-row"><span class="vol-ic">🔊</span><span class="vol-lb">効果音</span>` +
       `<input type="range" class="vol-slider vol-sfx" min="0" max="100" value="${sfxV}"><span class="vol-pct vol-sfx-pct">${sfxV}%</span></div>` +
+    `<div class="vol-row"><span class="vol-ic">💬</span><span class="vol-lb">会話の声</span><button class="set-toggle vol-voice-btn" aria-label="会話の声"></button></div>` +
     // ★端末の消音スイッチとの主導権。Webから消音状態は読めないので「いま消音中」とは出せない。
     //   代わりに、どちらを上位にするかを本人に選ばせる（既定＝端末を尊重）。
     `<div class="vol-row vol-force"><span class="vol-ic">📱</span>` +
@@ -560,7 +564,16 @@ function showVolumePanel() {
     // ONにした直後は「鳴るようになった」ことが分かるよう1音鳴らす（ミュート中は鳴らさない）
     if (on && window.Sfx && Sfx.play && !isMuted()) { try { Sfx.play("click"); } catch (e) {} }
   };
-  const syncMuted = () => { const m = isMuted(); bgmS.disabled = m; sfxS.disabled = m; box.classList.toggle("vol-muted", m); };
+  const voiceBtn = box.querySelector(".vol-voice-btn");
+  function syncVoice() {
+    const on = !!window.Voice && !Voice.preferenceOff();
+    voiceBtn.textContent = on ? "ON" : "OFF";
+    voiceBtn.classList.toggle("on", on);
+    voiceBtn.setAttribute("aria-pressed", String(on));
+    voiceBtn.disabled = !window.Voice || isMuted();
+  }
+  voiceBtn.onclick = () => { Voice.setOff(!Voice.preferenceOff()); syncVoice(); };
+  const syncMuted = () => { syncVoice(); const m = isMuted(); bgmS.disabled = m; sfxS.disabled = m; box.classList.toggle("vol-muted", m); };
   syncMuted();
   bgmS.oninput = () => { const v = +bgmS.value; bgmP.textContent = v + "%"; if (window.RaceBgm && RaceBgm.setVolume) RaceBgm.setVolume(v / 100); };
   sfxS.oninput = () => { const v = +sfxS.value; sfxP.textContent = v + "%"; if (window.Sfx && Sfx.setVolume) Sfx.setVolume(v / 100); };
@@ -2472,7 +2485,7 @@ function raceLessonOf(c) {
   const favE = fav && rr.entries.find(e => e.dragon.id === fav.dragonId);
   const front = s => s === "escape" || s === "front";
   if ((pace === "high" || pace === "very_high") && !front(win.style))
-    return { kind: "fast", text: "前に行く竜が多くて流れが速くなり、後ろから来た" + win.name + "が勝った" };
+    return { kind: "fast", text: "流れが速い一戦で、後ろから来た" + win.name + "が勝った" };
   if (pace === "slow" && front(win.style))
     return { kind: "slow", text: "流れが落ち着いて、前に行った" + win.name + "がそのまま残った" };
   if (favE && favE.rank > 3)
@@ -2599,8 +2612,14 @@ function renderRaceDetail(race) {
     <div class="bd-course">${_cs}</div>`;
   app.appendChild(head);
   // 格・距離・天候・地形はタップで意味を開く（用語を覚えていなくても賭けの判断ができるように）。
+  if (window.appendSeramWatchPrediction) appendSeramWatchPrediction(app, state.current);
   if (typeof appendReadingJournalReminder === "function") appendReadingJournalReminder(app, race);
-  try { const ls = raceLessonStrip(race, oddsResult); if (ls) app.appendChild(ls); } catch (e) {}
+  try {
+    if (!appendRaceStudyPreview(app, race)) {
+      const lesson = raceLessonStrip(race, oddsResult);
+      if (lesson) app.appendChild(lesson);
+    }
+  } catch (e) {}
   head.querySelectorAll("[data-term]").forEach(b => {
     b.onclick = () => { try { if (window.Sfx) Sfx.play("tick"); } catch (e) {} showRaceTermInfo(b.dataset.term, race); };
   });
@@ -3406,6 +3425,9 @@ function onConfirmBet(skipDialog) {
   //   （リロードを跨いでも結果画面で答え合わせできるように）。表示専用メタ＝数値に非干渉。
   c.betReasonUsed = c.betReason || state.player.betReason || "kan";
   state.player.betReason = c.betReasonUsed;
+  if (window.lockSeramWatch) lockSeramWatch(c);
+  c.raceStudy = activeRaceStudy(c.race);
+  state.ui.raceStudy = null;
   // Deduct wager up-front
   state.player.coins -= c.bet.wager;
   updateHeader();
@@ -3615,6 +3637,10 @@ function settleRace() {
       const _w = raceResult && raceResult.entries && raceResult.entries[0] && raceResult.entries[0].dragon;
       kikoCourseNote(c.race, !!betResult.hit, (_w && _w.name) || "");
     }
+  } catch (e) {}
+  try {
+    state.player.lastLesson = raceLessonOf(c);
+    state.player.lastRaceStudy = rememberRaceStudy(c);
   } catch (e) {}
   saveGame();
   updateHeader();
@@ -4309,23 +4335,18 @@ const RECAP_TABS = [
   { id: "log",     label: "実況ログ" }
 ];
 
+function renderRaceTalk() {
+  state.ui.screen = "race_talk";
+  const app = beginScreen();
+  app.appendChild(el("h2", null, "レース後の話"));
+  const home = el("button", "secondary", "← ホームへ");
+  home.onclick = renderHome;
+  app.appendChild(home);
+}
+
 function renderResult() {
   state.ui.screen = "result";
   const c = state.current;
-  // ★結果を見せ切ってから会話を出す（2026-11-12・Codex の通し試験＋ユーザーから「その程度は自分で判断を」）。
-  //   以前は結果を描くのと同時に、借金の説明・衣装の贈呈・昇格の会話が全画面でかぶさり、
-  //   的中の文字も、数字が増えていく演出も、その下で誰にも見られずに終わっていた。
-  //   会話の列に「間」を1つ挟み、当たり＝数字が数え上がってひと呼吸／外れ＝判定とミミの一言を読む時間、
-  //   を置いてから始める。会話そのもの・順番・一度きりの印は変えない（出る時刻だけ）。
-  //   1レースに1回（タブ切替の再描画では挟まない）。
-  if (!c.resultHooksRan && window.Dialogue && Dialogue.hold) {
-    try {
-      const _t = (c.betResult && c.betResult.hit && typeof resultTierOf === "function") ? resultTierOf(c.betResult) : 0;
-      // 数字が出そろうまでは待ち、そのあとはプレイヤーが押してから会話を始める（holdForTap が無い古い版は時間だけ）
-      const _ms = _t > 0 ? 900 + _t * 220 + 1400 : 2000;
-      if (Dialogue.holdForTap) Dialogue.holdForTap(_ms, _ms + 15000); else Dialogue.hold(_ms);
-    } catch (e) {}
-  }
   // Settle the wallet + progression now that the race is over — once per race
   // (c.settled guard), before the bankruptcy/reaction hooks that read coins.
   settleRace();
@@ -4341,26 +4362,25 @@ function renderResult() {
     });
   }
   if (!c.recapTab) c.recapTab = "result";
-  // ★前の一戦の学びを、次の出走表まで持ち越す（2026-11-23・Codex 指摘「反省が次の予想につながらない」）。読むだけ・表示用。
-  if (!c._lessonSaved) { c._lessonSaved = true; try { state.player.lastLesson = raceLessonOf(c); } catch (e) {} }
 
   // Mimi/Sake reaction after race result + bankruptcy — fire exactly once.
   if (!c.resultHooksRan) {
     const r = c.betResult;
     const winnerOd = c.oddsResult.oddsData.find(o => o.dragonId === c.raceResult.entries[0].dragon.id);
-    runEventHooks("afterRaceResult", { race: c.race, hit: r.hit, popularityRank: winnerOd.popularityRank, bigLoss: !r.hit && r.wager >= 500 });
-    // ★破産時（2026-08-02・実機プレイ指摘）：サケの「無心するんだ」を聞き終えたら**ホームへ送る**。
-    //   従来は台詞だけで結果画面に残され、コイン0のままレース選択へ進めてしまい行き止まりだった。
-    //   runEventHooks は台詞終了の Promise を返すので、喋り終わってから移動する。
-    if (state.player.coins <= 0) {
-      const _p = runEventHooks("onBankruptcy", { race: c.race });
-      // ★この一戦の会話を結果画面で出し切ってからホームへ（2026-11-14）。以前はサケの一言が終わった瞬間にホームへ移り、
-      //   あとから列に入った会話（ポロの段など）がホームの上で開いていた（ホームでは立ち絵の会話を出さない決まり）。
-      //   Dialogue.play([]) ＝ いま並んでいる会話の最後尾を待つ。自分でホームや別の画面へ移っていたら、描き直さない
-      //   （ホームの知らせの順番を最初からやり直さない・読んでいる画面から引き戻さない）。
-      if (_p && _p.then) _p.then(() => ((window.Dialogue && Dialogue.play) ? Dialogue.play([]) : null))
-        .then(() => { if (state.player.coins <= 0 && state.ui.screen === "result") renderHome(); });
-    }
+    const recipient = state.player;
+    const prepareTalk = () => {
+      runEventHooks("afterRaceResult", { race: c.race, hit: r.hit, popularityRank: winnerOd.popularityRank, bigLoss: !r.hit && r.wager >= 500 });
+      const rescue = state.player.coins <= 0 ? runEventHooks("onBankruptcy", { race: c.race }) : null;
+      if (typeof maybePlayPoroArcOnWin === "function") maybePlayPoroArcOnWin();
+      playSakeOutfitGiftVN();
+      if (rescue && rescue.then) rescue.then(() => ((window.Dialogue && Dialogue.play) ? Dialogue.play([]) : null))
+        .then(() => { if (state.player === recipient && state.current === c && state.player.coins <= 0 && state.ui.screen === "result") renderHome(); });
+    };
+    // 結果の数字を見せたあと、専用ボタンから話を聞ける。精算・贈り物の所持はこの場で確定する。
+    const tier = r.hit && typeof resultTierOf === "function" ? resultTierOf(r) : 0;
+    const delay = tier > 0 ? 900 + tier * 220 + 1400 : 2000;
+    if (window.Dialogue?.offerRaceTalk) Dialogue.offerRaceTalk(delay, prepareTalk);
+    else prepareTalk();
     // 🎉 的中時＝結果画面のファンファーレ（「ファンファーレの日々」）。1レースにつき1回だけ・単発（ループ無し）。
     //   結果は zone=other なので bgm_zones は奪わず、ホームへ戻ると自然停止。外れは従来どおり無音。
     if (r.hit && window.RaceBgm && RaceBgm.playFile) { try { RaceBgm.playFile("bgm/racebgm/fanfare-days.mp3", { once: true }); } catch (e) {} }
@@ -4369,16 +4389,6 @@ function renderResult() {
 
   // 🛍️ モール解放＝第2話既読ゲート（E3解消）。初的中のお祝いは📖図鑑cut-in（progression.js）が担い、
   // サケの衣装ギフトVNはモール初訪問時（ui_mall.js → playMallIntroVN）へ移設した（2026-07）。
-
-  // 🐲 泣き虫竜ポロ 発見イベント：序盤の「2勝目（単勝）」で出会う（第4章開放=総資産100万より前。
-  // ポロは第3・4章の一枚絵に既に登場するため、それより前に加入させる）。完了で龍舎/スカウト解放。
-  // js/poro.js。既存のレース出走ポロ・オッズ・配当・図鑑は一切不変＝表示専用メタ。
-  // ★段階分け（2026-07-31）：poroFound で止めない。発見の後も「鑑定の結果」「顧問の後日談」が
-  //   段として残っているので、レース結果ごとに maybePlayPoroBeat が“最大1本だけ”出す。
-  if (!c._poroArcTried && typeof maybePlayPoroArcOnWin === "function") {
-    c._poroArcTried = true;
-    setTimeout(() => { try { maybePlayPoroArcOnWin(); } catch (e) {} }, 700);
-  }
 
   drawRecapScreen();
 }
@@ -4447,6 +4457,7 @@ function drawRecapScreen() {
     }
   }
   // 📦 今回の獲得（リワード台帳）：配当以外も含め「このレースで何が増えたか」を1枚に明示。
+  appendRaceStudyResult(app, c);
   if (typeof appendReadingJournalResult === "function") appendReadingJournalResult(app, c);
   // ボーナス系バナーもここに統合（桜井流「ごほうびは分かりやすく・まとめて見せる」）。
   try {
@@ -4501,14 +4512,6 @@ function drawRecapScreen() {
     } else {
       if (c.featuredBonus) app.appendChild(el("div", "rs-bonus", `★ 注目レース達成ボーナス　<b>＋${fmtCoins(c.featuredBonus)}</b>`));
       (c.collectionAwards || []).forEach(a => app.appendChild(el("div", "rs-bonus rs-bonus-dex", `📖 ${a.label} 達成！　<b>＋${fmtCoins(a.reward)}</b>`)));
-    }
-  } catch (e) {}
-  // 👗 初陣祝い：初レースを走り切った直後、勝敗を問わずサケが勝負服を贈る（1回だけ）。
-  //   条件を「1戦以上かつ未再生」にしてあるので、何かの拍子に初回で出そびれても次戦で拾える
-  //   （＝取り逃しでミミがボロのまま止まる事故が起きない）。結果の描画が終わってから重ねる。
-  try {
-    if ((state.player.completedRaces || 0) >= 1 && !(state.player.flags || {}).sakeGiftSeen) {
-      setTimeout(() => { try { playSakeOutfitGiftVN(); } catch (e) {} }, 900);
     }
   } catch (e) {}
   // ★撤去：結果画面の相談役ひとことカード（旧 .rs-advisor / spec #37）。
@@ -4579,12 +4582,14 @@ function drawRecapScreen() {
   // ★次の操作のすぐ上に、この一戦のあとのお財布とおなか（2026-11-13）。結果は画面のいちばん上にあり、
   //   ここまで降りてくると「で、いまいくら持っていて、次は走れるのか」が見えなかった（Codex の通し試験：
   //   「その一戦で何が残ったかを、次の操作の近くに置くとよい」）。確定済みの数字を読むだけ。
-  const _brokeNow = (typeof playerBroke === "function") && playerBroke();
   const _eatFirst = hungryNeedsMeal();
   // ★お財布の列と主役のボタンは、画面の下端に残す（2026-11-13・Codex 3回め #6）。結果を開いた最初の画面では、
   //   全8頭・勝負どころ・島時間を送った先にしか無く、毎戦スクロールして探していた。読むのは上で、進むのは下でいつでも。
   //   いちばん下まで送ると、ふだんの位置に収まる（position: sticky）。右下の音量ボタンは、この画面だけ帯の上へ逃がす（style.css）。
   const dock = el("div", "rs-dock");
+  const raceTalkSlot = el("div", "race-talk-slot");
+  raceTalkSlot.id = "race-talk-slot";
+  dock.appendChild(raceTalkSlot);
   try {
     const g = c.gainLedger;
     const _net = g ? ((g.hit ? g.payout : 0) - (g.wager || 0) + (g.streakBonus || 0) + (g.featuredBonus || 0) + (g.collectionCoins || 0)) : null;
@@ -4595,28 +4600,37 @@ function drawRecapScreen() {
       (_hg != null ? `<span class="rw-i${_eatFirst || _hg <= 0 ? " low" : ""}"><i>おなか</i><b>${_hg}</b><small>／100</small></span>` : "")));
   } catch (e) {}
 
-  const actions = el("div", "actions rs-actions");
-  // ホームへ送る1本が主役になるとき（すっからかん）は、同じ行き先の「ホーム」を並べない。
-  if (!_brokeNow) {
-    const home2 = el("button", "secondary", "ホーム"); home2.onclick = renderHome;
-    actions.appendChild(home2);
-  }
-  if (_anaOn) {   // E4：詳しい分析は2章解禁（1章は勘レース）
-    const detail = el("button", "secondary", "詳しい分析"); detail.onclick = renderAnalysis;
-    actions.appendChild(detail);
-  }
-  // ★C-4：主役は「次のレースへ」1本。連勝中はその熱をボタンに乗せる（次を打ちたくなる導線）。
-  //   ★走れない状態のときは、主役の行き先を替える（2026-11-13）：すっからかん＝ホームで無心／空腹＝ごはん。
-  //     「次のレースへ」を押させて、券を千切るところで止める、をやめる。
-  const _sk = (c.streakInfo && c.streakInfo.streak) || 0;
-  const next = el("button", "rs-next",
-    _brokeNow ? "🙏 ホームで立て直す ▶"
-    : _eatFirst ? "🍙 ごはんを食べて、次へ ▶"
-    : (_sk >= 2 ? `🔥 ${_sk}連勝中　次のレースへ ▶` : "次のレースへ ▶"));
-  next.onclick = _brokeNow ? renderHome : (_eatFirst ? (() => renderMeals()) : renderRaceSelect);
-  actions.appendChild(next);
-  dock.appendChild(actions);
+  dock.appendChild(buildResultActions(c));
   app.appendChild(dock);
+  if (window.Dialogue?.refreshRaceTalk) Dialogue.refreshRaceTalk();
+}
+
+function buildResultActions(c) {
+  const story = resultStoryAction();
+  const broke = typeof playerBroke === "function" && playerBroke();
+  const hungry = hungryNeedsMeal();
+  const streak = c.streakInfo?.streak || 0;
+  const race = broke ? { label: "ホームで立て直す", go: renderHome }
+    : hungry ? { label: "ごはんを食べて、次へ", go: renderMeals }
+    : { label: streak >= 2 && !story ? `🔥 ${streak}連勝中　次のレースへ` : "次のレースへ", go: renderRaceSelect };
+  const actions = el("div", "actions rs-actions" + (story ? " has-story-action" : ""));
+  const add = (action, cls) => {
+    const button = el("button", cls, action.label);
+    button.onclick = () => action.go();
+    actions.appendChild(button);
+  };
+  if (story) add(story, "rs-next");
+  if (!broke) add({ label: "ホーム", go: renderHome }, "secondary");
+  if (!story && (typeof analysisUnlocked !== "function" || analysisUnlocked())) {
+    add({ label: "詳しい分析", go: renderAnalysis }, "secondary");
+  }
+  add(race, story ? "secondary rs-other-race" : "rs-next");
+  return actions;
+}
+
+function refreshResultActions() {
+  const actions = document.querySelector("#app .rs-dock .rs-actions");
+  if (state.ui.screen === "result" && actions) actions.replaceWith(buildResultActions(state.current));
 }
 
 // =========================================================================
@@ -5062,6 +5076,11 @@ function recapTabAnalysis(body, recap, c) {
   }
   if (recap.courseWeatherAnalysis && recap.courseWeatherAnalysis.length) {
     body.appendChild(recapSection("コース・天候", recap.courseWeatherAnalysis));
+  }
+  if (resultStoryAction()) {
+    const details = el("button", "secondary", "詳しい分析を開く");
+    details.onclick = renderAnalysis;
+    body.appendChild(details);
   }
 }
 

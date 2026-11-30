@@ -93,6 +93,7 @@
       const selected = choices.find(s => s.id === view.plan[key]);
       if (selected) details.appendChild(el('p', 'sf-muted', selected.detail ||
         ReadingJournal.oracleAccount(selected) + (selected.selections || []).map(s => s.name + ' ' + s.rank + '着').join(' ／ ')));
+      if (selected?.fieldWatch) details.appendChild(el('p', 'sf-muted', ReadingJournal.fieldWatchLine(selected.fieldWatch)));
     }
     if (view.lifeMemory) details.appendChild(el('p', 'sf-muted', view.lifeMemory.quote || '島で残してきた日常の記憶も、手元にある。'));
     details.appendChild(el('p', 'sf-muted', '企画書だけで工事は完成しません。紀行の個人売上を、当日の運営収入に足すこともありません。'));
@@ -144,6 +145,27 @@
     } finally { ending = false; }
   }
   // The seasonal account is in main-game coins, unlike the daily book's thousands.
+  function deliveryLetter({ receipt, snapshot }) {
+    const local = receipt.plan.contract === 'local';
+    let text = receipt.partnerReply;
+    if (local && receipt.periodLabel.startsWith('秋・') && snapshot.discoveries.some(d => d.caseId === 'water')) {
+      const road = snapshot.care?.waterCarrier
+        ? 'あんたと張り直した縄、雨の中でも緩まなかったよ。'
+        : '雨が降っても、水路沿いの道は通れたよ。';
+      text = '棚田の水番から「' + road + '屋台から食材' + receipt.deliverable + '口の受取印が戻ってきたよ」';
+    } else if (receipt.plan.contract === 'return' && receipt.reused > 0) {
+      text = '果実酢の工房から「空瓶を' + receipt.reused + '本洗って、また酢を詰めたよ。船に渡したのは' + receipt.deliverable + '本。' +
+        (receipt.packedStock ? '封をした残り' + receipt.packedStock + '本は蔵で次の船を待ってるよ」' : '次の便にも空瓶を持ってきておくれ」');
+    }
+    return { season: receipt.periodLabel, text };
+  }
+  function endingLetters(player) {
+    if (!F || !player?.shingan?.festival) return [];
+    try {
+      const book = record(player);
+      return F.recoveryView(book).complete ? book.active.recoveryPeriods.map(deliveryLetter) : [];
+    } catch (_) { return []; }
+  }
   function recoveryPanel(parent, p, view) {
     const r = record(p), recovery = F.recoveryView(r, snapshot(p));
     if (!recovery?.required) return;
@@ -153,7 +175,8 @@
     box.appendChild(el('p', '', '当日の予想は届きました。ここからは、店と港への受渡しを続け、借りた分を返して、次の開催費を残します。'));
     rows(box, [['営業口座の現金', money(recovery.cash) + 'コイン'], ['この事業の借入／未払', money(recovery.debt) + ' ／ ' + money(recovery.arrears) + 'コイン'], ['次の開催に残す資金', money(recovery.reserve) + 'コイン'], ['回収して保管中の空瓶', recovery.bottles + '本'], ['封をして次季へ残す果実酢', (recovery.packedStock || 0) + '本']]);
     if (Number.isFinite(recovery.periodNet)) rows(box, [['直近の四季の純収支', money(recovery.periodNet) + 'コイン' + (recovery.history.length < 4 ? '（現在' + recovery.history.length + '季）' : '')]]);
-    if (recovery.partnerReply) box.appendChild(el('p', 'sf-partner', recovery.partnerReply));
+    const periods = r.active.recoveryPeriods;
+    if (periods.length) box.appendChild(el('p', 'sf-partner', deliveryLetter(periods.at(-1)).text));
     if (recovery.last) box.appendChild(el('p', 'sf-muted', '前季の純収支 ' + money(recovery.last.net) + 'コイン。荷受所へ ' + money(recovery.last.standingPaid || 0) + 'コインを支払い、季末の未払は ' + money(recovery.last.arrears) + 'コインです。'));
     if (recovery.complete) {
       box.appendChild(el('p', 'sf-hit', '平日と祭日の営業を続け、四季ひと巡りの事業収支は黒字。借入と未払を清算し、次の一窓口を開く資金が残りました。'));
@@ -203,7 +226,8 @@
     }
     const history = el('details', 'sf-details'); history.appendChild(el('summary', '', '営業の帳簿を読み返す'));
     rows(history, [['最初の公示までの開催収支', money(recovery.opening.net) + 'コイン'], ['その時点の現金／未払', money(recovery.opening.cash) + ' ／ ' + money(recovery.opening.arrears) + 'コイン']]);
-    for (const entry of recovery.history) {
+    for (const period of periods) {
+      const entry = period.receipt;
       const item = el('section', 'sf-group'); item.appendChild(el('b', '', entry.periodLabel));
       item.appendChild(el('p', 'sf-muted', recovery.choices.desks.find(d => d.id === entry.plan.desk)?.label + ' ／ ' + recovery.choices.contracts.find(c => c.id === entry.plan.contract)?.label));
       rows(item, [['納入した品／売上', entry.deliverable + (entry.plan.contract === 'local' ? '口' : '本') + ' ／ ' + money(entry.revenue) + 'コイン'], ['商いの収支／開催の収支', money(entry.tradeNet) + ' ／ ' + money(entry.raceNet) + 'コイン'], ['荷受所への請求／実際の支払', money(entry.standingCost || 0) + ' ／ ' + money(entry.standingPaid || 0) + 'コイン'], ['支払った利息／返した元金', money(entry.interestPaid) + ' ／ ' + money(entry.repaid) + 'コイン'], ['今季の純収支／残った未払', money(entry.net) + ' ／ ' + money(entry.arrears) + 'コイン'], ['営業口座の残高', money(entry.cash) + 'コイン']]);
@@ -213,7 +237,7 @@
         rows(detail, ['win', 'place', 'wide'].map(key => [({ win: '単勝', place: '複勝', wide: 'ワイド' })[key] + ' 売上／払戻', money(entry.race.pools[key].sales) + ' ／ ' + money(entry.race.pools[key].payout) + 'コイン']));
         item.appendChild(detail);
       }
-      item.appendChild(el('p', 'sf-partner', entry.partnerReply)); history.appendChild(item);
+      item.appendChild(el('p', 'sf-partner', deliveryLetter(period).text)); history.appendChild(item);
     }
     box.appendChild(history);
   }
@@ -292,6 +316,6 @@
     } catch (error) { app.appendChild(el('p', 'sf-miss', '開催の記録を確認できませんでした。元の保存は保持しています。' + error.message)); }
     button(app, 'ホームへ戻る', renderHome, 'sf-back');
   }
-  root.ShinganOfficial = { getOutcome: outcome };
+  root.ShinganOfficial = { getOutcome: outcome, endingLetters };
   root.renderShinganFairRace = render;
 })(typeof window !== 'undefined' ? window : globalThis);

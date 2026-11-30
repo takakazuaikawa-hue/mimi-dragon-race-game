@@ -1167,6 +1167,9 @@ function renderHome() {
   //   ・🙏無心 / ⚔️最終決戦＝「いま次にやること」なので🎯目標チップに統合済み（上の goalBtn）＝
   //     ここでは作らない＝ミミの上に被るCTAなし・立ち位置不変（ユーザー指摘）。
   const dock = el("div", "hl-dock");
+  const raceTalkSlot = el("div", "race-talk-slot");
+  raceTalkSlot.id = "race-talk-slot";
+  dock.appendChild(raceTalkSlot);
   const actionFloat = el("div", "hl-actionbar");
 
   // 💬コメント入力＋❤️いいねバー（TikTok風の参加UI）＝★配信モードのみ（あなたが視聴者として参加）。静かモードでは非表示。
@@ -1370,6 +1373,7 @@ function renderHome() {
   wrap.appendChild(dock);
 
   app.appendChild(wrap);
+  if (window.Dialogue?.refreshRaceTalk) Dialogue.refreshRaceTalk();
 
   // 🧭 ホームの順番の列（上の homeQueueArrive）：ミミの一言 → くらしの授与 → 解放の帯・新しい話（progression.js・
   //   ホーム到着1回につき帯1件・toast 1件まで。初出走前は出さない＝FTUE保護）→ 紀行の導入と売上 → 説明、を1つずつ。

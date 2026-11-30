@@ -130,7 +130,9 @@ var Sfx = (function () {
     const slot = venueAudio;
     if (!slot || slot.buffer || slot.loading || muted || !sfxLevel || !ensure()) return;
     slot.loading = true;
-    fetch("sfx/signals/" + venueSignals[slot.region][3] + ".mp3").then(response => {
+    const clip = venueSignals[slot.region][3];
+    const revision = ["caldera", "inferno", "shrine"].includes(clip) ? "?v=2" : "";
+    fetch("sfx/signals/" + clip + ".mp3" + revision).then(response => {
       if (!response.ok) throw Error("Venue recording unavailable");
       return response.arrayBuffer();
     }).then(bytes => new Promise((resolve, reject) => ctx.decodeAudioData(bytes, resolve, reject)))
@@ -563,7 +565,7 @@ var Sfx = (function () {
     muted = !!m;
     try { localStorage.setItem(MUTE_KEY, muted ? "1" : "0"); } catch (e) {}
     if (master) master.gain.setTargetAtTime(muted ? 0 : SFX_BASE * sfxLevel, ctx.currentTime, .006);
-    if (muted) {stopRaceTakes();stopVenueSignal();stopCrowd(true);}                                 // ミュートで歓声ループも止める
+    if (muted) {window.Voice?.stop();stopRaceTakes();stopVenueSignal();stopCrowd(true);}                                 // ミュートで歓声ループも止める
     if (!muted) { ensure(); resume(); if (raceAudioWanted) prepareRaceAudio(); }
   }
 

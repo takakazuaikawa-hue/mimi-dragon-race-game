@@ -212,6 +212,20 @@
     return out+'</details>';
   }
 
+  function islandLetters() {
+    if (!global.ShinganOfficial || !global.ShinganOfficial.endingLetters || typeof state === "undefined") return [];
+    return global.ShinganOfficial.endingLetters(state.player);
+  }
+
+  function islandLettersHTML() {
+    var letters = islandLetters();
+    if (!letters.length) return "";
+    return '<details class="edr-discoveries"><summary>スミカに預かった受取帳をひらく</summary>' +
+      letters.map(function (letter) {
+        return '<article class="edr-discovery"><div><h3>' + esc(letter.season) + '</h3><p>' + esc(letter.text) + '</p></div></article>';
+      }).join("") + '</details>';
+  }
+
   // ── ロール再生 ────────────────────────────────────────────────
   var _activeResolve = null;
   var _endAudioOn = true;   // エンディングの音声ON/OFF（confirmAudioで決定・既定=音あり）
@@ -297,7 +311,7 @@
           var storyHTML = ((cF.finStory) || []).map(function (s) { return "<p>" + esc(s) + "</p>"; }).join("");
           var fnl = document.createElement("div");
           fnl.className = "edr-finale";
-          fnl.innerHTML = artHTML + '<div class="edr-finale-tx"><div class="edr-finale-ttl">― 次の物語へ ―</div>' + storyHTML + discoveryFinaleHTML() + "</div>";
+          fnl.innerHTML = artHTML + '<div class="edr-finale-tx"><div class="edr-finale-ttl">― 次の物語へ ―</div>' + storyHTML + islandLettersHTML() + discoveryFinaleHTML() + "</div>";
           overlay.insertBefore(fnl, bar);
         }
         bar.innerHTML = "";
@@ -369,7 +383,7 @@
       var c = cfg();
       var vnOn = c.playVN && !opts.skipVN &&
         (typeof ENDING_VN !== "undefined") && global.Dialogue && Dialogue.play;
-      var chain = vnOn ? Dialogue.play(ENDING_VN, { force: true }) : Promise.resolve();
+      var chain = vnOn ? Dialogue.play(endingSendoff(islandLetters().at(-1)), { force: true }) : Promise.resolve();
       return chain.then(function () { return playRoll(); });
     });
   }

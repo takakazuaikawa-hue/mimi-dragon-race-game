@@ -510,6 +510,31 @@ function snsRouteOpen(id) {
   if (typeof KONRON_SPOTS === 'undefined' || !Object.hasOwn(KONRON_SPOTS,id)) return false;
   return typeof konronMapUnlocked === 'function' && konronMapUnlocked() && _kmSpotOpen(KONRON_SPOTS[id]) && _kmHiddenQuiet(id);
 }
+// The published comment keeps its original wording. A new question to the
+// water carrier uses today's field notes, including earlier saves.
+function snsWaterQuestions() {
+  if (typeof chapterRead !== 'function' || !chapterRead('3') || !snsRouteOpen('tanada') || typeof IslandDiscovery === 'undefined') return [];
+  const p = _snsP(), notes = IslandDiscovery.normalize(p.islandDiscovery);
+  if (!notes.findings.water) {
+    if (!SNS_FIELD_ROUTES.water.every(([,clue]) => notes.evidence.includes(clue))) return [];
+    return [{ask:'市場の甕と棚田の水路は、つながっている？', say:'札の付いた甕を見たんだね。棚田で分かれていた二本のうち、どちらをたどる？　手帖を見せてごらん。', label:'手帖で、水の行き先を考える', caseId:'water'}];
+  }
+  const repaired = typeof IslandCare !== 'undefined' && IslandCare.paid(p);
+  const water = {ask:'雨の日も、屋台に水を届けられる？', say:repaired
+    ? '一緒に締めた留め具、ちゃんと利いてるよ。前は雨の日に甕を一つ降ろしてた。今はその一つも朝市へ持っていける。'
+    : '晴れてりゃ運べるんだけどね。雨に濡れると縄が緩んで、甕を一つ降ろすんだ。今度、棚田で架を見てくれる？',
+    label:repaired ? '棚田で、手入れした運び架を見る' : '棚田で、水番の運び架を見る', spotId:'tanada'};
+  const bottles = {ask:'屋台で使った果実酢の瓶は、どこへ？'};
+  if (notes.findings.trade) {
+    return [water, {...bottles, say:'港から空瓶を戻すところまで見届けてくれたね。うちで最後の一滴を使ったら、瓶は洗って帰り荷に回すんだよ。', label:'手帖で、空瓶の往復を読み返す', caseId:'trade'}];
+  }
+  if (SNS_FIELD_ROUTES.harbor.every(([,clue]) => notes.evidence.includes(clue))) {
+    return [water, {...bottles, say:'工房の札も、港の帰り荷も見たんだね。二枚を並べて、瓶を待ってるのは誰か、考えてみて。', label:'手帖で、瓶の行き先を考える', caseId:'trade'}];
+  }
+  const next = SNS_FIELD_ROUTES.harbor.find(([spotId,clue]) => snsRouteOpen(spotId) && !notes.evidence.includes(clue));
+  if (!next) return [water];
+  return [water, {...bottles, say:next[2], label:next[0] === 'kirimina' ? '霧港で、帰り荷を見てみる' : '壺小路で、工房の棚を見てみる', spotId:next[0]}];
+}
 function snsFieldReply(subject, place) {
   let reply, route;
   if (subject?.kind === 'outfit') {
@@ -529,6 +554,7 @@ function snsFieldReply(subject, place) {
   }
   if (!reply) return null;
   if (typeof chapterRead !== 'function' || !chapterRead('3')) return reply;
+  if (route === 'water' && reply.by === '市場の水汲み当番' && snsWaterQuestions().length) return reply;
   const records = typeof IslandDiscovery !== 'undefined' ? IslandDiscovery.normalize(_snsP().islandDiscovery) : null;
   const reachable = SNS_FIELD_ROUTES[route].filter(([id]) => snsRouteOpen(id));
   const next = reachable.find(([,clue]) => !records?.evidence.includes(clue));

@@ -228,13 +228,20 @@ function nextPoroBeat() {
 // 段を1つだけ再生する。ignoreGap＝章を開いた取りこぼし救済など、間合いを問わず出したい時。
 function maybePlayPoroBeat(ignoreGap, onDone) {
   if (!(typeof window !== "undefined" && window.Dialogue && Dialogue.play)) return false;
-  if (window._poroArcPlaying) return false;
   const beat = nextPoroBeat();
   if (!beat) return false;
   if (beat.gap && !ignoreGap && !_poroGapOk(beat)) return false;
   const recipient = state.player;
+  const raceTalkKey = "poro:" + beat.id;
+  if (window._poroArcPlaying) {
+    // 図鑑で鑑定を受け取るときは、保留中の同じ会話をこの入口で開く。
+    const offered = typeof onDone === "function" && Dialogue.startOfferedRaceTalk?.(raceTalkKey);
+    if (!offered) return false;
+    offered.then(() => { if (state.player === recipient) onDone(); }, () => {});
+    return true;
+  }
   window._poroArcPlaying = true;
-  Dialogue.play(beat.script(), { force: true }).then(function () {
+  Dialogue.play(beat.script(), { force: true, raceTalkKey }).then(function () {
     window._poroArcPlaying = false;
     if (state.player !== recipient) return;
     if (beat.flag && typeof setStoryFlag === "function") setStoryFlag(beat.flag, true);

@@ -76,6 +76,7 @@ function harness(official) {
   const oldWin = harness(v1(['p_raiou', 'p_fugaku', 'p_glaze'])); await oldWin.render();
   assert.equal(oldWin.ctx.legacyCalls, 1); assert.equal(oldWin.player.shingan.festival.active, null);
   assert.equal(oldWin.ctx.ShinganOfficial.getOutcome().provenance, 'official-v1');
+  assert.equal(oldWin.ctx.ShinganOfficial.endingLetters(oldWin.player).length, 0);
   const oldFail = harness(v1(['p_glaze', 'p_goka', 'p_yomi'])), source = JSON.stringify(oldFail.player.shingan.official);
   await oldFail.render(); assert.equal(oldFail.ctx.legacyCalls, 0); assert(F.view(oldFail.player.shingan.festival).eventId);
   assert.equal(JSON.stringify(oldFail.player.shingan.official), source);
@@ -110,6 +111,7 @@ function harness(official) {
   assert(F.view(season.player.shingan.festival).lastResult.success, 'a valid day-success fixture must be reached');
   await season.render();
   assert.equal(season.ctx.ShinganOfficial.getOutcome().success, false, 'one day is not a seasonal rescue');
+  assert.equal(season.ctx.ShinganOfficial.endingLetters(season.player).length, 0);
   assert.equal(season.all().some(n => n.textContent === '島の夜明けを見届ける'), false);
   const firstPeriod = season.all().find(n => n.textContent === 'この段取りで、営業と引渡しを進める');
   assert(firstPeriod && !firstPeriod.disabled); await firstPeriod.onclick();
@@ -120,6 +122,14 @@ function harness(official) {
   assert.equal(F.recoveryView(F.restore(reloaded)).history.length, 1, 'the seasonal account survives a save/load');
   for (let i = 0; i < 12 && !F.recoveryView(season.player.shingan.festival).complete; i++) await season.click('この段取りで、営業と引渡しを進める');
   assert.equal(season.ctx.ShinganOfficial.getOutcome().success, true, 'the published day plus the completed business qualifies');
+  const savedBusiness = JSON.stringify(season.player.shingan.festival);
+  const letters = season.ctx.ShinganOfficial.endingLetters(season.player);
+  assert.equal(letters.length, F.recoveryView(season.player.shingan.festival).history.length);
+  assert(letters.every(l => l.text.includes('市場の屋台から') && !l.text.includes('縄')));
+  const alteredBusiness = JSON.parse(savedBusiness);
+  alteredBusiness.active.recoveryPeriods[0].receipt.deliverable++;
+  assert.equal(season.ctx.ShinganOfficial.endingLetters({shingan:{festival:alteredBusiness}}).length, 0);
+  assert.equal(JSON.stringify(season.player.shingan.festival), savedBusiness);
   assert(season.all().some(n => n.textContent === '島の夜明けを見届ける'));
   assert.equal(season.player.coins, originalWallet); assert.equal(season.player.epilogue.edFlag, undefined);
   assert.equal(season.ctx.marks, 0, 'completion only exposes the player-triggered ending; it does not set clear flags during settlement');

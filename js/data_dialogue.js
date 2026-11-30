@@ -91,10 +91,10 @@
        ★声表準拠（docs/NARRATIVE_DESIGN §2）＝決め台詞の単独行でなく、転のある掛け合いに。 */
     CHAPTER: {
       "1": [
-        { s: "narrator", t: "聖龍レース場の入口。膝から崩れかけたミミの前に、木の腰掛けが差し込まれた。", bg: "images/bg/first_meeting_gate.webp" },
-        { s: "sake", name: "腰掛けを出した女", t: "そこに座れ。丼まで落とすなよ。", e: "default" },
-        { s: "mimi", t: "ど、丼……？　あ、あったかい。", e: "panic" },
-        { s: "sake", name: "腰掛けを出した女", t: "まず食え。話は飲み込んでからだ。", e: "default" },
+        { s: "narrator", t: "聖龍レース場の入口。膝から崩れかけたミミの前に、木の腰掛けが差し込まれた。", bg: "images/bg/first_meeting_gate.webp", shot: "first-meeting-gate" },
+        { s: "sake", name: "腰掛けを出した女", t: "そこに座れ。丼まで落とすなよ。", e: "default", bg: "images/bg/first_meeting_gate.webp", shot: "first-bowl" },
+        { s: "mimi", t: "ど、丼……？　あ、あったかい。", e: "panic", bg: "images/bg/first_meeting_gate.webp", shot: "first-bowl" },
+        { s: "sake", name: "腰掛けを出した女", t: "まず食え。話は飲み込んでからだ。", e: "default", bg: "images/bg/first_meeting_gate.webp" },
         // ★2026-11-23 16→11行に（ユーザー指摘「初回の楽しさが分かるまでに読む量が多すぎる」）。最初のレースを早く見せる。
         { s: "mimi", t: "……これ、あなたの分じゃないですか。", e: "default" },
         { s: "sake", name: "腰掛けを出した女", t: "鍋を見ろ。私一人であれを飲む気か。……名前は。", e: "smile" },

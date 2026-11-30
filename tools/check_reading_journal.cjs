@@ -26,6 +26,14 @@ const full = J.pin(pinned.notes, { ...note, id: "race-29", completedRace: 29 });
 assert.equal(J.remove(full.notes, "race-23").length, 5);
 assert.equal(J.forRace([note, lost], { region: "elsewhere" }, [rubel.id]).id, lost.id);
 assert.equal(J.forRace([note], { region: "火山地域" }, [poro.id]).id, note.id);
+const watching = J.capture(player, current, catalog, {
+  fieldWatch: { section: "上空風路", guess: "rise", before: 4, after: 5 }
+});
+assert.equal(watching.hit, true, "the stake and the observation can have different outcomes");
+assert.match(J.fieldWatchLine(watching.fieldWatch), /4位 → 5位.*読みとは違った/);
+assert.equal(J.normalizeNotes([{ ...watching, fieldWatch: { ...watching.fieldWatch, before: 0 } }])[0].fieldWatch, undefined);
+const watchedSnapshot = B.capture({ ...player, readingNotes: J.pin([], watching).notes }, {});
+assert.deepEqual(watchedSnapshot.readingNotes[0].fieldWatch, watching.fieldWatch);
 const snapshot = B.capture({ ...player, readingNotes: [note, lost] }, {}), carried = B.fromHash(B.toURL(snapshot).split("#").map((s, i) => i ? "#" + s : "")[1]);
 assert.deepEqual(carried.readingNotes, [note, lost]);
 const state = B.apply(E.createState("prepared", "coast"), carried), plan = ["p_raiou", "p_fugaku", "w_fugaku_glaze"], normal = E.resolve(state, plan), annotated = E.resolve(state, plan, [null, { readingNoteId: note.id }, null]);
