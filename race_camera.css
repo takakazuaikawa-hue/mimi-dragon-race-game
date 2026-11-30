@@ -222,14 +222,16 @@
 }
 #app .rc-stage > canvas.rc-celebration[hidden] {display:none;}
 .rc-stage .rc-goal-call {
-  position:absolute; z-index:5; top:clamp(60px,16%,106px);
-  left:min(31%,158px); right:6%; text-align:center; pointer-events:none;
-  color:#fff3bf; line-height:1; isolation:isolate; container-type:inline-size;
+  position:absolute; inset:0; z-index:12; pointer-events:none;
+  display:grid; grid-template:1fr auto 1fr / 100%; justify-items:center;
+  text-align:center; color:#fff3bf; line-height:1; isolation:isolate; container-type:inline-size;
+  animation:rc-goal-position var(--goal-duration,2.45s) both paused;
+  animation-delay:var(--goal-delay,0s);
 }
 .rc-stage .rc-goal-call[hidden], .rc-photo .rc-goal-call, .rc-goal-call small[hidden] { display:none; }
 .rc-goal-call strong {
-  display:grid; place-items:center; width:min(100%,420px); aspect-ratio:1200/195; margin:auto; position:relative; z-index:1;
-  font:1000 clamp(14px,7.1cqi,30px)/1.08 system-ui,sans-serif;
+  grid-row:2; display:grid; place-items:center; width:min(94%,900px); aspect-ratio:1200/195; position:relative; z-index:1;
+  font:1000 clamp(24px,9.1cqi,86px)/1.08 system-ui,sans-serif;
   letter-spacing:.045em; color:#fff4bb;
   -webkit-text-stroke:1.5px #593019; paint-order:stroke fill;
   text-shadow:0 1px #ffe0a1, 0 2px #734021, 0 3px 4px #240d0d;
@@ -238,18 +240,23 @@
 .rc-goal-call strong img {position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
 .rc-goal-call strong span {position:relative; transform:translateY(-.025em);}
 .rc-goal-call small {
-  display:table; margin:6px auto 0; padding:3px 8px; border-radius:2px;
+  grid-row:3; align-self:start; margin:6px auto 0; padding:3px 8px; border-radius:2px;
   color:#fff2cb; background:#30251ee0; font:700 11px/1.15 system-ui,sans-serif;
   animation:rc-goal-caption var(--goal-duration,2.45s) both paused;
 }
 .rc-goal-call i {
-  position:absolute; top:55%; width:3px; height:7px;
+  position:absolute; top:50%; width:3px; height:7px;
   background:linear-gradient(#fffad8,#e6aa46); border-radius:1px;
   animation:rc-goal-foil var(--goal-duration,2.45s) both paused;
 }
 .rc-goal-call :is(strong,small,i) { animation-delay:var(--goal-delay,0s); }
+/* Hold the ribbon on the wire, then clear the middle for the finishers. */
+@keyframes rc-goal-position {
+  0%,36% {transform:none;}
+  64%,100% {transform:translateY(-23%) scale(.64);}
+}
 @keyframes rc-goal-letter {
-  0% {transform:translateY(3px) scale(.91);opacity:1;}
+  0% {transform:scale(.98);opacity:1;}
   7% {transform:scale(1.045);}
   23%,84% {transform:scale(1);opacity:1;}
   100% {transform:scale(1);opacity:0;}
@@ -261,7 +268,9 @@
   30% {transform:translate(var(--dx),var(--peak)) rotate(var(--spin));opacity:.95;}
   70%,100% {transform:translate(var(--dx),var(--drop)) rotate(210deg) scale(.55);opacity:0;}
 }
+@keyframes rc-goal-still { 0%,40% {opacity:1;} 65%,100% {opacity:0;} }
 @media(prefers-reduced-motion:reduce) {
+  .rc-stage .rc-goal-call {animation:rc-goal-still var(--goal-duration,2.45s) both paused; animation-delay:var(--goal-delay,0s);}
   .rc-goal-call :is(strong,small) {animation:none;}
   .rc-goal-call i {display:none;}
 }
@@ -276,10 +285,6 @@
 .rc-stage .rc-replay-caption[hidden] {display:none;}
 #app .rc-ended .rc-camera-choices {flex-shrink:1;flex-wrap:wrap;}
 .rc-goal-call small {font-size:clamp(12px,1.15vw,16px);border-bottom:1px solid #cfab61;}
-
-@media (min-width:700px) {
-  .rc-stage .rc-goal-call {left:auto;right:8%;top:clamp(66px,16%,92px);width:31%;}
-}
 
 @media (max-width:600px){
   #app .rc-ended .rc-camera-choices{

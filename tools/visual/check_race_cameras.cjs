@@ -180,7 +180,19 @@ async function verify() {
           });
           await page.locator(".rc-goal-call strong",{hasText:"ゴール！！"}).waitFor({state:"visible"});
           const ribbon=page.locator('.rc-goal-call img[src="images/race_ui/goal_banner.webp"]');
-          assert(await ribbon.evaluate(img=>img.naturalWidth>0 && img.getBoundingClientRect().width>0),id+" missing goal ribbon");
+          assert(await ribbon.evaluate(img=>{
+            const call=img.closest(".rc-goal-call"), stage=call.closest(".rc-stage").getBoundingClientRect();
+            const age=call.style.getPropertyValue("--goal-delay");
+            // Read the impact frame even if the browser delivered the visibility
+            // notification after the ribbon had started moving up for the finishers.
+            call.style.setProperty("--goal-delay","0s");
+            try {
+              const r=img.getBoundingClientRect();
+              return img.naturalWidth>0 && r.width>=Math.min(stage.width*.9,875) &&
+                Math.abs((r.left+r.width/2)-(stage.left+stage.width/2))<2 &&
+                Math.abs((r.top+r.height/2)-(stage.top+stage.height/2))<2;
+            } finally { call.style.setProperty("--goal-delay",age); }
+          }),id+" missing or off-centre goal ribbon");
           const painted=await page.locator(".rc-celebration").evaluate(layer=>{
             if(layer.hidden || !layer.getBoundingClientRect().width || getComputedStyle(layer).backgroundColor!=="rgba(0, 0, 0, 0)")return false;
             const pixels=layer.getContext("2d").getImageData(0,0,layer.width,layer.height).data;
