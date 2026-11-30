@@ -119,7 +119,27 @@ var Sfx = (function () {
   const activeTakes = new Set();
   let raceBank, loadingBank, wingIndex = 0, lastWingTime = -1, raceAudioWanted = false;
 
-  function prepareRaceAudio() {
+  // Only the finale asks for its venue recording. A new region releases the previous buffer.
+  // Samples: VSCO 2 CE (CC0); Grandclock: "mourezebellsHPF1.wav", AGC66 (CC0),
+  // https://freesound.org/people/AGC66/sounds/394657/
+  let venueAudio = null;
+  function prepareVenueAudio(region) {
+    if (region !== undefined && region !== venueAudio?.region) {
+      venueAudio = venueSignals[region] ? { region, buffer: null, loading: false } : null;
+    }
+    const slot = venueAudio;
+    if (!slot || slot.buffer || slot.loading || muted || !sfxLevel || !ensure()) return;
+    slot.loading = true;
+    fetch("sfx/signals/" + venueSignals[slot.region][3] + ".mp3").then(response => {
+      if (!response.ok) throw Error("Venue recording unavailable");
+      return response.arrayBuffer();
+    }).then(bytes => new Promise((resolve, reject) => ctx.decodeAudioData(bytes, resolve, reject)))
+      .then(buffer => { if (venueAudio === slot) slot.buffer = buffer; })
+      .catch(() => {}).finally(() => { slot.loading = false; });
+  }
+
+  function prepareRaceAudio(region) {
+    prepareVenueAudio(region);
     raceAudioWanted = true;
     prepareCrowd();
     if (raceBank || loadingBank || muted || !sfxLevel || !ensure()) return;
@@ -191,18 +211,18 @@ var Sfx = (function () {
     flute: [[1,.29,1],[2,.065,.70],[3,.034,.54]]
   };
   const venueSignals={
-    "グランドクロック地域": ["bell",392,.96],    // 時計塔の鐘
-    "ルミナ地域": ["flute",784,.67],             // 風笛
-    "リングロッソ地域": ["horn",220,.63],        // 闘技場の短ラッパ
-    "カルデラ地域": ["drum",108,.70],            // 火口の皮太鼓
-    "ミストレイク地域": ["bell",659,.85],        // 湖岸の小鐘
-    "ヴェント峡谷地域": ["flute",523,.83],       // 峡谷の呼子
-    "ノッテムーンライト地域": ["bell",880,.91],  // 夜の銀鐘
-    "ラパン祭典地域": ["wood",415,.59],          // 祭りの木鉦
-    "灼熱回廊地域": ["wood",196,.61],            // 低い鳴子
-    "煉獄頂地域": ["drum",90,.95],               // 火山壁に返る大太鼓
-    "竜王圏地域": ["horn",165,.88],              // 王城の角笛
-    "白兎神域地域": ["bell",1175,.93]            // 神前の鈴
+    "グランドクロック地域": ["bell",392,.96, "grandclock"],    // 時計塔の鐘
+    "ルミナ地域": ["flute",784,.67, "lumina"],             // 風笛
+    "リングロッソ地域": ["horn",220,.63, "ringrosso"],        // 闘技場の短ラッパ
+    "カルデラ地域": ["drum",108,.70, "caldera"],            // 火口の皮太鼓
+    "ミストレイク地域": ["bell",659,.85, "mistlake"],        // 湖岸の小鐘
+    "ヴェント峡谷地域": ["flute",523,.83, "vento"],       // 峡谷の呼子
+    "ノッテムーンライト地域": ["bell",880,.91, "notte"],  // 夜の銀鐘
+    "ラパン祭典地域": ["wood",415,.59, "lapan"],          // 祭りの木鉦
+    "灼熱回廊地域": ["wood",196,.61, "scorch"],            // 低い鳴子
+    "煉獄頂地域": ["drum",90,.95, "inferno"],               // 火山壁に返る大太鼓
+    "竜王圏地域": ["horn",165,.88, "royal"],              // 王城の角笛
+    "白兎神域地域": ["bell",1175,.93, "shrine"]            // 神前の鈴
   };
   let activeSignal=null;
   function stopVenueSignal(){
@@ -215,11 +235,16 @@ var Sfx = (function () {
     if(!signal || muted || !sfxLevel || !ensure() || ctx.state!=="running")return;
     stopVenueSignal();
     const [voice,note,release]=signal;
-    const duration=Math.min(release,secondsToGate-.045);
+    const recording = venueAudio?.region === region ? venueAudio.buffer : null;
+    const duration=Math.min(recording ? recording.duration : release,secondsToGate-.060);
     if(duration<.12)return;
     window.RaceBgm?.duck?.(duration*1000,1-.22*sfxLevel);
     const time=ctx.currentTime+.006,bus=ctx.createGain();
     activeSignal=bus;bus.connect(master);
+    if (recording) {
+      take(recording, 0, recording.duration, 1, .86, 14000, duration, bus);
+      return;
+    }
     if (raceBank) {
       const rootHz = { bell: 392, drum: 108, horn: 220, flute: 523, wood: 330 };
       take(raceBank, ...clips[voice], note/rootHz[voice], .81, 11000, duration, bus, region === "煉獄頂地域");
@@ -546,7 +571,7 @@ var Sfx = (function () {
   function setVolume(v) {
     sfxLevel = Math.max(0, Math.min(1, (v == null ? 1 : v)));
     try { localStorage.setItem(VOL_KEY, String(sfxLevel)); } catch (e) {}
-    if (raceAudioWanted && sfxLevel && !muted && !raceBank) prepareRaceAudio();
+    if (raceAudioWanted && sfxLevel && !muted) prepareRaceAudio();
     if (master) { try { master.gain.setTargetAtTime(muted ? 0 : SFX_BASE * sfxLevel, ctx.currentTime, .008); } catch (e) {} }
   }
   function getVolume() { return sfxLevel; }

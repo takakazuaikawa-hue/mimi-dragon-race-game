@@ -2154,7 +2154,7 @@ function startRaceCanvas(container, ctx) {
   }
   // レースBGM：racebgm フォルダの曲からランダムで1曲ループ再生（曲が無ければ無音）。
   if (typeof RaceBgm !== "undefined") RaceBgm.start();
-  window.Sfx?.prepareRaceAudio?.();
+  window.Sfx?.prepareRaceAudio?.(venueFinal ? race.region : null);
   const remainEl = wrap.querySelector("#rc-remain");
   const phaseEl = wrap.querySelector("#rc-phase");
   const sectionEl = wrap.querySelector("#rc-section");
