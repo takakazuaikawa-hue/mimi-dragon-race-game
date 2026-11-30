@@ -236,21 +236,22 @@ var RaceBgm = (function () {
   // ★B-3 ダッキング：勝利/レジェンダリー等の効果音が鳴る瞬間だけBGMを下げ、静かに戻す。
   //   触るのは**BGMの音量だけ**（効果音側は一切変えない）。曲の再生位置もそのまま。
   var DUCK_MUL = 0.35, DUCK_HOLD = 200, DUCK_BACK = 1200;
-  function duck() {
+  function duck(hold, mul) {
     if (!audio) return;
     _clearDuck();
-    duckMul = DUCK_MUL;
+    var M = (typeof mul === "number" && mul > 0 && mul <= 1) ? mul : DUCK_MUL;
+    duckMul = M;
     _applyVolume();
     duckT = setTimeout(function () {
       duckT = null;
       var i = 0, steps = 12;
       duckIv = setInterval(function () {
         i++;
-        duckMul = DUCK_MUL + (1 - DUCK_MUL) * (i / steps);
+        duckMul = M + (1 - M) * (i / steps);
         if (i >= steps) { duckMul = 1; clearInterval(duckIv); duckIv = null; }
         _applyVolume();
       }, DUCK_BACK / steps);
-    }, DUCK_HOLD);
+    }, (typeof hold === "number" && hold > 0) ? Math.min(hold, 20000) : DUCK_HOLD);
   }
 
   function start() {

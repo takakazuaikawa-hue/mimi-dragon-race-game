@@ -1,8 +1,8 @@
 /**
  * sfx.js — tiny procedural sound engine (spec #37, Tier 1).
  *
- * ALL sounds are synthesized live with the WebAudio API — there are NO audio
- * files (consistent with the project's "no asset files" rule). Everything is
+ * Most cues are synthesized with Web Audio. The finish crowd layers in a field
+ * recording, with a synthesized stand available while it loads. Playback is
  * wrapped in try/catch so audio can never break the game; if WebAudio is
  * missing or blocked, calls are silent no-ops.
  *
@@ -23,7 +23,7 @@ var Sfx = (function () {
   var ctx = null;
   var master = null;
   var muted = false;
-  var crowd = null;                 // sustained goal-crowd controller (loops until stopped)
+  var crowd = null;                 // active, time-limited finish celebration
   var MUTE_KEY = "mimi_muted";
   var VOL_KEY = "mimi_sfxvol";
   var SFX_BASE = 0.42;          // チューニング済みの基準音量（=従来の master 値）
@@ -247,13 +247,9 @@ var Sfx = (function () {
     pr = 1;                                  // 次の呼び出しに持ち越さない（既定へ戻す）
   }
 
-  // ---- sustained crowd roar (goal celebration) — loops until stopCrowd() ----
-  // ゴールで「ワーッ」と湧き、結果を見る（stopCrowd）まで鳴り続ける厚い歓声。
-  // 帯域の違うループノイズを重ね、各層をゆっくり揺らして“生きた群衆”にする。
-  // 歓声の長さ（秒）。うるさければ CROWD_HOLD を縮めるだけでよい。
-  var CROWD_HOLD = 4.4;    // 湧いてから持続する長さ（主LFO 約2.2秒/波 × 2波・ユーザー指定）
-  var CROWD_TAIL = 2.0;    // そこから引くまでの余韻（長めに取って余韻を残す・ユーザー指定）
-  var _crowdEndT = null;   // 自動終了のタイマー（音源の後始末用）
+  // The stands hold for 4.4 seconds; the last applause carries for two more.
+  var CROWD_HOLD = 4.4, CROWD_TAIL = 2.0;
+  var finishRecording = null, crowdLoad = null;
   var crowdNoise = null;
   function crowdBuffer(){
     if (!crowdNoise) {
@@ -263,59 +259,91 @@ var Sfx = (function () {
     }
     return crowdNoise;
   }
+  // Sports-match recording by FoolBoyMedia, "Crowd Cheer", CC0 1.0.
+  // https://freesound.org/people/FoolBoyMedia/sounds/397434/
+  function prepareCrowd() {
+    if (muted || !sfxLevel || finishRecording || crowdLoad || !ensure()) return;
+    crowdLoad = fetch("sfx/finish-crowd.mp3").then(function (response) {
+      if (!response.ok) throw Error("crowd recording unavailable");
+      return response.arrayBuffer();
+    }).then(function (bytes) {
+      return new Promise(function (resolve, reject) { ctx.decodeAudioData(bytes, resolve, reject); });
+    }).then(function (audio) {
+      finishRecording = audio;
+      // Join a cold start at the current beat. Moving away, muting or seeking
+      // back clears crowd, so a late download cannot bring the stand back.
+      if (crowd) joinRecording(crowd);
+    }).catch(function () { /* The synthesized stand remains available. */ })
+      .finally(function () { crowdLoad = null; });
+  }
+
+  function joinRecording(stand) {
+    var now = ctx.currentTime, offset = now - stand.start;
+    if (offset >= finishRecording.duration || now >= stand.end) return;
+    var source = ctx.createBufferSource(), level = ctx.createGain();
+    source.buffer = finishRecording;
+    level.gain.setValueAtTime(stand.bed ? 0 : 1, now);
+    if (stand.bed) {
+      level.gain.linearRampToValueAtTime(1, now + .12);
+      stand.bed.gain.linearRampToValueAtTime(0, now + .12);
+    }
+    source.connect(level); level.connect(stand.out);
+    source.start(now, Math.max(0, offset)); source.stop(stand.end + .03);
+    stand.nodes.push(source);
+  }
+
+  function synthesizeStand(stand) {
+    var now = stand.start, buf = crowdBuffer();
+    stand.bed = ctx.createGain(); stand.bed.gain.setValueAtTime(.72, now);
+    stand.bed.connect(stand.out);
+    var bands = [
+      { f: 110,  q: 0.4, g: 0.78 },   // 地鳴り（サブ）
+      { f: 260,  q: 0.5, g: 0.68 },   // 低いどよめき
+      { f: 600,  q: 0.6, g: 0.60 },   // 主体・下
+      { f: 1300, q: 0.8, g: 0.50 },   // 主体・上
+      { f: 2600, q: 1.0, g: 0.26 },   // 明るい層
+      { f: 3800, q: 1.2, g: 0.14 }    // きらめき（控えめ）
+    ];
+
+    bands.forEach(function (b, k) {
+      var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      src.playbackRate.value = 0.85 + k * 0.12;               // 層ごとに微妙にずらして厚く
+      var bp = ctx.createBiquadFilter(); bp.type = "bandpass";
+      bp.frequency.value = b.f; bp.Q.value = b.q;
+      var g = ctx.createGain(); g.gain.value = b.g;
+      var lfo = ctx.createOscillator(); lfo.type = "sine";
+      lfo.frequency.value = 0.45 + k * 0.33;                  // ゆっくりした波（生きた群衆）
+      var lfoG = ctx.createGain(); lfoG.gain.value = b.g * 0.4;
+      lfo.connect(lfoG); lfoG.connect(g.gain);
+      src.connect(bp); bp.connect(g); g.connect(stand.bed);
+      src.start(now); lfo.start(now);
+      stand.nodes.push(src, lfo);
+    });
+  }
+
   function startCrowd() {
-    if (muted) return;
-    if (!ensure()) return;
-    resume();
-    stopCrowd(true);                                            // 念のため前の歓声を消す
+    if (muted || !ensure()) return;
+    resume(); stopCrowd(true);
+    var now = ctx.currentTime, end = now + CROWD_HOLD + CROWD_TAIL;
+    var out = ctx.createGain();
+    var stand = { start: now, end: end, out: out, nodes: [], bed: null };
+    crowd = stand;
     try {
-      var now = ctx.currentTime;
-      var out = ctx.createGain();
-      // ★歓声は「湧いて・3回うねって・引く」で終わらせる（ユーザー指摘：ループだとうるさい）。
-      //   実体は連続ノイズなので“回数”は主LFO（約0.45Hz≒2.2秒/波）のうねりで数える。
-      //   3波ぶん＝約6.6秒を持続させ、そのあと1.6秒かけて自然に引く。
-      //   ★包絡線で書く（JSタイマーではなく）＝フレーム落ちや裏画面でもズレない。
-      out.gain.setValueAtTime(0.0001, now);
-      out.gain.exponentialRampToValueAtTime(0.58, now + 0.35);  // ワーッ！と湧く頂点（前に出す）
-      out.gain.exponentialRampToValueAtTime(0.40, now + 1.4);   // 持続レベル（前に出す）
-      out.gain.setValueAtTime(0.40, now + CROWD_HOLD);          // ここまで持続（3波ぶん）
-      out.gain.exponentialRampToValueAtTime(0.0001, now + CROWD_HOLD + CROWD_TAIL);   // 余韻を残して引く
+      out.gain.setValueAtTime(.001, now);
+      out.gain.linearRampToValueAtTime(.80, now + .10);
+      out.gain.linearRampToValueAtTime(.69, now + 1.4);
+      out.gain.setValueAtTime(.69, now + CROWD_HOLD);
+      out.gain.linearRampToValueAtTime(.0001, end);
       out.connect(master);
-      var buf=crowdBuffer();
-      // 低域を厚く＝地鳴りのような重さ。サブ＆ロー帯を足し、高域は控えめに。
-      var bands = [
-        { f: 110,  q: 0.4, g: 0.78 },   // 地鳴り（サブ）
-        { f: 260,  q: 0.5, g: 0.68 },   // 低いどよめき
-        { f: 600,  q: 0.6, g: 0.60 },   // 主体・下
-        { f: 1300, q: 0.8, g: 0.50 },   // 主体・上
-        { f: 2600, q: 1.0, g: 0.26 },   // 明るい層
-        { f: 3800, q: 1.2, g: 0.14 }    // きらめき（控えめ）
-      ];
-      var nodes = [];
-      bands.forEach(function (b, k) {
-        var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
-        src.playbackRate.value = 0.85 + k * 0.12;               // 層ごとに微妙にずらして厚く
-        var bp = ctx.createBiquadFilter(); bp.type = "bandpass";
-        bp.frequency.value = b.f; bp.Q.value = b.q;
-        var g = ctx.createGain(); g.gain.value = b.g;
-        var lfo = ctx.createOscillator(); lfo.type = "sine";
-        lfo.frequency.value = 0.45 + k * 0.33;                  // ゆっくりした波（生きた群衆）
-        var lfoG = ctx.createGain(); lfoG.gain.value = b.g * 0.4;
-        lfo.connect(lfoG); lfoG.connect(g.gain);
-        src.connect(bp); bp.connect(g); g.connect(out);
-        src.start(now); lfo.start(now);
-        nodes.push(src, lfo);
-      });
-      crowd = { out: out, nodes: nodes };
-      // 包絡線が引き切ったら音源を止めて片付ける（鳴らないノードを回し続けない）。
-      // 明示的な stopCrowd が先に走った場合は crowd が差し替わっているので何もしない。
-      var mine = crowd;
-      nodes.forEach(function (n) { try { n.stop(now + CROWD_HOLD + CROWD_TAIL + 0.1); } catch (e) {} });
-      if (_crowdEndT) clearTimeout(_crowdEndT);
-      _crowdEndT = setTimeout(function () {
-        if (crowd === mine) crowd = null;   // 自然終了：以後の stopCrowd は何もしない
-      }, (CROWD_HOLD + CROWD_TAIL + 0.2) * 1000);
-    } catch (e) { crowd = null; }
+      if (finishRecording) joinRecording(stand);
+      else { synthesizeStand(stand); prepareCrowd(); }
+      stand.nodes.forEach(function (node) { node.stop(end + .03); });
+      stand.nodes[0].onended = function () {
+        if (crowd === stand) crowd = null;
+        out.disconnect();
+      };
+      if (sfxLevel && window.RaceBgm && RaceBgm.duck) RaceBgm.duck(1250, 1 - .42*sfxLevel);
+    } catch (e) { stopCrowd(true); }
   }
   function stopCrowd(immediate) {
     if (!crowd) return;
@@ -420,6 +448,7 @@ var Sfx = (function () {
   return {
     play: play,
     sting: sting,
+    prepareCrowd: prepareCrowd,
     startCrowd: startCrowd,
     stopCrowd: stopCrowd,
     setMuted: setMuted,

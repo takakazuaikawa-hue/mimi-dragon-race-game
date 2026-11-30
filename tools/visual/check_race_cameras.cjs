@@ -10,6 +10,21 @@ async function verify() {
   try {
     const page = await browser.newPage({ viewport: { width: 640, height: 520 } });
     const base = new URL("index.html", process.env.BASE_URL || "http://localhost:8767");
+    // Observe actual decoded crowd voices scheduled by the running game.
+    await page.addInitScript(()=>{
+      window.finishVoices=[];
+      const play=AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start=function(...args){
+        const result=play.apply(this,args),buffer=this.buffer;
+        if(buffer?.numberOfChannels===2 && Math.abs(buffer.duration-6.4)<.15){
+          const pcm=buffer.getChannelData(0);
+          let power=0;
+          for(let i=0;i<pcm.length;i+=64)power+=pcm[i]*pcm[i];
+          if(power*64/pcm.length>.001)window.finishVoices.push(this.context.state);
+        }
+        return result;
+      };
+    });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => {
@@ -171,11 +186,12 @@ async function verify() {
       if(id===(requested[0] || ids[0])){
         for(const view of ["実況","先頭追走","自動演出"]){
           await page.getByRole("button",{name:view,exact:true}).click();
-          const { centred, painted }=await page.evaluate(async()=>{
+          const { centred, painted, heard }=await page.evaluate(async()=>{
             const {racePlayer,timeline}=state.current;
             const call=document.querySelector(".rc-goal-call"), layer=document.querySelector(".rc-celebration");
             racePlayer.seek(timeline.crossings[0].tau-.12/timeline.durationSecHint);
             if(!call.hidden || !layer.hidden)throw Error("goal effects visible before the crossing");
+            const previousVoices=window.finishVoices.length;
             // Capture lettering and particles from the same draw, even when the
             // machine running Playwright takes a while to return a screenshot.
             await new Promise((resolve,reject)=>{
@@ -200,8 +216,10 @@ async function verify() {
               const pixels=layer.getContext("2d").getImageData(0,0,layer.width,layer.height).data;
               for(let i=3;i<pixels.length;i+=4)if(pixels[i]>128){painted=true;break;}
             }
-            return { centred, painted };
+            const heard=window.finishVoices.length===previousVoices+1 && window.finishVoices.at(-1)==="running";
+            return { centred, painted, heard };
           });
+          assert(heard,id+" "+view+" missing finish crowd at the crossing");
           assert(centred,id+" "+view+" missing or off-centre goal lettering");
           assert(painted,id+" "+view+" did not paint the winning burst");
         }

@@ -2151,6 +2151,7 @@ function startRaceCanvas(container, ctx) {
   }
   // レースBGM：racebgm フォルダの曲からランダムで1曲ループ再生（曲が無ければ無音）。
   if (typeof RaceBgm !== "undefined") RaceBgm.start();
+  window.Sfx?.prepareCrowd?.();
   const remainEl = wrap.querySelector("#rc-remain");
   const phaseEl = wrap.querySelector("#rc-phase");
   const sectionEl = wrap.querySelector("#rc-section");
@@ -5356,7 +5357,10 @@ function startRaceCanvas(container, ctx) {
       if(!_reduceMotion && before<.46 && S.goalAge>=.46){
         spawnFirework(cw*.74,ch*.17,"#ffd88d");
       }
-      if (photoCall && S.goalAge >= .56 && goalVerdict.textContent !== winnerCall) goalVerdict.textContent = winnerCall;
+      if (photoCall && S.goalAge >= .56 && goalVerdict.textContent !== winnerCall) {
+        goalVerdict.textContent = winnerCall;
+        window.Sfx?.play("tick", .55);
+      }
       if (S.goalAge >= goalHold) goalCall.hidden = true;
       else goalCall.style.setProperty("--goal-delay", -S.goalAge + "s");
     }
