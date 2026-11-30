@@ -29,7 +29,7 @@ function rcLoadChaseRuntime(){
     "js/race_chase_landscape.js?v=20261130flight1",
     "js/race_chase_legs.js?v=20261130balance1",
     "js/race_chase_head.js?v=20261130roster1",
-    "js/race_chase_camera.js?v=20261130venue1"
+    "js/race_chase_camera.js?v=20261130lens1"
   ];
   return Promise.all(sources.map(src=>{
     if(!rcChaseScripts.has(src)){
@@ -3584,7 +3584,8 @@ function startRaceCanvas(container, ctx) {
     return Math.max(0,start);
   }
   let cameraMode = ctx.frontPreview ? "chase" : _reduceMotion ? "broadcast" : "director";
-  let stackAngle = ctx.frontPreview ? 90 : 46, angleDial=null, angleValue=null;
+  let stackAngle = ctx.frontPreview ? 90 : 46, pickAngle=null, wide=0;
+  let angleDial=null, angleValue=null;
   const chaseSurface=wrap.querySelector(".rc-chase-surface");
   const chaseLabels=chaseSurface.querySelector("canvas").getContext("2d");
   let chaseCamera, chasePrepared=false, warmShots=0, preparedRunners=0;
@@ -3762,10 +3763,13 @@ function startRaceCanvas(container, ctx) {
         const challenge=thirdBeat.kick*clamp((55-now)/34,0,1)*closing;
         pressure=Math.max(challenge,cameraMode==="director"?clamp((24-now)/18,0,1)*closing:0);
       }
-      const drawn=chaseCamera(chaseLabels,cw,ch,stackAngle,shotTime,position,framed,cameraMode==="director"||cameraMode==="pick"||photo||replay,photo,S.lowSpec && !photo,
-        (S.finished && !replay) || photo?"":duelLabel(shotTime,framed),standings,pressure,betSet);
+      const autoPick=cameraMode==="pick" && pickAngle===null;
+      const bearing=cameraMode==="pick" ? pickAngle ?? stackAngle : stackAngle;
+      const drawn=chaseCamera(chaseLabels,cw,ch,bearing,shotTime,position,framed,cameraMode==="director"||autoPick||photo||replay,photo,S.lowSpec && !photo,
+        (S.finished && !replay) || photo?"":duelLabel(shotTime,framed),standings,pressure,betSet,
+        cameraMode==="chase" || cameraMode==="pick" ? wide : 0);
       if(drawn && !S.finished)drawMinimap(chaseLabels);
-      if(cameraMode==="director" && Number.isFinite(chaseCamera.angle)){
+      if((cameraMode==="director" || autoPick) && Number.isFinite(chaseCamera.angle)){
         stackAngle=chaseCamera.angle;
         if(angleDial && angleDial.valueAsNumber!==stackAngle){angleDial.value=String(stackAngle);angleValue.textContent=stackAngle+"°";}
       }
@@ -5740,6 +5744,8 @@ function startRaceCanvas(container, ctx) {
     if(S.finished && chasePrepared && raceHighlight())choices.push(["highlight","勝負どころ"]);
     if(S.finished && chasePrepared) choices.push(["replay","決着リプレイ"]);
     if(S.finished) choices.push(["photo","決勝写真"]);
+    function adjustable(key){return key==="chase" || key==="pick" || key==="director";}
+    let wideDial, lensControls;
     function selectCamera(key){
       cameraMode=key;
       replayCaption.hidden=key!=="replay" && key!=="highlight";
@@ -5755,9 +5761,11 @@ function startRaceCanvas(container, ctx) {
         button.classList.toggle("on",selected);
         button.setAttribute("aria-pressed",String(selected));
       }
-      const adjustable=key==="chase" || key==="director";
-      angleDial.disabled=!adjustable;
-      angleDial.parentElement.classList.toggle("rc-bearing-inactive",!adjustable);
+      angleDial.disabled=wideDial.disabled=!adjustable(key);
+      lensControls.classList.toggle("rc-bearing-inactive",angleDial.disabled);
+      angleDial.value=String(key==="pick" ? pickAngle ?? stackAngle : stackAngle);
+      angleValue.textContent=angleDial.value+"°";
+      wideDial.value=String(key==="director" ? 0 : Math.round(wide*100));
       if(S.finished){
         growToFit();draw();
         if(key==="photo" || !replayCaption.hidden)stage.scrollIntoView({block:"start",behavior:"instant"});
@@ -5777,16 +5785,35 @@ function startRaceCanvas(container, ctx) {
       dial.type = "range";
       dial.min = "-180";
       dial.max = "180";
-      dial.value = String(stackAngle);
+      dial.value = String(cameraMode==="pick" ? pickAngle ?? stackAngle : stackAngle);
       const angleGroup=el("label","rc-bearing");
-      angleValue=el("span","rc-bearing-value",stackAngle+"°");
+      angleValue=el("span","rc-bearing-value",dial.value+"°");
       dial.setAttribute("aria-label", "観戦角度");
-      dial.oninput = () => { stackAngle = Number(dial.value);angleValue.textContent=stackAngle+"°"; if(cameraMode==="director")selectCamera("chase"); };
+      dial.oninput=()=>{
+        stackAngle=dial.valueAsNumber;
+        if(cameraMode==="pick")pickAngle=stackAngle;
+        if(cameraMode==="director")selectCamera("chase");
+        angleValue.textContent=stackAngle+"°";
+        if(!S.playing)draw();
+      };
       angleDial=dial;
-      dial.disabled=cameraMode!=="chase" && cameraMode!=="director";
-      angleGroup.classList.toggle("rc-bearing-inactive",dial.disabled);
       angleGroup.append(el("span","rc-bearing-name","角度"),dial,angleValue);
-      controlsEl.appendChild(angleGroup);
+
+      const wideGroup=el("label","rc-bearing");
+      wideDial=document.createElement("input");
+      wideDial.type="range";wideDial.min="0";wideDial.max="100";
+      wideDial.value=String(cameraMode==="director" ? 0 : Math.round(100*wide));
+      wideDial.setAttribute("aria-label","カメラの引き");
+      wideDial.oninput=()=>{
+        wide=wideDial.valueAsNumber/100;
+        if(cameraMode==="director")selectCamera("chase");
+        if(!S.playing)draw();
+      };
+      wideGroup.append(el("span","rc-bearing-name","引き"),wideDial);
+      lensControls=el("div","rc-lens-controls");
+      angleDial.disabled=wideDial.disabled=!adjustable(cameraMode);
+      lensControls.classList.toggle("rc-bearing-inactive",angleDial.disabled);
+      lensControls.append(angleGroup,wideGroup);controlsEl.appendChild(lensControls);
     }
     if (!S.finished) {
       // segmented speed control — tap a rate directly (clearer than cycling),

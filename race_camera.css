@@ -79,6 +79,8 @@
 #app .rc-v2 .rc-controls button:disabled {opacity:.46;}
 #app .rc-v2 :is(button,input,select,[role=button]):focus-visible,.rc-preview-program :focus-visible {outline:2px solid #fff0b9;outline-offset:2px;}
 #app .rc-v2 .rc-bearing,#app .rc-v2 .rc-speedgrp {display:inline-flex;align-items:center;gap:7px;}
+#app .rc-v2 .rc-lens-controls {display:inline-flex;align-items:center;gap:14px;max-width:100%;flex-wrap:wrap;}
+#app .rc-v2 .rc-lens-controls .rc-bearing input {width:clamp(78px,16vw,112px);}
 #app .rc-v2 .rc-bearing {color:#d2dcda;}
 #app .rc-v2 .rc-bearing-name,#app .rc-v2 .rc-ctl-label {display:inline;font-size:11px;color:#c0cfcd;font-weight:600;}
 #app .rc-v2 .rc-bearing input {width:clamp(56px,7vw,94px);height:32px;accent-color:var(--brass);margin:0;}

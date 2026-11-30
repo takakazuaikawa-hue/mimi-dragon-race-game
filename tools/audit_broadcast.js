@@ -124,6 +124,14 @@ if (missing.length) {
 // ── 規則（これまでユーザーからいただいた指摘を全部ここに置く）────
 // ★1つの規則＝1つの関数。増やすときはここに足すだけ。
 const RULES = [
+  { key: "実況原稿の差し込み漏れ", fn: c => {
+      for(const row of c.script){
+        for(const [,word] of (row.template || "").matchAll(/\{(\w+)\}/g)){
+          if(row.vars?.[word]==null || String(row.vars[word]).trim()==="")
+            return row.template+" の {"+word+"} が空欄";
+        }
+      }
+      return null; } },
   { key: "非日本語の混入", fn: c => {
       const m = c.text.match(/[Ѐ-ӿ가-힣]|[A-Za-z]{3,}/g);
       return m ? [...new Set(m)].join(",") : null; } },

@@ -185,7 +185,9 @@ function rcRegionalHorizon(T,scene,sky,town,course,slug,texture){
     return "rgb("+c[0]+","+c[1]+","+c[2]+")";
   };
   const air=ink.createLinearGradient(0,0,0,atlas.height);
-  air.addColorStop(0,skyColor(0));air.addColorStop(.28,skyColor(5));air.addColorStop(.60,skyColor(32));air.addColorStop(1,skyColor(47));
+  const zenithColor=skyColor(0);
+  scene.background.setStyle(zenithColor);
+  air.addColorStop(0,zenithColor);air.addColorStop(.28,skyColor(5));air.addColorStop(.60,skyColor(32));air.addColorStop(1,skyColor(47));
   ink.fillStyle=air;ink.fillRect(0,0,atlas.width,atlas.height);
   // Both ends of the reverse plate terminate underneath the main painting.
   const reverse=atlas.width-span+overlap*2;
@@ -251,6 +253,7 @@ function rcFestivalHorizon(T,scene,art,course,texture){
   swatch.width=swatch.height=1;
   const pick=swatch.getContext("2d");pick.drawImage(atlas,0,0,atlas.width,48,0,0,1,1);
   const [r,gc,b]=pick.getImageData(0,0,1,1).data,color=r+","+gc+","+b;
+  scene.background.setRGB(r/255,gc/255,b/255,T.SRGBColorSpace);
   sky.fillStyle="rgb("+color+")";sky.fillRect(0,0,domeArt.width,domeArt.height);
   sky.save();sky.translate(0,cap);sky.scale(1,-1);sky.filter="blur(12px)";
   sky.drawImage(atlas,0,0,atlas.width,190,-5,-6,atlas.width+10,cap+18);sky.restore();

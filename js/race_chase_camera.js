@@ -628,6 +628,14 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     }else{
       const horizon=band(540,-42,212,crop(sky,0,0,.64,.69),6);
       horizon.material.fog=false;
+      // The wide tracking shot can see above the painted stadium skyline.
+      const skyPanel=horizon.material.map.image,ink=skyPanel.getContext("2d");
+      sampler.drawImage(skyPanel,0,0,skyPanel.width,2,0,0,1,1);
+      const [r,g,b]=sampler.getImageData(0,0,1,1).data;
+      scene.background.setRGB(r/255,g/255,b/255,T.SRGBColorSpace);
+      const top=ink.createLinearGradient(0,0,0,skyPanel.height*.1);
+      top.addColorStop(0,"rgb("+[r,g,b]+")");top.addColorStop(1,"rgba("+[r,g,b]+",0)");
+      ink.fillStyle=top;ink.fillRect(0,0,skyPanel.width,skyPanel.height*.1);
     }
     // Surround the course with the original village and wooded slopes.
     // Different radii give the village, verge and mountains distinct parallax.
@@ -934,13 +942,13 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     return T.MathUtils.smoothstep(progress,start,start+.065)*
       (1-T.MathUtils.smoothstep(progress,start+.115,start+.18));
   }
-  function draw(ctx,w,h,degrees,tau,progressAt,standings,directing,photo=false,lowSpec=false,gapLabel="",raceOrder=standings,pressure=0,picks=null){
+  function draw(ctx,w,h,degrees,tau,progressAt,standings,directing,photo=false,lowSpec=false,gapLabel="",raceOrder=standings,pressure=0,picks=null,wide=0){
     const seconds=tau*duration;
     lakeClock.value=seconds;
     festivalClock.value=quietScenery?0:seconds;
     tableau(festivalClock.value);
     const stationary=tau===lastTau;
-    const key=[tau,w,h,directing?0:degrees,directing,photo,lowSpec,progressAt(standings[0]),progressAt(standings[1]),standings[0],standings[1],raceOrder.indexOf(standings[0]),raceOrder.indexOf(standings[1]),gapLabel,ctx.canvas.width,ctx.canvas.height].join("|");
+    const key=[tau,w,h,directing?0:degrees,directing,photo,lowSpec,wide,progressAt(standings[0]),progressAt(standings[1]),standings[0],standings[1],raceOrder.indexOf(standings[0]),raceOrder.indexOf(standings[1]),gapLabel,ctx.canvas.width,ctx.canvas.height].join("|");
     if(frozenFrame===key)return false;
     let a=degrees*Math.PI/180;
     const points=new Map(), head=progressAt(standings[0]);
@@ -1206,6 +1214,8 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       if(!newShot && dt>0)fit=Math.max(fit,T.MathUtils.lerp(lastFit,fit,1-Math.exp(-dt*2.6)));
       lastFit=fit;
       camera.fov=2*Math.atan(tanV*fit)*180/Math.PI;
+      // Dolly away from the framed pair while preserving the perspective lens.
+      if(wide)camera.position.sub(target).multiplyScalar(1+.8*wide).add(target);
       camera.updateProjectionMatrix();
     }
     for(const model of models.values()){

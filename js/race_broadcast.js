@@ -303,6 +303,17 @@ function bcAnalyze(timeline, ctx) {
 // -----------------------------------------------------------------------------
 // 2) 構成＋執筆 — 局面ごとに「何を語るか」を決めて台詞を割り当てる
 // -----------------------------------------------------------------------------
+// A line with an unbound word cannot go on air: particles such as を would
+// otherwise survive on their own in the bubble, voice and commentary log.
+function bcFormatLine(template,values){
+  let complete=true;
+  const text=template.replace(/\{(\w+)\}/g,(_,key)=>{
+    const value=values?.[key];
+    if(value==null || String(value).trim()===""){complete=false;return "";}
+    return String(value);
+  });
+  return complete ? text : null;
+}
 function bcRaceDesk(timeline,script,nameOf){
   const seconds=timeline.durationSecHint,wire=timeline.crossings[0].tau;
   const tracks={call:[],color:[]},events=[];
@@ -331,10 +342,12 @@ function bcRaceDesk(timeline,script,nameOf){
         }else{
           cue.direction=key==="widen"?1:-1;
           if(change*cue.direction<=.5)continue;
-          cue.line=template.replace(/\{(\w+)\}/g,(_,k)=>values[k]??"");
+          cue.line=bcFormatLine(template,values);
+          if(!cue.line)continue;
         }
       }else{
-        cue.line=template.replace(/\{(\w+)\}/g,(_,k)=>values[k]??"");
+        cue.line=bcFormatLine(template,values);
+        if(!cue.line)continue;
         if(side==="call" && distance>6 && /すぐ後ろ|射程|ぴたり|並走/.test(template)){cue.ranks=[first,second];cue.line=positions(order);}
         if(key==="third" && third){cue.ranks[1]=second;cue.ranks[2]=third;cue.line="3番手は"+nameOf(third)+"。前には"+nameOf(second)+"がいます。";}
       }
@@ -483,7 +496,8 @@ function buildBroadcast(timeline, ctx, opts) {
   };
   const say = (tau, side, tpl, vars, tag, group, key) => {
     if (!tpl) return false;
-    const line = String(tpl).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : ""));
+    const line = bcFormatLine(tpl,vars);
+    if(!line)return false;
     // ★「いま先頭は◯◯」と言い切る行には、その竜のidを持たせる（lead・2026-11-12）。画面側が出す直前に「まだ本当か」を確かめ、古くなった行は出さない（Codexの通し試験：順位表はセラム1位なのに実況は「バラン先頭！」）。読むだけ＝着順・オッズ・配当には触れない。
     const lead = (vars && vars._lead != null && (vars._leadSure || /\{n1\}/.test(tpl))) ? vars._lead : null;
     // ★区間を語る行（「◯◯に入った」「◯◯は△△がものを言う」）には、その区間の番号を持たせる（sec・0=序盤/1=中盤/2=終盤・2026-11-13）。
@@ -500,7 +514,8 @@ function buildBroadcast(timeline, ctx, opts) {
   // 旧経路（未使用・参照が残っていた場合の保険）
   const _sayImmediate = (tau, side, tpl, vars, tag) => {
     if (!tpl) return false;
-    const line = String(tpl).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : ""));
+    const line = bcFormatLine(tpl,vars);
+    if(!line)return false;
     // ★表示時間は字数から決める。固定間隔だと、長い行は読めず短い行は間延びする。
     const need = bcHoldTau(line, beatOf(tag), raceSec);
     const lastT = side === "color" ? lastColor : lastCall;
@@ -574,10 +589,9 @@ function buildBroadcast(timeline, ctx, opts) {
   };
 
   call(0.000, "entry", "venue", { label: race.region || "" }, "entry");
-  call(0.008, "entry", "condition",
-       { w: weather ? weather.label : "", d: dist ? dist.label : "" }, "entry");
-  color(0.014, "entry", "condition",
-        { w: weather ? weather.label : "", s: (weather ? Object.keys(weather.weights || {}).slice(0, 1) : []).join("") }, "entry");
+  const conditions={w:weather?.label,d:dist?.label};
+  call(0.008, "entry", "condition", conditions, "entry");
+  color(0.014, "entry", "condition", conditions, "entry");
 
   // ★パレード中の雑談枠。ここは展開が動かないので、うんちくや世間話が入る。
   if (typeof bcChatterPick === "function") {
@@ -1058,12 +1072,13 @@ function buildBroadcast(timeline, ctx, opts) {
     if(p.gapTemplate){
       const [first,second,third]=timeline.standingsAt(p.at);
       const gap=timeline.progressAt(first,p.at)-timeline.progressAt(second,p.at);
-      const vars={n1:nameOf(first),n2:nameOf(second),n3:nameOf(third),m:runningMargin(gap)};
+      const vars={...p.vars,n1:nameOf(first),n2:nameOf(second),n3:nameOf(third),m:runningMargin(gap)};
       let tpl=p.gapTemplate;
       if(gap*timeline.distanceMeters>6 && /ぴたり|並走|並んで|離れない|しかない|危ない/.test(tpl)){
         tpl="{n1}が前。追う{n2}とは{m}です。";
       }
-      p.line=tpl.replace(/\{(\w+)\}/g,(_,key)=>vars[key]??"");
+      p.line=bcFormatLine(tpl,vars);
+      if(!p.line)return;
       p.lead=first;
     }
     script.push({tau:p.at,side:p.side,line:p.line,tag:p.tag,hold:p.hold,lead:p.lead,sec:p.sec,
