@@ -9,8 +9,9 @@
   var TRIMS = [0, 24, 48, 72];
   var root = document.documentElement;
   var trim = 0;
-  try { trim = parseInt(localStorage.getItem(KEY), 10) || 0; } catch (e) {}
-  if (TRIMS.indexOf(trim) < 0) trim = 0;
+  // 手動の詰め量は撤去（2026-12-01・下の帯はiOSの表示範囲の問題で、詰めても帯は消えず操作部が上がるだけだった）。
+  //   前の版で選んだ値が残っていても使わず、消しておく。
+  try { localStorage.removeItem(KEY); } catch (e) {}
 
   var standalone = !!(window.navigator.standalone ||
     (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches));
