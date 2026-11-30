@@ -92,11 +92,8 @@ var Sfx = (function () {
   function noiseSwell(t0, dur, peak, freq, q) {
     if (!ctx) return;
     try {
-      var n = Math.floor(ctx.sampleRate * dur);
-      var buf = ctx.createBuffer(1, n, ctx.sampleRate);
-      var data = buf.getChannelData(0);
-      for (var i = 0; i < n; i++) data[i] = Math.random() * 2 - 1;
-      var src = ctx.createBufferSource(); src.buffer = buf;
+      var buf = crowdBuffer();
+      var src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
       var bp = ctx.createBiquadFilter(); bp.type = "bandpass";
       bp.frequency.value = freq || 1500; bp.Q.value = (q == null ? 0.7 : q);
       var g = ctx.createGain();
@@ -106,7 +103,7 @@ var Sfx = (function () {
       g.gain.exponentialRampToValueAtTime(p * 0.82, t0 + dur * 0.6);  // hold
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);          // fade
       src.connect(bp); bp.connect(g); g.connect(master);
-      src.start(t0); src.stop(t0 + dur + 0.03);
+      src.start(t0, Math.random()*buf.duration); src.stop(t0 + dur + 0.03);
     } catch (e) {}
   }
 
@@ -321,17 +318,18 @@ var Sfx = (function () {
     });
   }
 
-  function startCrowd() {
+  function startCrowd(finishType) {
     if (muted || !ensure()) return;
     resume(); stopCrowd(true);
     var now = ctx.currentTime, end = now + CROWD_HOLD + CROWD_TAIL;
     var out = ctx.createGain();
-    var stand = { start: now, end: end, out: out, nodes: [], bed: null };
+    var stand = { start: now, end: end, out: out, nodes: [], bed: null, pendingVerdict: finishType === "photo" };
     crowd = stand;
     try {
       out.gain.setValueAtTime(.001, now);
-      out.gain.linearRampToValueAtTime(.80, now + .10);
-      out.gain.linearRampToValueAtTime(.69, now + 1.4);
+      var peak = stand.pendingVerdict ? .52 : finishType === "clear" ? .95 : finishType === "duel" ? .86 : .80;
+      out.gain.linearRampToValueAtTime(peak, now + .10);
+      out.gain.linearRampToValueAtTime(stand.pendingVerdict ? .56 : .69, now + 1.4);
       out.gain.setValueAtTime(.69, now + CROWD_HOLD);
       out.gain.linearRampToValueAtTime(.0001, end);
       out.connect(master);
@@ -344,6 +342,24 @@ var Sfx = (function () {
       };
       if (sfxLevel && window.RaceBgm && RaceBgm.duck) RaceBgm.duck(1250, 1 - .42*sfxLevel);
     } catch (e) { stopCrowd(true); }
+  }
+  function confirmPhoto() {
+    var stand = crowd;
+    if (!stand || !stand.pendingVerdict) return;
+    stand.pendingVerdict = false;
+    var now = ctx.currentTime, hold = stand.start + CROWD_HOLD;
+    if (now + .20 >= hold) return;
+    var gain = stand.out.gain;
+    if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now);
+    else {
+      var level = gain.value;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(level, now);
+    }
+    gain.linearRampToValueAtTime(.95, now + .16);
+    gain.linearRampToValueAtTime(.69, Math.min(now + 1, hold));
+    gain.setValueAtTime(.69, hold);
+    gain.linearRampToValueAtTime(.0001, stand.end);
   }
   function stopCrowd(immediate) {
     if (!crowd) return;
@@ -450,6 +466,7 @@ var Sfx = (function () {
     sting: sting,
     prepareCrowd: prepareCrowd,
     startCrowd: startCrowd,
+    confirmPhoto: confirmPhoto,
     stopCrowd: stopCrowd,
     setMuted: setMuted,
     isMuted: function () { return muted; },

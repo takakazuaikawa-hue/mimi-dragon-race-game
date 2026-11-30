@@ -278,6 +278,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
   const gate=new T.Group();scene.add(gate);gate.position.set(finishPoint.x,finishPoint.y,finishPoint.z);
   gate.rotation.y=finishPoint.yaw;
   const gold=0xc39548, enamel=0x294348;
+  const standard=new T.Group();gate.add(standard);
   for(const side of [-1,1]){
     const z=side*(width+.7);
     if(side>0){
@@ -285,9 +286,9 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       cylinder(gate,0,.16,z,.40,.46,.32,gold);
       continue;
     }
-    cylinder(gate,0,2.85,z,.21,.36,5.7,enamel);
-    for(const y of [.45,3.9,5.35])cylinder(gate,0,y,z,.35,.36,.18,gold);
-    mesh(gate,new T.SphereGeometry(.42,16,10),matte(gold),0,5.83,z);
+    cylinder(standard,0,2.85,z,.21,.36,5.7,enamel);
+    for(const y of [.45,3.9,5.35])cylinder(standard,0,y,z,.35,.36,.18,gold);
+    mesh(standard,new T.SphereGeometry(.42,16,10),matte(gold),0,5.83,z);
   }
   // Two continuous strips share an edge until the winning lane opens them.
   const winner=dragons.reduce((a,b)=>a.finishTau<b.finishTau?a:b);
@@ -326,9 +327,35 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
   ink.strokeRect(8,8,496,176);ink.fillStyle="#fff1bf";ink.textAlign="center";
   ink.font="bold 88px Georgia";ink.fillText("FINISH",256,106);
   ink.font="bold 32px system-ui";ink.fillText(race.region.replace(/地域$/,""),256,158,470);
-  const signMat=new T.MeshBasicMaterial({map:texture(sign),side:T.DoubleSide});
-  const flag=mesh(gate,new T.PlaneGeometry(5.8,2.18),signMat,0,4.3,-(width+3.6));
-  flag.rotation.y=Math.PI/2;
+  const signMat=new T.MeshBasicMaterial({map:texture(sign),transparent:true});
+  signMat.name="finish-standard-face";
+  const face=new T.PlaneGeometry(5.8,2.18);
+  for(const side of [-1,1]){
+    const flag=mesh(standard,face,signMat,side*.02,4.3,-(width+3.6));
+    flag.rotation.y=side*Math.PI/2;
+  }
+  const finishes=new Map([[signMat,signMat]]);
+  for(const part of standard.children){
+    if(!finishes.has(part.material)){
+      const finish=part.material.clone();finish.transparent=true;
+      finishes.set(part.material,finish);
+    }
+    part.material=finishes.get(part.material);
+  }
+  const boardCenter=finishOrigin.clone().addScaledVector(normal,-(width+3.6));
+  boardCenter.y+=4.3;
+  const sight=new T.Vector3(),toBoard=new T.Vector3();
+  function frameFinishStandard(first,second){
+    camera.getWorldDirection(sight);
+    // Fade before the sign or its pole can pass in front of either contender.
+    const clearance=Math.min(toBoard.subVectors(boardCenter,first).dot(sight),
+      toBoard.subVectors(boardCenter,second).dot(sight));
+    const depth=toBoard.subVectors(boardCenter,camera.position).dot(sight);
+    const frameWidth=2*depth*Math.tan(T.MathUtils.degToRad(camera.fov*.5))*camera.aspect;
+    const opacity=T.MathUtils.smoothstep(clearance-3,0,5)*T.MathUtils.smoothstep(frameWidth,18,29);
+    standard.visible=opacity>0;
+    for(const material of finishes.values())material.opacity=opacity;
+  }
   let disposed=false, sceneryReady=false;
   const festivalClock={value:0},quietScenery=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const tableau=rcTableauChase(T,scene,rcIslandTableau(race),course,land,width,texture);
@@ -338,7 +365,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
   rcIslandAir(T,scene,course,land,slug,festival,festivalClock,texture,time);
   if(slug==="vento" || slug==="lumina")rcWindSurvey3D(T,scene,course,width,slug,festivalClock);
   if(slug==="ringrosso" && !festival)rcRussetArcade(T,scene,course,width);
-  if(festival)rcChaseFestival(T,scene,course,width,festival,festivalClock,texture,twilight);
+  const lightStandards=festival && rcChaseFestival(T,scene,course,width,festival,festivalClock,texture,twilight);
   if(!grandclock){
     // Batch repeated course furniture by geometry. Each object is anchored
     // outside the racing lanes and keeps its position when the camera orbits.
@@ -445,6 +472,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     }
   }
   function scenery(){
+    if(disposed||sceneryReady)return;
     const art=rcParaFor(race,null,RC_TIME_DIR[rcRaceTime(race)]);
     if(disposed||!art?.ok||sceneryReady)return;
     sceneryReady=true;
@@ -918,6 +946,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     const points=new Map(), head=progressAt(standings[0]);
     let leadersLift=0;
     const headDistance=distanceAt(head);
+    if(lightStandards)lightStandards(progressAt(raceOrder[0]),courseMetres);
     const remaining=(1-head)*courseMetres;
     const inLightRange=remaining<RC_SPRINT_MARKS[0]+20 && remaining>RC_SPRINT_MARKS[2]-24;
     if(inLightRange || glintLights.visible){
@@ -1197,7 +1226,9 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     if(rw!==lastWidth||rh!==lastHeight){renderer.setSize(rw,rh,false);lastWidth=rw;lastHeight=rh;}
     camera.updateMatrixWorld();
     let lens=camera;
-    gate.visible=!photo;drawTape(tau,photo);
+    gate.visible=!photo;
+    if(!photo)frameFinishStandard(first,second);
+    drawTape(tau,photo);
     if(photo){
       // A line camera has no perspective advantage for the near lane.
       const leading=first.clone().sub(finishOrigin).dot(forward);
@@ -1408,7 +1439,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     if(status===gl.WAIT_FAILED)throw Error("WebGL warmup failed");
     return true;
   };
-  draw.dispose=()=>{disposed=true;if(warmFence)gl.deleteSync(warmFence);reflection?.dispose();const mats=new Set();scene.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose();if(o.geometry)o.geometry.dispose();if(o.material)for(const m of [].concat(o.material))mats.add(m);});mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();};
+  draw.dispose=()=>{disposed=true;if(warmFence)gl.deleteSync(warmFence);reflection?.dispose();const mats=new Set();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isSkinnedMesh)o.skeleton.dispose();if(o.geometry)o.geometry.dispose();if(o.material)for(const m of [].concat(o.material))mats.add(m);});mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();renderer.domElement.width=renderer.domElement.height=1;};
   return draw;
 }
 

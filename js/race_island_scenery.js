@@ -145,7 +145,13 @@ function rcFestivalStandard(festival){
   for(const [p,c] of [[0,"#2f223b56"],[.22,"#fff4c71a"],[.46,"#321e321e"],[.73,"#fff2d330"],[1,"#231f332a"]])folds.addColorStop(p,c);
   g.fillStyle=folds;g.fillRect(0,0,144,240);rcFestivalCloths.set(festival,canvas);return canvas;
 }
-function rcBroadcastFestival(ctx,cloth,left,span,w,h,seconds){
+// Standards on the final straight kindle as the field reaches their station.
+function rcFestivalLamp(leader,station,metres){
+  if(station<.80)return 0;
+  const fraction=Math.max(0,Math.min(1,1+(leader-station)*metres/30));
+  return fraction*fraction*(3-2*fraction);
+}
+function rcBroadcastFestival(ctx,cloth,left,span,w,h,seconds,leader,metres){
   const height=h*.122,base=h*.705;
   for(const [i,p] of RC_FESTIVAL_STATIONS.entries()){
     const x=w*(.08+.86*(p-left)/span);
@@ -153,7 +159,16 @@ function rcBroadcastFestival(ctx,cloth,left,span,w,h,seconds){
     const breeze=Math.sin(seconds*1.8+i),arm=height*(.36+.032*breeze);
     ctx.save();ctx.translate(x,base);ctx.fillStyle="#654e40";ctx.fillRect(-1.6,-height*1.32,3.2,height*1.32);
     ctx.fillStyle="#d6ad62";ctx.fillRect(-3,-height*1.26,arm+7,2);
-    ctx.drawImage(cloth,2,-height*1.23,arm,height*.82);ctx.restore();
+    ctx.drawImage(cloth,2,-height*1.23,arm,height*.82);
+    if(leader!=null && p>=.80){
+      const lit=rcFestivalLamp(leader,p,metres),r=Math.max(1.8,height*.055);
+      ctx.translate(0,-height*1.31);
+      ctx.fillStyle="rgba(255,197,99,"+(.24*lit)+")";
+      ctx.beginPath();ctx.arc(0,0,r*(1+1.1*lit),0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=lit ? "rgb(255,"+Math.round(161+80*lit)+","+Math.round(77+132*lit)+")" : "#b68d53";
+      ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
   }
 }
 // One painted skyline faces the broadcast bank. Across the valley, the
@@ -214,10 +229,10 @@ function rcRegionalHorizon(T,scene,sky,town,course,slug,texture){
 function rcFestivalHorizon(T,scene,art,course,texture){
   // The main arc faces the championship site. From the opposite bank the
   // spectator sees the home region. Feather both joins around the ring.
-  const [main,,,reverse]=art.imgs,atlas=document.createElement("canvas");
-  atlas.width=4096;atlas.height=768;
+  const panel=1365,[main,,,reverse]=art.imgs,atlas=document.createElement("canvas");
+  atlas.width=panel*3;atlas.height=768;
   const ink=atlas.getContext("2d"),layer=document.createElement("canvas");
-  const overlap=116,panel=1365;atlas.width=panel*3;layer.width=panel+overlap;layer.height=atlas.height;
+  const overlap=116;layer.width=panel+overlap;layer.height=atlas.height;
   const g=layer.getContext("2d"),fade=g.createLinearGradient(0,0,overlap,0);
   fade.addColorStop(0,"transparent");fade.addColorStop(1,"black");
   for(let i=-1;i<=3;i++){
@@ -253,7 +268,7 @@ function rcFestivalHorizon(T,scene,art,course,texture){
   scene.add(dome);return dome;
 }
 function rcChaseFestival(T,scene,course,width,festival,clock,texture,night){
-  const cloth=rcFestivalStandard(festival),matrix=new T.Object3D(),posts=[],arms=[],feet=[],crowns=[],flags=[],bowls=[],lights=[];
+  const cloth=rcFestivalStandard(festival),matrix=new T.Object3D(),posts=[],arms=[],feet=[],crowns=[],flags=[],bowls=[],lights=[],stations=[];
   function put(batch,p,y,w,h,d){
     matrix.position.set(p.x,p.y+y,p.z);matrix.rotation.set(0,p.yaw,0);matrix.scale.set(w,h,d);matrix.updateMatrix();batch.push(matrix.matrix.clone());
   }
@@ -272,12 +287,13 @@ function rcChaseFestival(T,scene,course,width,festival,clock,texture,night){
     }
     const lamp=course.point(s-2.6,side*(width+4.65));
     put(feet,lamp,-1.65,1.08,4.1,1.08);put(bowls,lamp,.58,1.12,.32,1.12);
+    stations.push(p);
     put(lights,lamp,1.02,.67,festival.sign==="hare"?.85:1.05,.67);
     if(festival.sign==="hare")put(bowls,lamp,1.50,.86,.18,.86);
   }
   function batch(geometry,material,items){
     const m=new T.InstancedMesh(geometry,material,items.length);
-    items.forEach((a,i)=>m.setMatrixAt(i,a));scene.add(m);
+    items.forEach((a,i)=>m.setMatrixAt(i,a));scene.add(m);return m;
   }
   const metal=new T.MeshStandardMaterial({color:0xc69b52,metalness:.37,roughness:.48});
   batch(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:festival.pole}),posts);
@@ -286,7 +302,7 @@ function rcChaseFestival(T,scene,course,width,festival,clock,texture,night){
   batch(new T.OctahedronGeometry(.6),metal,crowns);
   batch(new T.CylinderGeometry(.62,.34,1,12),metal,bowls);
   const paper=festival.sign==="hare",bulbs=new T.MeshBasicMaterial({color:paper?0xffda98:0xffaf4b});
-  batch(paper?new T.SphereGeometry(.58,12,10):new T.OctahedronGeometry(.69,1),bulbs,lights);
+  const lampMesh=batch(paper?new T.SphereGeometry(.58,12,10):new T.OctahedronGeometry(.69,1),bulbs,lights);
   const silk=new T.MeshBasicMaterial({map:texture(cloth),side:T.DoubleSide,alphaTest:.4,color:night?0xb4afbd:0xffffff});
   silk.onBeforeCompile=s=>{
     s.uniforms.windTime=clock;
@@ -297,6 +313,23 @@ function rcChaseFestival(T,scene,course,width,festival,clock,texture,night){
       "transformed.x+=.08*t*sin(phase*.9+5.*t);"].join("\n"));
   };
   batch(new T.PlaneGeometry(1,1,6,12),silk,flags);
+  if(!festival.vista)return;
+  const idle=bulbs.color.clone(),peak=new T.Color(0xfff1d1),color=new T.Color();
+  bulbs.color.set(0xffffff);
+  const levels=new Float32Array(stations.length).fill(-1);
+  function lightStandards(leader,metres){
+    let changed=false;
+    stations.forEach((station,i)=>{
+      const light=Math.round(rcFestivalLamp(leader,station,metres)*100);
+      if(light===levels[i])return;
+      levels[i]=light;
+      lampMesh.setColorAt(i,color.copy(idle).lerp(peak,light/100));
+      changed=true;
+    });
+    if(changed)lampMesh.instanceColor.needsUpdate=true;
+  }
+  lightStandards(0,1e4);
+  return lightStandards;
 }
 
 // Keep mist and vent plumes in their valleys. As the lens turns, the bank

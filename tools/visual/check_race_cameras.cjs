@@ -99,6 +99,16 @@ async function verify() {
         const before=THREE.Mesh.prototype.onBeforeRender;
         THREE.Mesh.prototype.onBeforeRender=function(...args){
           const renderer=args[0];
+          if(this.material?.name==="finish-standard-face" && this.material.opacity>.15){
+            const lens=args[2],point=new THREE.Vector3();
+            const positions=this.geometry.attributes.position;
+            let left=Infinity,right=-Infinity;
+            for(let i=0;i<positions.count;i++){
+              point.fromBufferAttribute(positions,i).applyMatrix4(this.matrixWorld).project(lens);
+              left=Math.min(left,point.x);right=Math.max(right,point.x);
+            }
+            if(right-left>.80)throw Error(race.id+" finish sign blocks the tracking shot");
+          }
           const runner=wingArt.get(this.material?.map?.image);
           if(runner){
             const positions=this.geometry.attributes.position,point=new THREE.Vector3();
@@ -224,7 +234,10 @@ async function verify() {
           assert(painted,id+" "+view+" did not paint the winning burst");
         }
       }
-      await page.getByRole("button",{name:"着順を見る"}).click();
+      // Advancing naturally can replace the skip button between the crossing
+      // check and the click. Either route must reach the same finish photo.
+      await page.evaluate(()=>document.querySelector(".rc-skip")?.click());
+      await page.getByRole("button",{name:"決勝写真",exact:true}).waitFor();
       const joinError=await page.evaluate(()=>{
         // Observe the two main-scene passes, ignoring the lake reflection.
         const before=THREE.Mesh.prototype.onBeforeRender;

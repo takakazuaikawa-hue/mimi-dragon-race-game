@@ -29,7 +29,7 @@ function rcLoadChaseRuntime(){
     "js/race_chase_landscape.js?v=20261130flight1",
     "js/race_chase_legs.js?v=20261130balance1",
     "js/race_chase_head.js?v=20261130roster1",
-    "js/race_chase_camera.js?v=20261130balance1"
+    "js/race_chase_camera.js?v=20261130venue1"
   ];
   return Promise.all(sources.map(src=>{
     if(!rcChaseScripts.has(src)){
@@ -137,6 +137,7 @@ function rcSpeak(line, commentator) {
 function rcBgForSlug(slug, fbSlug, onReady) {
   var e = _rcBgCache[slug];
   if (!e) {
+    for(const old of Object.keys(_rcBgCache))delete _rcBgCache[old];
     e = _rcBgCache[slug] = { img: new Image(), ok: false, cbs: [] };
     e.img.onload = function () { e.ok = true; e.cbs.splice(0).forEach(function (f) { try { f(); } catch (_) {} }); };
     e.img.onerror = function () {
@@ -178,10 +179,9 @@ function rcParaFor(race, onReady, timeDir) {
   if(venue?.vista)layers.push(dir+"/"+base+"_L1");
   var e = _rcParaCache[key];
   if (!e) {
-    // A meeting uses three full-size paintings. Release older completed
-    // sets when touring venues; outgoing race callbacks keep their own refs.
-    const loadedKeys=Object.keys(_rcParaCache).filter(k=>_rcParaCache[k].ok || _rcParaCache[k].fail);
-    for(const old of loadedKeys.slice(0,-2))delete _rcParaCache[old];
+    // Preload and both cameras share the current set. Outgoing draws retain
+    // their own references until they stop. A revisit uses the HTTP cache.
+    for(const old of Object.keys(_rcParaCache))delete _rcParaCache[old];
     e = _rcParaCache[key] = { slug: base, ok: false, fail: false, n: 0, imgs: [], cbs: [] };
     layers.forEach(function (layer, i) {
       var im = new Image();
@@ -1804,6 +1804,7 @@ function startRaceCanvas(container, ctx) {
   const [winnerCross] = timeline.crossings;
   const wireGap = timeline.wireGapMeters;
   const photoCall = timeline.photoFinish;
+  const championship = !!RC_ISLAND_FESTIVALS[race.region]?.vista;
   // Hold a close finish long enough to read the two noses. A clear winner
   // carries more speed through the line and the crowd takes over sooner.
   const gapMix = clamp((wireGap - 1.2) / 15, 0, 1);
@@ -2278,7 +2279,7 @@ function startRaceCanvas(container, ctx) {
   let paraBaked=null;
   function bakePara(){
     paraBaked=null;
-    if(!cw || !ch)return;
+    if(stopped || !cw || !ch)return;
     const time=rcRaceTime(race),conf=RC_SKY_CONF[time] || RC_SKY_CONF.night;
     const art=rcParaFor(race,()=>{if(document.contains(canvas))bakePara();},RC_TIME_DIR[time]);
     if(!art?.ok)return;
@@ -3676,8 +3677,12 @@ function startRaceCanvas(container, ctx) {
       S._leadCheerCd=now+7;
     }
     S._lastLead=id;
-    if(!S._fsCheered && progress>.82){
-      S._fsCheered=true;Sfx.play("cheer",1.05);
+    const remaining=(1-progress)*timeline.distanceMeters;
+    if(!S._fsCheered && (championship ? remaining<=150 : progress>.82)){
+      S._fsCheered=true;
+      if(championship && remaining<25)return;
+      const second=championship && timeline.standingsAt(S.tau)[1];
+      Sfx.play(second && gapAt(S.tau,id,second)<3 ? "amb_crowd" : "cheer",1.05);
     }
   }
   const celebration=wrap.querySelector(".rc-celebration");
@@ -3718,7 +3723,7 @@ function startRaceCanvas(container, ctx) {
     const cam = updateCamera(frameUnits);
     const _preGo = (S.entryT > 0 || S.preT > 0) && !S.finished;
     S._preGo = _preGo;
-    if(!_preGo)cheerForLeader(cam.leaderId,cam.leaderP);
+    if(!_preGo && !S.tapeBroken)cheerForLeader(cam.leaderId,cam.leaderP);
     const replay = cameraMode === "replay" || cameraMode === "highlight";
     if(raceDesk && S.finished && !replay)syncRaceCall(1,finishOrder,false,false);
     const cut = replay || cameraMode === "pick" || cameraMode === "photo" || cameraMode === "chase" || (cameraMode === "director" &&
@@ -3801,7 +3806,7 @@ function startRaceCanvas(container, ctx) {
       const windTime=_reduceMotion?0:S.tau*timeline.durationSecHint;
       rcTableauBroadcast(cctx,tableau,p=>screenX(p,WINW),cw,ch,windTime);
       if(para.slug==="vento" || para.slug==="lumina")rcWindSurvey2D(cctx,para.slug,p=>screenX(p,WINW),ch,windTime);
-      if(para.festival)rcBroadcastFestival(cctx,para.standard,S.camL,WINW,cw,ch,windTime);
+      if(para.festival)rcBroadcastFestival(cctx,para.standard,S.camL,WINW,cw,ch,windTime,championship ? leaderP : null,timeline.distanceMeters);
       const offset=groundPixels%para.trackW;
       cctx.save();
       cctx.translate(-offset,ch-para.trackH+1);
@@ -5360,6 +5365,7 @@ function startRaceCanvas(container, ctx) {
       if (photoCall && S.goalAge >= .56 && goalVerdict.textContent !== winnerCall) {
         goalVerdict.textContent = winnerCall;
         window.Sfx?.play("tick", .55);
+        if(championship)window.Sfx?.confirmPhoto?.();
       }
       if (S.goalAge >= goalHold) goalCall.hidden = true;
       else goalCall.style.setProperty("--goal-delay", -S.goalAge + "s");
@@ -5515,7 +5521,7 @@ function startRaceCanvas(container, ctx) {
           spawnSpark(gx, y, "#ffffff");
           S.photoT = _reduceMotion ? 0 : photoCall ? 0.62 : 0.38;
           window.Sfx?.play("finish");
-          window.Sfx?.startCrowd?.();
+          window.Sfx?.startCrowd?.(championship ? (photoCall ? "photo" : wireGap>=8 ? "clear" : "duel") : undefined);
         }
       }
     }
@@ -5924,6 +5930,9 @@ function startRaceCanvas(container, ctx) {
       // scrubbing — including *backward* from a finished race — shows a faithful
       // frame (no stuck finish overlay) and replays callouts cleanly. Order is
       // fixed by the timeline; this only touches visuals.
+      S._lastLead=null;S._leadCheerCd=0;
+      const progress=timeline.leaderProgressAt(S.tau);
+      S._fsCheered=championship ? (1-progress)*timeline.distanceMeters<=150 : progress>.82;
       S.floats = [];
       S.overT = 0;
       // ★スタート整列と対：flyIn（地面→飛行の離陸イージング）と entryT（入場パレード）も
