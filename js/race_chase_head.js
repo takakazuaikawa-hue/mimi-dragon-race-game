@@ -24,7 +24,7 @@ const RC_CHASE_EYES={
   kirari:[.871,.40,.34,.67],
   kogane:[.845,.37,.35,.62],
   konron:[.845,.56,.31,.61],
-  miruka:[.86,.66,.31,.66],
+  miruka:[.858,.684,.317,.663],
   momu:[.855,.38,.31,.64],
   murasame:[.864,.54,.33,.71],
   nagi:[.845,.365,.31,.58],
@@ -220,7 +220,8 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
   const rubel=id==="rubel";
   const [eyeX,eyeY,leftEye,eyeV]=RC_CHASE_EYES[id];
   const [,cy,relativeHeight,noseV]=RC_FRONT_HEADS[id];
-  const cut=eyeX-.215;
+  const miruka=id==="miruka";
+  const cut=miruka?.581:eyeX-.215;
   const resolution=192;
   function mask(source,x,y,w,h){
     const tile=document.createElement("canvas");tile.width=tile.height=resolution;
@@ -240,10 +241,16 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
       if(side[index]>75 && u>cut)end=u;
       if(front[index]>65)half=Math.max(half,Math.abs(u-.5));
     }
+    if(miruka){
+      // Exclude both horns and the pointed ears from the skull silhouette.
+      // In particular the first ear pixel must not widen an entire brow ring.
+      const v=j/(resolution-1);
+      half=Math.min(half,Math.max(.005,1.5*(v-.245)),.20+.145*T.MathUtils.smoothstep(v,.36,.71));
+    }
     ends.push(end);widths.push(Math.max(.004,half));
   }
   // The tips of Rubel's swept horns reach the top of the side cutout.
-  const top=rubel ? 0 : Math.min(eyeY-.055,Math.max(0,cy-relativeHeight*.5));
+  const top=miruka ? .348 : rubel ? 0 : Math.min(eyeY-.055,Math.max(0,cy-relativeHeight*.5));
   let bottom=eyeY;
   for(let j=row(eyeY);j<resolution;j++)if(ends[j]>eyeX-.045)bottom=j/(resolution-1);
   bottom=clamp(bottom,eyeY+.08,1);
@@ -256,20 +263,31 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
   const bridge=rubel ? eyeX-.08 : cut+.034;
   const endEye=Math.max(eyeX+.004,ends[row(eyeY)]);
   const qEye=clamp((.5-leftEye)/widths[row(eyeV)],.10,.96);
-  const exponent=clamp(Math.log(clamp((endEye-eyeX)/(endEye-bridge),.008,.98))/Math.log(qEye),.35,7);
   const width=rect.h*k*relativeHeight*img.width/img.height;
   const pos=[],turnPose=[],uv=[],sideUV=[],rim=[],cheek=[],idx=[],rings=48,steps=40,cols=steps+3;
+  // Profile outline behind the brow, cheek and chin in Miruka's painting.
+  const cheekOutline=[[.348,.846],[.42,.807],[.50,.732],[.57,.659],[.67,.645],[.72,.67],[.77,.745],[.82,.811],[.86,.873],[.90,.954]];
+  function rearOfCheek(y){
+    const i=cheekOutline.findIndex(p=>p[0]>=y);
+    if(i<=0)return cheekOutline[i<0?cheekOutline.length-1:0][1];
+    const [a,x]=cheekOutline[i-1],[b,z]=cheekOutline[i];return lerp(x,z,(y-a)/(b-a));
+  }
+  const eyeJoin=miruka?rearOfCheek(eyeY)+.018:bridge;
+  const exponent=clamp(Math.log(clamp((endEye-eyeX)/(endEye-eyeJoin),.008,.98))/Math.log(qEye),.35,7);
+  const crownV=miruka?.246:0;
   for(let j=0;j<=rings;j++){
-    const v=j/rings;
-    const y=v<eyeV?lerp(top,eyeY,v/eyeV):v<noseV?lerp(eyeY,noseY,(v-eyeV)/(noseV-eyeV)):lerp(noseY,bottom,(v-noseV)/(1-noseV));
-    const end=ends[row(y)],extent=widths[row(v)],join=Math.min(bridge,end);
+    const v=lerp(crownV,1,j/rings);
+    const y=v<eyeV?lerp(top,eyeY,(v-crownV)/(eyeV-crownV)):v<noseV?lerp(eyeY,noseY,(v-eyeV)/(noseV-eyeV)):lerp(noseY,bottom,(v-noseV)/(1-noseV));
+    const end=ends[row(y)],extent=widths[row(v)];
+    const back=miruka?Math.min(end,rearOfCheek(y)):cut;
+    const join=miruka?Math.min(end,back+.018):Math.min(bridge,end);
     // Both cheeks use the same profile eye throughout the turn. The portrait
     // supplies the bridge and crown without painting a second iris over it.
     const eyeBand=rubel ? T.MathUtils.smoothstep(v,.38,.49)*(1-T.MathUtils.smoothstep(v,.71,.84)) : 0;
     for(let i=-1;i<=steps+1;i++){
       const skirt=i<0||i>steps;
       const q=Math.sin((clamp(i/steps,0,1)-.5)*Math.PI);
-      const x=skirt?cut:end-(end-join)*Math.pow(Math.abs(q),exponent);
+      const x=skirt?back:end-(end-join)*Math.pow(Math.abs(q),exponent);
       const sx=(rect.x-b.x+x*rect.w)/b.w,sy=(rect.y-b.y+y*rect.h)/b.h;
       const base=depth[clamp(Math.round(sy*ny),0,ny)*(nx+1)+clamp(Math.round(sx*nx),0,nx)];
       // Rubel's long, low neck blends into a deeper cheek. Keep the seam and
@@ -280,13 +298,87 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
       // The neck seam stays fixed. Both views still share one depth surface.
       const muzzle=Math.max(0,1-Math.pow((v-noseV)/.58,2));
       // Keep Rubel's brow and muzzle at their measured profile positions.
-      const faceX=rubel ? x : eyeX+.045+.078*muzzle-.085*q*q;
+      const tipTaper=miruka?Math.min(1,extent/.20):1;
+      const faceX=rubel ? x : eyeX+.045+.078*muzzle-.085*q*q*tipTaper;
       const faceY=eyeY+(v-eyeV)*relativeHeight-(rubel?.032:0);
       turnPose.push(skirt?0:(faceX-x)*rect.w*k,skirt?0:(y-cheekLift-faceY)*rect.h*k,0);
       uv.push(.5+q*extent,1-v);sideUV.push(sx,1-sy);
-      rim.push(skirt ? 1 : eyeBand && eyeBand*T.MathUtils.smoothstep(Math.abs(q)*extent,.075,.17));
-      cheek.push(Math.abs(q));
-      if(j && i>=0){const a=pos.length/3-1;idx.push(a-cols-1,a-1,a,a-cols-1,a,a-cols);}
+      rim.push(skirt ? 1 : miruka && v<.48 ? -1+T.MathUtils.smoothstep(v,.35,.48) : eyeBand && eyeBand*T.MathUtils.smoothstep(Math.abs(q)*extent,.075,.17));
+      // Change both sides of a pupil together as the lens passes the cheek.
+      const iris=miruka?1-T.MathUtils.smoothstep(Math.hypot((Math.abs(q)*extent-(.5-leftEye))/.115,(v-eyeV)/.12),.68,1):0;
+      cheek.push(lerp(Math.abs(q),.78,iris));
+      if(j && i>=0 && (!miruka || (i>0 && i<=steps))){const a=pos.length/3-1;idx.push(a-cols-1,a-1,a,a-cols-1,a,a-cols);}
+    }
+  }
+  if(miruka){
+    // Close the cheek behind its silhouette, down to the rounded chin. A
+    // flat skirt to the neck exposes a cut edge when the snout turns away.
+    const rearSteps=20,rearStart=pos.length/3;
+    for(let j=0;j<=rings;j++){
+      const edge=j*cols+1,at=edge*3,v=1-uv[edge*2+1],extent=pos[at+2];
+      const qHeight=T.MathUtils.smoothstep(v,.25,.51)*(1-T.MathUtils.smoothstep(v,.75,1));
+      const arc=Math.min(extent*.72,rect.w*k*(.014+.088*qHeight));
+      for(let i=0;i<=rearSteps;i++){
+        const phi=i*Math.PI/rearSteps,q=Math.cos(phi),sweep=arc*Math.sin(phi);
+        pos.push(pos[at]-sweep,pos[at+1],extent*q);
+        turnPose.push(turnPose[at]-Math.max(0,turnPose[at])*Math.sin(phi),turnPose[at+1],0);
+        const neckX=.64-.23*Math.sin(phi),neckY=.53+.15*(v-crownV)/(1-crownV);
+        uv.push((rect.x-b.x+neckX*rect.w)/b.w,1-(rect.y-b.y+neckY*rect.h)/b.h);
+        sideUV.push(sideUV[edge*2]-sweep/(b.w*k),sideUV[edge*2+1]);
+        // A second neck sample supplies skin behind the brow on oblique
+        // views. In profile keep the painted negative space between the horns.
+        rim.push(2);cheek.push(1);
+        if(j && i){const n=rearStart+j*(rearSteps+1)+i;idx.push(n-rearSteps-2,n-1,n,n-rearSteps-2,n,n-rearSteps-1);}
+      }
+    }
+    // Two disjoint horns share scanlines in both paintings. Loft each one
+    // through its own outlines; stretching one cheek ring across both creates
+    // a bridge of skin in the gap. The final rings sink beneath the brow.
+    // portrait height, left horn edges, profile height, near and far horn edges
+    const horn=[
+      [.004,.313,.318,.003,.620,.623,.729,.732],
+      [.05,.231,.286,.053,.611,.623,.722,.738],
+      [.10,.172,.259,.105,.603,.627,.721,.745],
+      [.18,.124,.239,.181,.603,.643,.727,.769],
+      [.25,.106,.259,.251,.615,.668,.742,.809],
+      [.30,.113,.293,.300,.632,.704,.763,.851],
+      [.36,.132,.322,.364,.653,.754,.790,.889],
+      [.42,.166,.351,.421,.687,.793,.805,.907],
+      [.50,.196,.379,.486,.714,.809,.816,.911],
+      [.568,.234,.362,.548,.751,.807,.827,.887]
+    ];
+    const ear=[
+      [.392,.004,.012,.480,.626,.635,.646,.652],
+      [.421,.006,.073,.507,.631,.677,.657,.691],
+      [.458,.014,.156,.537,.649,.712,.677,.728],
+      [.506,.032,.220,.572,.676,.745,.699,.764],
+      [.550,.064,.235,.598,.699,.761,.718,.780],
+      [.584,.095,.242,.610,.708,.772,.729,.785],
+      [.597,.039,.247,.621,.654,.771,.676,.789],
+      [.635,.083,.254,.644,.686,.786,.708,.796],
+      [.695,.178,.264,.697,.752,.794,.760,.808]
+    ];
+    const around=20;
+    for(const sections of [horn,ear])for(const sign of [1,-1]){
+      const start=pos.length/3;
+      for(let j=0;j<sections.length;j++){
+        const [v,left,right,y,near0,near1,far0,far1]=sections[j];
+        const lo=sign>0?near0:far0,hi=sign>0?near1:far1;
+        for(let i=0;i<=around;i++){
+          const a=2*Math.PI*i/around;
+          const fx=lerp(left,right,(1+Math.cos(a))*.5);
+          const px=lerp(lo,hi,(1+Math.sin(a))*.5);
+          const fy=sections===horn && sign>0?y+.012*(1-v/.568):y;
+          const sx=(rect.x-b.x+px*rect.w)/b.w,sy=(rect.y-b.y+fy*rect.h)/b.h;
+          pos.push((sx-.5)*b.w*k,(1-sy)*b.h*k,sign*(.5-fx)*width);
+          const frontY=eyeY+(v-eyeV)*relativeHeight;
+          const frontX=sections===horn?lerp(.78,.914,T.MathUtils.smoothstep(v,.23,.55)):lerp(.80,.925,T.MathUtils.smoothstep(v,.40,.67));
+          turnPose.push((frontX-px)*rect.w*k,(fy-frontY)*rect.h*k,0);
+          uv.push(sign>0?fx:1-fx,1-v);sideUV.push(sx,1-sy);
+          cheek.push(.43);rim.push(0);
+          if(j && i){const n=start+j*(around+1)+i;idx.push(n-around-2,n-1,n,n-around-2,n,n-around-1);}
+        }
+      }
     }
   }
   const geometry=new T.BufferGeometry();
@@ -306,17 +398,23 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
       // Reveal the nose first and the outside cheek last. The narrow
       // overlap keeps individual scales, pupils and nostrils legible.
       "float threshold=.20+.58*flankAmount;",
-      "float blend=smoothstep(threshold-.11,threshold+.11,frontMix)*(1.0-seam);",
+      "float blend=smoothstep(threshold-.11,threshold+.11,frontMix)*(1.0-max(0.,seam));",
+      "if(seam>1.5){portrait=texture2D(flankMap,vMapUv);blend=frontMix*(1.-smoothstep(.10,.65,profile.a));} else blend=max(blend,-seam);",
       "float a=mix(profile.a,portrait.a,blend); if(a<.36)discard;",
       "diffuseColor.rgb*=mix(profile.rgb*profile.a,portrait.rgb*portrait.a,blend)/max(.001,a);"
     ].join("\n"));
   };
-  const margin=new T.Vector3((rect.x-b.x+cut*rect.w)/b.w,1-(rect.y-b.y+bottom*rect.h)/b.h,1-(rect.y-b.y+top*rect.h)/b.h);
+  const margin=new T.Vector3((rect.x-b.x+cut*rect.w)/b.w,1-(rect.y-b.y+bottom*rect.h)/b.h,1-(rect.y-b.y+(miruka?0:top)*rect.h)/b.h);
   const configureBody=flank.onBeforeCompile;
   flank.onBeforeCompile=function(s,renderer){
     configureBody.call(this,s,renderer);
     s.uniforms.headCut={value:margin};
-    s.fragmentShader="uniform vec3 headCut;\n"+s.fragmentShader.replace("#include <alphatest_fragment>","if(vMapUv.x>=headCut.x && vMapUv.y>=headCut.y && vMapUv.y<=headCut.z)discard;\n#include <alphatest_fragment>");
+    // Keep the neck beneath Miruka's open cheeks. Only the old horns must
+    // be removed all the way to the rear of the crown.
+    s.uniforms.neckJoin={value:new T.Vector3(1-(rect.y-b.y+.55*rect.h)/b.h,
+      1-(rect.y-b.y+.465*rect.h)/b.h,miruka?.187*rect.w/b.w:0)};
+    s.fragmentShader="uniform vec3 headCut; uniform vec3 neckJoin;\n"+s.fragmentShader.replace("#include <alphatest_fragment>",
+      "float headStart=headCut.x+neckJoin.z*(1.-smoothstep(neckJoin.x,neckJoin.y,vMapUv.y)); if(vMapUv.x>=headStart && vMapUv.y>=headCut.y && vMapUv.y<=headCut.z)discard;\n#include <alphatest_fragment>");
   };
   flank.needsUpdate=true;
   const head=new T.Mesh(geometry,material);head.userData.mix=mix;
@@ -324,7 +422,7 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
   // the skin. The exhale therefore stays on the snout even when seen head-on.
   head.userData.nares=[-.27,.27].map(q=>{
     const i=Math.round((Math.asin(q)/Math.PI+.5)*steps)+1;
-    const n=Math.round(noseV*rings)*cols+i;
+    const n=Math.round((noseV-crownV)/(1-crownV)*rings)*cols+i;
     return {pos:new T.Vector3().fromBufferAttribute(geometry.attributes.position,n),
       turn:new T.Vector3().fromBufferAttribute(geometry.attributes.turnPose,n)};
   });

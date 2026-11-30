@@ -10,7 +10,7 @@ const RC_FRONT_HEADS = {
   goro:[.86,.55,.48,.74], gozan:[.86,.56,.47,.74], guren:[.84,.36,.72,.75],
   hayao:[.84,.30,.61,.75], hayate:[.84,.33,.66,.72], hibana:[.84,.30,.59,.75],
   kabe:[.85,.49,.72,.69], kazemaru:[.84,.29,.61,.74], kirari:[.84,.32,.60,.75],
-  kogane:[.84,.30,.59,.75], konron:[.85,.58,.41,.70], miruka:[.85,.46,.80,.75],
+  kogane:[.84,.30,.59,.75], konron:[.85,.58,.41,.70], miruka:[.85,.46,.89,.852],
   momu:[.86,.35,.69,.74], murasame:[.83,.35,.71,.79], nagi:[.84,.29,.59,.75],
   phenix:[.84,.50,1.00,.84], poro:[.78,.35,.70,.78], raijin:[.84,.31,.59,.79],
   raika:[.82,.32,.65,.78], raiou:[.83,.32,.65,.80], reppu:[.84,.29,.56,.73],
@@ -804,7 +804,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       const joint=rcWingAttachment(dr.id,wing,torso);
       const source=wing._single || (wing._single=rcSingleWing(dr.id,wing._img));
       const r={...wing.rect,w:wing.rect.w*source.width/wing._img.width};
-      const dir=joint.u>.5?-1:1;
+
       const wmat=imageMaterial(texture(source));
       // Use the deformed membrane for light and shade on its painted surface.
       wmat.onBeforeCompile=shader=>{
@@ -834,18 +834,32 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       }
       const shoulderX=((anchor%(nx+1))/nx-.5)*b.w*k;
       const shoulderY=(1-Math.floor(anchor/(nx+1))/ny)*b.h*k;
+      // Unfold the painted membrane along its shoulder-to-wing axis. Its
+      // fore/aft chord stays on the same bank even at the top of the stroke.
+      let axisX=0,axisY=0;
+      for(let y=0;y<40;y++)for(let x=0;x<64;x++){
+        const weight=wa[(y*64+x)*4+3]/255;
+        axisX+=((x+.5)/64-joint.u)*r.w*weight;
+        axisY+=((y+.5)/40-joint.v)*r.h*weight;
+      }
+      const axisLength=Math.hypot(axisX,axisY)||1;
+      axisX/=axisLength;axisY/=axisLength;
+      const rootDepth=depth[anchor]*.55,coords=[],bands=Array.from({length:32},()=>[]);
+      const template=new T.PlaneGeometry(1,1,22,9),uv=template.attributes.uv;
+      let extent=0;
+      for(let i=0;i<uv.count;i++){
+        const dx=(uv.getX(i)-joint.u)*r.w*k,dy=(1-uv.getY(i)-joint.v)*r.h*k;
+        const outward=axisX*dx+axisY*dy;
+        const inset=rootDepth*.55;
+        const span=outward<0?inset*Math.expm1(outward/inset):outward;
+        coords.push([(-axisY*dx+axisX*dy)*.82+.22*dx,span]);
+        extent=Math.max(extent,span);
+      }
+      for(let i=0;i<coords.length;i++)bands[Math.round(31*Math.max(0,coords[i][1])/extent)].push(i);
       for(const side of [-1,1]){
-        const geo=new T.PlaneGeometry(1,1,22,9),m=mesh(body,geo,wmat);
+        const geo=side<0?template:template.clone(),m=mesh(body,geo,wmat);
         m.frustumCulled=false;
-        const coords=[];
-        for(let i=0;i<geo.attributes.uv.count;i++){
-          const u=geo.attributes.uv.getX(i),v=1-geo.attributes.uv.getY(i);
-          const chord=(v-joint.v)*r.h*k;
-          const span=dir*(u-joint.u)*r.w*k;
-          const extent=dir<0?joint.u:1-joint.u;
-          coords.push([dir*span,chord,span,T.MathUtils.clamp(span/(extent*r.w*k),0,1)]);
-        }
-        m.position.set(shoulderX,shoulderY,side*depth[anchor]*.55);
+        m.position.set(shoulderX,shoulderY,side*rootDepth);
         // Keep a compact contour from the painted alpha silhouette, so transparent
         // wing corners never push the tracking lens away from a close duel.
         const rim=[];
@@ -858,8 +872,8 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
           }
           if(top>=0)rim.push(top*23+col,bottom*23+col);
         }
-        const tip=rim.reduce((best,i)=>best===undefined || coords[i][2]>coords[best][2]?i:best,undefined);
-        wings.push({geo,coords,side,mesh:m,rim,tip});
+        const tip=rim.reduce((best,i)=>best===undefined || coords[i][1]>coords[best][1]?i:best,undefined);
+        wings.push({geo,coords,bands,side,mesh:m,rim,tip});
       }
     }
     let footShadows=null;
@@ -971,24 +985,24 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       m.body.rotation.x=pose.height*Math.sin(turnAhead)*.13;
       const contact=1/(1+.09*pose.height);
       m.shadow.scale.set(2.6*contact,.85*contact,1);
-      // Solve the delayed wing stroke once per column for the two shoulders.
-      // Rotate both span and chord through the same angle to retain membrane depth.
+      // Share the spanwise stroke samples between the two articulated wings.
       if(!m.wings.length)continue;
-      const columns=m.wings[0].geo.parameters.widthSegments+1;
-      for(let col=0;col<columns;col++){
-        const t=m.wings[0].coords[col][3];
+      const {bands,coords}=m.wings[0];
+      for(let band=0;band<bands.length;band++){
+        const t=band/(bands.length-1);
         const wrist=t*t*(3-2*t),wave=phase-.86*wrist;
         const swing=wave+.30*(1-Math.sin(wave)),recovery=(1+Math.cos(swing))*.5;
-        const flap=.17+.09*beat.glide+beat.amplitude*((.68+.12*pose.stroke)*Math.sin(swing)
-          +.20*wrist*Math.sin(swing-.92));
+        const stroke=beat.amplitude*((.68+.12*pose.stroke)*Math.sin(swing)+.20*wrist*Math.sin(swing-.92));
+        const flap=.12+.08*beat.glide+Math.atan(stroke*(.70+.42*wrist));
         const sin=Math.sin(flap),cos=Math.cos(flap);
-        for(const {geo,coords,side} of m.wings){
+        const fold=1-beat.amplitude*(.22+.12*beat.gather)*wrist*recovery;
+        for(const {geo,side} of m.wings){
           const attr=geo.attributes.position;
-          for(let i=col;i<coords.length;i+=columns){
-            const [u,v,span,t]=coords[i];
-            const reach=span*1.12*(.88+.12*t)*(1-beat.amplitude*(.22+.12*beat.gather)*wrist*recovery),chord=-v*.72;
-            const camber=.24*beat.amplitude*reach*(1-t)*(1-recovery);
-            attr.setXYZ(i,u*.53-v*.44-(.24*recovery*beat.amplitude+.11*beat.kick)*span*wrist,reach*sin+chord*cos+camber,side*(reach*cos-chord*sin));
+          for(const i of bands[band]){
+            const [chord,span]=coords[i],reach=span*1.15*fold;
+            const camber=.18*beat.amplitude*Math.max(0,reach)*(1-t)*(1-recovery);
+            attr.setXYZ(i,chord-(.21*recovery*beat.amplitude+.10*beat.kick)*span*wrist,
+              reach*sin+camber,side*reach*cos);
           }
         }
       }

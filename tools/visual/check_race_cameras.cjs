@@ -57,6 +57,7 @@ async function verify() {
         const race = state.current.race, course = rcChaseCourse(race);
         // A double-wing painting mapped onto each shoulder yields four
         // silhouettes in the front view. Check the actual warmed race assets.
+        const wingArt=new Map();
         for(const dr of state.current.timeline.dragons){
           const rig=_rcDragonRigV2(dr.id).rig,wing=rig.parts.find(p=>p.role==="wing");
           if(wing && (!wing._single || wing._single.width>=wing._img.width)){
@@ -64,6 +65,7 @@ async function verify() {
           }
           if(wing){
             const a=wing._attachment,art=wing._single;
+            wingArt.set(art,dr.id);
             if(!a || art.getContext("2d").getImageData(Math.floor(a.u*art.width),Math.floor(a.v*art.height),1,1).data[3]<128)
               throw Error(dr.id+" wing is pinned to transparent space");
           }
@@ -82,6 +84,15 @@ async function verify() {
         const before=THREE.Mesh.prototype.onBeforeRender;
         THREE.Mesh.prototype.onBeforeRender=function(...args){
           const renderer=args[0];
+          const runner=wingArt.get(this.material?.map?.image);
+          if(runner){
+            const positions=this.geometry.attributes.position,point=new THREE.Vector3();
+            const bank=Math.sign(this.position.z);
+            for(let i=0;i<positions.count;i++){
+              point.fromBufferAttribute(positions,i).applyMatrix4(this.matrix);
+              if(bank*point.z<=0)throw Error(runner+" wing crossed the spine");
+            }
+          }
           if(surface.classList.contains("is-live") && renderer.domElement.parentElement===surface && lastFrame!==renderer.info.render.frame){
             lastFrame=renderer.info.render.frame;rendered++;
           }
