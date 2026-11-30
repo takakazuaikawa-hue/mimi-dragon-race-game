@@ -527,24 +527,6 @@ registerEvent({
     text: "複竜は、選んだ竜が3着以内に入れば的中だ。配当は低いが、堅実に拾いたい時に効く。" }]
 });
 
-// Race result reactions (upset / favorite-holds).
-registerEvent({
-  id: "sake_upset_comment",
-  hook: "afterRaceResult",
-  condition: { test: ctx => ctx && ctx.popularityRank >= 5 },
-  priority: 5,
-  actions: [{ type: "dialogue", speaker: "mizu",
-    text: "波乱ね、あはん。市場が見落とした価値が、いま顕れたのよ。こういう一戦を拾える者が、勝ち残るの。" }]
-});
-registerEvent({
-  id: "sake_favorite_holds",
-  hook: "afterRaceResult",
-  condition: { test: ctx => ctx && ctx.popularityRank === 1 && ctx.hit },
-  priority: 5,
-  actions: [{ type: "dialogue", speaker: "mizu",
-    text: "順当な決着ね。人気を素直に買うのも、立派な投資よ。あはん。" }]
-});
-
 // ===== §10 Phase 3: Crybaby dragon (Poro) story + Village reactions =====
 
 // ★ポロの門番＝poroFound()（単勝2勝目の発見アーク）が唯一。話者ゲート（顧問＝advisorMet）では塞げない：
@@ -1146,13 +1128,10 @@ registerEvent({
 // ★新しい判定は作らない。afterRaceResult に既に渡っている ctx（hit / popularityRank / bigLoss）だけを見る。
 registerEvent({
   id: "x_twist_longshot", hook: "afterRaceResult",
-  condition: { once: true, test: ctx => ctx && ctx.popularityRank >= 6 },
-  actions: [
-    { type: "dialogue", speaker: "mizu",
-      text: "……あら。いちばん人気のない子が、いちばん前に居るわ。" },
-    { type: "dialogue", speaker: "mizu",
-      text: "数字は嘘をつかない。でもね、全部は言わないの。あはん、そこが面白いところ。" }
-  ]
+  condition: { once: true, test: ctx => ctx?.popularityRank > 1 &&
+    ctx.popularityRank === state.current?.oddsResult?.oddsData?.length },
+  actions: [{ type: "dialogue", speaker: "mizu",
+    text: ctx => `単勝${ctx.popularityRank}番人気で、一着。……ミミ、そのオッズ表、私にくれる？　次にこの子が走る日の分と並べてみたいの。` }]
 });
 registerEvent({
   id: "x_twist_fav_fell", hook: "afterRaceResult",

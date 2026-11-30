@@ -625,13 +625,21 @@ function buildBroadcast(timeline, ctx, opts) {
     if (!cmt) return null;
     const fav = pops[0], rival = pops[1];
     if (!fav) return null;
+    if(cmt.key === "mizu"){
+      const market = ctx.oddsResult?.oddsData || [];
+      const first = market.find(o => o.dragonId === fav);
+      const second = market.find(o => o.dragonId === rival);
+      if(!(first?.winOdds > 0 && second?.winOdds >= first.winOdds &&
+        second.winOdds <= first.winOdds * 1.10 &&
+        second.components?.formImpression > first.components?.formImpression))return null;
+    }
     const styleOf = (id) => { const d = timeline.byId && timeline.byId[id]; return d ? d.style : null; };
     // 解説者ごとに「何を予言するか」が違う＝物差しの違い
     const P = {
       // 気配で見る → この竜は前で受けて立つ、と言う
       sake:     { target: fav,   kind: "leadsAtSomePoint" },
-      // 市場の歪みで見る → 人気は過大評価だ、と言う
-      mizu:     { target: fav,   kind: "favFlops" },
+      // 単勝が拮抗し、対抗の気配が上のときだけ印を打つ。
+      mizu:     { target: rival, kind: "rivalWins" },
       // 消耗で見る → 前で使う竜は最後に沈む、と言う
       sumika:   { target: null,  kind: "frontFades" },
       // 熱で見る → 今日は荒れる、と言う
@@ -894,8 +902,8 @@ function buildBroadcast(timeline, ctx, opts) {
       switch (prophecy.kind) {
         case "leadsAtSomePoint":   // 名指しの竜が一度でも先頭に立ったか
           return A.samples.some(s => s.order[0] === prophecy.target);
-        case "favFlops":           // 1番人気が3着を外したか
-          return [A.winner, A.second, A.third].indexOf(prophecy.target) < 0;
+        case "rivalWins":
+          return A.winner === prophecy.target;
         case "frontFades":         // 序盤の先頭が3着を外したか
           return (() => {
             const early = A.samples.find(s => s.tau >= 0.15);
@@ -915,8 +923,12 @@ function buildBroadcast(timeline, ctx, opts) {
     })();
     A.prophecyHit = hit;
     // 確定した結果については決勝線を越えてから答え合わせする。
-    const vv = { n: nameOf(A.winner), t: prophecy.targetName, st: prophecy.targetStyle };
-    say(D + 0.001, "color", pick(poolOf("verdict", hit ? "hit" : "miss", "color"), "color"), vv, "goal");
+    // ミズが自分の印に戻るのは、比較した二頭が実際に写真判定まで競った時だけ。
+    const marketPhoto = timeline.photoFinish && pops.includes(A.winner) && pops.includes(A.second);
+    if(cmt.key !== "mizu" || marketPhoto){
+      const vv = { n: nameOf(A.winner), t: prophecy.targetName, st: prophecy.targetStyle };
+      say(D + 0.001, "color", pick(poolOf("verdict", hit ? "hit" : "miss", "color"), "color"), vv, "goal");
+    }
   }
 
   // ── カットイン ──────────────────────────────────────────────────

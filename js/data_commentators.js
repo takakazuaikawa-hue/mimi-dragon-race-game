@@ -197,14 +197,10 @@ function availableCommentators() {
   });
 }
 
-// このレースの解説者を1人選ぶ（基本ランダム）。
-// ★同じ人が続くと「毎回同じ番組」に見えるので、直前と同じ人は1回だけ引き直す（連続を減らすだけで禁止はしない）。
+// 登場済みの解説者が複数いれば、直前の担当以外から選ぶ。
 function pickCommentator(lastKey) {
   const pool = availableCommentators();
-  if (!pool.length) return null;                     // fail-closed（誰も出せないなら解説なし）
-  let pick = pool[Math.floor(Math.random() * pool.length)];
-  if (pool.length > 1 && lastKey && pick.key === lastKey) {
-    pick = pool[Math.floor(Math.random() * pool.length)];
-  }
-  return pick;
+  if (!pool.length) return null;
+  const choices = pool.length > 1 ? pool.filter(c => c.key !== lastKey) : pool;
+  return choices[Math.floor(Math.random() * choices.length)];
 }
