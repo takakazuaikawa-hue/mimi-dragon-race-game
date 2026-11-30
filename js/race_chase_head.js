@@ -55,6 +55,15 @@ const RC_CHASE_EYES={
   yumeji:[.858,.55,.36,.705]
 };
 
+// The paired horns or antlers in these portraits have open sky between them.
+// Feather fans, rock armour and the painted flame crests use their own outlines.
+const RC_CHASE_SPLIT_CROWNS=new Set([
+  "akane","arashi","benio","chiri","gekka","glaze","hayao",
+  "hayate","hibana","kazemaru","kirari","kogane","murasame","nagi",
+  "raijin","raika","raiou","reppu","rosso","sazare","senpu",
+  "seram","shio","shirahae","sora","stella","susu","tenku",
+  "tsumuji","yoi","yomi","yugiri","yumeji"
+]);
 
 // Poro's bow hangs below the chin and its two curved horns rise from separate
 // temples. Keep those pieces outside the cheek's side-to-front projection.
@@ -289,6 +298,7 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
   const eyeJoin=miruka?rearOfCheek(eyeY)+.018:bridge;
   const exponent=clamp(Math.log(clamp((endEye-eyeX)/(endEye-eyeJoin),.008,.98))/Math.log(qEye),.35,7);
   const crownV=miruka?.246:0;
+  const crownRows=RC_CHASE_SPLIT_CROWNS.has(id) ? Math.floor((eyeV-.065)*rings) : 0;
   for(let j=0;j<=rings;j++){
     const v=lerp(crownV,1,j/rings);
     const y=v<eyeV?lerp(top,eyeY,(v-crownV)/(eyeV-crownV)):v<noseV?lerp(eyeY,noseY,(v-eyeV)/(noseV-eyeV)):lerp(noseY,bottom,(v-noseV)/(1-noseV));
@@ -321,7 +331,75 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
       // Change both sides of a pupil together as the lens passes the cheek.
       const iris=miruka?1-T.MathUtils.smoothstep(Math.hypot((Math.abs(q)*extent-(.5-leftEye))/.115,(v-eyeV)/.12),.68,1):0;
       cheek.push(lerp(Math.abs(q),.78,iris));
-      if(j && i>=0 && (!miruka || (i>0 && i<=steps))){const a=pos.length/3-1;idx.push(a-cols-1,a-1,a,a-cols-1,a,a-cols);}
+      if(j>crownRows && i>=0 && (!miruka || (i>0 && i<=steps))){const a=pos.length/3-1;idx.push(a-cols-1,a-1,a,a-cols-1,a,a-cols);}
+    }
+  }
+  // Above the brow the same scanline can contain several separate horns.
+  // Give every painted interval a rounded front and back. Both paintings
+  // then project onto the same volume, including the air between the tips.
+  if(crownRows>0){
+    function runs(pixels,j,first){
+      const spans=[];
+      for(let x=first;x<resolution;x++){
+        if(pixels[4*(j*resolution+x)+3]<65)continue;
+        const start=x;
+        while(x+1<resolution && pixels[4*(j*resolution+x+1)+3]>=65)x++;
+        if(x>start)spans.push([start/(resolution-1),x/(resolution-1)]);
+      }
+      return spans;
+    }
+    const across=64;
+    for(let j=0;j<=crownRows;j++){
+      const v=j/rings,at=j*cols+1;
+      const y=(1-sideUV[at*2+1])*b.h/rect.h-(rect.y-b.y)/rect.h;
+      const outline=runs(front,row(v),0);
+      const profile=runs(side,row(y),row(cut));
+      const extent=widths[row(v)],end=ends[row(y)];
+      const join=Math.min(end,bridge);
+      const intoBrow=T.MathUtils.smoothstep(j,crownRows-5,crownRows);
+      const muzzle=Math.max(0,1-Math.pow((v-noseV)/.58,2));
+      const height=j/crownRows;
+      for(let i=0;i<=across;i++){
+        const u=i/across,q=clamp((u-.5)/extent,-1,1);
+        let span=outline[0],nearest=Infinity;
+        for(const part of outline){
+          const distance=Math.max(part[0]-u,u-part[1],0);
+          if(distance<nearest){span=part;nearest=distance;}
+        }
+        const local=span?clamp((2*u-span[0]-span[1])/(span[1]-span[0]),-1,1):0;
+        let back=cut,fore=end;
+        if(profile.length){
+          // When both profiles split, match each temple to its own swept
+          // horn. The longer near horn is further back in the side painting.
+          const piece=outline.length>=2 && profile.length>=2
+            ? profile[u<.5 ? 0 : profile.length-1] : profile[profile.length-1];
+          [back,fore]=piece;
+        }
+        const radius=.5*(fore-back),round=Math.sqrt(Math.max(0,1-local*local));
+        for(let layer=0;layer<2;layer++){
+          const lobe=(back+fore)*.5+(layer ? -1 : 1)*radius*round;
+          const oldX=layer?cut:end-(end-join)*Math.pow(Math.abs(q),exponent);
+          const x=lerp(lobe,oldX,intoBrow);
+          const sx=(rect.x-b.x+x*rect.w)/b.w,sy=(rect.y-b.y+y*rect.h)/b.h;
+          pos.push((sx-.5)*b.w*k,(1-sy)*b.h*k,(.5-u)*width);
+          const faceX=eyeX+.045+.078*muzzle-.085*q*q;
+          // Carry each horn forwards from its swept tip to its own temple.
+          // The side mask can fork abruptly between rows; its painted outline
+          // supplies the profile while this continuous axis carries the turn.
+          const spanWidth=span ? span[1]-span[0] : 0;
+          const crownAxis=eyeX-.25+.28*height+.055*(.5-u);
+          const relief=clamp(spanWidth*rect.h/rect.w*.42,.003,.095);
+          const turned=crownAxis+(layer?-1:1)*relief*round;
+          const target=lerp(turned,layer ? cut : faceX,intoBrow);
+          turnPose.push((target-x)*rect.w*k,
+            (y-eyeY-(v-eyeV)*frontHeight)*rect.h*k,0);
+          uv.push(u,1-v);sideUV.push(sx,1-sy);cheek.push(Math.abs(q));rim.push(3);
+          if(i && j){
+            const n=pos.length/3-1,stride=2*(across+1);
+            idx.push(n-stride-2,n-2,n,n-stride-2,n,n-stride);
+          }
+        }
+      }
     }
   }
   if(miruka){
@@ -413,7 +491,10 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
       // overlap keeps individual scales, pupils and nostrils legible.
       "float threshold=.20+.58*flankAmount;",
       "float blend=smoothstep(threshold-.11,threshold+.11,frontMix)*(1.0-max(0.,seam));",
-      "if(seam>1.5){portrait=texture2D(flankMap,vMapUv);blend=frontMix*(1.-smoothstep(.10,.65,profile.a));} else blend=max(blend,-seam);",
+      "if(seam>2.5){",
+      "  if(portrait.a<.36 || profile.a+smoothstep(.10,.37,frontMix)<.30)discard;",
+      "  blend=max(smoothstep(.10,.55,frontMix),1.-profile.a);",
+      "} else if(seam>1.5){portrait=texture2D(flankMap,vMapUv);blend=frontMix*(1.-smoothstep(.10,.65,profile.a));} else blend=max(blend,-seam);",
       "float a=mix(profile.a,portrait.a,blend); if(a<.36)discard;",
       "diffuseColor.rgb*=mix(profile.rgb*profile.a,portrait.rgb*portrait.a,blend)/max(.001,a);"
     ].join("\n"));

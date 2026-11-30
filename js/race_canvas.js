@@ -28,7 +28,7 @@ function rcLoadChaseRuntime(){
     "js/vendor/three-r160.min.js",
     "js/race_chase_landscape.js?v=20261130flight1",
     "js/race_chase_legs.js?v=20261130balance1",
-    "js/race_chase_head.js?v=20261130balance1",
+    "js/race_chase_head.js?v=20261130roster1",
     "js/race_chase_camera.js?v=20261130balance1"
   ];
   return Promise.all(sources.map(src=>{
