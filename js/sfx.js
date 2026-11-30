@@ -107,6 +107,77 @@ var Sfx = (function () {
     } catch (e) {}
   }
 
+  // One local instrument marks the last race on each venue's card.
+  // Each partial is [frequency ratio, amplitude, relative decay, attack pitch ratio].
+  const signalVoices={
+    bell: [[1,.26,1],[2.41,.11,.65],[3.83,.048,.42],[5.19,.024,.27]],
+    drum: [[1,.40,1,1.74],[1.57,.22,.74,1.35],[2.34,.12,.55,1.24],[6.18,.06,.15,1.70]],
+    wood: [[1,.34,.88],[2.75,.13,.49],[5.1,.07,.23]],
+    horn: [[1,.24,1],[2,.14,.95],[3,.09,.82],[4,.04,.63]],
+    flute: [[1,.29,1],[2,.065,.70],[3,.034,.54]]
+  };
+  const venueSignals={
+    "グランドクロック地域": ["bell",392,.96],    // 時計塔の鐘
+    "ルミナ地域": ["flute",784,.67],             // 風笛
+    "リングロッソ地域": ["horn",220,.63],        // 闘技場の短ラッパ
+    "カルデラ地域": ["drum",108,.70],            // 火口の皮太鼓
+    "ミストレイク地域": ["bell",659,.85],        // 湖岸の小鐘
+    "ヴェント峡谷地域": ["flute",523,.83],       // 峡谷の呼子
+    "ノッテムーンライト地域": ["bell",880,.91],  // 夜の銀鐘
+    "ラパン祭典地域": ["wood",415,.59],          // 祭りの木鉦
+    "灼熱回廊地域": ["wood",196,.61],            // 低い鳴子
+    "煉獄頂地域": ["drum",90,.95],               // 火山壁に返る大太鼓
+    "竜王圏地域": ["horn",165,.88],              // 王城の角笛
+    "白兎神域地域": ["bell",1175,.93]            // 神前の鈴
+  };
+  let activeSignal=null;
+  function stopVenueSignal(){
+    if(!activeSignal)return;
+    const bus=activeSignal;activeSignal=null;
+    bus.gain.setTargetAtTime(0,ctx.currentTime,.007);
+  }
+  function playVenueSignal(region,secondsToGate){
+    const signal=venueSignals[region];
+    if(!signal || muted || !sfxLevel || !ensure() || ctx.state!=="running")return;
+    stopVenueSignal();
+    const [voice,note,release]=signal;
+    const duration=Math.min(release,secondsToGate-.045);
+    if(duration<.12)return;
+    window.RaceBgm?.duck?.(duration*1000,1-.22*sfxLevel);
+    const time=ctx.currentTime+.006,bus=ctx.createGain();
+    activeSignal=bus;bus.connect(master);
+    const mix=ctx.createGain();mix.connect(bus);
+    let echo,wall;
+    if(region==="煉獄頂地域"){
+      echo=ctx.createDelay(.2);echo.delayTime.value=.108;
+      wall=ctx.createGain();wall.gain.value=.17;
+      mix.connect(echo);echo.connect(wall);wall.connect(bus);
+    }
+    const blown=voice==="horn" || voice==="flute";
+    const attack=blown?.085:.006;
+    const partials=signalVoices[voice];
+    let remaining=partials.length;
+    for(const [ratio,level,decay,strike=1] of partials){
+      const osc=ctx.createOscillator(),volume=ctx.createGain();
+      const hz=note*ratio,end=time+duration*decay;
+      osc.frequency.setValueAtTime(hz*(blown?.975:strike),time);
+      osc.frequency.exponentialRampToValueAtTime(hz,time+Math.min(.085,duration*decay*.38));
+      volume.gain.setValueAtTime(.0001,time);
+      volume.gain.exponentialRampToValueAtTime(level,time+Math.min(attack,duration*decay*.35));
+      if(blown)volume.gain.exponentialRampToValueAtTime(level*.77,time+duration*decay*.61);
+      volume.gain.exponentialRampToValueAtTime(.0001,end);
+      osc.connect(volume);volume.connect(mix);
+      osc.onended=()=>{
+        osc.disconnect();volume.disconnect();
+        if(--remaining===0){
+          mix.disconnect();echo?.disconnect();wall?.disconnect();bus.disconnect();
+          if(activeSignal===bus)activeSignal=null;
+        }
+      };
+      osc.start(time);osc.stop(end+.008);
+    }
+  }
+
   // simple major arpeggio helper
   function arp(freqs, t0, step, dur, type, gain) {
     for (var i = 0; i < freqs.length; i++) tone(freqs[i], t0 + i * step, dur, type, gain);
@@ -381,7 +452,7 @@ var Sfx = (function () {
   function setMuted(m) {
     muted = !!m;
     try { localStorage.setItem(MUTE_KEY, muted ? "1" : "0"); } catch (e) {}
-    if (muted) stopCrowd(true);                                 // ミュートで歓声ループも止める
+    if (muted) {stopVenueSignal();stopCrowd(true);}                                 // ミュートで歓声ループも止める
     if (!muted) { ensure(); resume(); }
   }
 
@@ -464,6 +535,8 @@ var Sfx = (function () {
   return {
     play: play,
     sting: sting,
+    playVenueSignal: playVenueSignal,
+    stopVenueSignal: stopVenueSignal,
     prepareCrowd: prepareCrowd,
     startCrowd: startCrowd,
     confirmPhoto: confirmPhoto,

@@ -1804,6 +1804,8 @@ function startRaceCanvas(container, ctx) {
   const [winnerCross] = timeline.crossings;
   const wireGap = timeline.wireGapMeters;
   const photoCall = timeline.photoFinish;
+  const venueFinal = race.number === RACES.reduce((last,r)=>r.region===race.region ? Math.max(last,r.number) : last,0);
+  let startSignalGiven=false, launchWingPending=false;
   const championship = !!RC_ISLAND_FESTIVALS[race.region]?.vista;
   // Hold a close finish long enough to read the two noses. A clear winner
   // carries more speed through the line and the crowd takes over sooner.
@@ -5411,6 +5413,11 @@ function startRaceCanvas(container, ctx) {
     // --- pre-start 3-2-1 countdown: hold τ at the gate, then fire GO ---
     if (S.preT > 0) {
       S.preT -= dt * S.speed;
+      const secondsToGate=S.preT/S.speed;
+      if(venueFinal && !startSignalGiven && secondsToGate<=1.10){
+        startSignalGiven=true;
+        window.Sfx?.playVenueSignal?.(race.region,secondsToGate);
+      }
       pumpEntranceTelop();   // ★カウントダウン中も実況を進める（ここも return するため無言になっていた）
       telopPump();
       if (S.preT <= 0) {
@@ -5418,6 +5425,7 @@ function startRaceCanvas(container, ctx) {
         S.goFlash = 0.85;
         S.shake = Math.max(S.shake, 4);
         spawnSpark(cw / 2, ch * 0.40, "#ffe06a");
+        if(venueFinal){window.Sfx?.stopVenueSignal?.();launchWingPending=true;}
         if (window.Sfx) Sfx.play("start");   // スタートの「ドン」
         // ★実況の「スタート！」はこの瞬間に出す。
         //   台本ではτ0.045に置いていたが、これはゲートが開いてから約2秒後にあたり、
@@ -5430,6 +5438,10 @@ function startRaceCanvas(container, ctx) {
 
     // R8-W6d: GOからの経過秒（地面→飛行高度への舞い上がりイージング用・表示のみ）
     if (S.flyIn < 3) S.flyIn += dt * S.speed;
+    if(launchWingPending && S.flyIn>=.30){
+      launchWingPending=false;
+      window.Sfx?.play("wingRush");
+    }
 
     // ★A-1：GOでテープが弾ける＝光の粒＋急速フェード（ゲート解放の快感）。1度だけ粒を出す。
     if (S.tapeAlpha > 0) {
@@ -5675,7 +5687,7 @@ function startRaceCanvas(container, ctx) {
   // =====================================================================
   // LOOP
   // =====================================================================
-  function resetFrameClock() { S.last = 0; }
+  function resetFrameClock() { S.last = 0; if(document.hidden)window.Sfx?.stopVenueSignal?.(); }
   function frame(now) {
     if (!RC_ACTIVE || RC_ACTIVE.id !== loopId) return;        // superseded
     if (state.ui.screen !== "race_run") { stopRacePlayer(); return; }
@@ -5908,6 +5920,7 @@ function startRaceCanvas(container, ctx) {
 
   playBtn.onclick = () => {
     S.playing = !S.playing;
+    if(!S.playing)window.Sfx?.stopVenueSignal?.();
     playBtn.textContent = S.playing ? "⏸" : "▶";
   };
 
@@ -5924,6 +5937,7 @@ function startRaceCanvas(container, ctx) {
     stop() {
       if(stopped)return;
       stopped=true;
+      window.Sfx?.stopVenueSignal?.();
       cancelAnimationFrame(initialFit);clearTimeout(earlyFit);clearTimeout(lateFit);
       if(state.current?.racePlayer===controller)state.current.racePlayer=null;
       if (S.raf) cancelAnimationFrame(S.raf);
@@ -5939,6 +5953,7 @@ function startRaceCanvas(container, ctx) {
     // scrubber / verification; settles the eased camera so the static frame is
     // framed correctly.
     seek(t) {
+      window.Sfx?.stopVenueSignal?.();launchWingPending=false;
       clearFitness();
       S.playing = false;
       boardLastArrange=-1;
