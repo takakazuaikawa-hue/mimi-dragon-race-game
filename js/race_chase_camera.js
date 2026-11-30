@@ -670,7 +670,8 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     const canvas=document.createElement('canvas');canvas.width=Math.ceil(b.w);canvas.height=Math.ceil(b.h);
     const c=canvas.getContext('2d');
     for(const p of parts)if(p!==wing&&p._img)c.drawImage(p._img,p.rect.x-b.x,p.rect.y-b.y,p.rect.w,p.rect.h);
-    const rect=parts.find(p=>p.role==="body")?.rect||b;
+    const torso=parts.find(p=>p.role==="body");
+    const rect=torso?.rect||b;
     if(dr.id==="poro")rcPoroProfileTrim(T,body,canvas,rect,b,k);
     const legRig=rcChaseLegs(T,dr.id,body,canvas,rect,b,k,texture,!!wing);
     if(legRig && !wing)flight.setStride(dr.id,legRig.stride);
@@ -799,10 +800,11 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       else img.addEventListener("load",attachFace,{once:true});
     }
     const wings=[];
-    if(wing){
+    if(wing && torso?._img){
+      const joint=rcWingAttachment(dr.id,wing,torso);
       const source=wing._single || (wing._single=rcSingleWing(dr.id,wing._img));
-      const r={...wing.rect,w:wing.rect.w*source.width/wing._img.width},p=wing.pivot;
-      const dir=p.x>r.x+r.w/2?-1:1;
+      const r={...wing.rect,w:wing.rect.w*source.width/wing._img.width};
+      const dir=joint.u>.5?-1:1;
       const wmat=imageMaterial(texture(source));
       // Use the deformed membrane for light and shade on its painted surface.
       wmat.onBeforeCompile=shader=>{
@@ -820,24 +822,30 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       const wm=document.createElement("canvas");wm.width=64;wm.height=40;
       const wc=wm.getContext("2d");wc.drawImage(source,0,0,64,40);
       const wa=wc.getImageData(0,0,64,40).data;
-      // The wrist projects beyond the shoulder in profile. Its painted
-      // highlight is not the joint; use the registered anatomical pivot.
-      const rootV=T.MathUtils.clamp((p.y-r.y)/r.h,0,1);
+      // Embed the painted root inside the relief. Use a chest sample with
+      // real thickness, including on silhouettes with an open cut below the wing.
+      let anchor=0,nearest=Infinity;
+      for(let i=0;i<depth.length;i++){
+        if(depth[i]<.22)continue;
+        const dx=b.x+(i%(nx+1))*b.w/nx-joint.x;
+        const dy=b.y+Math.floor(i/(nx+1))*b.h/ny-joint.y;
+        const d=dx*dx+dy*dy;
+        if(d<nearest){anchor=i;nearest=d;}
+      }
+      const shoulderX=((anchor%(nx+1))/nx-.5)*b.w*k;
+      const shoulderY=(1-Math.floor(anchor/(nx+1))/ny)*b.h*k;
       for(const side of [-1,1]){
         const geo=new T.PlaneGeometry(1,1,22,9),m=mesh(body,geo,wmat);
         m.frustumCulled=false;
         const coords=[];
         for(let i=0;i<geo.attributes.uv.count;i++){
           const u=geo.attributes.uv.getX(i),v=1-geo.attributes.uv.getY(i);
-          const chord=(v-rootV)*r.h*k;
-          const span=(dir<0 ? 1-u : u)*r.w*k;
-          coords.push([dir*span,chord,span,span/(r.w*k)]);
+          const chord=(v-joint.v)*r.h*k;
+          const span=dir*(u-joint.u)*r.w*k;
+          const extent=dir<0?joint.u:1-joint.u;
+          coords.push([dir*span,chord,span,T.MathUtils.clamp(span/(extent*r.w*k),0,1)]);
         }
-        const shoulderX=Math.max(0,Math.min(nx,Math.round((p.x-b.x)/b.w*nx)));
-        let shoulderY=Math.max(0,Math.min(ny,Math.round((p.y-b.y)/b.h*ny)));
-        while(shoulderY<ny && depth[shoulderY*(nx+1)+shoulderX]<.16)shoulderY++;
-        const anchor=Math.max(.22,depth[shoulderY*(nx+1)+shoulderX]-.045);
-        m.position.set((p.x-b.x-b.w/2)*k,b.h*k*(1-shoulderY/ny),side*anchor);
+        m.position.set(shoulderX,shoulderY,side*depth[anchor]*.55);
         // Keep a compact contour from the painted alpha silhouette, so transparent
         // wing corners never push the tracking lens away from a close duel.
         const rim=[];

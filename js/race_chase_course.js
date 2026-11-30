@@ -244,6 +244,35 @@ function rcSingleWing(id,img){
   return cut;
 }
 
+// Register the surviving painted wing to the chest once per rig. The crop can
+// end at a wrist or a transparent margin; neither is the shoulder joint.
+function rcWingAttachment(id,wing,body){
+  if(wing._attachment)return wing._attachment;
+  const art=wing._single || (wing._single=rcSingleWing(id,wing._img));
+  const mask=document.createElement("canvas");mask.width=96;mask.height=80;
+  const pen=mask.getContext("2d",{willReadFrequently:true});
+  function solidPoint(img,u,v){
+    const w=mask.width,h=mask.height;
+    pen.clearRect(0,0,w,h);pen.drawImage(img,0,0,w,h);
+    const pixels=pen.getImageData(0,0,w,h).data;
+    let best=Infinity,point={u,v};
+    for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
+      const i=4*(y*w+x)+3;
+      if(Math.min(pixels[i],pixels[i-8],pixels[i+8],pixels[i-8*w],pixels[i+8*w])<160)continue;
+      const a=(x+.5)/w,b=(y+.5)/h;
+      const distance=((a-u)*img.width)**2+((b-v)*img.height)**2;
+      if(distance<best){best=distance;point={u:a,v:b};}
+    }
+    return point;
+  }
+  const fit=RC_NEAR_WING[id],r=wing.rect,b=body.rect;
+  const rootU=fit?fit[4]*.01:(wing.pivot.x-r.x)/r.w;
+  const rootV=fit?fit[5]*.01:(wing.pivot.y-r.y)/r.h;
+  const joint=solidPoint(art,rootU*wing._img.width/art.width,rootV);
+  const chest=solidPoint(body._img,(wing.pivot.x-b.x)/b.w,(wing.pivot.y-b.y)/b.h);
+  return wing._attachment={...joint,x:b.x+chest.u*b.w,y:b.y+chest.v*b.h};
+}
+
 function rcBreathStamp(color){
   if(rcBreathStamps.has(color))return rcBreathStamps.get(color);
   const cv=document.createElement("canvas");cv.width=72;cv.height=48;

@@ -62,6 +62,11 @@ async function verify() {
           if(wing && (!wing._single || wing._single.width>=wing._img.width)){
             throw Error(dr.id+" needs an isolated flight membrane");
           }
+          if(wing){
+            const a=wing._attachment,art=wing._single;
+            if(!a || art.getContext("2d").getImageData(Math.floor(a.u*art.width),Math.floor(a.v*art.height),1,1).data[3]<128)
+              throw Error(dr.id+" wing is pinned to transparent space");
+          }
         }
         for (const progress of [0, 1/3, 2/3, 1]) {
           for (const lane of [-34.3, 0, 34.3]) {
@@ -163,6 +168,8 @@ async function verify() {
             document.querySelector("#rc-play").click();
           });
           await page.locator(".rc-goal-call strong",{hasText:"ゴール！！"}).waitFor({state:"visible"});
+          const ribbon=page.locator('.rc-goal-call img[src="images/race_ui/goal_banner.webp"]');
+          assert(await ribbon.evaluate(img=>img.naturalWidth>0 && img.getBoundingClientRect().width>0),id+" missing goal ribbon");
           const painted=await page.locator(".rc-celebration").evaluate(layer=>{
             if(layer.hidden || !layer.getBoundingClientRect().width || getComputedStyle(layer).backgroundColor!=="rgba(0, 0, 0, 0)")return false;
             const pixels=layer.getContext("2d").getImageData(0,0,layer.width,layer.height).data;
