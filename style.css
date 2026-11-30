@@ -11080,9 +11080,10 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 .scr-adj-btns .scr-adj-ok { background: #e6b24a; color: #1a1408; }
 .scr-adj-note { font-size: 11px; color: #c9d6d1; margin-top: 8px; line-height: 1.5; }
 .scr-adj-ro { font-size: 10.5px; color: #8fa49e; margin-top: 4px; font-variant-numeric: tabular-nums; }
-/* 全画面モード（試験・js/screen_adjust.js で ON にした時だけ html.fit-probe が付く）：
-   新しく置いたホーム画面アイコンは、ページが画面より高くない間だけ表示範囲が短くなる報告がある。
-   ページを画面より 1px 高くして全画面が戻るかを試す。ホームとタイトルは body を固定しているので見た目は動かない。 */
+/* 全画面モード（js/screen_adjust.js・既定 ON で html.fit-probe が付く。パネルで OFF にできる）：
+   新しく置いたホーム画面アイコンは、ページが画面より高くない間だけ表示範囲が短くなる（iOS 26・WebKit 301994）。
+   ページを画面より 1px 高くして全画面をもらう。効くのはホーム画面起動・縦持ちのスマホだけ（Safari のタブ・PC は変わらない）。
+   ホームとタイトルは body を固定しているので見た目は動かない。 */
 @media (display-mode: standalone) and (max-width: 539px) and (orientation: portrait) {
   html.fit-probe { min-height: calc(100lvh + 1px); background-color: #0e1b1e; }
 }

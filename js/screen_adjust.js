@@ -52,19 +52,21 @@
 
   if (adj.top || adj.bottom) apply();
 
-  // ── 全画面モード（試験・2026-12-01・Codex の診断より）：新しく置いたアイコンは「ページが画面より高くない間だけ」
-  //   表示範囲が短くなる報告がある（券選択＝長いページは正常、ホーム＝画面に固定・レース＝1画面に収める、が短い）。
-  //   ページを画面より 1px だけ高くして（style.css の html.fit-probe）、全画面が戻るかを実機で試す。既定 OFF＝何もしない。
+  // ── 全画面モード（2026-12-01・Codex の診断より）：新しく置いたアイコンは「ページが画面より高くない間だけ」
+  //   表示範囲が短くなる（券選択＝長いページは正常、ホーム＝画面に固定・レース＝1画面に収める、が短い）。
+  //   ページを画面より 1px だけ高くして（style.css の html.fit-probe）全画面をもらう。既定 ON。
+  //   効くのはホーム画面起動・縦持ちのスマホだけ（CSS の media で限定）＝Safari のタブと PC は変わらない。
+  //   合わない端末のために、パネルで OFF にできる（OFF のときだけ "0" を保存）。
   var KEY_FULL = "mimi_screen_fullfix";
-  var full = false;
-  try { full = localStorage.getItem(KEY_FULL) === "1"; } catch (e) {}
+  var full = true;
+  try { full = localStorage.getItem(KEY_FULL) !== "0"; } catch (e) {}
   function applyFull() {
     root.classList.toggle("fit-probe", full);
     try { requestAnimationFrame(function () { requestAnimationFrame(function () { window.dispatchEvent(new Event("resize")); }); }); } catch (e) {}
   }
   function setFull(on) {
     full = !!on;
-    try { if (full) localStorage.setItem(KEY_FULL, "1"); else localStorage.removeItem(KEY_FULL); } catch (e) {}
+    try { if (full) localStorage.removeItem(KEY_FULL); else localStorage.setItem(KEY_FULL, "0"); } catch (e) {}
     applyFull();
   }
   if (full) applyFull();
@@ -112,7 +114,7 @@
     }
     var rTop = row("上の余白", "＋で画面全体を下へ", function () { return adj.top; }, function (v) { set(v, adj.bottom); });
     var fullRow = document.createElement("div"); fullRow.className = "scr-adj-row";
-    fullRow.innerHTML = '<div class="scr-adj-lb"><b>全画面モード（試験）</b><small>下に白い帯が出る時に試す</small></div>';
+    fullRow.innerHTML = '<div class="scr-adj-lb"><b>全画面モード</b><small>ホーム画面から起動した時の下の帯を消す（ふつうは ON）</small></div>';
     var bFull = document.createElement("button"); bFull.className = "scr-adj-full";
     function showFull() { bFull.textContent = full ? "ON" : "OFF"; bFull.classList.toggle("on", full); }
     bFull.onclick = function () { setFull(!full); showFull(); setTimeout(paint, 300); };
@@ -128,7 +130,7 @@
     var ro = document.createElement("div"); ro.className = "scr-adj-ro";
     function paint() { rTop._show(); rBot._show(); ro.textContent = measure() + "・上 " + adj.top + " / 下 " + adj.bottom; }
     bAuto.onclick = function () { set(autoTop(), 0); paint(); };
-    bReset.onclick = function () { set(0, 0); setFull(false); showFull(); setTimeout(paint, 300); };
+    bReset.onclick = function () { set(0, 0); setFull(true); showFull(); setTimeout(paint, 300); };
     bClose.onclick = function () { pane.remove(); root.classList.remove("scr-adj-editing"); };
     btns.appendChild(bAuto); btns.appendChild(bReset); btns.appendChild(bClose);
     [head, fullRow, rTop, rBot, btns, note, ro].forEach(function (n) { pane.appendChild(n); });
