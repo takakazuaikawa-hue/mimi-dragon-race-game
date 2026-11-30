@@ -2154,7 +2154,7 @@ function startRaceCanvas(container, ctx) {
   }
   // レースBGM：racebgm フォルダの曲からランダムで1曲ループ再生（曲が無ければ無音）。
   if (typeof RaceBgm !== "undefined") RaceBgm.start();
-  window.Sfx?.prepareCrowd?.();
+  window.Sfx?.prepareRaceAudio?.();
   const remainEl = wrap.querySelector("#rc-remain");
   const phaseEl = wrap.querySelector("#rc-phase");
   const sectionEl = wrap.querySelector("#rc-section");
@@ -5425,7 +5425,8 @@ function startRaceCanvas(container, ctx) {
         S.goFlash = 0.85;
         S.shake = Math.max(S.shake, 4);
         spawnSpark(cw / 2, ch * 0.40, "#ffe06a");
-        if(venueFinal){window.Sfx?.stopVenueSignal?.();launchWingPending=true;}
+        if(venueFinal)window.Sfx?.stopVenueSignal?.();
+        launchWingPending=true;
         if (window.Sfx) Sfx.play("start");   // スタートの「ドン」
         // ★実況の「スタート！」はこの瞬間に出す。
         //   台本ではτ0.045に置いていたが、これはゲートが開いてから約2秒後にあたり、
@@ -5497,15 +5498,24 @@ function startRaceCanvas(container, ctx) {
     const standNow = timeline.standingsAt(S.tau);
 
     updateFitness(prevTau, dt, standNow);
-    if(S.speed===1 && leadPnow<.98 && chaseSurface.classList.contains("is-live") && window.Sfx){
-      const id=S.breathFocus||standNow[0],now=S.tau*timeline.durationSecHint;
-      if(S.lastExhale==null || now<S.lastExhale || now-S.lastExhale>2.5){
-        const current=flight.beat(id,timeline.progressAt(id,S.tau),S.tau);
-        if(current.cycle!==flight.beat(id,timeline.progressAt(id,prevTau),prevTau).cycle){
-          Sfx.play("exhale",id==="poro"?1.28:current.tint==="amber"?.86:1);
-          S.lastExhale=now;
+    if (S.speed === 1 && leadPnow < .98 && window.Sfx && !Sfx.isMuted()) {
+      const near = chaseSurface.classList.contains("is-live");
+      const id = near && S.breathFocus ? S.breathFocus : standNow[0];
+      const now = S.tau * timeline.durationSecHint;
+      const beat = flight.beat(id, timeline.progressAt(id, S.tau), S.tau);
+      const stroke = Math.floor((beat.phase - 2.35) / (2 * Math.PI));
+      if (S.soundFocus === id) {
+        if (stroke !== S.soundStroke && beat.winged && beat.amplitude > .55 && S.flyIn > .75) {
+          Sfx.playWing?.((near ? .47 : .18) * beat.amplitude, id === "poro" ? 1.16 : 1, near);
+        }
+        if (near && beat.cycle !== S.soundBreath && now - (S.lastExhale ?? -4) > 2.5) {
+          Sfx.play("exhale", id === "poro" ? 1.28 : beat.tint === "amber" ? .86 : 1);
+          S.lastExhale = now;
         }
       }
+      S.soundFocus = id; S.soundStroke = stroke; S.soundBreath = beat.cycle;
+    } else {
+      S.soundFocus = null;
     }
 
     // detect crossings between prevTau and S.tau
@@ -5562,7 +5572,8 @@ function startRaceCanvas(container, ctx) {
         if (ev.type === "surge" && prevU < ev.u && ownU >= ev.u && (standNow.indexOf(dr.id)<4 || betSet.has(dr.id))) {
           ev._shouted = true;
           const gp = trackGeom(); const y = laneY(dr, gp) - 18;
-          if(ev.reserveKick && standNow.indexOf(dr.id)<3 && S.speed===1 && !S.tapeBroken)window.Sfx?.play("wingRush");
+          if(ev.reserveKick && standNow.indexOf(dr.id)<3 && S.speed===1 && !S.tapeBroken &&
+            flight.beat(dr.id,timeline.progressAt(dr.id,S.tau),S.tau).winged)window.Sfx?.play("wingRush");
           showFormEvent(dr, y, ev.reserveKick?"仕掛けた！":"伸びる！", "#aef2b0", false);
         }
       }
@@ -5687,7 +5698,7 @@ function startRaceCanvas(container, ctx) {
   // =====================================================================
   // LOOP
   // =====================================================================
-  function resetFrameClock() { S.last = 0; if(document.hidden)window.Sfx?.stopVenueSignal?.(); }
+  function resetFrameClock() { S.last = 0; if(document.hidden){window.Sfx?.stopVenueSignal?.();window.Sfx?.stopRaceTakes?.();} }
   function frame(now) {
     if (!RC_ACTIVE || RC_ACTIVE.id !== loopId) return;        // superseded
     if (state.ui.screen !== "race_run") { stopRacePlayer(); return; }
@@ -5920,7 +5931,7 @@ function startRaceCanvas(container, ctx) {
 
   playBtn.onclick = () => {
     S.playing = !S.playing;
-    if(!S.playing)window.Sfx?.stopVenueSignal?.();
+    if(!S.playing){window.Sfx?.stopVenueSignal?.();window.Sfx?.stopRaceTakes?.();}
     playBtn.textContent = S.playing ? "⏸" : "▶";
   };
 
@@ -5937,6 +5948,7 @@ function startRaceCanvas(container, ctx) {
     stop() {
       if(stopped)return;
       stopped=true;
+      window.Sfx?.stopRaceTakes?.();
       window.Sfx?.stopVenueSignal?.();
       cancelAnimationFrame(initialFit);clearTimeout(earlyFit);clearTimeout(lateFit);
       if(state.current?.racePlayer===controller)state.current.racePlayer=null;
@@ -5965,7 +5977,8 @@ function startRaceCanvas(container, ctx) {
       // play doesn't fire a phantom overtake callout on the first frame
       S.preT = 0; S.goFlash = 0; S.prevStand = null;
       S.tau = Math.max(0, Math.min(1, t));
-      S.lastExhale=null;
+      S.soundFocus=null; S.lastExhale=null;
+      window.Sfx?.stopRaceTakes?.();
       // don't replay a phase banner from a scrub; re-baseline the phase marker
       S.banner = null; S.phaseShown = timeline.phaseIndexAt(S.tau);
       // Rebuild all presentation/ceremony state from the target time so that

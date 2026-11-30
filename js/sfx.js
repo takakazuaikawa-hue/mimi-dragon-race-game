@@ -42,7 +42,7 @@ var Sfx = (function () {
       if (!AC) return null;
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = SFX_BASE * sfxLevel;
+      master.gain.value = muted ? 0 : SFX_BASE * sfxLevel;
       master.connect(ctx.destination);
     } catch (e) { ctx = null; }
     return ctx;
@@ -107,6 +107,80 @@ var Sfx = (function () {
     } catch (e) {}
   }
 
+  // One mono bank, decoded once on race entry. Offsets and lengths are seconds.
+  // CC0: 2create's "Huge wing flaps" (Freesound 670509), mhtaylor67's
+  // "Gate Latch" (126041), and Versilian Studios' VSCO 2 Community Edition.
+  const clips = {
+    bell: [0, 1.45], wood: [1.55, .64], drum: [2.29, .92],
+    horn: [3.31, .83], flute: [4.24, .72], wingA: [5.06, .48],
+    wingB: [5.64, .46], wingC: [6.20, .48], start: [6.78, .80], finish: [7.68, 1.55]
+  };
+  const wingClips = ["wingA", "wingB", "wingC"];
+  const activeTakes = new Set();
+  let raceBank, loadingBank, wingIndex = 0, lastWingTime = -1, raceAudioWanted = false;
+
+  function prepareRaceAudio() {
+    raceAudioWanted = true;
+    prepareCrowd();
+    if (raceBank || loadingBank || muted || !sfxLevel || !ensure()) return;
+    loadingBank = fetch("sfx/race-foley.mp3").then(response => {
+      if (!response.ok) throw Error("Race audio unavailable");
+      return response.arrayBuffer();
+    }).then(bytes => new Promise((resolve, reject) => ctx.decodeAudioData(bytes, resolve, reject)))
+      .then(buffer => { raceBank = buffer; }).catch(() => {})
+      .finally(() => { loadingBank = null; });
+  }
+
+  function take(buffer, offset, length, rate, level, cutoff, limit, output, reflection) {
+    const now = ctx.currentTime, duration = Math.min(length / rate, limit);
+    const src = ctx.createBufferSource(), gain = ctx.createGain();
+    src.buffer = buffer;
+    src.playbackRate.value = rate;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = cutoff;
+    filter.Q.value = .65;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(level, now + .005);
+    gain.gain.setValueAtTime(level, now + Math.max(.006, duration - .07));
+    gain.gain.linearRampToValueAtTime(0, now + duration);
+    src.connect(filter); filter.connect(gain); gain.connect(output || master);
+    let echo, wall;
+    if (reflection) {
+      echo = ctx.createDelay(.2); echo.delayTime.value = .108;
+      wall = ctx.createGain(); wall.gain.value = .19;
+      filter.connect(echo); echo.connect(wall); wall.connect(gain);
+    }
+    const voice = { src, gain };
+    activeTakes.add(voice);
+    src.onended = () => {
+      activeTakes.delete(voice);
+      src.disconnect(); filter.disconnect(); gain.disconnect(); echo?.disconnect(); wall?.disconnect();
+      if (output) { output.disconnect(); if (activeSignal === output) activeSignal = null; }
+    };
+    src.start(now, offset);
+    src.stop(now + duration);
+  }
+
+  function stopRaceTakes() {
+    for (const {src, gain} of activeTakes) {
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(0, now, .006);
+      src.stop(now + .03);
+    }
+    lastWingTime = -1;
+  }
+
+  function playWing(level, rate, near) {
+    if (muted || !sfxLevel || !raceBank || ctx.state !== "running") return false;
+    if (level < .9 && ctx.currentTime - lastWingTime < .19) return true;
+    lastWingTime = ctx.currentTime;
+    const clip = wingClips[wingIndex++ % wingClips.length];
+    take(raceBank, ...clips[clip], rate, level, near ? 7600 : 2300, Infinity);
+    return true;
+  }
+
   // One local instrument marks the last race on each venue's card.
   // Each partial is [frequency ratio, amplitude, relative decay, attack pitch ratio].
   const signalVoices={
@@ -146,6 +220,11 @@ var Sfx = (function () {
     window.RaceBgm?.duck?.(duration*1000,1-.22*sfxLevel);
     const time=ctx.currentTime+.006,bus=ctx.createGain();
     activeSignal=bus;bus.connect(master);
+    if (raceBank) {
+      const rootHz = { bell: 392, drum: 108, horn: 220, flute: 523, wood: 330 };
+      take(raceBank, ...clips[voice], note/rootHz[voice], .81, 11000, duration, bus, region === "煉獄頂地域");
+      return;
+    }
     const mix=ctx.createGain();mix.connect(bus);
     let echo,wall;
     if(region==="煉獄頂地域"){
@@ -208,10 +287,12 @@ var Sfx = (function () {
           break;
         }
         case "wingRush":
+          if (playWing(.92, .89 * pr, true)) break;
           noise(t,.15,.10,940);
           noise(t+.07,.20,.055,2850);
           break;
         case "finish": // Strike on the wire, then an answering brass-like cadence under the crowd.
+          if (raceBank) { take(raceBank, ...clips.finish, 1, .96, 13000, Infinity); break; }
           noise(t,.065,.10,3000);
           tone(196,t,.36,"sine",.27);
           tone(392,t,.32,"triangle",.22);
@@ -279,6 +360,7 @@ var Sfx = (function () {
           tone(165, t + 0.05, 0.28, "sine", 0.16, 120);
           break;
         case "start": // レーススタートの号砲「パーンッ」（鋭い破裂音）
+          if (raceBank) { take(raceBank, ...clips.start, 1, .98, 14500, Infinity); break; }
           crowdBuffer();
           noise(t, 0.09, 0.45, 1600);                       // 破裂の胴
           noise(t, 0.07, 0.48, 3400);                       // 明るい芯（パッ）
@@ -287,6 +369,9 @@ var Sfx = (function () {
           tone(2750, t + 0.006, 0.11, "square", 0.10, 1500);// リング上層
           break;
         case "cheer": // ゴールの歓声「ワーッ」（観客のどよめき・スウェル）
+          if (finishRecording && finishRecording.duration > 3) {
+            take(finishRecording, 1.65, 1.0, pr, .46, 1900, Infinity); break;
+          }
           noiseSwell(t,        1.6, 0.16, 650,  0.5);  // 低いどよめき
           noiseSwell(t + 0.05, 1.5, 0.20, 1500, 0.7);  // 主体
           noiseSwell(t + 0.12, 1.3, 0.10, 3000, 0.9);  // 明るい上層
@@ -452,15 +537,17 @@ var Sfx = (function () {
   function setMuted(m) {
     muted = !!m;
     try { localStorage.setItem(MUTE_KEY, muted ? "1" : "0"); } catch (e) {}
-    if (muted) {stopVenueSignal();stopCrowd(true);}                                 // ミュートで歓声ループも止める
-    if (!muted) { ensure(); resume(); }
+    if (master) master.gain.setTargetAtTime(muted ? 0 : SFX_BASE * sfxLevel, ctx.currentTime, .006);
+    if (muted) {stopRaceTakes();stopVenueSignal();stopCrowd(true);}                                 // ミュートで歓声ループも止める
+    if (!muted) { ensure(); resume(); if (raceAudioWanted) prepareRaceAudio(); }
   }
 
   // ユーザー音量 0..1。master へ即反映＋localStorage 保存（表示専用＝着順/オッズ/配当に非干渉）。
   function setVolume(v) {
     sfxLevel = Math.max(0, Math.min(1, (v == null ? 1 : v)));
     try { localStorage.setItem(VOL_KEY, String(sfxLevel)); } catch (e) {}
-    if (master) { try { master.gain.value = SFX_BASE * sfxLevel; } catch (e) {} }
+    if (raceAudioWanted && sfxLevel && !muted && !raceBank) prepareRaceAudio();
+    if (master) { try { master.gain.setTargetAtTime(muted ? 0 : SFX_BASE * sfxLevel, ctx.currentTime, .008); } catch (e) {} }
   }
   function getVolume() { return sfxLevel; }
 
@@ -537,6 +624,9 @@ var Sfx = (function () {
     sting: sting,
     playVenueSignal: playVenueSignal,
     stopVenueSignal: stopVenueSignal,
+    prepareRaceAudio: prepareRaceAudio,
+    playWing: playWing,
+    stopRaceTakes: stopRaceTakes,
     prepareCrowd: prepareCrowd,
     startCrowd: startCrowd,
     confirmPhoto: confirmPhoto,
