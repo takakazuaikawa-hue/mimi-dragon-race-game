@@ -996,13 +996,16 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
         const flap=.12+.08*beat.glide+Math.atan(stroke*(.70+.42*wrist));
         const sin=Math.sin(flap),cos=Math.cos(flap);
         const fold=1-beat.amplitude*(.22+.12*beat.gather)*wrist*recovery;
+        // Pitch the leading edge into the airflow. The chord gives the
+        // membrane a readable surface head-on without pulling it inboard.
+        const incidence=.36+.17*(1-recovery)-.045*t;
         for(const {geo,side} of m.wings){
           const attr=geo.attributes.position;
           for(const i of bands[band]){
             const [chord,span]=coords[i],reach=span*1.15*fold;
             const camber=.18*beat.amplitude*Math.max(0,reach)*(1-t)*(1-recovery);
             attr.setXYZ(i,chord-(.21*recovery*beat.amplitude+.10*beat.kick)*span*wrist,
-              reach*sin+camber,side*reach*cos);
+              reach*sin+camber+chord*incidence,side*reach*cos);
           }
         }
       }

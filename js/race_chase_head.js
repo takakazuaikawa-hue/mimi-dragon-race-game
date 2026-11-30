@@ -263,7 +263,21 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
   const bridge=rubel ? eyeX-.08 : cut+.034;
   const endEye=Math.max(eyeX+.004,ends[row(eyeY)]);
   const qEye=clamp((.5-leftEye)/widths[row(eyeV)],.10,.96);
-  const width=rect.h*k*relativeHeight*img.width/img.height;
+  let frontHeight=relativeHeight;
+  const portraitAspect=img.width/img.height;
+  if(miruka){
+    // Her tall horns and flared ears make the head crop much larger than
+    // the skull. Fit those ears to the racing rib cage; keep the eye line
+    // and the profile from chin to horn tip registered to the original art.
+    const first=Math.ceil((rect.x+.20*rect.w-b.x)*nx/b.w);
+    const last=Math.floor((rect.x+.48*rect.w-b.x)*nx/b.w);
+    let ribRadius=0;
+    for(let y=0;y<=ny;y++)for(let x=first;x<=last;x++){
+      ribRadius=Math.max(ribRadius,depth[y*(nx+1)+x]);
+    }
+    if(ribRadius>0)frontHeight=Math.min(relativeHeight,2*1.45*ribRadius/(rect.h*k*portraitAspect));
+  }
+  const width=rect.h*k*frontHeight*portraitAspect;
   const pos=[],turnPose=[],uv=[],sideUV=[],rim=[],cheek=[],idx=[],rings=48,steps=40,cols=steps+3;
   // Profile outline behind the brow, cheek and chin in Miruka's painting.
   const cheekOutline=[[.348,.846],[.42,.807],[.50,.732],[.57,.659],[.67,.645],[.72,.67],[.77,.745],[.82,.811],[.86,.873],[.90,.954]];
@@ -300,7 +314,7 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
       // Keep Rubel's brow and muzzle at their measured profile positions.
       const tipTaper=miruka?Math.min(1,extent/.20):1;
       const faceX=rubel ? x : eyeX+.045+.078*muzzle-.085*q*q*tipTaper;
-      const faceY=eyeY+(v-eyeV)*relativeHeight-(rubel?.032:0);
+      const faceY=eyeY+(v-eyeV)*frontHeight-(rubel?.032:0);
       turnPose.push(skirt?0:(faceX-x)*rect.w*k,skirt?0:(y-cheekLift-faceY)*rect.h*k,0);
       uv.push(.5+q*extent,1-v);sideUV.push(sx,1-sy);
       rim.push(skirt ? 1 : miruka && v<.48 ? -1+T.MathUtils.smoothstep(v,.35,.48) : eyeBand && eyeBand*T.MathUtils.smoothstep(Math.abs(q)*extent,.075,.17));
@@ -371,7 +385,7 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
           const fy=sections===horn && sign>0?y+.012*(1-v/.568):y;
           const sx=(rect.x-b.x+px*rect.w)/b.w,sy=(rect.y-b.y+fy*rect.h)/b.h;
           pos.push((sx-.5)*b.w*k,(1-sy)*b.h*k,sign*(.5-fx)*width);
-          const frontY=eyeY+(v-eyeV)*relativeHeight;
+          const frontY=eyeY+(v-eyeV)*frontHeight;
           const frontX=sections===horn?lerp(.78,.914,T.MathUtils.smoothstep(v,.23,.55)):lerp(.80,.925,T.MathUtils.smoothstep(v,.40,.67));
           turnPose.push((frontX-px)*rect.w*k,(fy-frontY)*rect.h*k,0);
           uv.push(sign>0?fx:1-fx,1-v);sideUV.push(sx,1-sy);

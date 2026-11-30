@@ -187,9 +187,19 @@ function rcChaseLegs(T,id,body,canvas,rect,b,k,texture,winged){
   // The UVs of the moving limbs still point into the uncut, full-resolution art.
   pen.save();pen.globalCompositeOperation="destination-out";pen.beginPath();
   pen.moveTo(px(hindX-.105),py(belly-.15));
-  pen.bezierCurveTo(px(hindX+.04),py(belly-.08),px(.12),py(belly+.01),px(.25),py(belly+.015));
-  pen.quadraticCurveTo(px(foreX+.07),py(belly+.06),px(foreX+.23),py(belly-.12));
-  pen.lineTo(px(foreX+.23),h);pen.lineTo(px(hindX-.105),h);pen.closePath();pen.fill();pen.restore();
+  if(id==="miruka"){
+    // Her long breast tapers into the neck ahead of the folded foreleg.
+    // End the shin cut below that painted outline so it cannot notch the chest.
+    pen.bezierCurveTo(px(.04),py(.70),px(.15),py(.806),px(.25),py(.802));
+    pen.bezierCurveTo(px(.34),py(.817),px(.42),py(.862),px(.49),py(.832));
+    pen.bezierCurveTo(px(.55),py(.804),px(.60),py(.747),px(.65),py(.752));
+    pen.lineTo(px(.65),h);
+  }else{
+    pen.bezierCurveTo(px(hindX+.04),py(belly-.08),px(.12),py(belly+.01),px(.25),py(belly+.015));
+    pen.quadraticCurveTo(px(foreX+.07),py(belly+.06),px(foreX+.23),py(belly-.12));
+    pen.lineTo(px(foreX+.23),h);
+  }
+  pen.lineTo(px(hindX-.105),h);pen.closePath();pen.fill();pen.restore();
   return legs.length?{legs,hatchling:id==="poro",stride:3.50*Math.min(...legs.map(l=>l.l1+l.l2))}:null;
 }
 
