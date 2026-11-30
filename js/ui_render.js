@@ -226,6 +226,13 @@ function renderTitle() {
   volBtn.innerHTML = "<span>音量</span>";
   volBtn.onclick = (e) => { e.stopPropagation(); if (typeof showVolumePanel === "function") showVolumePanel(); };
   menu.appendChild(volBtn);
+  // 画面合わせ（js/screen_adjust.js）：機種やホーム画面に置いた時期で上下がずれる時に、プレイヤーが合わせる
+  if (window.ScreenAdjust) {
+    const fitBtn = el("button", "title-bar", "");
+    fitBtn.innerHTML = "<span>画面合わせ</span>";
+    fitBtn.onclick = (e) => { e.stopPropagation(); ScreenAdjust.open(); };
+    menu.appendChild(fitBtn);
+  }
   acts.appendChild(menu);
   wrap.appendChild(el("div", "title-artback", "タップでテキストを表示"));
   // ★画面ぜんぶが開始の当たり。ただしイラスト鑑賞中は「戻る」が先＝ここで始めない
@@ -1145,6 +1152,17 @@ function renderSettings() {
   sound.appendChild(volBtn);
   sound.appendChild(sBtn);
   app.appendChild(sound);
+
+  // 画面合わせ（js/screen_adjust.js）：上下のずれ・切れ・余白をプレイヤーが合わせる。既定は何もしない
+  if (window.ScreenAdjust) {
+    const fit = el("div", "set-row",
+      `<span class="set-ic">📐</span>` +
+      `<span class="set-tx"><span class="set-nm">画面合わせ</span><span class="set-sub">上下が切れる・余る時に</span></span>`);
+    const fitBtn = el("button", "set-toggle on", "調整");
+    fitBtn.onclick = () => ScreenAdjust.open();
+    fit.appendChild(fitBtn);
+    app.appendChild(fit);
+  }
 
   // 情報量（ヘッダのセレクタと同じ設定。簡易/標準/詳細/エキスパート）
   app.appendChild(el("div", "as-sec", "情報量（表示する数値の多さ）"));

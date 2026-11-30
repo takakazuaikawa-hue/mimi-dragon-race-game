@@ -11050,3 +11050,33 @@ body.home-mode #app::before { display: none; }
 .dlg-open .dlg-wait-pill { visibility: hidden; }
 @keyframes dlgWaitPulse { 0%,100% { box-shadow: 0 6px 20px rgba(0,0,0,.5), 0 0 8px rgba(255,211,77,.25); } 50% { box-shadow: 0 6px 20px rgba(0,0,0,.5), 0 0 20px rgba(255,211,77,.6); } }
 @media (prefers-reduced-motion: reduce) { .dlg-wait-pill { animation: none; } }
+
+/* ===== 画面合わせ（手動・js/screen_adjust.js）=====
+   html.scr-adj は上か下を 0 以外にした時だけ付く＝既定では何も変わらない。PC枠(min-width:540px)は対象外。 */
+@media (max-width: 539px) {
+  html.scr-adj { background-color: #0e1b1e; }   /* 表示範囲の外に見える帯を白でなくゲームの地の色に */
+  html.scr-adj body { box-sizing: border-box; padding-top: var(--adj-top, 0px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--adj-bot-in, 0px)); }
+  html.scr-adj body.home-mode, html.scr-adj body.title-mode { height: auto; min-height: 0; top: 0; bottom: calc(0px - var(--adj-bot, 0px)); }
+  html.scr-adj body.home-mode, html.scr-adj body.title-mode { padding-bottom: env(safe-area-inset-bottom, 0px); }   /* 下は bottom で動かす＝余白で二重に詰めない */
+  html.scr-adj .title-screen { min-height: calc(100dvh - var(--adj-top, 0px) + var(--adj-bot, 0px)); }
+  html.scr-adj body.title-mode .title-screen { height: calc(100dvh - var(--adj-top, 0px) + var(--adj-bot, 0px)); }
+}
+html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline-offset: -2px; }
+.scr-adj-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 9999;
+  width: min(340px, calc(100vw - 28px)); box-sizing: border-box; padding: 14px 14px 10px; border-radius: 14px;
+  background: rgba(14, 27, 30, .96); border: 1px solid rgba(230, 178, 74, .45); box-shadow: 0 16px 40px rgba(0,0,0,.6);
+  color: #f3ead6; font-size: 13px; }
+.scr-adj-h { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+.scr-adj-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.scr-adj-lb { flex: 1; display: flex; flex-direction: column; line-height: 1.35; }
+.scr-adj-lb small { font-size: 11px; color: #a9bbb5; }
+.scr-adj-row button { width: 44px; height: 40px; border-radius: 10px; border: 1px solid rgba(230,178,74,.5);
+  background: #1d3138; color: #ffe3a3; font-size: 20px; font-weight: 700; }
+.scr-adj-val { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; }
+.scr-adj-btns { display: flex; gap: 8px; margin-top: 10px; }
+.scr-adj-btns button { flex: 1; height: 40px; border-radius: 10px; border: 1px solid rgba(230,178,74,.45);
+  background: #1d3138; color: #f3ead6; font-size: 14px; font-weight: 700; }
+.scr-adj-btns .scr-adj-ok { background: #e6b24a; color: #1a1408; }
+.scr-adj-note { font-size: 11px; color: #c9d6d1; margin-top: 8px; line-height: 1.5; }
+.scr-adj-ro { font-size: 10.5px; color: #8fa49e; margin-top: 4px; font-variant-numeric: tabular-nums; }

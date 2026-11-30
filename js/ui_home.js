@@ -567,6 +567,8 @@ function renderHome() {
       h = frame.clientHeight - (parseFloat(fcs.paddingTop) || 0) - (parseFloat(fcs.paddingBottom) || 0);
     } else {
       h = (window.visualViewport ? window.visualViewport.height : window.innerHeight);
+      // 画面合わせ（js/screen_adjust.js）：下の端を伸ばした／詰めた分。上の余白は枠の位置(fr.top)に入る。既定 0
+      if (window.ScreenAdjust) h += ScreenAdjust.bottom();
       if (frame) {
         var fr = frame.getBoundingClientRect();
         h -= Math.max(0, fr.top);   // ヘッダー等で枠が下がっている分
