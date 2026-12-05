@@ -12,6 +12,8 @@
 
   const ID = "diary";
   const KEEP_DAYS = 30, MAX_PER_DAY = 30;
+  // 記号は gi() の線アイコン（天気は ui_konron_map.js の kmWxGi にそろえる）
+  const G = (n, c) => (typeof gi === "function" && n) ? gi(n, c) : "";
   const WEATHER_IC = { "快晴": "☀️", "晴れときどき霧": "🌤️", "霧ふかし": "🌫️", "通り雨のち晴れ": "🌦️", "薄曇り": "☁️", "夕焼け雲": "🌇", "海風つよし": "🌬️" };
   const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 
@@ -70,7 +72,7 @@
   box-shadow: inset 0 0 0 6px #5a2e20, inset 0 0 0 8px rgba(243,217,160,.5), 0 10px 26px rgba(0,0,0,.35); animation: ipdiary-cover 1.1s cubic-bezier(.5,0,.4,1) .45s forwards; }
 .ipdiary-cover b { font: 700 24px "Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing: .2em; }
 .ipdiary-cover small { font-size: 12px; letter-spacing: .3em; opacity: .8; }
-.ipdiary-cover i { width: 64px; height: 64px; border-radius: 50%; border: 2px solid rgba(243,217,160,.7); display: grid; place-items: center; font-style: normal; font-size: 30px; }
+.ipdiary-cover i { width: 64px; height: 64px; border-radius: 50%; border: 2px solid rgba(243,217,160,.7); display: grid; place-items: center; font-style: normal; font-size: 30px; color: #f3d9a0; box-shadow: inset 0 0 0 4px rgba(90,46,32,.6), inset 0 0 0 5px rgba(243,217,160,.35); }
 /* ポラロイド */
 .ipdiary-pols { display: flex; gap: 10px; overflow-x: auto; padding: 14px 4px 10px; scrollbar-width: thin; }
 .ipdiary-pol { position: relative; flex: none; width: 92px; padding: 5px 5px 4px; background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.22); transform: rotate(var(--rot)); animation: ipdiary-paste .55s cubic-bezier(.3,1.3,.5,1) both; animation-delay: var(--dl); }
@@ -287,7 +289,7 @@
         (rm ? "" : `<defs><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="4096" height="2751"><polyline class="ipdiary-draw" style="--dur:${dur.toFixed(2)}s;animation-delay:${(BASE + 0.35).toFixed(2)}s" points="${line}" fill="none" stroke="#fff" stroke-width="90" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/></mask></defs>`) +
         `<polyline points="${line}" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="66" stroke-linejoin="round" stroke-linecap="round"${rm ? "" : ` mask="url(#${id})"`}/>` +
         `<polyline points="${line}" fill="none" stroke="#c8503c" stroke-width="38" stroke-dasharray="70 50" stroke-linejoin="round" stroke-linecap="round"${rm ? "" : ` mask="url(#${id})"`}/>` +
-        (rm ? "" : `<g opacity="0"><set attributeName="opacity" to="1" begin="${(BASE + 0.35).toFixed(2)}s" fill="freeze"/><circle r="62" fill="#e9b850" stroke="#fff" stroke-width="16"/><text y="22" text-anchor="middle" font-size="62">👣</text>` +
+        (rm ? "" : `<g opacity="0"><set attributeName="opacity" to="1" begin="${(BASE + 0.35).toFixed(2)}s" fill="freeze"/><circle r="62" fill="#e9b850" stroke="#fff" stroke-width="16"/><g transform="translate(-33,-33) scale(2.75)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${(typeof GI_PATHS !== "undefined" && GI_PATHS.footprints) || ""}</g>` +
           `<animateMotion dur="${dur.toFixed(2)}s" begin="${(BASE + 0.35).toFixed(2)}s" fill="freeze" path="${path}"/><set attributeName="opacity" to="0" begin="${(BASE + 0.35 + dur + 0.2).toFixed(2)}s" fill="freeze"/></g>`) +
         `</svg>`;
     }
@@ -298,7 +300,7 @@
     const v = (day.v || []).filter(e => Array.isArray(e) && spotOk(e[0]));
     if (!v.length) return blankHtml(k, isToday);
     const w = day.w || "";
-    const head = `<div class="ipdiary-head">${dateHtml(k, isToday)}${w ? `<span class="ipdiary-wx">${WEATHER_IC[w] || "🌤️"} ${esc(w)}</span>` : ""}</div>`;
+    const head = `<div class="ipdiary-head">${dateHtml(k, isToday)}${w ? `<span class="ipdiary-wx">${(typeof kmWxGi === "function" && kmWxGi(w)) || WEATHER_IC[w] || ""} ${esc(w)}</span>` : ""}</div>`;
     let text = "";
     try { text = compose(k, v).map(esc).join(""); } catch (e) { text = ""; }
     return `<section class="ipdiary-page${isToday ? " ipdiary-today" : ""}">${head}${routeHtml(v)}${mapHtml(v)}`
@@ -310,7 +312,7 @@
   }
 
   function openDiary() {
-    const sh = IslandPlay.sheet("📔 旅の日記");
+    const sh = IslandPlay.sheet((typeof kmPlayTitle === "function") ? kmPlayTitle(ID, "旅の日記") : "旅の日記");
     let keys = [], today = 0, d = null;
     try {
       d = store(); today = IslandPlay.dayKey();
@@ -325,7 +327,7 @@
     const gapNote = i => { if (i <= 0) return ""; const g = dayDiff(keys[i - 1], keys[i]) - 1; return g > 0 ? `<div class="ipdiary-gap">この前に 白いページ ${g}日</div>` : ""; };
     sh.body.innerHTML = `<div class="ipdiary-book"><div class="ipdiary-lead">歩いた島が、一日一ページになります</div>
       <div class="ipdiary-nav"><button data-dir="-1">◀ 新しい日</button><span></span><button data-dir="1">前の日 ▶</button></div>
-      <div class="ipdiary-stage">${(BASE = RM() ? 0 : 1.2, "")}${pageOf(0)}${(BASE = 0, "")}${RM() ? "" : `<div class="ipdiary-cover"><i>📔</i><b>ミミの旅の日記</b><small>KONRON ISLAND</small></div>`}</div>
+      <div class="ipdiary-stage">${(BASE = RM() ? 0 : 1.2, "")}${pageOf(0)}${(BASE = 0, "")}${RM() ? "" : `<div class="ipdiary-cover"><i>${G("mountain")}</i><b>ミミの旅の日記</b><small>KONRON ISLAND</small></div>`}</div>
       <div class="ipdiary-gapbox"></div></div>`;
     const stage = sh.body.querySelector(".ipdiary-stage"), lab = sh.body.querySelector(".ipdiary-nav span");
     const prevB = sh.body.querySelector('[data-dir="-1"]'), nextB = sh.body.querySelector('[data-dir="1"]');

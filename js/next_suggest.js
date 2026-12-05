@@ -116,9 +116,10 @@ function nextSuggestRow(at, ctx) {
     row.appendChild(el("div", "nx-k", "このあとの島時間"));
     cands.forEach(function (s) {
       const b = el("button", "nx-chip");
-      b.innerHTML = "<span class='nx-ic'>" + s.icon + "</span>" +
+      // ★記号は線アイコン（データの絵文字を ui_icons の一式へ写す・goals.js mmGi）。対応が無ければ記号のまま。
+      b.innerHTML = "<span class='nx-ic'>" + ((typeof mmGi === "function") ? ((s.icon === "🐲" && /レース/.test(s.label) && typeof gi === "function") ? gi("race") : mmGi(s.icon)) : s.icon) + "</span>" +
         "<span class='nx-tx'><b>" + s.label + "</b><small>" + (s.sub || "") + "</small></span>" +
-        "<span class='nx-go'>▸</span>";
+        "<span class='nx-go'>" + ((typeof gi === "function") ? gi("next") : "▸") + "</span>";
       b.onclick = function () { try { s.go(); } catch (e) {} };
       row.appendChild(b);
     });

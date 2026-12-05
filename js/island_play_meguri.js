@@ -326,6 +326,11 @@
     poro: { shizuka: "ポロがミミの足もとにすわりこんで、同じほうをじっと見ている。", hanayaka: "ポロがしっぽをぶんぶん振って、ミミのまわりをくるくる回った。", fushigi: "ポロが耳をぴんと立てて、くるる、と小さく喉を鳴らした。" }
   };
   const NAME = { sake: "サケ", mizu: "ミズ", sumika: "スミカ", makura: "マクラ", celestia: "セレスティア", poro: "ポロ" };
+  // 記号は gi() の線アイコン（天気・時間帯は ui_konron_map.js の kmWxGi / kmSlotGi にそろえる）
+  const G = n => (typeof gi === "function" && n) ? gi(n) : "";
+  const WX = w => (typeof kmWxGi === "function" && kmWxGi(w)) || WX_IC[w] || "";
+  const SL = (k, ic) => (typeof kmSlotGi === "function" && kmSlotGi(k)) || ic || "";
+  const areaG = a => (typeof kmAreaGi === "function") ? kmAreaGi(a) : (a ? (a.ic || "") : "");
   const WX_IC = { "快晴": "☀️", "晴れときどき霧": "🌤️", "霧ふかし": "🌫️", "通り雨のち晴れ": "🌦️", "薄曇り": "☁️", "夕焼け雲": "🌇", "海風つよし": "🌬️" };
 
   // ── 小道具 ──────────────────────────────────────────
@@ -410,8 +415,8 @@
         const ov = document.createElement("div");
         ov.className = "ipmeguri-intro";
         ov.innerHTML = `<div class="ipmeguri-intro-ph" style="background-image:url('${img}')"></div>${fxHtml(n.k, n.weather, ev.id)}
-          <div class="ipmeguri-intro-cap"><small>${a ? a.ic + " " + a.name : ""}</small><b>${s.name || ""}</b><span>${n.ic || ""} ${n.k || ""}　${WX_IC[n.weather] || ""} ${n.weather || ""}</span></div>
-          <div class="ipmeguri-intro-title">✨ ${ev.title}</div>
+          <div class="ipmeguri-intro-cap"><small>${a ? areaG(a) + " " + a.name : ""}</small><b>${s.name || ""}</b><span>${SL(n.k, n.ic)} ${n.k || ""}　${WX(n.weather)} ${n.weather || ""}</span></div>
+          <div class="ipmeguri-intro-title">${G("sparkles")} ${ev.title}</div>
           <div class="ipmeguri-intro-skip">タップで進む</div>`;
         document.body.appendChild(ov);
         let done = false;
@@ -432,14 +437,14 @@
         const t = (comp !== "poro" && ev.c && ev.c[comp]) || (GEN[comp] && GEN[comp][ev.mood || "shizuka"]);
         if (t) lines.push({ s: comp === "poro" ? "narrator" : comp, t: t });
       }
-      const done = () => IslandPlay.toast("📖 巡り合わせ帳に記しました ——「" + ev.title + "」");
+      const done = () => IslandPlay.toast(G("book") + " 巡り合わせ帳に記しました ——「" + ev.title + "」");
       playIntro(ev, now()).then(() => {
         try {
           if (typeof Dialogue !== "undefined" && Dialogue && Dialogue.play) {
             const p = Dialogue.play(lines);
             if (p && p.then) p.then(done, () => {}); else done();
           } else {
-            IslandPlay.toast("✨ " + ev.title);
+            IslandPlay.toast(G("sparkles") + " " + ev.title);
             setTimeout(done, 1600);
           }
         } catch (e) {}
@@ -588,7 +593,7 @@
 
   // ── 帳（シート）──────────────────────────────────────────
   function openBook() {
-    const sh = IslandPlay.sheet("✨ 巡り合わせ帳");
+    const sh = IslandPlay.sheet((typeof kmPlayTitle === "function") ? kmPlayTitle(ID, "巡り合わせ帳") : "巡り合わせ帳");
     drawList(sh);
   }
   function drawList(sh) {
@@ -599,8 +604,8 @@
         ? "この空の下で、まだ見ぬ景色が、島のどこかで待っているかもしれない。"
         : (got >= total ? "島の空の顔を、すべて見届けた。それでも、空は毎日ちがう。" : "時間と天気が変われば、島はまた別の顔を見せる。");
       let h = `<div class="ipmeguri">` +
-        `<div class="ipmeguri-sky">${fxHtml(n.k, n.weather, "")}<small>いまの崑崙島</small><h3>${n.ic || ""} ${n.k || "—"}　${WX_IC[n.weather] || ""} ${n.weather || ""}</h3><p>${skyLine}</p></div>` +
-        `<div class="ipmeguri-prog"><b>巡り合わせ ${got} / ${total}</b><span>${chances > 0 ? "✨ いまの空で会えそう：" + chances : "天気は日ごとに変わる"}</span></div>` +
+        `<div class="ipmeguri-sky">${fxHtml(n.k, n.weather, "")}<small>いまの崑崙島</small><h3>${SL(n.k, n.ic)} ${n.k || "—"}　${WX(n.weather)} ${n.weather || ""}</h3><p>${skyLine}</p></div>` +
+        `<div class="ipmeguri-prog"><b>巡り合わせ ${got} / ${total}</b><span>${chances > 0 ? G("sparkles") + " いまの空で会えそう：" + chances : "天気は日ごとに変わる"}</span></div>` +
         `<div class="ipmeguri-bar"><i style="width:${Math.round(got / total * 100)}%"></i></div>`;
       if (!d.viewed || typeof d.viewed !== "object") d.viewed = {};
       const viewed = Object.assign({}, d.viewed); let freshN = 0;
@@ -611,20 +616,20 @@
       if (rest.length) groups.push({ a: { ic: "✦", name: "島のどこか" }, list: rest });
       groups.forEach(g => {
         const gg = g.list.filter(ev => d.seen[ev.id]).length;
-        h += `<div class="ipmeguri-area"><b>${g.a.ic} ${g.a.name}</b><span>${gg} / ${g.list.length}</span></div><div class="ipmeguri-grid">`;
+        h += `<div class="ipmeguri-area"><b>${areaG(g.a)} ${g.a.name}</b><span>${gg} / ${g.list.length}</span></div><div class="ipmeguri-grid">`;
         g.list.forEach(ev => {
           const rec = d.seen[ev.id], img = imgOf(ev), open = isOpen(ev.spot);
           if (rec) {
             const fresh = !viewed[ev.id];
             h += `<button class="ipmeguri-card${fresh ? " is-fresh" : ""}" data-ev="${ev.id}"${fresh ? ` style="animation-delay:${(freshN++ * .18).toFixed(2)}s"` : ""}><span class="ipmeguri-ph" style="background-image:url('${img}')"></span>` +
-              (fresh ? `<span class="ipmeguri-shine"></span><span class="ipmeguri-newtag">NEW</span>` : "") + `<span class="ipmeguri-wx">${(WX_IC[rec.w] || "") + " " + (rec.k || "")}</span>` +
+              (fresh ? `<span class="ipmeguri-shine"></span><span class="ipmeguri-newtag">NEW</span>` : "") + `<span class="ipmeguri-wx">${WX(rec.w) + " " + (rec.k || "")}</span>` +
               `<span class="ipmeguri-tx"><span class="ipmeguri-tt">${ev.title}</span><span class="ipmeguri-dt">${fmtDay(rec.d)}・${withTx(rec.c)}</span></span></button>`;
           } else if (open) {
-            const nowTag = match(ev, n) ? `<span class="ipmeguri-now">✨ いまの空</span>` : "";
+            const nowTag = match(ev, n) ? `<span class="ipmeguri-now">${G("sparkles")} いまの空</span>` : "";
             h += `<div class="ipmeguri-card ipmeguri-card--q"><span class="ipmeguri-ph" style="background-image:url('${img}')"></span>${nowTag}` +
               `<span class="ipmeguri-tx"><span class="ipmeguri-tt">？？？</span><span class="ipmeguri-dt">${ev.hint}</span></span></div>`;
           } else {
-            h += `<div class="ipmeguri-card ipmeguri-card--q ipmeguri-card--lock">${g.a.id ? `<span class="ipmeguri-ph" style="background-image:url('images/konron/area_${g.a.id}.webp')"></span>` : ""}<span class="ipmeguri-lk">🔒</span>` +
+            h += `<div class="ipmeguri-card ipmeguri-card--q ipmeguri-card--lock">${g.a.id ? `<span class="ipmeguri-ph" style="background-image:url('images/konron/area_${g.a.id}.webp')"></span>` : ""}<span class="ipmeguri-lk">${G("lock")}</span>` +
               `<span class="ipmeguri-tx"><span class="ipmeguri-tt">？？？</span><span class="ipmeguri-dt">${ev.hint}</span></span></div>`;
           }
         });
@@ -648,10 +653,10 @@
       const rec = D().seen[ev.id] || {}, s = spotOf(ev) || {}, a = areaOf(ev.spot);
       const cond = [(ev.k || []).join("・"), (ev.w || []).join("・")].filter(Boolean).join("　");
       sh.body.innerHTML = `<div class="ipmeguri ipmeguri-detail">` +
-        `<div class="ipmeguri-hero" style="background-image:url('${imgOf(ev)}')">${fxHtml(rec.k || (ev.k || [])[0] || "", rec.w || (ev.w || [])[0] || "", ev.id)}<div class="ipmeguri-cap"><small>${a ? a.ic + " " + a.name + " › " : ""}${s.name || ""}</small><h3>${ev.title}</h3></div></div>` +
+        `<div class="ipmeguri-hero" style="background-image:url('${imgOf(ev)}')">${fxHtml(rec.k || (ev.k || [])[0] || "", rec.w || (ev.w || [])[0] || "", ev.id)}<div class="ipmeguri-cap"><small>${a ? areaG(a) + " " + a.name + " › " : ""}${s.name || ""}</small><h3>${ev.title}</h3></div></div>` +
         `<div class="ipmeguri-prose">${ev.n.map(t => `<p>${t}</p>`).join("")}</div>` +
         `<div class="ipmeguri-voice">ミミ「${ev.m[0]}」</div>` +
-        `<div class="ipmeguri-meta">📖 ${fmtDay(rec.d)}・${withTx(rec.c)}${rec.k || rec.w ? "　（" + [rec.k, rec.w].filter(Boolean).join("・") + "）" : ""}${cond ? "<br>巡り合わせ：" + cond : ""}</div>` +
+        `<div class="ipmeguri-meta">${G("calendar")} ${fmtDay(rec.d)}・${withTx(rec.c)}${rec.k || rec.w ? "　（" + [rec.k, rec.w].filter(Boolean).join("・") + "）" : ""}${cond ? "<br>巡り合わせ：" + cond : ""}</div>` +
         `<button class="ipmeguri-back">← 帳にもどる</button></div>`;
       sh.body.scrollTop = 0;
       sh.body.querySelector(".ipmeguri-back").onclick = () => drawList(sh);
@@ -674,8 +679,8 @@
       const b = document.createElement("button");
       b.className = "ipmeguri-chip" + (unseen ? "" : " ipmeguri-chip--seen");
       b.innerHTML = unseen
-        ? `<span class="ipmeguri-ci">✨</span><span><b>今日はなにかありそう…</b><small>${n.k}・${n.weather}の空気が、いつもとちがう</small></span>`
-        : `<span class="ipmeguri-ci">📖</span><span><b>帳にある景色に、また会える日</b><small>巡り合わせ帳をひらく</small></span>`;
+        ? `<span class="ipmeguri-ci">${G("sparkles")}</span><span><b>今日はなにかありそう…</b><small>${n.k}・${n.weather}の空気が、いつもとちがう</small></span>`
+        : `<span class="ipmeguri-ci">${G("book")}</span><span><b>帳にある景色に、また会える日</b><small>巡り合わせ帳をひらく</small></span>`;
       b.onclick = openBook;
       return b;
     },
@@ -700,7 +705,7 @@
       if (d.today.ids.indexOf(ev.id) >= 0) return;
       d.today.ids.push(ev.id);
       IslandPlay.save();
-      afterReveal(() => IslandPlay.toast("✨ " + ev.a), 500);
+      afterReveal(() => IslandPlay.toast(G("sparkles") + " " + ev.a), 500);
     }
   });
 })();

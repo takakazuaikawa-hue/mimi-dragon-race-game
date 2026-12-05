@@ -83,19 +83,22 @@ function mexRollDoors() {
 }
 
 // ── 扉えらび画面 ───────────────────────────────────────────────────────
+// 図像（2026-12-06 監査）：記号は mall_rpg.js の rpgEmo/rpgGi（js/ui_icons.js の gi 一式）にそろえる。
+function _mexE(s) { return (typeof rpgEmo === "function") ? rpgEmo(s) : s; }
 function renderMexDoors() {
   const ex = RPG.express, d = rpgData();
   state.ui.screen = "mall_rpg";
+  if (typeof rpgGiStyle === "function") rpgGiStyle();
   const app = beginScreen();
   app.appendChild(mexHeader());
 
   if (!ex.doors) {   // ボス階＝店長戦へ直行
     const card = el("div", "mex-bosscard");
-    card.innerHTML = `<div class="mex-boss-ic">👑</div>` +
+    card.innerHTML = `<div class="mex-boss-ic">${_mexE("👑")}</div>` +
       `<div class="mex-boss-t">${ex.floor}F・名物店長があらわれる</div>` +
       `<div class="mex-boss-s">${ex.floor >= MEX_FLOORS ? "最上階。ここを抜ければ、戦利品は全部あなたのもの。" : "フロアの主。倒せば「買い物術」を覚える。"}</div>`;
     app.appendChild(card);
-    const go = el("button", "mex-go", "⚔️ 挑む");
+    const go = el("button", "mex-go", _mexE("⚔️ 挑む"));
     go.onclick = () => mexEnterBoss();
     app.appendChild(go);
     app.appendChild(mexFooter());
@@ -108,7 +111,7 @@ function renderMexDoors() {
     const seen = mexHas("eye");
     const b = el("button", "mex-door");
     b.innerHTML =
-      `<span class="mex-d-ic">${seen ? dr.ic : "🚪"}</span>` +
+      `<span class="mex-d-ic">${_mexE(seen ? dr.ic : "❓")}</span>` +
       `<span class="mex-d-n">${seen ? dr.n : "？？？"}</span>` +
       `<span class="mex-d-h">${seen ? dr.fl : dr.hint}</span>`;
     b.onclick = () => mexOpen(i);
@@ -121,20 +124,20 @@ function mexHeader() {
   const ex = RPG.express, d = rpgData();
   const h = el("div", "mex-head");
   h.innerHTML =
-    `<div class="mex-h-top"><b>🛗 エクスプレス</b><span>${ex.floor} / ${MEX_FLOORS} F</span></div>` +
+    `<div class="mex-h-top"><b>${(typeof rpgGi === "function" && rpgGi("zap")) || "🛗 "}エクスプレス</b><span>${ex.floor} / ${MEX_FLOORS} F</span></div>` +
     `<div class="mex-h-stat">` +
-      `<span class="mex-hp">❤️ ${Math.max(0, d.hp)}/${d.maxhp}</span>` +
-      `<span class="mex-mp">💧 ${d.mp}/${d.maxmp}</span>` +
-      `<span class="mex-g" title="冒険の財布（島コインとは別）">🪙 ${d.gold}<small>冒険G</small></span>` +
+      `<span class="mex-hp">${_mexE("❤️")}${Math.max(0, d.hp)}/${d.maxhp}</span>` +
+      `<span class="mex-mp">${_mexE("💧")}${d.mp}/${d.maxmp}</span>` +
+      `<span class="mex-g" title="冒険の財布（島コインとは別）">${_mexE("🪙")}${d.gold}<small>冒険G</small></span>` +
     `</div>` +
     (ex.build.length
-      ? `<div class="mex-build">${ex.build.map(id => { const b = mexBuildDef(id); return `<i title="${b.fl}">${b.ic} ${b.n}</i>`; }).join("")}</div>`
+      ? `<div class="mex-build">${ex.build.map(id => { const b = mexBuildDef(id); return `<i title="${b.fl}">${_mexE(b.ic)} ${b.n}</i>`; }).join("")}</div>`
       : `<div class="mex-build empty">買い物術：まだ無し（店長を倒すと覚える）</div>`);
   return h;
 }
 function mexFooter() {
   const box = el("div", "actions");
-  const out = el("button", "secondary", "🏠 途中でやめる（戦利品は持ち帰る）");
+  const out = el("button", "secondary", _mexE("🏠 途中でやめる（戦利品は持ち帰る）"));
   out.onclick = () => mexFinish("quit");
   box.appendChild(out);
   return box;
@@ -218,7 +221,7 @@ function mexLoot() {
   ex.loot.push(...got);
   rpgSave();
   mexPopup("🎁 ワゴンセール", `<div class="mex-ev-b">山積みのワゴンを掘る。……掘る。掘る。</div>` +
-    `<div class="mex-got">${got.map(g => `<span>${g}</span>`).join("")}</div>` +
+    `<div class="mex-got">${got.map(g => `<span>${_mexE(g)}</span>`).join("")}</div>` +
     `<div class="mex-mimi">「これ、ぜったい下のほうが本命なんだよね」</div>`, mexNextFloor);
 }
 // 売り場＝回復アイテムを買う（値切り上手で3割引）
@@ -234,8 +237,8 @@ function mexShop() {
   const draw = () => {
     body.innerHTML = `<div class="mex-ev-b">売り場に着いた。${mexHas("nego") ? "（値切り上手で3割引！）" : ""}</div>` +
       `<div class="mex-shop">` + items.map((it, i) =>
-        `<button class="mex-buy" data-i="${i}" ${d.gold < it.p ? "disabled" : ""}>${it.ic} ${it.n}<small>🪙${it.p} 冒険G</small></button>`).join("") + `</div>` +
-      `<div class="mex-mimi">所持 🪙${d.gold} 冒険G（島コインは使わない）</div>`;
+        `<button class="mex-buy" data-i="${i}" ${d.gold < it.p ? "disabled" : ""}>${_mexE(it.ic)} ${it.n}<small>${_mexE("🪙")}${it.p} 冒険G</small></button>`).join("") + `</div>` +
+      `<div class="mex-mimi">所持 ${_mexE("🪙")}${d.gold} 冒険G（島コインは使わない）</div>`;
     body.querySelectorAll(".mex-buy").forEach(b => {
       b.onclick = () => {
         const it = items[+b.getAttribute("data-i")];
@@ -260,7 +263,7 @@ function mexRest() {
   d.hp = Math.min(d.maxhp, d.hp + hh); d.mp = Math.min(d.maxmp, d.mp + mm);
   rpgSave();
   mexPopup("☕ 休憩スペース", `<div class="mex-ev-b">ベンチに座って、ひと息。</div>` +
-    `<div class="mex-got"><span>❤️ +${hh}</span><span>💧 +${mm}</span></div>` +
+    `<div class="mex-got"><span>${_mexE("❤️")}+${hh}</span><span>${_mexE("💧")}+${mm}</span></div>` +
     `<div class="mex-mimi">「……このまま寝たら、たぶん閉店まで起きない」</div>`, mexNextFloor);
 }
 // ハプニング＝コメディ＋小さな効果
@@ -276,7 +279,7 @@ function mexEvent() {
     ? `<img class="mex-ev-art" src="images/rpg/${ev.img}.webp" alt="" decoding="async" onerror="this.remove()">`
     : "";
   mexPopup(`${ev.ic} ${ev.t}`, art + `<div class="mex-ev-b">${ev.body}</div>` +
-    (line ? `<div class="mex-got">${line}</div>` : "") +
+    (line ? `<div class="mex-got">${_mexE(line)}</div>` : "") +
     `<div class="mex-mimi">${ev.mimi}</div>`, mexNextFloor);
 }
 
@@ -298,7 +301,7 @@ function mexGrantBuild(after) {
   body.innerHTML = `<div class="mex-ev-b">店長が「見どころがある」と、コツを教えてくれた。<br>どちらか<b>ひとつ</b>を覚える（このラン限り）。</div>`;
   const row = el("div", "mex-picks");
   offer.forEach(b => {
-    const btn = el("button", "mex-pick", `<span class="mp-ic">${b.ic}</span><b>${b.n}</b><small>${b.fl}</small>`);
+    const btn = el("button", "mex-pick", `<span class="mp-ic">${_mexE(b.ic)}</span><b>${b.n}</b><small>${b.fl}</small>`);
     btn.onclick = () => {
       ex.build.push(b.id);
       if (b.id === "guts") { const d = rpgData(); d.maxhp += 12; d.hp = Math.min(d.maxhp, d.hp + 12); }
@@ -333,19 +336,19 @@ function mexFinish(how) {
   if (typeof rpgSave === "function") rpgSave();
   const body = el("div");
   body.innerHTML =
-    `<div class="mex-res-t">${how === "clear" ? "🏆 屋上まで制覇！" : how === "lost" ? "💤 力尽きた……" : "🚪 引き上げた"}</div>` +
+    `<div class="mex-res-t">${_mexE(how === "clear" ? "🏆 屋上まで制覇！" : how === "lost" ? "💤 力尽きた……" : "🚪 引き上げた")}</div>` +
     `<div class="mex-got big">` +
-      `<span>🪙 冒険G ${earned >= 0 ? "+" : ""}${earned}G</span>` +
-      (ex.build.length ? `<span>🛒 ${ex.build.length}つの買い物術</span>` : "") +
+      `<span>${_mexE("🪙")} 冒険G ${earned >= 0 ? "+" : ""}${earned}G</span>` +
+      (ex.build.length ? `<span>${_mexE("🛒")} ${ex.build.length}つの買い物術</span>` : "") +
     `</div>` +
-    (outfit ? `<div class="mex-outfit">👗 <b>${outfit.name}</b> を持ち帰った！</div>` : "") +
-    (best.gold || best.steps ? `<div class="mex-best">🏅 自己ベスト更新！${best.gold ? " 獲得ゴールド" : ""}${best.steps ? " 最短クリア" : ""}</div>` : "") +
-    (ex.loot.length ? `<div class="mex-lootlist">${ex.loot.slice(0, 8).map(l => `<span>${l}</span>`).join("")}</div>` : "") +
+    (outfit ? `<div class="mex-outfit">${_mexE("👗")} <b>${outfit.name}</b> を持ち帰った！</div>` : "") +
+    (best.gold || best.steps ? `<div class="mex-best">${_mexE("🏅")} 自己ベスト更新！${best.gold ? " 獲得ゴールド" : ""}${best.steps ? " 最短クリア" : ""}</div>` : "") +
+    (ex.loot.length ? `<div class="mex-lootlist">${ex.loot.slice(0, 8).map(l => `<span>${_mexE(l)}</span>`).join("")}</div>` : "") +
     `<div class="mex-mimi">${how === "clear" ? "「ふぅ……戦利品、両手いっぱい！」" : "「……また来よう。ワゴンは逃げない」"}</div>`;
   const row = el("div", "mex-picks");
-  const again = el("button", "mex-pick", `<span class="mp-ic">🛗</span><b>もう一度</b><small>エクスプレスに乗る</small>`);
+  const again = el("button", "mex-pick", `<span class="mp-ic">${(typeof rpgGi === "function" && rpgGi("zap")) || "🛗"}</span><b>もう一度</b><small>エクスプレスに乗る</small>`);
   again.onclick = () => { document.querySelectorAll(".navpop-ov").forEach(e => e.remove()); rpgStartExpress(); };
-  const home = el("button", "mex-pick", `<span class="mp-ic">🏬</span><b>モールへ</b><small>きせかえ・龍舎へ</small>`);
+  const home = el("button", "mex-pick", `<span class="mp-ic">${_mexE("🏬")}</span><b>モールへ</b><small>きせかえ・龍舎へ</small>`);
   home.onclick = () => { document.querySelectorAll(".navpop-ov").forEach(e => e.remove()); if (typeof renderMall === "function") renderMall(); else renderMallRpg(); };
   row.appendChild(again); row.appendChild(home);
   body.appendChild(row);
@@ -360,7 +363,8 @@ function mexPopup(title, html, after) {
 function mexPopupEl(title, bodyEl, after, noClose) {
   const ov = el("div", "navpop-ov");
   const box = el("div", "navpop mex-pop");
-  box.innerHTML = `<div class="navpop-t">${title}</div>`;
+  if (typeof rpgGiStyle === "function") rpgGiStyle();
+  box.innerHTML = `<div class="navpop-t">${_mexE(title)}</div>`;
   const body = el("div", "infopop-body"); body.appendChild(bodyEl);
   box.appendChild(body);
   if (!noClose) {

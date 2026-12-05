@@ -160,7 +160,7 @@ function _showLivingCutin(lv, rk) {
     const treeOpen = (typeof getStoryFlag === "function") && getStoryFlag("_chapter_intro_3");
     const cap = (typeof livingLevelCap === "function") ? livingLevelCap(state) : 10;
     if (treeOpen && cap <= lv && lv < LIVING_RANKS.length) {
-      capLine = `<div class="mm-row"><span class="mm-ic">🌳</span><div><b>次の暮らしには、くらしツリー</b>` +
+      capLine = `<div class="mm-row"><span class="mm-ic">${gi("trees")}</span><div><b>次の暮らしには、くらしツリー</b>` +
         `<small>ここから上は、的中を重ねるだけでは上がりません。くらしスキルツリーを ${LIVING_NODES_PER_LV} 個進めるごとに、上の暮らしがひとつ開きます。</small></div></div>`;
     }
   } catch (e) {}
@@ -170,7 +170,7 @@ function _showLivingCutin(lv, rk) {
   //   🏅・Lv・称号を既に持っているので、見出しは重ねない。
   box.innerHTML =
     `<div class="infopop-body">` +
-      `<div class="mm-row"><span class="mm-ic">🏅</span><div><b>Lv.${lv}　${rk.title}</b><small>${rk.note}</small></div></div>` +
+      `<div class="mm-row"><span class="mm-ic">${giRank()}</span><div><b>Lv.${lv}　${rk.title}</b><small>${rk.note}</small></div></div>` +
       capLine +
     `</div>`;
   const btns = el("div", "navpop-btns");
@@ -308,7 +308,7 @@ function _showUnlockBanner(o) {
   const t = el("div", "unlock-banner");
   t.setAttribute("role", "status");
   t.innerHTML =
-    `<span class="ub-ic">${o.icon || "🔓"}</span>` +
+    `<span class="ub-ic">${(typeof mmGi === "function") ? mmGi(o.icon || "🔓") : (o.icon || "🔓")}</span>` +   // 記号は線アイコンへ（goals.js mmGi・対応が無ければそのまま）
     `<span class="ub-tx"><b>${o.title || ""}</b><small>${o.body || ""}</small></span>` +
     `<span class="ub-go">${o.cta || "見る ▸"}</span>` +
     `<button type="button" class="ub-x" aria-label="閉じる">×</button>`;

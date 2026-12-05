@@ -20,10 +20,13 @@
     showInfoPopup("景色から、島の裏側へ", "<p>現地で気になるものを調べ、二つの手掛かりを結んで、行き先を予想します。地図でそこへ行き、調べ方を選んで確かめてみてください。</p><p>違っていてもお金や手掛かりは失いません。その場所で見えたことが、考え直す根拠になります。発見した場所と住民の言葉は、手帖に残ります。</p><p>企画書は、何を守りたいかを考える記録です。保存だけで施設が建ったり、輸出益が入ったりすることはありません。</p>");
   }
   const noteButton = (label, cls, action) => { const b = document.createElement("button"); b.className = cls; b.textContent = label; b.onclick = action; return b; };
+  // 同行の顔の枠（ひとり＝空の枠に足あと・顧問＝立ち絵の顔・ポロ＝肉球）。記号は gi() の線アイコン
+  const _G = n => (typeof gi === 'function' && n) ? gi(n) : '';
+  function partyAv(id){ if(id==='solo')return `<span class="id-party-av is-empty">${_G('footprints')}</span>`; if(['sake','mizu','sumika'].includes(id))return `<span class="id-party-av"><img src="images/cast/stand/${id}.webp" alt=""></span>`; return `<span class="id-party-av">${_G(id==='poro'?'paw':'user')}</span>`; }
   function party(host,local){
     if(!stories)return;
-    const d=document.createElement('details');d.className='id-party';d.innerHTML=`<summary>今日、一緒にめぐる相手：${esc(stories.companions[companion()].short)}<small>同行を選ぶ${!state.player.discoveryCompanion?' · NEW':''}</small></summary>`;
-    for(const id of availableParty()){const c=stories.companions[id],b=noteButton('', 'id-party-choice'+(companion()===id?' selected':''),()=>{state.player.discoveryCompanion=id;state.ui._discoveryTalk=null;saveGame();if(local)_kmRenderPanel();else renderIslandDiscovery();});b.dataset.companion=id;b.innerHTML=`<b>${esc(c.name)}</b><span>${esc(c.intro)}</span>`;d.appendChild(b);}host.appendChild(d);
+    const d=document.createElement('details');d.className='id-party';d.innerHTML=`<summary>${partyAv(companion())}今日、一緒にめぐる相手：${esc(stories.companions[companion()].short)}<small>同行を選ぶ${!state.player.discoveryCompanion?' · NEW':''}</small></summary>`;
+    for(const id of availableParty()){const c=stories.companions[id],b=noteButton('', 'id-party-choice'+(companion()===id?' selected':''),()=>{state.player.discoveryCompanion=id;state.ui._discoveryTalk=null;saveGame();if(local)_kmRenderPanel();else renderIslandDiscovery();});b.dataset.companion=id;b.innerHTML=`${partyAv(id)}<b>${esc(c.name)}</b><span>${esc(c.intro)}</span>`;d.appendChild(b);}host.appendChild(d);
   }
   function talkHTML(caseId,stage,withId,observationId){
     if(!stories)return '';
@@ -53,7 +56,7 @@
     if (!context().enabled) return;
     const v = view(), n = v.cases.filter(c => c.finding).length;
     const b = noteButton("", "id-entry", () => renderIslandDiscovery());
-    b.innerHTML = '<span class="id-entry-icon">⌁</span><span><small>ISLAND FIELD NOTES' + (!state.player.islandDiscovery ? ' · NEW' : '') + '</small><b>景色の向こうを、見つけに。</b><em>' + (n ? "見つけた場所と、まだ気になること" : "湯気も、荷船も。どこかにつながっている。") + '</em></span><i>›</i>';
+    b.innerHTML = '<span class="id-entry-icon">' + ((typeof gi === "function") ? gi("compass") : "") + '</span><span><small>ISLAND FIELD NOTES' + (!state.player.islandDiscovery ? ' · NEW' : '') + '</small><b>景色の向こうを、見つけに。</b><em>' + (n ? "見つけた場所と、まだ気になること" : "湯気も、荷船も。どこかにつながっている。") + '</em></span><i>›</i>';
     host.appendChild(b);
   };
   window.appendIslandDiscoveryPlace = function (host, spotId) {

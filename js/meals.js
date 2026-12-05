@@ -378,4 +378,58 @@ function mealTierUnlocked(tierId) {
 function mealTierRequirement(tierId) {
   return tierId === "shinbo" ? "第5話の読了" : "第4話の読了、または最高資産100万";
 }
-if (typeof window !== "undefined") { window.MEALS = MEALS; window.MEAL_TIERS = MEAL_TIERS; }
+// =========================================================================
+// ★まだ出会っていない一皿の「空の器」（2026-12-06・安っぽさ監査の上位3）。
+//   旧＝未食カードが「❔／？？？」の繰り返しで、屋台の絵から無記名の値札一覧に落ちていた。
+//   伏せるのは料理名だけ。器（どんぶり・串・皿・甘味・湯のみ）の影と湯気で「何かがある」を見せる。
+//   器の形は料理の絵文字（m.icon）から決める＝どの皿かは名前を見るまで分からない程度の粗さ。
+//   使い方：未食の皿のアイコン欄で `mealSilhouetteHTML(m)` を "❔" の代わりに出す（ui_meta.js renderMeals／showMealDetail、
+//   scene_konron.js の屋台一覧）。表示専用・数値には触れない。
+// =========================================================================
+var _MEAL_VESSEL = {
+  bowl:   ["🍜", "🍲", "🍛", "🍚", "🥘", "🍝", "🫘"],
+  skewer: ["🍢", "🍡", "🌭", "🍗", "🍖", "🦑", "🐙", "🍤"],
+  sweet:  ["🧁", "🍰", "🍮", "🍬", "🍫", "🍧", "🍌"],
+  cup:    ["🍶", "🍵"]
+};
+function mealVesselOf(m) {
+  var ic = String((m && m.icon) || "").replace(/️/g, "");
+  for (var k in _MEAL_VESSEL) if (_MEAL_VESSEL[k].indexOf(ic) >= 0) return k;
+  return "plate";
+}
+function mealSilhouetteHTML(m, cls) {
+  _mealSilCss();
+  var v = mealVesselOf(m);
+  var hot = (v === "bowl" || v === "cup" || v === "skewer");
+  var body = {
+    bowl:   '<path d="M10 25h44c0 10-9.5 17-22 17S10 35 10 25z"/><ellipse cx="32" cy="25" rx="22" ry="3.2" class="ms-rim"/><path d="M24 42.5h16l-2 3.5H26z"/>',
+    skewer: '<path d="M14 40h36c0 2.6-8 4.5-18 4.5S14 42.6 14 40z"/><path d="M17 37 47 13" class="ms-stick"/><circle cx="25" cy="30.6" r="4.6"/><circle cx="32.2" cy="24.8" r="4.6"/><circle cx="39.4" cy="19" r="4.6"/>',
+    sweet:  '<path d="M12 40h40c0 2.8-9 4.8-20 4.8S12 42.8 12 40z"/><path d="M20 39c0-9 5.4-15 12-15s12 6 12 15z"/><circle cx="32" cy="21.5" r="2.6"/>',
+    cup:    '<path d="M20 22h24l-2.4 18.5c-.3 2.2-2.2 3.8-4.4 3.8H26.8c-2.2 0-4.1-1.6-4.4-3.8z"/><ellipse cx="32" cy="22" rx="12" ry="2.4" class="ms-rim"/>',
+    plate:  '<ellipse cx="32" cy="39" rx="23" ry="5.4"/><path d="M19 37c1.4-7.4 6.6-12 13-12s11.6 4.6 13 12z"/>'
+  }[v];
+  var steam = hot
+    ? '<g class="ms-steam"><path d="M25 17c-2.6-3 2.6-5 0-8.5"/><path d="M32 15c-2.6-3 2.6-5 0-8.5"/><path d="M39 17c-2.6-3 2.6-5 0-8.5"/></g>'
+    : '<g class="ms-glint"><path d="M45 12v5M42.5 14.5h5"/></g>';
+  return '<span class="meal-sil meal-sil--' + v + (cls ? " " + cls : "") + '" role="img" aria-label="まだ出会っていない一皿">' +
+    '<svg viewBox="0 0 64 48" aria-hidden="true">' + steam + '<g class="ms-body">' + body + '</g></svg></span>';
+}
+function _mealSilCss() {
+  if (typeof document === "undefined" || document.getElementById("gi-meals")) return;
+  var st = document.createElement("style"); st.id = "gi-meals";
+  st.textContent =
+    ".meal-sil{display:inline-flex;align-items:center;justify-content:center;width:2.6em;height:2em;color:rgba(255,226,170,.55)}" +
+    ".meal-card-ic .meal-sil{font-size:30px}.meal-pop-ic .meal-sil{font-size:44px}.mm-ic .meal-sil{font-size:12px;vertical-align:-.3em}" +
+    ".meal-sil svg{width:100%;height:100%;overflow:visible}" +
+    ".meal-sil .ms-body{fill:currentColor;opacity:.42}" +
+    ".meal-sil .ms-rim{fill:currentColor;opacity:.9}" +
+    ".meal-sil .ms-stick{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}" +
+    ".meal-sil .ms-steam path,.meal-sil .ms-glint path{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;opacity:.55}" +
+    ".meal-sil .ms-steam path{animation:msSteam 2.8s ease-in-out infinite}" +
+    ".meal-sil .ms-steam path:nth-child(2){animation-delay:.9s}.meal-sil .ms-steam path:nth-child(3){animation-delay:1.8s}" +
+    "@keyframes msSteam{0%{opacity:0;transform:translateY(3px)}35%{opacity:.6}100%{opacity:0;transform:translateY(-4px)}}" +
+    "@media (prefers-reduced-motion:reduce){.meal-sil .ms-steam path{animation:none;opacity:.45}}";
+  document.head.appendChild(st);
+}
+
+if (typeof window !== "undefined") { window.MEALS = MEALS; window.MEAL_TIERS = MEAL_TIERS; window.mealSilhouetteHTML = mealSilhouetteHTML; }

@@ -15,13 +15,14 @@ let _snsTab = "feed";
 function renderSns(tab) {
   if (typeof broadcastOn === "function" && !broadcastOn()) {   // Ⓐ 早期解放を封じる：SNSはスマホ購入(配信モード)で開く。
     if (typeof renderHome === "function") renderHome();
-    if (typeof showInfoPopup === "function") showInfoPopup("📱 Pyogram（SNS）",
-      `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ使えません</b><small>スマホを手に入れると、ミミのSNSがはじまります。</small></div></div>`);
+    if (typeof showInfoPopup === "function") showInfoPopup("Pyogram（SNS）",
+      `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ使えません</b><small>スマホを手に入れると、ミミのSNSがはじまります。</small></div></div>`);
     return;
   }
   if (tab) _snsTab = ({ timeline: "feed", home: "feed", fanletters: "dm", letters: "dm", profile: "profile" }[tab]) || tab;
   if (["feed", "profile", "dm"].indexOf(_snsTab) < 0) _snsTab = "feed";
   state.ui.screen = "sns";
+  _igIconCss();
   const app = beginScreen();
   const ig = el("div", "ig-app");
 
@@ -39,13 +40,13 @@ function renderSns(tab) {
   // 右側＝❓遊び方 ＋ ✉️DM（2つ並ぶので入れ物でまとめる。topbarは space-between なので直付けすると散る）
   const acts = el("div", "ig-topacts");
   const helpBtn = el("button", "ig-top-help");
-  helpBtn.innerHTML = "❓";
+  helpBtn.innerHTML = gi("help");
   helpBtn.title = "Pyogramの遊び方";
   helpBtn.onclick = () => showSnsHelp();
   acts.appendChild(helpBtn);
   const dmBtn = el("button", "ig-top-dm");
   const unread = (typeof snsUnreadLetters === "function") ? snsUnreadLetters() : 0;
-  dmBtn.innerHTML = `✉️${unread ? `<span class="ig-dmbadge">${unread}</span>` : ""}`;
+  dmBtn.innerHTML = `${gi("send")}${unread ? `<span class="ig-dmbadge">${unread}</span>` : ""}`;
   dmBtn.onclick = () => { _snsTab = "dm"; renderSns(); };
   acts.appendChild(dmBtn);
   top.appendChild(acts);
@@ -65,9 +66,9 @@ function renderSns(tab) {
     b.onclick = () => { _snsTab = id; renderSns(); };
     return b;
   };
-  nav.appendChild(mkNav("feed", "🏠", "フィード"));
-  nav.appendChild(mkNav("profile", "👤", "プロフィール"));
-  const dn = mkNav("dm", "✉️", "メッセージ");
+  nav.appendChild(mkNav("feed", gi("home"), "フィード"));
+  nav.appendChild(mkNav("profile", gi("user"), "プロフィール"));
+  const dn = mkNav("dm", gi("mail"), "メッセージ");
   if (unread) { const d = el("span", "ig-nav-dot"); dn.appendChild(d); }
   nav.appendChild(dn);
   ig.appendChild(nav);
@@ -87,16 +88,16 @@ function renderSns(tab) {
 //   Instagramの文法をそのまま説明するのではなく、「この島で何をすると何が起きるか」を書く。
 function showSnsHelp() {
   if (typeof showInfoPopup !== "function") return;
-  showInfoPopup("📱 Pyogram の遊び方",
-    `<div class="mm-row"><span class="mm-ic">🏠</span><div><b>フィード</b>` +
-      `<small>島のみんなの投稿が流れます。写真をダブルタップ、または♡でいいね。💬から返事を選ぶと会話が続きます。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">📊</span><div><b>きょうのお題（ストーリーズ）</b>` +
+  showInfoPopup("Pyogram の遊び方",
+    `<div class="mm-row"><span class="mm-ic">${gi("home")}</span><div><b>フィード</b>` +
+      `<small>島のみんなの投稿が流れます。写真をダブルタップ、または${gi("heart")}でいいね。${gi("comment")}から返事を選ぶと会話が続きます。</small></div></div>` +
+    `<div class="mm-row"><span class="mm-ic">${gi("chart")}</span><div><b>きょうのお題（ストーリーズ）</b>` +
       `<small>上の「きょうのお題」から投票できます。答えると島のみんなの回答の割合が見られます。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">＋</span><div><b>自分で投稿する</b>` +
-      `<small>ストーリーズ左端の「あなた＋」から。島めぐりで撮った写真（スポットの📸）にひとこと添えて出すと、プロフィールに並んでいいねが伸びます。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">👤</span><div><b>プロフィール</b>` +
+    `<div class="mm-row"><span class="mm-ic">${gi("plus")}</span><div><b>自分で投稿する</b>` +
+      `<small>ストーリーズ左端の「あなた＋」から。島めぐりで撮った写真（スポットの${gi("camera")}）にひとこと添えて出すと、プロフィールに並んでいいねが伸びます。</small></div></div>` +
+    `<div class="mm-row"><span class="mm-ic">${gi("user")}</span><div><b>プロフィール</b>` +
       `<small>フォロワー数と、投稿した写真の3列グリッド。連続ログインのハイライトもここに溜まります。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">✉️</span><div><b>メッセージ（ファンレター）</b>` +
+    `<div class="mm-row"><span class="mm-ic">${gi("mail")}</span><div><b>メッセージ（ファンレター）</b>` +
       `<small>あなたの戦績や物語の進みに応じて、島の人たちから手紙が届きます。赤い数字は未読の数です。</small></div></div>` +
     `<div class="mm-note">※ SNSは<b>表示専用</b>です。いいねもフォロワーも、レースの着順・オッズ・配当には一切影響しません。</div>`);
 }
@@ -111,6 +112,45 @@ function maybeShowSnsHelpFirstTime() {
 }
 
 // =========================== 🏠 フィード ===========================
+// ★アバターと操作アイコン（2026-12-06・絵文字→デザインしたアイコン）。投稿本文の絵文字はそのまま。
+//   ミミ＝今の衣装の顔、顧問＝立ち絵の顔、ほかの書き手＝線のアイコンを色つきの丸に。
+const _IG_FACE = { "@sake_oyakata": "sake", "サケ・ウダダ": "sake", "@mizu_market": "mizu", "ミズ": "mizu",
+  "@makura_live": "makura", "@sumika_village": "sumika", "@celestia_sky": "celestia", "セレスティア": "celestia",
+  "ミズ・アオラ": "mizu", "スミカ・ラグナ": "sumika", "マクラ": "makura", "実況マクラ": "makura", "セレスティア・ブラックメテオ": "celestia" };
+function _igAv(cls, ic, who) {
+  const k = String(ic || "").replace(/\uFE0F/g, "");
+  if (k === "🐰" || who === "@mimi_yosou") {
+    const s = (typeof mimiAvatarStyle === "function") ? mimiAvatarStyle() : "";
+    if (s) return `<span class="${cls} ig-av-face" style="${s}"></span>`;
+  }
+  const f = _IG_FACE[who];
+  if (f) return `<span class="${cls} ig-av-face" style="background:#1c1c1c url('images/cast/${f}.png') 50% 14%/cover no-repeat"></span>`;
+  return `<span class="${cls} ig-av-ic">${_emo2gi(ic, "user")}</span>`;
+}
+function _igIconCss() {
+  if (typeof document === "undefined" || document.getElementById("gi-sns")) return;
+  const st = document.createElement("style"); st.id = "gi-sns";
+  st.textContent =
+    ".ig-av-face{font-size:0}" +
+    ".ig-av-ic{color:#f5d7e2;background:radial-gradient(circle at 35% 30%,#3a2f3a,#1d1a20)}" +
+    ".ig-av-ic .gi{width:52%;height:52%;vertical-align:0}" +
+    ".ig-av-ic.poll{color:#fff;background:linear-gradient(135deg,#f9a03f,#e1306c 55%,#833ab4)}" +
+    ".ig-like .gi,.ig-comment .gi,.ig-share .gi,.ig-save .gi{width:25px;height:25px;vertical-align:0;color:#fafafa}" +
+    ".ig-like.on .gi{color:#ff3040;fill:#ff3040}.ig-save.on .gi{fill:currentColor}" +
+    ".ig-heart-burst .gi{width:96px;height:96px;color:#fff;fill:#fff;filter:drop-shadow(0 4px 18px rgba(0,0,0,.5))}" +
+    ".ig-top-help,.ig-top-dm{color:#fafafa}.ig-top-help .gi,.ig-top-dm .gi{width:23px;height:23px;vertical-align:0}" +
+    ".ig-nav-ic .gi{width:24px;height:24px;vertical-align:0}.ig-nav-b.on .ig-nav-ic .gi{stroke-width:2.5}" +
+    ".ig-hi-c .gi{width:24px;height:24px;vertical-align:0}" +
+    ".ig-st-x .gi{width:20px;height:20px;vertical-align:0}" +
+    ".ig-verif{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#3897f0;color:#fff;vertical-align:-2px}" +
+    ".ig-verif .gi{width:10px;height:10px;stroke-width:3.2;vertical-align:0}" +
+    ".ig-tagtab .gi{width:20px;height:20px;vertical-align:-4px}" +
+    ".ig-cell-mine{display:inline-flex;width:18px;height:18px;border-radius:50%;align-items:center;justify-content:center;background:rgba(0,0,0,.55);color:#fff}.ig-cell-mine .gi{width:11px;height:11px;vertical-align:0}" +
+    ".ig-buzz .gi{width:1em;height:1em;margin-right:2px;vertical-align:-.15em}" +
+    ".ig-com-ic{display:inline-flex;margin-right:4px;opacity:.75}.ig-com-ic .gi{width:1em;height:1em}" +
+    ".mm-ic .gi{vertical-align:-.15em}";
+  document.head.appendChild(st);
+}
 function _igFeed(body, ci) {
   // ストーリーズ
   body.appendChild(_igStories(ci));
@@ -134,7 +174,7 @@ function _igStories(ci) {
   const row = el("div", "ig-stories");
   // あなた（投稿する）
   const you = el("button", "ig-story");
-  you.innerHTML = `<span class="ig-story-ring you"><span class="ig-story-av">🐰</span><span class="ig-story-plus">＋</span></span><span class="ig-story-nm">あなた</span>`;
+  you.innerHTML = `<span class="ig-story-ring you">${_igAv("ig-story-av", "🐰")}<span class="ig-story-plus">＋</span></span><span class="ig-story-nm">あなた</span>`;
   you.onclick = () => _igCompose();
   row.appendChild(you);
   // きょうの島のお題（投票）
@@ -142,7 +182,7 @@ function _igStories(ci) {
   if (poll) {
     const voted = (typeof pollVoted === "function") ? (pollVoted(poll) != null) : false;
     const st = el("button", "ig-story");
-    st.innerHTML = `<span class="ig-story-ring${voted ? " seen" : ""}"><span class="ig-story-av">📊</span></span><span class="ig-story-nm">きょうのお題</span>`;
+    st.innerHTML = `<span class="ig-story-ring${voted ? " seen" : ""}"><span class="ig-story-av ig-av-ic poll">${gi("chart")}</span></span><span class="ig-story-nm">きょうのお題</span>`;
     st.onclick = () => _igStoryPoll(poll);
     row.appendChild(st);
   }
@@ -155,7 +195,7 @@ function _igStories(ci) {
   ].filter(n => !n.gate || ((typeof _snsCastOk === "function") ? _snsCastOk(n.gate) : false));   // fail-closed
   npc.forEach((n, i) => {
     const st = el("button", "ig-story");
-    st.innerHTML = `<span class="ig-story-ring"><span class="ig-story-av">${n.ic}</span></span><span class="ig-story-nm">${n.nm}</span>`;
+    st.innerHTML = `<span class="ig-story-ring">${_igAv("ig-story-av", n.ic, n.h)}</span><span class="ig-story-nm">${n.nm}</span>`;
     st.onclick = () => _igStorySimple(n);
     row.appendChild(st);
   });
@@ -174,11 +214,11 @@ function _igPost(po) {
 
   card.innerHTML =
     `<div class="ig-post-head">` +
-      `<span class="ig-post-av">${po.ic}</span>` +
+      _igAv("ig-post-av", po.ic, po.handle) +
       `<span class="ig-post-who"><b>${(po.handle || "").replace(/^@/, "")}</b>${po.ago ? `<small>${po.ago}</small>` : ""}</span>` +
     `</div>` +
-    `<div class="ig-post-imgwrap"><img class="ig-post-img" src="${img}" alt="" loading="lazy" decoding="async"><span class="ig-heart-burst">🤍</span></div>` +
-    `<div class="ig-post-actions"><span class="ig-act-left"><button class="ig-like${liked ? " on" : ""}">${liked ? "❤️" : "🤍"}</button><button class="ig-comment">💬</button><button class="ig-share">✈️</button></span><button class="ig-save">🔖</button></div>` +
+    `<div class="ig-post-imgwrap"><img class="ig-post-img" src="${img}" alt="" loading="lazy" decoding="async"><span class="ig-heart-burst">${gi("heart")}</span></div>` +
+    `<div class="ig-post-actions"><span class="ig-act-left"><button class="ig-like${liked ? " on" : ""}" aria-label="いいね">${gi("heart")}</button><button class="ig-comment" aria-label="コメント">${gi("comment")}</button><button class="ig-share" aria-label="シェア">${gi("send")}</button></span><button class="ig-save" aria-label="保存">${gi("bookmark")}</button></div>` +
     `<div class="ig-likes"><b>${(typeof postLikeCount === "function" ? postLikeCount(po) : (po.base || 0)).toLocaleString()}</b> 件のいいね！</div>` +
     `<div class="ig-cap"><b>${(po.handle || "").replace(/^@/, "")}</b> ${po._mine ? _igCaptionText(txt) : txt}</div>` +
     `<div class="ig-comline"></div>` +
@@ -190,7 +230,7 @@ function _igPost(po) {
   const burst = card.querySelector(".ig-heart-burst");
   const paintLike = () => {
     const lk = postLiked(po.id);
-    likeBtn.textContent = lk ? "❤️" : "🤍"; likeBtn.classList.toggle("on", lk);
+    likeBtn.classList.toggle("on", lk);
     card.querySelector(".ig-likes b").textContent = (typeof postLikeCount === "function" ? postLikeCount(po) : 0).toLocaleString();
   };
   likeBtn.onclick = () => { if (typeof likePost === "function") likePost(po.id); if (window.Sfx) Sfx.play("tick"); paintLike(); };
@@ -199,7 +239,7 @@ function _igPost(po) {
     const now = (window.performance && performance.now) ? performance.now() : 0;
     if (now - _lastTap < 320) {  // ダブルタップ＝いいね
       if (!postLiked(po.id) && typeof likePost === "function") { likePost(po.id); paintLike(); if (window.Sfx) Sfx.play("coin"); }
-      burst.textContent = "❤️"; burst.classList.remove("go"); void burst.offsetWidth; burst.classList.add("go");
+      burst.classList.remove("go"); void burst.offsetWidth; burst.classList.add("go");
     }
     _lastTap = now;
   };
@@ -229,7 +269,7 @@ function _igPost(po) {
   card.querySelector(".ig-share").onclick = () => { if (typeof shareGameInfo === "function") shareGameInfo(); };
   const saveBtn = card.querySelector(".ig-save");
   const _igSaved = state.ui._igSaved || (state.ui._igSaved = {});
-  const paintSave = () => { saveBtn.classList.toggle("on", !!_igSaved[po.id]); saveBtn.style.opacity = _igSaved[po.id] ? "1" : ""; saveBtn.textContent = _igSaved[po.id] ? "📌" : "🔖"; };
+  const paintSave = () => { saveBtn.classList.toggle("on", !!_igSaved[po.id]); saveBtn.style.opacity = _igSaved[po.id] ? "1" : ""; };
   paintSave();
   saveBtn.onclick = () => { _igSaved[po.id] = !_igSaved[po.id]; paintSave(); _snsToast(_igSaved[po.id] ? "保存しました" : "保存を取り消しました"); };
   return card;
@@ -239,7 +279,7 @@ function _igPost(po) {
 function _igPlaceReplyRows(host, replies) {
   (replies || []).slice(0, 1).forEach(r => {
     const row = el("div", "ig-com");
-    const author = document.createElement("b"); author.textContent = (r.ic || "💬") + " " + r.by;
+    const author = document.createElement("b"); author.innerHTML = `<span class="ig-com-ic">${_emo2gi(r.ic, "comment")}</span>`; author.appendChild(document.createTextNode(String(r.by == null ? "" : r.by)));
     row.appendChild(author); row.appendChild(document.createTextNode(" " + r.back)); host.appendChild(row);
     const questions = r.by === '市場の水汲み当番' ? snsWaterQuestions() : [];
     if (questions.length) {
@@ -279,7 +319,7 @@ function _igComments(po, card) {
   const txt = (typeof _snsText === "function") ? _snsText(po.text) : po.text;
   const render = () => {
     const replied = (typeof postReplied === "function") ? postReplied(po.id) : null;
-    box.innerHTML = `<div class="ig-cm-head"><span class="ig-post-av">${po.ic}</span><div><b>${(po.handle || "").replace(/^@/, "")}</b><div class="ig-cm-cap">${po._mine ? _igCaptionText(txt) : txt}</div></div></div>`;
+    box.innerHTML = `<div class="ig-cm-head">${_igAv("ig-post-av", po.ic, po.handle)}<div><b>${(po.handle || "").replace(/^@/, "")}</b><div class="ig-cm-cap">${po._mine ? _igCaptionText(txt) : txt}</div></div></div>`;
     const list = el("div", "ig-cm-list");
     if (po._mine) {
       _igPlaceReplyRows(list, po.replies);
@@ -291,8 +331,8 @@ function _igComments(po, card) {
     }
     if (replied != null) {
       const r = po.replies[replied];
-      list.innerHTML = `<div class="ig-cm-row mine"><span class="ig-post-av sm">🐰</span><div><b>あなた</b> ${r.choice}</div></div>` +
-        `<div class="ig-cm-row"><span class="ig-post-av sm">${po.ic}</span><div><b>${(po.handle || "").replace(/^@/, "")}</b> ${r.back}</div></div>`;
+      list.innerHTML = `<div class="ig-cm-row mine">${_igAv("ig-post-av sm", "🐰")}<div><b>あなた</b> ${r.choice}</div></div>` +
+        `<div class="ig-cm-row">${_igAv("ig-post-av sm", po.ic, po.handle)}<div><b>${(po.handle || "").replace(/^@/, "")}</b> ${r.back}</div></div>`;
       box.appendChild(list);
       const btns = el("div", "navpop-btns"); const ok = el("button", "navpop-go", "とじる"); ok.onclick = () => { ov.remove(); if (card) _igRefreshPost(po, card); }; btns.appendChild(ok); box.appendChild(btns);
     } else {
@@ -321,7 +361,7 @@ function _igStoryPoll(poll) {
   const render = () => {
     const voted = (typeof pollVoted === "function") ? pollVoted(poll) : null;
     box.innerHTML = `<div class="ig-st-bar"><i></i></div>` +
-      `<div class="ig-st-head"><span class="ig-story-av sm">📊</span><b>きょうのお題</b><button class="ig-st-x">✕</button></div>`;
+      `<div class="ig-st-head"><span class="ig-story-av sm ig-av-ic poll">${gi("chart")}</span><b>きょうのお題</b><button class="ig-st-x" aria-label="とじる">${gi("close")}</button></div>`;
     const sticker = el("div", "ig-st-sticker");
     sticker.innerHTML = `<div class="ig-st-q">${poll.q}</div>`;
     const opts = el("div", "ig-st-opts");
@@ -354,7 +394,7 @@ function _igStorySimple(n) {
   const box = el("div", "ig-story-card");
   const img = (typeof _snsPostImg === "function") ? _snsPostImg({ handle: n.h, id: n.h }) : "";
   box.innerHTML = `<div class="ig-st-bar"><i></i></div>` +
-    `<div class="ig-st-head"><span class="ig-story-av sm">${n.ic}</span><b>${(n.h || "").replace(/^@/, "")}</b><button class="ig-st-x">✕</button></div>` +
+    `<div class="ig-st-head">${_igAv("ig-story-av sm", n.ic, n.h)}<b>${(n.h || "").replace(/^@/, "")}</b><button class="ig-st-x" aria-label="とじる">${gi("close")}</button></div>` +
     `<div class="ig-st-photo" style="background-image:url('${img}')"></div>` +
     `<div class="ig-st-cap">${n.t}</div>`;
   box.querySelector(".ig-st-x").onclick = () => ov.remove();
@@ -435,7 +475,7 @@ function _igProfile(body, ci) {
 
   const head = el("div", "ig-prof-head");
   head.innerHTML =
-    `<span class="ig-prof-ring"><span class="ig-prof-av">🐰</span></span>` +
+    `<span class="ig-prof-ring">${_igAv("ig-prof-av", "🐰")}</span>` +
     `<div class="ig-prof-stats">` +
       `<span class="ig-prof-stat"><b>${postCount}</b><small>投稿</small></span>` +
       `<span class="ig-prof-stat"><b>${_igNum(followers)}</b><small>フォロワー</small></span>` +
@@ -444,7 +484,7 @@ function _igProfile(body, ci) {
   body.appendChild(head);
 
   const info = el("div", "ig-prof-info");
-  info.innerHTML = `<div class="ig-prof-name">予想家ミミ <span class="ig-verif">✔</span></div>` +
+  info.innerHTML = `<div class="ig-prof-name">予想家ミミ <span class="ig-verif">${gi("check")}</span></div>` +
     `<div class="ig-prof-cat">予想家・配信者</div>` +
     `<div class="ig-prof-bio">バニーガール予想家🐰 竜とみんなを応援してます。ぱほぱほ〜♪<br>🏁 きょうも当てにいく</div>`;
   body.appendChild(info);
@@ -462,18 +502,18 @@ function _igProfile(body, ci) {
   // ハイライト（連続ログイン＋固定）
   const hi = el("div", "ig-highlights");
   // タップで中身へ：連続＝記録／名場面＝最高記録／推し竜＝竜図鑑／グルメ＝ごはん
-  const mkHi = (e, lb, go) => { const b = el("button", "ig-hi", `<span class="ig-hi-c">${e}</span><span class="ig-hi-lb">${lb}</span>`); b.onclick = go; return b; };
+  const mkHi = (e, lb, go) => { const b = el("button", "ig-hi", `<span class="ig-hi-c">${_emo2gi(e)}</span><span class="ig-hi-lb">${lb}</span>`); b.onclick = go; return b; };
   const _p = state.player || {};
-  hi.appendChild(mkHi(badge.e, `${streak}日連続`, () => _snsToast(`${badge.e} ${streak}日連続でログイン中！`)));
-  hi.appendChild(mkHi("🏆", "名場面", () => _snsToast(`🏆 最高 ${_p.bestStreak || 0}連勝／最高所持 ${fmtCoins(_p.maxCoinsReached || 0)}`)));
+  hi.appendChild(mkHi(badge.e, `${streak}日連続`, () => _snsToast(`${streak}日連続でログイン中！`)));
+  hi.appendChild(mkHi("🏆", "名場面", () => _snsToast(`最高 ${_p.bestStreak || 0}連勝／最高所持 ${fmtCoins(_p.maxCoinsReached || 0)}`)));
   hi.appendChild(mkHi("🐉", "推し竜", () => { if (typeof renderCollection === "function") renderCollection(); }));
-  hi.appendChild(mkHi("🍢", "グルメ", () => { if (typeof renderMeals === "function") renderMeals(); }));
+  hi.appendChild(mkHi("🍽", "グルメ", () => { if (typeof renderMeals === "function") renderMeals(); }));
   body.appendChild(hi);
 
   // タブ（グリッド）：🏷＝タグ付け（まだ無い）
   const gtab = el("div", "ig-gridtab");
-  gtab.innerHTML = `<span class="on">▦</span><span class="ig-tagtab">🏷</span>`;
-  gtab.querySelector(".ig-tagtab").onclick = () => _snsToast("🏷 タグ付けされた投稿はまだありません");
+  gtab.innerHTML = `<span class="on">▦</span><span class="ig-tagtab">${gi("tag")}</span>`;
+  gtab.querySelector(".ig-tagtab").onclick = () => _snsToast("タグ付けされた投稿はまだありません");
   body.appendChild(gtab);
 
   // 3カラムグリッド
@@ -481,7 +521,7 @@ function _igProfile(body, ci) {
   gridItems.forEach(it => {
     const cell = el("button", "ig-cell");
     cell.style.backgroundImage = it.img ? `url('${it.img}')` : "none";
-    if (it.my) cell.appendChild(el("span", "ig-cell-mine", "🐰"));
+    if (it.my) cell.appendChild(el("span", "ig-cell-mine", gi("user")));
     cell.onclick = () => it.my ? _igMyPostDetail(it.post) : _igPostDetailFromTL(it.po);
     grid.appendChild(cell);
   });
@@ -497,7 +537,7 @@ function _igMyPostDetail(p) {
   const ov = el("div", "navpop-ov");
   const box = el("div", "navpop ig-detail");
   box.innerHTML =
-    `<div class="ig-post-head"><span class="ig-post-av">🐰</span><span class="ig-post-who"><b>mimi_yosou</b></span>${buzz ? `<span class="ig-buzz">🔥バズ中</span>` : ""}</div>` +
+    `<div class="ig-post-head">${_igAv("ig-post-av", "🐰")}<span class="ig-post-who"><b>mimi_yosou</b></span>${buzz ? `<span class="ig-buzz">${gi("flame")}バズ中</span>` : ""}</div>` +
     `<div class="ig-post-imgwrap"><img class="ig-post-img" src="${p.img || ""}" alt=""></div>` +
     `<div class="ig-likes"><b>${reacts.toLocaleString()}</b> 件のいいね！</div>` +
     `<div class="ig-cap"><b>mimi_yosou</b> ${_igCaptionText(p.text)}</div>`;
@@ -525,7 +565,7 @@ function _igDM(body) {
     const read = letterRead(l.id);
     const row = el("button", "ig-dm-row" + (read ? "" : " unread"));
     row.innerHTML =
-      `<span class="ig-dm-av">${l.ic}</span>` +
+      _igAv("ig-dm-av", l.ic, l.from) +
       `<span class="ig-dm-tx"><b>${l.from}</b><small>${l.subject}</small></span>` +
       `${read ? "" : `<span class="ig-dm-dot"></span>`}`;
     row.onclick = () => showLetterDetail(l);
@@ -541,7 +581,7 @@ function showLetterDetail(l) {
   const box = el("div", "navpop ig-dm-pop");
   const close = () => { ov.remove(); if (state.ui.screen === "sns" && typeof renderSns === "function") renderSns(); };
   box.innerHTML =
-    `<div class="ig-dm-pop-head"><span class="ig-dm-av">${l.ic}</span><b>${l.from}</b></div>` +
+    `<div class="ig-dm-pop-head">${_igAv("ig-dm-av", l.ic, l.from)}<b>${l.from}</b></div>` +
     `<div class="ig-dm-bubble">${String(l.body).replace(/</g, "&lt;").replace(/\n/g, "<br>")}</div>`;
   const btns = el("div", "navpop-btns"); const ok = el("button", "navpop-go", "とじる"); ok.onclick = () => close(); btns.appendChild(ok); box.appendChild(btns);
   ov.appendChild(box); ov.onclick = (e) => { if (e.target === ov) close(); };

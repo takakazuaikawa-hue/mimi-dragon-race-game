@@ -98,6 +98,10 @@
 .§reveal.r1 .§verdict { color: #b07f1c; }
 .§reveal.r0 .§verdict { color: #c9614e; }
 .§revk { font-size: 12px; color: #9a8a6a; margin-top: 12px; }
+.§revk .gi { color: #7a6a4a; }
+.§pin button i { color: var(--c, #2a3a40); }
+.§cg { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-right: 3px; border-radius: 50%; background: var(--c); color: #fff; vertical-align: -4px; }
+.§cg .gi { width: 11px; height: 11px; vertical-align: 0; color: #fff; }
 .§revn { font-family: ${MINCHO}; font-size: 21px; font-weight: 700; color: #2a3a40; margin: 2px 0 6px; letter-spacing: .03em; line-height: 1.35; }
 .§revl { font-family: ${MINCHO}; font-size: 13.5px; line-height: 1.8; color: #3d4a4f; margin: 0; }
 .§btns { display: flex; gap: 8px; margin-top: 14px; }
@@ -249,7 +253,11 @@
     return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
   function detailOf(areaId) { try { return (typeof KM_AREA_DETAIL !== "undefined" && KM_AREA_DETAIL[areaId]) || null; } catch (e) { return null; } }
-  function catName(s) { const c = (typeof KM_CATS !== "undefined" && KM_CATS[s.cat]) || null; return c ? c.ic + " " + c.name : "—"; }
+  function catName(s) { const c = (typeof KM_CATS !== "undefined" && KM_CATS[s.cat]) || null; return c ? c.name : "—"; }
+  // 記号は gi() の線アイコン（KM_CATS.ic・KONRON_AREAS.g は gi の名前）
+  const G = n => (typeof gi === "function" && n) ? gi(n) : "";
+  const areaG = a => (typeof kmAreaGi === "function") ? kmAreaGi(a) : (a ? a.ic : "");
+  const catG = s => { const c = (typeof KM_CATS !== "undefined" && s && KM_CATS[s.cat]) || null; return c ? `<span class="${C}cg" style="--c:${c.color}">${G(c.ic)}</span>` : ""; };
 
   // その日の5問：はじめて開いた時に日付の種で決めて保存する（行ったことのある場所は重め・同じエリアは2問まで）
   function ensureDay() {
@@ -291,7 +299,7 @@
   function later(fn, ms) { setTimeout(() => { if (alive()) try { fn(); } catch (e) { console.warn("photoquiz", e); } }, ms); }
 
   function openSheet() {
-    sh = IslandPlay.sheet("📍 この景色はどこ？");
+    sh = IslandPlay.sheet((typeof kmPlayTitle === "function") ? kmPlayTitle(ID, "この景色はどこ？") : "この景色はどこ？");
     try { ensureDay(); render(); } catch (e) { console.warn("photoquiz", e); sh.body.innerHTML = `<p class="${C}foot">いまは開けませんでした。</p>`; }
   }
   function render() {
@@ -320,14 +328,14 @@
         <div class="${C}top"><span class="${C}no">第${i + 1}問</span><span class="${C}dots">${dotsHtml(d, i)}</span>${fireHtml(d.streak)}</div>
         <figure class="${C}photo" style="margin-top:0;margin-bottom:0">
           <img src="${esc(s.photo)}" alt="この景色はどこ？" decoding="async">
-          ${seen ? `<span class="${C}seen">👣 行ったことのある場所</span>` : ""}
+          ${seen ? `<span class="${C}seen">${G("footprints")} 行ったことのある場所</span>` : ""}
           <div class="${C}vf"></div><span class="${C}shot">SHOT ${i + 1}/${d.qs.length}</span>
           <div class="${C}stamp"></div>
           ${RM() ? "" : `<div class="${C}iris"><i></i></div><div class="${C}flash"></div>`}
           <figcaption class="${C}cap"><small>崑崙島のどこかで撮った一枚</small>この景色は、どこ？</figcaption>
         </figure>
         <div class="${C}mimi"><b>ミミ</b><span>${esc(seen ? pickLine(MIMI_SEEN, i) : pickLine(MIMI_ASK, i))}</span></div>
-        <div class="${C}hintrow"><button class="${C}hintbtn">💡 ヒントを見る</button></div>
+        <div class="${C}hintrow"><button class="${C}hintbtn">${G("lightbulb")} ヒントを見る</button></div>
         <div class="${C}stage"></div>
       </div>`;
     const img = sh.body.querySelector(`.${C}photo img`);
@@ -360,7 +368,7 @@
     const px = v => ((v - CROP.x0) / W * 100).toFixed(2), py = v => ((v - CROP.y0) / H * 100).toFixed(2);
     return `<div class="${C}map ${C}island" style="aspect-ratio:${ar}"><img src="${MAP_IMG}" alt="崑崙島の全体図" width="4096" height="2751" decoding="async" ` +
       `style="position:absolute;max-width:none;width:${(10000 / W).toFixed(2)}%;left:${(-CROP.x0 / W * 100).toFixed(2)}%;top:${(-CROP.y0 / H * 100).toFixed(2)}%">` +
-      areas.map(a => `<div class="${C}pin" data-a="${a.id}" style="left:${px(a.mx)}%;top:${py(a.my)}%;--c:${a.color}"><button aria-label="${esc(a.name)}"><i>${a.ic}</i></button><label>${esc(SHORT[a.id] || a.name)}</label></div>`).join("") +
+      areas.map(a => `<div class="${C}pin" data-a="${a.id}" style="left:${px(a.mx)}%;top:${py(a.my)}%;--c:${a.color}"><button aria-label="${esc(a.name)}"><i>${areaG(a)}</i></button><label>${esc(SHORT[a.id] || a.name)}</label></div>`).join("") +
       `</div>`;
   }
   function stepArea(q) {
@@ -501,7 +509,7 @@
     sp.innerHTML = `<div class="${C}reveal r${r}">
       <div class="${C}verdict">${verdict}</div>
       ${revealMap(q)}
-      <div class="${C}revk">${esc(q.area.ic + " " + q.area.name)} ・ ${esc(catName(q.s))}</div>
+      <div class="${C}revk">${areaG(q.area)} ${esc(q.area.name)} ・ ${catG(q.s)}${esc(catName(q.s))}</div>
       <div class="${C}revn">${esc(q.s.name)}</div>
       <p class="${C}revl">${esc(q.s.line || "")}</p>
       <div class="${C}btns"><button class="${C}go">ここへ行く</button><button class="${C}next">${last ? "今日の結果へ" : "次の問題へ ▶"}</button></div>
@@ -537,11 +545,11 @@
       <div class="${C}thumbs">` +
       d.qs.map((id, i) => {
         const s = KONRON_SPOTS[id] || {}, a = d.ans[i] || { r: 0 };
-        return `<button class="${C}thumb" data-s="${id}"><img src="${esc(s.photo || "")}" alt="" loading="lazy"><em class="r${a.r}">${a.r === 2 ? "◯" : a.r === 1 ? "△" : "×"}</em><span>${esc(s.name || "")}${a.h ? " 💡" : ""}</span></button>`;
+        return `<button class="${C}thumb" data-s="${id}"><img src="${esc(s.photo || "")}" alt="" loading="lazy"><em class="r${a.r}">${a.r === 2 ? "◯" : a.r === 1 ? "△" : "×"}</em><span>${esc(s.name || "")}${a.h ? " " + G("lightbulb") : ""}</span></button>`;
       }).join("") +
       `</div>
       <div class="${C}stats"><div><b>${d.streak}</b>連続正解</div><div><b>${d.best}</b>最高記録</div><div><b>${fc}<small style="font-size:12px"> / ${pc}</small></b>当てた場所</div></div>
-      ${d.titles.length ? `<div class="${C}titles">${d.titles.map(t => `<span>🏷️ ${esc(t)}</span>`).join("")}</div>` : ""}
+      ${d.titles.length ? `<div class="${C}titles">${d.titles.map(t => `<span>${G("tag")} ${esc(t)}</span>`).join("")}</div>` : ""}
       <p class="${C}foot">写真を押すと、その場所へ行けます</p>
     </div>`;
     sh.body.querySelectorAll(`.${C}thumb`).forEach(b => { b.onclick = () => go(b.getAttribute("data-s")); });

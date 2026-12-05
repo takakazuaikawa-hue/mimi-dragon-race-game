@@ -563,3 +563,126 @@ body:has(#app .rs-hero) .s4-embers { display: none; }
 #app .entry-table .odds-win, #app .entry-table .odds-place { color: var(--cs-text); font-weight: 600; }
 #app .entry-table .dragon-traits { color: var(--cs-mute); }
 #app .adv-voice { background: var(--cs-inset); border: 0; border-radius: 10px; }
+
+/* =========================================================================
+   絵文字 → デザインされたアイコン（2026-12-06・docs/CHEAP_DESIGN_AUDIT_20261206.md 上位 1・5・7）
+   gi()/giCoin()/giRank()（js/ui_icons.js）の大きさ・縦位置・色を、レース選び〜結果・分析と共通部品でそろえる。表示のみ。
+   ========================================================================= */
+/* 共通ヘッダー・音量・ポップアップの印 */
+#header .hd-pill-ic { display: inline-flex; align-items: center; }
+#header .hd-pill-ic .gi { width: 17px; height: 17px; vertical-align: 0; }
+#header .hd-coin .hd-pill-ic { filter: none; }
+.vol-fab .gi { width: 21px; height: 21px; vertical-align: 0; }
+.vol-ic { display: inline-flex; align-items: center; justify-content: center; color: #f0c766; }
+.vol-ic .gi { width: 18px; height: 18px; vertical-align: 0; }
+.vol-mute-lb .gi, .navpop-t .gi { color: #f0c766; }
+.mm-ic { display: inline-flex; align-items: flex-start; justify-content: center; color: #f0c766; }
+.mm-ic .gi { width: 18px; height: 18px; margin-top: 1px; vertical-align: 0; }
+.broke-ic .gi { width: 1em; height: 1em; vertical-align: -.12em; }
+
+/* レース選び：時間帯の「日の帯」 */
+.rs-time { display: inline-flex; align-items: center; gap: 3px; }
+.rs-time .gi { width: 12px; height: 12px; vertical-align: 0; }
+.rs-time.rt-1 { background: linear-gradient(90deg, rgba(255,170,140,.24), rgba(255,214,150,.14)); border-color: rgba(255,186,140,.45); color: #ffe0cc; }
+.rs-time.rt-2 { background: rgba(255,214,102,.18); border-color: rgba(255,214,102,.45); color: #fff0c2; }
+.rs-time.rt-3 { background: linear-gradient(90deg, rgba(255,140,70,.26), rgba(220,90,70,.16)); border-color: rgba(255,150,90,.45); color: #ffd9c0; }
+.rs-time.rt-4 { background: linear-gradient(90deg, rgba(190,120,200,.24), rgba(110,90,190,.18)); border-color: rgba(190,140,220,.42); color: #ecd9ff; }
+.rs-time.rt-5 { background: rgba(90,120,210,.22); border-color: rgba(130,160,240,.42); color: #d6e2ff; }
+.rs-seg-b .gi, .rs-seg-lb .gi, .rs-lockbtn .gi { width: 14px; height: 14px; vertical-align: -.18em; }
+.rs-seg-lb .gi { color: #f0c766; }
+.rs-grp-head .rs-grp-pin { width: 15px; height: 15px; margin-right: 4px; vertical-align: -.16em; color: #f0c766; }
+.rs-lock .gi { width: 12px; height: 12px; vertical-align: -.14em; }
+.rs-arrow .gi { width: 15px; height: 15px; vertical-align: 0; opacity: .7; }
+.rs-morehint .gi { width: 13px; height: 13px; vertical-align: -.16em; }
+.feat-reward .gi { width: 14px; height: 14px; vertical-align: -.2em; color: #9a6614; }
+
+/* 出走表・竜選び・賭け */
+#app .bd-coin i { display: inline-flex; align-items: center; }
+#app .bd-coin i .gi { width: 16px; height: 16px; vertical-align: 0; }
+#app .bd-chip .gi { width: 13px; height: 13px; vertical-align: -.2em; margin-right: 1px; }
+#app .bd-chip .gi:not(.gi-rankbadge) { color: #f0c766; }
+#app .bd-cs-ic .gi { width: 12px; height: 12px; vertical-align: -.14em; color: var(--region-accent, #f0c766); }
+#app .bd-lesson-k .gi { width: 13px; height: 13px; vertical-align: -.18em; }
+#app .adv-hub-cap .gi { width: 13px; height: 13px; vertical-align: -.18em; color: #f0c766; }
+#app .adv-mark .gi, .cel-lock-sym .gi { width: 1em; height: 1em; vertical-align: -.12em; }
+#app .bp-tell .gi { width: 13px; height: 13px; vertical-align: -.18em; color: #9fd0ff; }
+#app .value-hint .gi { width: 14px; height: 14px; vertical-align: -.2em; color: #f0c766; }
+#bet-confirm .gi { width: 1em; height: 1em; vertical-align: -.14em; }
+.bcf-chip .gi { width: 15px; height: 15px; vertical-align: -.2em; margin-right: 2px; }
+.bcf-chip[data-r="kan"] .gi { color: #ff8fb4; }
+.bcf-chip[data-r="data"] .gi { color: #8fc8ff; }
+.bcf-chip[data-r="tell"] .gi { color: #9be0b0; }
+.bcf-chip[data-r="value"] .gi { color: #f0c766; }
+.bcf-go .gi, #event-speaker .gi { width: 1.05em; height: 1.05em; vertical-align: -.16em; color: #f0c766; }
+.bcf-go .gi { color: currentColor; }
+
+/* レース中の HUD */
+#app .rc-section .gi { width: 13px; height: 13px; vertical-align: -.16em; margin-right: 1px; }
+.rc-viewers i { display: inline-flex; align-items: center; }
+.rc-viewers i .gi { width: 12px; height: 12px; vertical-align: 0; }
+.rc-play .gi { width: 16px; height: 16px; vertical-align: 0; }
+.rcm-msg .gi { width: 13px; height: 13px; vertical-align: -.16em; color: #ffb36b; }
+
+/* 結果：確定の掲示板（1〜3着を金・銀・銅のメダル帯で） */
+#app .rb-row.rk1 .rb-rk, #app .rb-row.rk2 .rb-rk, #app .rb-row.rk3 .rb-rk { position: relative; }
+#app .rb-row.rk1 { box-shadow: inset 3px 0 0 #e9bd52; }
+#app .rb-row.rk2 { box-shadow: inset 3px 0 0 #b9c4d0; }
+#app .rb-row.rk3 { box-shadow: inset 3px 0 0 #c98a5a; }
+#app .rb-row.rk1 .rb-rk { color: #f4cf6a; }
+#app .rb-row.rk2 .rb-rk { color: #d2dbe4; }
+#app .rb-row.rk3 .rb-rk { color: #e0a274; }
+#app .rb-row.mine.rk1, #app .rb-row.mine.rk2, #app .rb-row.mine.rk3 { box-shadow: inset 3px 0 0 var(--cs-gold), inset 0 0 0 1px rgba(240,192,80,.28); }
+#app .rs-ledger .rs-lg-t .gi { width: 15px; height: 15px; vertical-align: -.2em; color: #f0c766; }
+.rs-lg-row .ic { display: inline-flex; align-items: center; justify-content: center; color: #f0c766; }
+.rs-lg-row .ic .gi { width: 16px; height: 16px; vertical-align: 0; }
+.rs-lg-row.loss .ic { color: #e48a7a; }
+.rs-bonus .gi, .rsr-revenge .gi, .rsr-dexlink .gi, .rng-r .gi, .rs-streak .gi { width: 1.05em; height: 1.05em; vertical-align: -.18em; }
+.rs-streak .gi, .rs-next .gi { color: #ffb36b; }
+.rsr-ic { display: inline-flex; align-items: center; }
+.rsr-ic .gi { width: 20px; height: 20px; vertical-align: 0; color: #ff8fb4; }
+.rsr-stat .gi { width: 13px; height: 13px; vertical-align: -.18em; }
+.rs-pick-k { font-style: normal; font-size: 10px; color: var(--cs-mute, #9aa); margin-right: 5px; }
+
+/* 分析：決着の帯＋見出しごとの印と色 */
+#app .ana-podium { margin: 4px 0 12px; padding: 10px 12px 12px; border-radius: 14px; background: var(--cs-card, rgba(255,255,255,.05)); }
+#app .ana-podium .ap-h { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; letter-spacing: .1em; color: var(--cs-mute, #9aa); margin-bottom: 8px; }
+#app .ana-podium .ap-h .gi { width: 13px; height: 13px; vertical-align: 0; color: #f0c766; }
+#app .ana-podium .ap-row { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 6px; align-items: end; }
+#app .ana-podium .ap-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 9px 6px 8px;
+  border-radius: 10px; background: rgba(255,255,255,.04); border-top: 3px solid var(--medal, #888); text-align: center; }
+#app .ana-podium .ap-1 { --medal: #e9bd52; padding-top: 14px; background: linear-gradient(180deg, rgba(233,189,82,.16), rgba(255,255,255,.03)); }
+#app .ana-podium .ap-2 { --medal: #b9c4d0; }
+#app .ana-podium .ap-3 { --medal: #c98a5a; }
+#app .ana-podium .ap-rk { font-size: 20px; font-weight: 800; line-height: 1; color: var(--medal); font-variant-numeric: tabular-nums; }
+#app .ana-podium .ap-rk small { font-size: 10px; margin-left: 1px; color: var(--cs-mute, #9aa); }
+#app .ana-podium .ap-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c, #888); }
+#app .ana-podium .ap-nm { font-size: 12px; font-weight: 700; line-height: 1.3; color: var(--cs-text, #eee); max-width: 100%; overflow-wrap: anywhere; }
+#app .ana-podium .ap-pop { font-size: 10px; color: var(--cs-mute, #9aa); }
+#app .ana-podium .ap-cell.mine { box-shadow: inset 0 0 0 1px rgba(240,192,80,.55); }
+#app .ana-podium .ap-cell.mine::after { content: "あなたの竜"; position: absolute; top: -9px; right: 4px; padding: 1px 6px; border-radius: 999px;
+  background: var(--cs-gold, #f0c050); color: var(--cs-gold-ink, #2a1c00); font-size: 9px; font-weight: 800; }
+#app .analysis-section { --ana: #f0c766; box-shadow: inset 3px 0 0 var(--ana); }
+#app .analysis-section.ana-blue { --ana: #8fc8ff; }
+#app .analysis-section.ana-violet { --ana: #c7a6ff; }
+#app .analysis-section.ana-teal { --ana: #7fe0cf; }
+#app .analysis-section.ana-rose { --ana: #ff9fb8; }
+#app .analysis-section.ana-green { --ana: #9be0a0; }
+#app .analysis-section .label { display: flex; align-items: center; gap: 7px; color: var(--ana); }
+#app .analysis-section .ana-ic { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 7px;
+  background: rgba(255,255,255,.08); background: color-mix(in srgb, var(--ana) 18%, transparent); font-style: normal; }
+#app .analysis-section .ana-ic .gi { width: 14px; height: 14px; vertical-align: 0; }
+
+/* 共通部品（設定・ヘルプ・お金のしくみ・図鑑・暮らし・印税）の印 */
+.hs-badge .hs-dot { display: block; margin: 0 auto; }
+.set-ic { display: inline-flex; align-items: center; justify-content: center; color: #f0c766; }
+.set-ic .gi { width: 20px; height: 20px; vertical-align: 0; }
+.set-toggle .gi, .set-danger .gi, .help-money .gi, .mv-shop .gi, .mv-mode .gi, .sv-reread .gi, .cel-ask .gi, .mushin-go .gi, .lb-blog .gi { width: 1.05em; height: 1.05em; vertical-align: -.16em; }
+.mm-flow .gi { width: 1.1em; height: 1.1em; vertical-align: -.2em; color: #f0c766; }
+.vil-stat-ic { color: #f0c766; }
+.vil-stat-ic .gi { width: 22px; height: 22px; }
+.vil-road-cell .gi, .lb-part .gi, .lb-title .gi, .lt-cutin-kicker .gi { width: 1.05em; height: 1.05em; vertical-align: -.16em; color: #f0c766; }
+.dex-sec-ic { display: inline-flex; align-items: center; color: #f0c766; }
+.dex-sec-ic .gi { width: 16px; height: 16px; vertical-align: 0; }
+.navpop-ic .gi-rankbadge { width: 46px; height: 46px; }
+.mushin-got-ic .gi { width: 56px; height: 56px; }
+.hs-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ff7a6b; box-shadow: 0 0 0 3px rgba(255,122,107,.18); vertical-align: .05em; }

@@ -232,7 +232,11 @@ function renderChapterFourJourney(revisit) {
 function renderGoals() {
   state.ui.screen = "goals";
   const app = beginScreen();
-  app.appendChild(el("h2", null, "🎯 目標（クエスト）"));
+  // ★記号は線アイコン（2026-12-06・docs/CHEAP_DESIGN_AUDIT_20261206.md）。札の左は丸い印：達成＝緑の判、挑戦中＝金の的、ほか＝目標の記号。
+  const _gi = (n) => (typeof gi === "function") ? gi(n) : "";
+  const _gIc = (g) => (typeof goalIconSvg === "function") ? goalIconSvg(g) : ((typeof goalIconSafe === "function") ? goalIconSafe(g) : (g.maskIcon || g.icon));
+  const _gTx = (t) => (typeof mmGiText === "function") ? mmGiText(t) : t;
+  app.appendChild(el("h2", "goals-h2", `<span class="goals-h2-seal">${_gi("target")}</span>目標（クエスト）`));
   const gs = (typeof goalsStats === "function") ? goalsStats() : { done: 0, total: 0 };
   app.appendChild(el("div", "as-hint2", `本編の次の一歩と、島で試せる寄り道。全項目の達成はエンディングの条件ではありません。`));
   const bar = el("div", "goals-bar");
@@ -242,8 +246,10 @@ function renderGoals() {
   if (ng) {
     const step = el("div", "card goals-next");
     step.appendChild(el("small", null, (typeof getStoryFlag === "function" && getStoryFlag("gameCleared")) ? "次の寄り道" : "本編の次の一歩"));
-    step.appendChild(el("h3", null, typeof goalTitleSafe === "function" ? goalTitleSafe(ng) : ng.title));
-    step.appendChild(el("p", "as-hint2", typeof goalHintSafe === "function" ? goalHintSafe(ng) : ""));
+    const h3 = el("h3", null, `<span class="goal-seal goal-seal--next">${_gIc(ng)}</span>`);
+    h3.appendChild(document.createTextNode(typeof goalTitleSafe === "function" ? goalTitleSafe(ng) : ng.title));
+    step.appendChild(h3);
+    step.appendChild(el("p", "as-hint2", _gTx(typeof goalHintSafe === "function" ? goalHintSafe(ng) : "")));
     if (ng.go && (!ng.goIf || ng.goIf())) {
       const go = el("button", "primary", ng.goLabel || "行ってみる"); go.onclick = () => ng.go(); step.appendChild(go);
     }
@@ -252,8 +258,14 @@ function renderGoals() {
   (typeof GOAL_PHASES !== "undefined" ? GOAL_PHASES : []).forEach(ph => {
     const items = GOALS.filter(g => g.phase === ph.id);
     if (!items.length) return;
-    app.appendChild(el("div", "as-sec", ph.label));
+    const doneN = items.filter(g => (typeof goalDone === "function") ? goalDone(g) : false).length;
+    const sec = el("div", "as-sec goals-sec", ph.label);
+    sec.appendChild(el("span", "goals-sec-n" + (doneN === items.length ? " all" : ""), (doneN === items.length ? _gi("check") : "") + doneN + "/" + items.length));
+    app.appendChild(sec);
     const list = el("div", "goals-list");
+    // ★達成ずみの札は、章ごとに一つの「達成の束」へ畳む（緑の判の縦列で、いまの札が下へ押し流されないように）。開けば中身は今までどおり。
+    const doneBox = el("details", "goals-donebox");
+    const doneList = el("div", "goals-list goals-list--done");
     items.forEach(g => {
       const done = (typeof goalDone === "function") ? goalDone(g) : false;
       const isNext = ng && g.id === ng.id;
@@ -261,12 +273,12 @@ function renderGoals() {
       const title = (typeof goalTitleSafe === "function") ? goalTitleSafe(g) : (g.maskTitle || g.title);
       const hint  = (typeof goalHintSafe === "function") ? goalHintSafe(g) : (g.maskHint || g.hint);
       // アイコンも門番を通す（☄️＝セレスティアの記号なので未登場のあいだは無害な記号へ）。
-      const icon  = (typeof goalIconSafe === "function") ? goalIconSafe(g) : (g.maskIcon || g.icon);
+      const icon  = _gIc(g);
       const row = el("div", "goal-row" + (done ? " done" : "") + (isNext ? " next" : ""));
       row.innerHTML =
-        `<span class="goal-ic">${done ? "✅" : (isNext ? "🎯" : icon)}</span>` +
-        `<span class="goal-tx"><b>${title}</b><small>${done ? "達成ずみ" : hint}</small></span>` +
-        `<span class="goal-st">${done ? "✓ クリア" : (isNext ? "挑戦中" : "")}</span>`;
+        `<span class="goal-ic goal-seal${done ? " goal-seal--done" : (isNext ? " goal-seal--next" : "")}">${done ? _gi("check") : (isNext ? _gi("target") : icon)}</span>` +
+        `<span class="goal-tx"><b>${title}</b><small>${done ? "達成ずみ" : _gTx(hint)}</small></span>` +
+        `<span class="goal-st">${done ? "クリア" : (isNext ? "挑戦中" : "")}</span>`;
       // ★未達の目標には「その場所へ行く」ボタンを付ける（ユーザー指摘：モールの入口が分かりにくい／
       //   モールは島タブの奥にしか無く、序盤の関門なのに辿り着けなかった）。目標＝行き先、にする。
       if (!done && g.go && (!g.goIf || g.goIf())) {
@@ -274,9 +286,14 @@ function renderGoals() {
         jump.onclick = (e) => { e.stopPropagation(); try { g.go(); } catch (err) {} };
         row.appendChild(jump);
       }
-      list.appendChild(row);
+      (done ? doneList : list).appendChild(row);
     });
-    app.appendChild(list);
+    if (doneN) {
+      doneBox.innerHTML = `<summary><span class="goal-seal goal-seal--done">${_gi("check")}</span>達成ずみ <b>${doneN}</b> 件<span class="goals-donebox-c">${_gi("next")}</span></summary>`;
+      doneBox.appendChild(doneList);
+      app.appendChild(doneBox);
+    }
+    if (list.children.length) app.appendChild(list);
   });
 }
 
@@ -284,11 +301,13 @@ function renderGoals() {
 // 完全に表示専用＝食べた/解いたを state.player.meals に記録するだけ。
 // UX：4段を縦に積まず“上の段タブ”で切替＝選んだ段だけ表示してスクロールを抑える（compact＋drill-down）。
 let _mealTab = null;
+// 段タブ・段見出しの紋（線アイコン）：レース場の屋台／自宅／島のグルマン／みみしんぼ（2026-12-06）
+const _MEAL_TIER_GI = { track: "food", home: "home", gourman: "star", shinbo: "crown" };
 function renderMeals() {
   const _arrived = state.ui.screen !== "meals";   // ほかの画面から来た（段タブの切替や、食べたあとの描き直しではない）
   state.ui.screen = "meals";
   const app = beginScreen();
-  app.appendChild(el("h2", null, `🍽️ 食事 ― みみの食べ歩き <img class="news-men news-men--h2" src="images/kurashi/men_gurume.webp" alt="グルメ面" onerror="this.remove()">`));
+  app.appendChild(el("h2", "gi-h2", `<span class="gi-h2-seal">${gi("meal")}</span>食事 ― みみの食べ歩き <img class="news-men news-men--h2" src="images/kurashi/men_gurume.webp" alt="グルメ面" onerror="this.remove()">`));
   const _mealHero = el("div", "meal-hero");   // 中身は段が確定してから入れる（下）
   app.appendChild(_mealHero);
   const all = (typeof mealStatsAll === "function") ? mealStatsAll() : { got: 0, total: 0 };
@@ -299,8 +318,8 @@ function renderMeals() {
   const tiers = (typeof MEAL_TIERS !== "undefined") ? MEAL_TIERS : [];
   const _tUnlocked = id => (typeof mealTierUnlocked !== "function") || mealTierUnlocked(id);
   const _mealLockHint = mealTierRequirement;
-  const _lockMsg = (id) => { if (typeof showInfoPopup === "function") showInfoPopup("🥢 上級グルメ",
-    `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ開いていません</b><small>この段位は<u>${_mealLockHint(id)}</u>で開放されます。まずは食べ歩きから。</small></div></div>`); };
+  const _lockMsg = (id) => { if (typeof showInfoPopup === "function") showInfoPopup(gi("crown") + " 上級グルメ",
+    `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ開いていません</b><small>この段位は<u>${_mealLockHint(id)}</u>で開放されます。まずは食べ歩きから。</small></div></div>`); };
   if (!_mealTab || !tiers.some(t => t.id === _mealTab) || !_tUnlocked(_mealTab)) {
     const firstInc = tiers.find(t => _tUnlocked(t.id) && (function () { const s = mealTierStats(t.id); return s.got < s.total; })());
     _mealTab = (firstInc || tiers.find(t => _tUnlocked(t.id)) || tiers[0] || {}).id;
@@ -341,20 +360,20 @@ function renderMeals() {
     const done = !locked && st.total > 0 && st.got === st.total;
     const tab = el("button", "meal-tab" + (t.id === _mealTab ? " on" : "") + (done ? " done" : "") + (locked ? " locked" : ""));
     tab.innerHTML = locked
-      ? `<span class="meal-tab-ic">🔒</span><span class="meal-tab-p">${t.id === "shinbo" ? "終章" : "100万"}</span>`
-      : `<span class="meal-tab-ic">${t.icon}</span><span class="meal-tab-p">${done ? "✓ " : ""}${st.got}/${st.total}</span>`;
+      ? `<span class="meal-tab-ic">${gi("lock")}</span><span class="meal-tab-p">${t.id === "shinbo" ? "終章" : "100万"}</span>`
+      : `<span class="meal-tab-ic">${gi(_MEAL_TIER_GI[t.id] || "meal")}</span><span class="meal-tab-p">${done ? gi("check") : ""}${st.got}/${st.total}</span>`;
     tab.onclick = locked ? (() => _lockMsg(t.id)) : () => { _mealTab = t.id; renderMeals(); };
     tabs.appendChild(tab);
   });
   app.appendChild(tabs);
   // 空腹のあいだだけ、どの皿がいま食べられるかを一言（金の枠＝下の can-eat）。
   if (_hungry && tiers.some(t => _tUnlocked(t.id) && mealsByTier(t.id).some(_eatHere))) {
-    app.appendChild(el("div", "as-hint2 meal-eat-hint", `🍚 おなか <b>${_hungryNow}</b>／100　<span class="meal-eat-key">金の枠</span>の皿は、ここですぐ食べられます。`));
+    app.appendChild(el("div", "as-hint2 meal-eat-hint", `${gi("meal")} おなか <b>${_hungryNow}</b>／100　<span class="meal-eat-key">金の枠</span>の皿は、ここですぐ食べられます。`));
   }
   // 負けた日のおごり（1品無料）が残っていれば、皿を選ぶ前に知らせる（hunger.js hungerFreeMealOk を読むだけ）。
   try {
     if (_hungry && typeof hungerFreeMealOk === "function" && hungerFreeMealOk())
-      app.appendChild(el("div", "as-hint2 meal-eat-hint", `🍜 きょうは1品、<b>店のおごり</b>です（負けた日だけ）。`));
+      app.appendChild(el("div", "as-hint2 meal-eat-hint", `${gi("gift")} きょうは1品、<b>店のおごり</b>です（負けた日だけ）。`));
   } catch (e) {}
 
   // 一枚のカード（段のグリッドと、下の「前回の一皿」の両方で使う）
@@ -364,12 +383,12 @@ function renderMeals() {
       const card = el("button", "meal-card" + (un ? " got" : "") + ((_hungry && _eatHere(m)) ? " can-eat" : ""));
       const thumb = (un && m.photo)
         ? `<span class="meal-card-thumb"><img src="${m.photo}" alt="" decoding="async"></span>`
-        : `<span class="meal-card-ic">${un ? m.icon : "❔"}</span>`;
+        : `<span class="meal-card-ic${un ? "" : " meal-card-ic--q"}">${un ? m.icon : ((typeof mealSilhouetteHTML === "function") ? mealSilhouetteHTML(m) : gi("help"))}</span>`   // 未食＝器の影（meals.js・伏せるのは料理名だけ）;
       // ★値段の横に、おなかの回復量も出す（2026-11-13）。初見の皿は名前を伏せるので、走れる状態へ戻したいときに
       //   「どれが効くか」を開かないと分からなかった（Codex の通し試験）。既存の回復量（hunger.js mealHeal）を読むだけ。
       const _cardPrice = (!m.quiz && typeof mealPrice === "function")
-        ? `<span class="meal-card-price">🪙${mealPrice(m).toLocaleString("ja-JP")}` +
-          ((typeof mealHeal === "function" && (un || !m.where)) ? `<i class="meal-card-heal">🍚+${mealHeal(m)}` +
+        ? `<span class="meal-card-price">${giCoin()}${mealPrice(m).toLocaleString("ja-JP")}` +
+          ((typeof mealHeal === "function" && (un || !m.where)) ? `<i class="meal-card-heal">${gi("meal")}+${mealHeal(m)}` +
             // 走れない（＝食べに来た）ときだけ、この皿であと何戦走れるかを添える。数字の意味が「走れる回数」で読める。
             ((_hungry && typeof hungerRacesAt === "function") ? `<em>あと${hungerRacesAt(_hungryNow + mealHeal(m))}戦</em>` : "") + `</i>` : "") + `</span>` : "";
       const mood = everyday ? String(m.scent || m.desc || "").replace(/<[^>]*>/g, "").slice(0, 38) : "";
@@ -380,8 +399,8 @@ function renderMeals() {
       //   出会った後はいつでもここから食べ直せる（おなか回復のテンポは不変）。
       //   where の無い品（自宅ごはん等）は従来どおり＝食えない品が生まれない fail-safe。
       if (!un && m.where && !m.quiz) {
-        card.onclick = () => { if (typeof showInfoPopup === "function") showInfoPopup("👃 うわさ",
-          `<div class="mm-row"><span class="mm-ic">❔</span><div><b>まだ出会っていない一皿</b><small>${m.scent || "……いい匂いがするらしい。"}<br>うわさ：<u>${m.where}</u>${m.time ? "（" + m.time.join("・") + "の刻）" : ""}にあるとか。</small></div></div>`); };
+        card.onclick = () => { if (typeof showInfoPopup === "function") showInfoPopup(gi("wind") + " うわさ",
+          `<div class="mm-row"><span class="mm-ic">${(typeof mealSilhouetteHTML === "function") ? mealSilhouetteHTML(m) : gi("help")}</span><div><b>まだ出会っていない一皿</b><small>${m.scent || "……いい匂いがするらしい。"}<br>うわさ：<u>${m.where}</u>${m.time ? "（" + m.time.join("・") + "の刻）" : ""}にあるとか。</small></div></div>`); };
       } else {
         card.onclick = () => showMealDetail(m);
       }
@@ -395,7 +414,7 @@ function renderMeals() {
     const _last = _lastId && (typeof MEALS !== "undefined") ? MEALS.find(x => x.id === _lastId) : null;
     if (_last && _eatHere(_last) && _tUnlocked(_last.tier)) {
       const again = el("div", "meal-again");
-      again.appendChild(el("div", "meal-again-t", "🔁 前回の一皿"));
+      again.appendChild(el("div", "meal-again-t", gi("refresh") + " 前回の一皿"));
       const g = el("div", "meal-grid");
       g.appendChild(_mealCard(_last));
       again.appendChild(g);
@@ -405,12 +424,12 @@ function renderMeals() {
   // 選択中の段だけ：見出し＋グリッド（未開放なら開放案内）
   const t = tiers.find(x => x.id === _mealTab) || tiers[0];
   if (t && !_tUnlocked(t.id)) {
-    app.appendChild(el("div", "as-hint2", "🔒 上級グルメ「" + t.name + "」は" + _mealLockHint(t.id) + "で開放されます。"));
+    app.appendChild(el("div", "as-hint2", gi("lock") + " 上級グルメ「" + t.name + "」は" + _mealLockHint(t.id) + "で開放されます。"));
   } else if (t) {
     const sec = el("div", "meal-sec");
     // 価格は品ごとに異なる（各カードに表示）ので、見出しはモードのみ。当てる段位は無料。
-    const _secTag = t.mode === "guess" ? "🔍 食材・隠し味を当てる" : "🍴 食べて集める";
-    sec.innerHTML = `<span class="meal-sec-ic">${t.icon}</span><span class="meal-sec-tx"><b>${t.no}. ${t.name}</b>` +
+    const _secTag = t.mode === "guess" ? gi("search") + " 食材・隠し味を当てる" : gi("meal") + " 食べて集める";
+    sec.innerHTML = `<span class="meal-sec-ic">${gi(_MEAL_TIER_GI[t.id] || "meal")}</span><span class="meal-sec-tx"><b>${t.no}. ${t.name}</b>` +
       `<small>${t.sub}　・　${_secTag}</small></span>`;
     app.appendChild(sec);
     const grid = el("div", "meal-grid");
@@ -458,7 +477,7 @@ function showMealDetail(m) {
   };
   const _mystery = () => !mealEaten(m.id) && !!m.where && !m.quiz;
   const head = () => (_mystery()
-    ? `<div class="meal-pop-ic">❔</div><div class="navpop-t">？？？</div>`
+    ? `<div class="meal-pop-ic meal-pop-ic--q">${(typeof mealSilhouetteHTML === "function") ? mealSilhouetteHTML(m) : gi("help")}</div><div class="navpop-t">？？？</div>`
     : (m.photo
       ? `<img class="meal-pop-photo" src="${m.photo}" alt="" decoding="async"><div class="meal-pop-ic meal-pop-ic--over">${m.icon}</div><div class="navpop-t">${m.name}</div>`
       : `<div class="meal-pop-ic">${m.icon}</div><div class="navpop-t">${m.name}</div>`));
@@ -478,21 +497,21 @@ function showMealDetail(m) {
       const _hunger = (typeof hungerGet === "function") ? hungerGet() : 100;
       const _full  = eaten && _hunger >= 100;                       // 既食＆満腹＝再注文不可
       const _short = !_free && !_full && _coins < _price;
-      const _priceTxt = _free ? "🍜 今日はおごり（無料）" : "🍽 " + _price.toLocaleString("ja-JP") + "コイン";
-      const _bal = "🪙" + _coins.toLocaleString("ja-JP");
-      const _balTxt = _full ? "🈵 おなかいっぱい（おなか " + _hunger + "／100）"
+      const _priceTxt = _free ? gi("gift") + " 今日はおごり（無料）" : giCoin() + " " + _price.toLocaleString("ja-JP") + "コイン";
+      const _bal = giCoin() + _coins.toLocaleString("ja-JP");
+      const _balTxt = _full ? gi("meal") + " おなかいっぱい（おなか " + _hunger + "／100）"
         : _free ? "所持 " + _bal
         : _short ? "所持 " + _bal + "（足りない）"
-        : "所持 " + _bal + " → 残り 🪙" + (_coins - _price).toLocaleString("ja-JP");
+        : "所持 " + _bal + " → 残り " + giCoin() + (_coins - _price).toLocaleString("ja-JP");
       let _html = head();
       // ★前に食べたことのある皿は、感想と豆知識を畳む（2026-11-13・Codex 3回め：同じ皿を食べ直すたびに、読んだ講評を
       //   通ってからボタンへ下りていた）。写真・名前・値段と、食べる／レースへのボタンが先に見える。開けばいつでも読める。
       //   はじめて食べたその窓では、これまでどおり全部見せる（発見の山）。
       _html += eaten
         ? (_wasEaten
-          ? `<details class="meal-more"><summary>📖 前に食べたときの感想</summary><div class="meal-react">${m.react}</div><div class="meal-note">📖 ${m.note}</div></details>`
-          : (_justFound ? `<div class="meal-found">🎉 あたらしい一皿と、出会った！</div>` : "") +
-            `<div class="meal-react">${m.react}</div><div class="meal-note">📖 ${m.note}</div>`)
+          ? `<details class="meal-more"><summary>${gi("book")} 前に食べたときの感想</summary><div class="meal-react">${m.react}</div><div class="meal-note">${gi("book")} ${m.note}</div></details>`
+          : (_justFound ? `<div class="meal-found">${gi("party")} あたらしい一皿と、出会った！</div>` : "") +
+            `<div class="meal-react">${m.react}</div><div class="meal-note">${gi("book")} ${m.note}</div>`)
         : (m.where && m.scent
           ? `<div class="meal-scent">${m.scent}</div><div class="meal-prompt">ひとくち、いってみる？</div>`
           : `<div class="meal-prompt">ひとくち、いってみる？</div>`);
@@ -501,12 +520,12 @@ function showMealDetail(m) {
       //   いま払った額・いまのおなか・いまの所持と、あと何戦。もう一品の値段は「もう一品」のボタンに書く。数字は読むだけ。
       if (_ateNow) {
         // 短く（375px で「支払い 40コ／イン」「おなか 30／／100」と折れたため）。いくら残ったかは下の「所持」で読める。
-        const _paidTxt = _lastPaid > 0 ? "✅ −" + _lastPaid.toLocaleString("ja-JP") + "コイン" : "✅ おごり";
-        _html += `<div class="meal-buy"><div class="meal-buy-row"><span class="meal-buy-cost">${_paidTxt}</span><span class="meal-buy-heal">🍚 おなか ${_hunger}</span></div>` +
+        const _paidTxt = _lastPaid > 0 ? gi("check") + " −" + _lastPaid.toLocaleString("ja-JP") + "コイン" : gi("check") + " おごり";
+        _html += `<div class="meal-buy"><div class="meal-buy-row"><span class="meal-buy-cost">${_paidTxt}</span><span class="meal-buy-heal">${gi("meal")} おなか ${_hunger}</span></div>` +
           ((typeof hungerRacesAt === "function") ? `<div class="meal-buy-races">いまのおなかで、あと <b>${hungerRacesAt(_hunger)}戦</b> 走れる</div>` : "") +
           `<small>所持 ${_bal}</small></div>`;
       } else
-      _html += `<div class="meal-buy${(_short || _full) ? " short" : ""}"><div class="meal-buy-row"><span class="meal-buy-cost">${_priceTxt}</span><span class="meal-buy-heal">🍚 おなか +${_heal}</span></div>` +
+      _html += `<div class="meal-buy${(_short || _full) ? " short" : ""}"><div class="meal-buy-row"><span class="meal-buy-cost">${_priceTxt}</span><span class="meal-buy-heal">${gi("meal")} おなか +${_heal}</span></div>` +
         // この皿を食べると、あと何戦走れるか（hunger.js hungerRacesAt）。値段と回復量の行とは分けて1行で。
         ((!_full && typeof hungerRacesAt === "function") ? `<div class="meal-buy-races">食べると、あと <b>${hungerRacesAt(_hunger + _heal)}戦</b> 走れる</div>` : "") +
         `<small>${_balTxt}</small></div>`;
@@ -514,9 +533,9 @@ function showMealDetail(m) {
       _wirePhotoZoom();
       const btns = el("div", "navpop-btns");
       // 食べたあとの「もう一度」は、値段をボタンに書く（上の箱は払った結果を出しているので、ここで次の一皿の額が分かる）
-      const _eatLabel = !eaten ? "🍴 いただきます！"
-        : (_ateNow && !_full) ? "🍴 もう一品（" + (_free ? "おごり" : _price.toLocaleString("ja-JP") + "コイン") + "）"
-        : "🍴 もう一度食べる";
+      const _eatLabel = !eaten ? gi("meal") + " いただきます！"
+        : (_ateNow && !_full) ? gi("meal") + " もう一品（" + (_free ? "おごり" : _price.toLocaleString("ja-JP") + "コイン") + "）"
+        : gi("meal") + " もう一度食べる";
       const eat = el("button", "navpop-go" + (_full ? " is-off" : ""), _eatLabel);
       if (_full) eat.disabled = true;
       else eat.onclick = () => {
@@ -543,7 +562,7 @@ function showMealDetail(m) {
       //   主役がレースになるので、「もう一度食べる」は脇へ（押せるのはそのまま）。hunger.js を読むだけ。
       const _canGo = _ateNow && (typeof hungerCanRace !== "function" || hungerCanRace()) && typeof renderRaceSelect === "function";
       if (_canGo) {
-        const go = el("button", "navpop-go meal-go-race", "🐉 このまま、レースへ ▶");
+        const go = el("button", "navpop-go meal-go-race", gi("race") + " このまま、レースへ ▶");
         go.onclick = () => { ov.remove(); renderRaceSelect(); };
         box.appendChild(go);
         eat.className = "navpop-cancel" + (_full ? " is-off" : "");
@@ -552,13 +571,13 @@ function showMealDetail(m) {
     } else {
       // ── 当てる（食材／隠し味） ──
       if (mealSolved(m.id)) {
-        box.innerHTML = head() + `<div class="meal-desc">${m.desc}</div><div class="meal-react meal-hit">${m.quiz.hit}</div><div class="meal-note">📖 ${m.note}</div>`;
+        box.innerHTML = head() + `<div class="meal-desc">${m.desc}</div><div class="meal-react meal-hit">${m.quiz.hit}</div><div class="meal-note">${gi("book")} ${m.note}</div>`;
         _wirePhotoZoom();
         const eaten = mealEaten(m.id), full = eaten && typeof hungerGet === "function" && hungerGet() >= 100;
         const price = typeof mealPrice === "function" ? mealPrice(m) : 0, heal = typeof mealHeal === "function" ? mealHeal(m) : 0;
         const free = typeof hungerFreeMealOk === "function" && hungerFreeMealOk();
         const info = el("div", "meal-buy");
-        info.innerHTML = _ateNow ? `<b>✅ ${_lastPaid ? "−" + _lastPaid.toLocaleString("ja-JP") + "コイン" : "店のおごり"} · 一皿を味わった</b><p>おなか ${typeof hungerGet === "function" ? hungerGet() : ""}／100。${_justFound ? "初めての味を、食べ歩きの記録へ。" : ""}</p>` : `<b>${eaten ? "また味わう" : "味がわかったら、一皿を注文する"}</b><p>${free ? "店のおごり" : price.toLocaleString("ja-JP") + "コイン"} · おなか +${heal}</p>`;
+        info.innerHTML = _ateNow ? `<b>${gi("check")} ${_lastPaid ? "−" + _lastPaid.toLocaleString("ja-JP") + "コイン" : "店のおごり"} · 一皿を味わった</b><p>おなか ${typeof hungerGet === "function" ? hungerGet() : ""}／100。${_justFound ? "初めての味を、食べ歩きの記録へ。" : ""}</p>` : `<b>${eaten ? "また味わう" : "味がわかったら、一皿を注文する"}</b><p>${free ? "店のおごり" : price.toLocaleString("ja-JP") + "コイン"} · おなか +${heal}</p>`;
         box.appendChild(info);
         const btns = el("div", "navpop-btns"), order = el("button", "navpop-go", full ? "おなかいっぱい" : (eaten ? "もう一度味わう" : "この一皿を味わう") + (free ? "・おごり" : "・" + price.toLocaleString("ja-JP") + "枚"));
         order.disabled = full;

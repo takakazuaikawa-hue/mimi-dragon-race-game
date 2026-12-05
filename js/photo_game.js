@@ -20,12 +20,15 @@
 //   ・画面を離れたらループは必ず自分で止まる（固まると結果が出せなくなる）。
 // =============================================================================
 
+// 記号は gi() の線アイコン（js/ui_icons.js）
+function _pgGi(n) { return (typeof gi === "function" && n) ? gi(n) : ""; }
+
 // ── 構図（3択）────────────────────────────────────────────────────────────
 // key＝内部名／ja＝表示／crop＝サムネイルと本番の切り取り（CSS transform・新規画像は不要）。
 var PG_ANGLES = [
-  { key: "wide",  ja: "引き",   ic: "🏞", crop: "scale(1.0)" },
-  { key: "tight", ja: "寄り",   ic: "🔍", crop: "scale(1.7)" },
-  { key: "tilt",  ja: "ナナメ", ic: "🎞", crop: "scale(1.25) rotate(-6deg)" }
+  { key: "wide",  ja: "引き",   ic: "🏞", g: "mountain", crop: "scale(1.0)" },
+  { key: "tight", ja: "寄り",   ic: "🔍", g: "search", crop: "scale(1.7)" },
+  { key: "tilt",  ja: "ナナメ", ic: "🎞", g: "film", crop: "scale(1.25) rotate(-6deg)" }
 ];
 
 // ヒント文（正解アングルを“それとなく”示す。これを読めば当てられる＝当て要素になる）。
@@ -192,15 +195,15 @@ function pgOpen(spotId, onDone) {
     var thumbs = PG_ANGLES.map(function (a, i) {
       return '<button class="pg-thumb" data-i="' + i + '">' +
         '<span class="pg-thumb-crop"><img src="' + src + '" alt="" style="transform:' + a.crop + '"></span>' +
-        '<span class="pg-thumb-lb">' + a.ic + ' ' + a.ja + '</span></button>';
+        '<span class="pg-thumb-lb">' + (_pgGi(a.g) || a.ic) + ' ' + a.ja + '</span></button>';
     }).join("");
     ov.innerHTML =
       '<div class="pg-bd"></div>' +
       '<div class="pg-card">' +
-        '<div class="pg-h"><b>📷 ' + spot.name + '</b><button class="pg-x" aria-label="やめる">✕</button></div>' +
-        '<div class="pg-step">① どの構図で撮る？' + (inSeason ? '<span class="pg-season">🌟 いまが見頃</span>' : '') + '</div>' +
+        '<div class="pg-h"><b>' + _pgGi("camera") + ' ' + spot.name + '</b><button class="pg-x" aria-label="やめる">✕</button></div>' +
+        '<div class="pg-step">① どの構図で撮る？' + (inSeason ? '<span class="pg-season">' + _pgGi("star") + ' いまが見頃</span>' : '') + '</div>' +
         '<div class="pg-hint"><span class="pg-hint-who">' + guide + '</span>「' + hint.line + '」</div>' +
-        (shootTx && shootTx !== "—" ? '<div class="pg-shoot">📸 撮れるもの：' + shootTx + '</div>' : '') +
+        (shootTx && shootTx !== "—" ? '<div class="pg-shoot">' + _pgGi("camera") + ' 撮れるもの：' + shootTx + '</div>' : '') +
         '<div class="pg-thumbs">' + thumbs + '</div>';
     ov.querySelector(".pg-x").onclick = function () { pgStop(); if (onDone) onDone(0, null); };
     ov.querySelector(".pg-bd").onclick = function () { pgStop(); if (onDone) onDone(0, null); };
@@ -224,14 +227,14 @@ function pgOpen(spotId, onDone) {
     ov.innerHTML =
       '<div class="pg-bd"></div>' +
       '<div class="pg-card">' +
-        '<div class="pg-h"><b>📷 ' + spot.name + '</b><button class="pg-x" aria-label="やめる">✕</button></div>' +
+        '<div class="pg-h"><b>' + _pgGi("camera") + ' ' + spot.name + '</b><button class="pg-x" aria-label="やめる">✕</button></div>' +
         '<div class="pg-step">② シャッター！ 輪が重なった瞬間にタップ</div>' +
         '<div class="pg-view"><span class="pg-view-crop"><img src="' + src + '" alt="" style="transform:' + crop + '"></span>' +
           // ★T2 シャッターチャンス：何が出るかは言わない（！ だけ横切る＝撮ってからのお楽しみ）
           (_pgRun.chance ? '<span class="pg-chance">！</span>' : '') +
           '<span class="pg-target"></span><span class="pg-ring" id="pg-ring"></span></div>' +
-        (_pgRun.chance ? '<div class="pg-chance-note">✨ 何かが横切った…！ いいタイミングで撮れたら？</div>' : '') +
-        '<button class="pg-shot" id="pg-shot">📸 いま！</button>';
+        (_pgRun.chance ? '<div class="pg-chance-note">' + _pgGi("sparkles") + ' 何かが横切った…！ いいタイミングで撮れたら？</div>' : '') +
+        '<button class="pg-shot" id="pg-shot">' + _pgGi("camera") + ' いま！</button>';
     ov.querySelector(".pg-x").onclick = function () { pgStop(); if (onDone) onDone(0, null); };
     var ring = ov.querySelector("#pg-ring");
     var shot = ov.querySelector("#pg-shot");
@@ -283,13 +286,13 @@ function pgOpen(spotId, onDone) {
         '<div class="pg-stars">' + starStr + '</div>' +
         '<div class="pg-verdict">' + (masterpiece ? "傑作！" : j.label) +
           (_pgRun.composeOk ? ' ・構図◎' : ' ・構図…') +
-          (seasonBumped ? ' ・見頃で昇格🌟' : '') + '</div>' +
+          (seasonBumped ? ' ・見頃で昇格' + _pgGi("star") : '') + '</div>' +
         // ★T2 幻の一枚：撮れた時だけ現れる（撮れなかった時は何も言わない＝存在を明かさない）
-        (_pgRun.rareGot ? '<div class="pg-rare">' + _pgRun.rareGot.ic + ' 幻の一枚「' + _pgRun.rareGot.name + '」！<small>' + _pgRun.rareGot.cap + '</small></div>' : '') +
-        (masterpiece ? '<div class="pg-mp-note">📣 Pyogramが沸いてる。載せてみる？</div>' : '') +
+        (_pgRun.rareGot ? '<div class="pg-rare">' + (_pgGi("sparkles") || _pgRun.rareGot.ic) + ' 幻の一枚「' + _pgRun.rareGot.name + '」！<small>' + _pgRun.rareGot.cap + '</small></div>' : '') +
+        (masterpiece ? '<div class="pg-mp-note">' + _pgGi("megaphone") + ' Pyogramが沸いてる。載せてみる？</div>' : '') +
         '<div class="pg-result-bar">' +
-          (masterpiece ? '<button class="pg-btn pg-btn--sns" data-act="sns">📣 SNSに載せる</button>' : '') +
-          '<button class="pg-btn" data-act="retry">📷 撮り直す</button>' +
+          (masterpiece ? '<button class="pg-btn pg-btn--sns" data-act="sns">' + _pgGi("megaphone") + ' SNSに載せる</button>' : '') +
+          '<button class="pg-btn" data-act="retry">' + _pgGi("refresh") + ' 撮り直す</button>' +
           '<button class="pg-btn pg-btn--ok" data-act="ok">これでいい</button>' +
         '</div>';
     var finish = function () {

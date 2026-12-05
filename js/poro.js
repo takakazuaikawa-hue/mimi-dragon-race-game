@@ -251,7 +251,7 @@ function maybePlayPoroBeat(ignoreGap, onDone) {
     //   以前は会話が閉じると何も残らず、次に何を待っているのかが画面から消えていた（Codex の通し試験）。
     //   待っているあいだは、図鑑の先頭にも「鑑定中」の一枚が出る（ui_render.js renderCollection → poroAppraisalCardHtml）。
     if (beat.id === "met") {
-      try { if (typeof _showUnlockToast === "function") _showUnlockToast("🔍 " + PORO_UNNAMED + "を、鑑定に出した。一戦を終えると、図鑑で知らせを受け取れます。"); } catch (e) {}
+      try { if (typeof _showUnlockToast === "function") _showUnlockToast(PORO_UNNAMED + "を、鑑定に出した。一戦を終えると、図鑑で知らせを受け取れます。"); } catch (e) {}
     }
     if (typeof saveGame === "function") saveGame();
     if (typeof onDone === "function") onDone();
@@ -390,11 +390,11 @@ function completePoroDiscovery() {
 // 新機能解放通知（仕様 §12「UI上で新機能解放通知が表示される」）。
 function showPoroUnlockNotice() {
   if (typeof showInfoPopup !== "function") return;
-  showInfoPopup("🐲 ポロが仲間になった！",
-    `<div class="mm-row"><span class="mm-ic">🥹</span><div><b>泣き虫竜ポロ</b>` +
+  showInfoPopup("ポロが仲間になった！",
+    `<div class="mm-row"><span class="mm-ic">${gi("heart")}</span><div><b>泣き虫竜ポロ</b>` +
       `<small>聖龍ではなかった——ただの、ふつうのムラサキマルチビ竜。それでも、ミミの大切な相棒。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">🏠</span><div><b>「龍舎」を解放</b><small>出会った竜を見守り、ポロと過ごす拠点。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">🔍</span><div><b>「竜スカウト」を解放</b><small>野に眠る竜を探しにいける。ポロが案内してくれる。</small></div></div>` +
+    `<div class="mm-row"><span class="mm-ic">${gi("home")}</span><div><b>「龍舎」を解放</b><small>出会った竜を見守り、ポロと過ごす拠点。</small></div></div>` +
+    `<div class="mm-row"><span class="mm-ic">${gi("search")}</span><div><b>「竜スカウト」を解放</b><small>野に眠る竜を探しにいける。ポロが案内してくれる。</small></div></div>` +
     `<div class="mm-note">※ ポロは競走させません。レースの結果・オッズ・配当は変わりません（表示専用）。</div>`);
 }
 
@@ -431,6 +431,33 @@ function stableCare(id) {
 }
 const BOND_RANKS = [[90, "かぞく", "💞"], [60, "しんゆう", "💗"], [30, "なかよし", "💕"], [0, "かおみしり", "🤍"]];
 function bondRank(af) { return BOND_RANKS.find(r => (af || 0) >= r[0]); }
+// ★絆の段位章（2026-12-06・絵文字のハート→足跡の数で段位を見せる）。r＝bondRank の戻り。見た目だけ。
+function bondBadgeHTML(r) {
+  if (!r) return "";
+  const lv = Math.max(1, BOND_RANKS.length - BOND_RANKS.indexOf(r));
+  let paws = "";
+  for (let i = 0; i < BOND_RANKS.length; i++) paws += `<i class="bond-paw${i < lv ? " on" : ""}">${(typeof gi === "function") ? gi("paw") : ""}</i>`;
+  return `<span class="bond-badge lv${lv}"><span class="bond-paws">${paws}</span>${r[1]}</span>`;
+}
+try { if (typeof document !== "undefined") setTimeout(() => _poroIconCss(), 0); } catch (e) {}
+function _poroIconCss() {
+  if (typeof document === "undefined" || document.getElementById("gi-poro")) return;
+  const st = document.createElement("style"); st.id = "gi-poro";
+  st.textContent =
+    ".bond-badge{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}" +
+    ".bond-paws{display:inline-flex;gap:1px}.bond-paw{display:inline-flex;opacity:.28}.bond-paw.on{opacity:1;color:#f2b8d0}" +
+    ".bond-paw .gi{width:.95em;height:.95em;vertical-align:0}" +
+    ".bond-badge.lv4 .bond-paw.on{color:#ffd27a}" +
+    ".stable-pet .gi,.dd-care .gi,.stable-scout-cta .gi,.stable-sec .gi,.stable-hero .gi,.dd-hint .gi,.dd-memo .gi,.dd-lore-t .gi,.dd-lore .gi,.dd-feed .gi,.dd-row .gi,.navpop-t .gi.dd-t{width:1.1em;height:1.1em;margin-right:4px;vertical-align:-.2em}" +
+    ".stable-card-sub .gi{width:1em;height:1em;vertical-align:-.15em}" +
+    ".stable-empty.st-empty-card{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:18px 14px;border-radius:14px;" +
+      "border:1px dashed rgba(255,230,168,.35);background:radial-gradient(circle at 50% 0%,rgba(255,230,168,.10),transparent 70%)}" +
+    ".st-empty-ic{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;color:#ffe6a8;" +
+      "background:rgba(255,230,168,.10);box-shadow:inset 0 0 0 1.5px rgba(255,230,168,.35)}.st-empty-ic .gi{width:26px;height:26px}" +
+    ".st-empty-t{font-weight:800;color:#f3ead6}.st-empty-s{font-size:12px;opacity:.8}" +
+    ".mm-ic .gi{vertical-align:-.15em}";
+  document.head.appendChild(st);
+}
 // 大好物：竜IDから決定的に1品（クイズ品を除いた実食メニューから）。データ追加でも既存竜の好物が
 // なるべくズレないよう、ID文字列のハッシュで固定。
 function dragonFavFood(d) {
@@ -446,8 +473,8 @@ function _bondRankUpToast(d, before, after) {
   const rb = bondRank(before), ra = bondRank(after);
   if (rb === ra) return;
   try { if (window.Sfx) Sfx.play("legendary"); } catch (e) {}
-  if (typeof showInfoPopup === "function") showInfoPopup(`${ra[2]} 絆ランクアップ！`,
-    `<div class="mm-row"><span class="mm-ic">${ra[2]}</span><div><b>${d.name} と「${ra[1]}」になった！</b><small>絆の深い竜から順に、最終決戦の「八竜見参」に並びます。</small></div></div>`);
+  if (typeof showInfoPopup === "function") showInfoPopup(`絆ランクアップ！`,
+    `<div class="mm-row"><span class="mm-ic">${gi("paw")}</span><div><b>${d.name} と「${ra[1]}」になった！</b><small>絆の深い竜から順に、最終決戦の「八竜見参」に並びます。</small></div></div>`);
 }
 
 const PORO_STYLE_LABEL = { escape: "逃げ", front: "先行", late: "差し", chase: "追込" };
@@ -492,15 +519,16 @@ function poroReaction() { const a = PORO_REACTIONS; return a[Math.floor((dragonA
 function renderStable() {
   if (!poroStableUnlocked()) {   // Ⓒ 無反応→🔒案内でフィードバック。
     if (typeof renderHome === "function") renderHome();
-    if (typeof showInfoPopup === "function") showInfoPopup("🐉 龍舎（りゅうしゃ）",
-      `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ開いていません</b><small>レースを勝ち進み、相棒と出会うと、竜たちのお世話ができるようになります。</small></div></div>`);
+    if (typeof showInfoPopup === "function") showInfoPopup("龍舎（りゅうしゃ）",
+      `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ開いていません</b><small>レースを勝ち進み、相棒と出会うと、竜たちのお世話ができるようになります。</small></div></div>`);
     return;
   }
   state.ui.screen = "stable";
+  _poroIconCss();
   const app = beginScreen();
   // 龍舎の絵（Codex納品 bg/stable.webp）をヘッダーバナーに。404なら静かに消える。
   const hero = el("div", "stable-hero");
-  hero.innerHTML = `<img src="images/bg/stable.webp" alt="" decoding="async" onerror="this.closest('.stable-hero').remove()"><span>🏠 龍舎</span>`;
+  hero.innerHTML = `<img src="images/bg/stable.webp" alt="" decoding="async" onerror="this.closest('.stable-hero').remove()"><span>${gi("home")}龍舎</span>`;
   app.appendChild(hero);
   app.appendChild(el("div", "as-hint2", "なでて、ごはんをあげて、絆を深める。"));
 
@@ -512,12 +540,12 @@ function renderStable() {
   poroCard.innerHTML =
     `<div class="stable-poro-fig">${poroStandeeHTML(96)}</div>` +
     `<div class="stable-poro-info">` +
-      `<div class="stable-poro-nm"><span class="nw">🥹 泣き虫竜ポロ</span><span class="stable-tag">相棒</span><span class="st-rank">${pr[2]} ${pr[1]}</span></div>` +
+      `<div class="stable-poro-nm"><span class="nw">泣き虫竜ポロ</span><span class="stable-tag">相棒</span><span class="st-rank">${bondBadgeHTML(pr)}</span></div>` +
       `<div class="stable-poro-sub">ムラサキマルチビ竜・幼体／気性：臆病でやさしい</div>` +
       `<div class="stable-aff"><span>絆</span><div class="stable-aff-bar"><i style="width:${af}%"></i></div><b>${af}</b></div>` +
       `<div class="stable-poro-ev" id="stable-poro-ev">${poroStableEvent()}</div>` +
     `</div>`;
-  const pet = el("button", "stable-pet", care0.p < 3 ? `🫳 なでる（今日あと${3 - care0.p}回）` : "🫳 なでる");
+  const pet = el("button", "stable-pet", gi("hand") + (care0.p < 3 ? `なでる（今日あと${3 - care0.p}回）` : "なでる"));
   pet.onclick = () => {
     const care = stableCare("poro");
     const before = dragonAffection("poro");
@@ -526,7 +554,7 @@ function renderStable() {
     if (window.Sfx && Sfx.play) Sfx.play("paho");
     poroCard.querySelector(".stable-aff-bar i").style.width = v + "%";
     poroCard.querySelector(".stable-aff b").textContent = v;
-    pet.textContent = care.p < 3 ? `🫳 なでる（今日あと${3 - care.p}回）` : "🫳 なでる";
+    pet.innerHTML = gi("hand") + (care.p < 3 ? `なでる（今日あと${3 - care.p}回）` : "なでる");
     const ev = document.getElementById("stable-poro-ev");
     if (ev) ev.textContent = care.p >= 3 && v === before ? "ポロはもう満足そう。今日はたくさん甘えられた。" : pickPoroPet(v);
   };
@@ -536,12 +564,12 @@ function renderStable() {
   // ── スカウト／図鑑への導線（トップナビから龍舎に集約） ──
   const subnav = el("div", "stable-subnav");
   if (poroScoutUnlocked()) {
-    const scoutRow = el("button", "stable-scout-cta", "🔍 竜スカウトへ行く");
+    const scoutRow = el("button", "stable-scout-cta", gi("search") + "竜スカウトへ行く");
     scoutRow.onclick = () => renderScout();
     subnav.appendChild(scoutRow);
   }
   if (typeof renderCollection === "function" && dexUnlocked()) {   // 図鑑は第4話マクラに会ってから
-    const dexRow = el("button", "stable-scout-cta stable-dex-cta", "📖 竜図鑑");
+    const dexRow = el("button", "stable-scout-cta stable-dex-cta", gi("book") + "竜図鑑");
     dexRow.onclick = () => renderCollection();
     subnav.appendChild(dexRow);
   }
@@ -563,22 +591,26 @@ function renderStable() {
       `<span class="stable-card-top">${typeof dragonIcon === "function" ? dragonIcon(d) : `<span class="stable-card-dot" style="background:${d.color || "#caa24a"}"></span>`}` +
       `<span class="stable-card-nm">${d.name}${todo ? ' <i class="st-todo">●</i>' : ""}</span></span>` +
       (canCare
-        ? `<span class="stable-card-sub">${r[2]} ${r[1]}${e.favFound ? "・🍽" : ""}</span>`
+        ? `<span class="stable-card-sub">${bondBadgeHTML(r)}${e.favFound ? "・" + gi("meal") : ""}</span>`
         : `<span class="stable-card-sub">${poroStyleLabel(d)}・${poroTemperLabel(d)}</span>`) +
       `<span class="stable-card-aff"><i style="width:${af2}%"></i></span>`);
     card.onclick = () => showDragonDetail(id);
     return card;
   };
-  app.appendChild(el("div", "stable-sec", `🐲 迎えた竜（お世話できる）<span>${scoutedIds.length}</span>`));
+  app.appendChild(el("div", "stable-sec", `${gi("home")}迎えた竜（お世話できる）<span>${scoutedIds.length}</span>`));
   if (!scoutedIds.length) {
-    app.appendChild(el("div", "stable-empty", "まだ龍舎に竜はいません。🔍竜スカウトで心を通わせると、ここに迎えられます。"));
+    // ★空の龍舎＝次にすべきことを1枚で（2026-12-06）。文言の意味は同じ。行き先のボタンは上の「竜スカウトへ行く」（重ねない）。
+    const empty = el("div", "stable-empty st-empty-card",
+      `<span class="st-empty-ic">${gi("paw")}</span><span class="st-empty-t">まだ龍舎に竜はいません。</span>` +
+      `<span class="st-empty-s">竜スカウトで心を通わせると、ここに迎えられます。</span>`);
+    app.appendChild(empty);
   } else {
     const grid = el("div", "stable-grid");
     scoutedIds.forEach(id => { const c = mkCard(id, true); if (c) grid.appendChild(c); });
     app.appendChild(grid);
   }
   if (seenIds.length) {
-    app.appendChild(el("div", "stable-sec", `👀 見かけた竜（図鑑のみ）<span>${seenIds.length}</span>`));
+    app.appendChild(el("div", "stable-sec", `${gi("eye")}見かけた竜（図鑑のみ）<span>${seenIds.length}</span>`));
     app.appendChild(el("div", "as-hint2", "スカウトで迎えると、お世話ができる。"));
     const grid2 = el("div", "stable-grid");
     seenIds.forEach(id => { const c = mkCard(id, false); if (c) grid2.appendChild(c); });
@@ -595,7 +627,7 @@ function renderStable() {
 function poroStandeeHTML(size) {
   return `<img class="poro-img" src="images/cast/stand/poro.webp?v=2" alt="ポロ" ` +
     `style="height:${size}px" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">` +
-    `<span class="poro-emoji" style="display:none;font-size:${Math.round(size * 0.7)}px">🥹</span>`;
+    `<span class="poro-emoji" style="display:none;font-size:${Math.round(size * 0.7)}px;color:#c9a8e8">${(typeof gi === "function") ? gi("paw") : ""}</span>`;
 }
 const PORO_STABLE_EVENTS = [
   "ポロが飼料箱に頭を突っ込んで、抜けなくなっている。",
@@ -629,30 +661,30 @@ function showDragonDetail(id) {
     const rec = e.records || {};
     const care = canCare ? stableCare(id) : null;
     box.innerHTML =
-      `<div class="navpop-t">${id === "poro" ? "🥹 " : "🐉 "}${d.name} <span class="st-rank">${r[2]} ${r[1]}</span></div>` +
+      `<div class="navpop-t">${d.name} <span class="st-rank">${bondBadgeHTML(r)}</span></div>` +
       `<div class="infopop-body">` +
         `<div class="dd-flavor">${d.portraitTone || ""}</div>` +
         `<div class="dd-row"><span>脚質</span><b>${poroStyleLabel(d)}</b></div>` +
         `<div class="dd-row"><span>気性</span><b>${poroTemperLabel(d)}</b></div>` +
         `<div class="dd-row"><span>体調</span><b>${poroMoodLabel(d)}</b></div>` +
         `<div class="dd-row"><span>絆</span><b>${af}</b><div class="stable-aff-bar dd-aff"><i style="width:${af}%"></i></div></div>` +
-        `<div class="dd-row"><span>大好物</span><b>${e.favFound && fav ? `${fav.icon || "🍽"} ${fav.name}` : "？？？"}</b></div>` +
-        (e.favFound ? "" : `<div class="dd-hint">🍽 ごはんの差し入れで、大好物が見つかるかも。</div>`) +
+        `<div class="dd-row"><span>大好物</span><b>${e.favFound && fav ? `${_emo2gi(fav.icon, "meal")} ${fav.name}` : "？？？"}</b></div>` +
+        (e.favFound ? "" : `<div class="dd-hint">${gi("meal")}ごはんの差し入れで、大好物が見つかるかも。</div>`) +
         // 📓 交渉メモ（QUALITY_PASS P0-1）＝スカウトで効いた技のカテゴリ。次に会う時の攻略情報。
         ((function () {
           const memo = (typeof scoutMemoGet === "function") ? scoutMemoGet(id) : [];
           if (!memo.length) return "";
           const cc = (typeof SCOUT_CAT_COLOR !== "undefined") ? SCOUT_CAT_COLOR : {};
-          return `<div class="dd-memo">📓 効いた技：` +
+          return `<div class="dd-memo">${gi("notebook")}効いた技：` +
             memo.map(c => `<b style="color:${cc[c] || "#caa24a"}">${c}</b>`).join("・") + `</div>`;
         })()) +
         // 📜 伝承コレクション（スカウト体験で解禁した断章の永久保管棚）
         ((typeof dragonLoreTexts === "function" && dragonLoreTexts(id)) ? (function () {
           const L = dragonLoreTexts(id), lv = (typeof dragonLoreLv === "function") ? dragonLoreLv(id) : 0;
-          return `<div class="dd-lore-t">📜 伝承 <b>${lv}</b>/3</div>` + L.map(function (t, i) {
+          return `<div class="dd-lore-t">${gi("scroll")}伝承 <b>${lv}</b>/3</div>` + L.map(function (t, i) {
             return (i < lv)
               ? `<div class="dd-lore"><b>${DRAGON_LORE_TITLES[i]}</b><p>${t}</p></div>`
-              : `<div class="dd-lore locked"><b>${DRAGON_LORE_TITLES[i]}</b><p>🔒 ${DRAGON_LORE_HINTS[i]}</p></div>`;
+              : `<div class="dd-lore locked"><b>${DRAGON_LORE_TITLES[i]}</b><p>${gi("lock")}${DRAGON_LORE_HINTS[i]}</p></div>`;
           }).join("");
         })() : "") +
         (rec.racesSeen ? `<div class="dd-rec">観戦${rec.racesSeen}・3着内${rec.top3Seen || 0}・あなたの的中${rec.playerHitCount || 0}</div>` : "") +
@@ -661,7 +693,7 @@ function showDragonDetail(id) {
     const btns = el("div", "navpop-btns dd-btns");
     if (canCare) {
       // 🫳 なでる（1日3回まで有効）
-      const petB = el("button", "navpop-go dd-care", care.p < 3 ? `🫳 なでる（あと${3 - care.p}）` : "🫳 なでる");
+      const petB = el("button", "navpop-go dd-care", gi("hand") + (care.p < 3 ? `なでる（あと${3 - care.p}）` : "なでる"));
       petB.onclick = () => {
         const c2 = stableCare(id); const before = e.affection || 0;
         if (c2.p < 3) {
@@ -676,18 +708,18 @@ function showDragonDetail(id) {
       };
       btns.appendChild(petB);
       // 🍽 ごはんをあげる（1日1回・覚えた食べ歩きメニューから・コイン消費＝表示メタ）
-      const feedB = el("button", "navpop-go dd-care", care.f ? "🍽 今日はごはん済み" : "🍽 ごはんをあげる");
+      const feedB = el("button", "navpop-go dd-care", gi("meal") + (care.f ? "今日はごはん済み" : "ごはんをあげる"));
       feedB.onclick = () => {
         const c2 = stableCare(id);
         if (c2.f) { render(`${d.name}のおなかは、今日はもういっぱい。`); return; }
         const pool = (typeof MEALS !== "undefined") ? MEALS.filter(m => !m.quiz && typeof mealEaten === "function" && mealEaten(m.id)) : [];
-        if (!pool.length) { render("差し入れできる料理をまだ知らない。……まず🍽ごはんで食べ歩きしてこよう。"); return; }
+        if (!pool.length) { render("差し入れできる料理をまだ知らない。……まず、ごはんで食べ歩きしてこよう。"); return; }
         // 品選びリスト（覚えた品＝あなたの食べ歩きが竜との絆になる）
         box.querySelector(".infopop-body").innerHTML +=
           `<div class="dd-feed-t">どれを差し入れる？（1日1回）</div>` +
           `<div class="dd-feed-list">` + pool.map(m => {
             const price = (typeof mealPrice === "function") ? mealPrice(m) : 100;
-            return `<button class="dd-feed" data-m="${m.id}">${m.icon || "🍽"} ${m.name}<small>−${price.toLocaleString("ja-JP")}</small></button>`;
+            return `<button class="dd-feed" data-m="${m.id}">${_emo2gi(m.icon, "meal")} ${m.name}<small>−${price.toLocaleString("ja-JP")}</small></button>`;
           }).join("") + `</div>`;
         box.querySelectorAll(".dd-feed").forEach(fb => {
           fb.onclick = () => {
@@ -711,10 +743,10 @@ function showDragonDetail(id) {
       };
       btns.appendChild(feedB);
     } else {
-      const note = el("div", "dd-hint", "🔍 スカウトで心を通わせて迎えると、なでる・ごはんの差し入れができるようになります。");
+      const note = el("div", "dd-hint", gi("search") + "スカウトで心を通わせて迎えると、なでる・ごはんの差し入れができるようになります。");
       box.querySelector(".infopop-body").appendChild(note);
       if (typeof poroScoutUnlocked === "function" && poroScoutUnlocked() && typeof renderScout === "function") {
-        const goScout = el("button", "navpop-go dd-care", "🔍 スカウトへ行く");
+        const goScout = el("button", "navpop-go dd-care", gi("search") + "スカウトへ行く");
         goScout.onclick = () => { ov.remove(); renderScout(); };
         btns.appendChild(goScout);
       }

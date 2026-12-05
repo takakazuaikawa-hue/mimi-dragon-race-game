@@ -209,6 +209,126 @@ function rpgFitCanvas(cv) {
 const RPG_ELEM = { phys: "物理", fire: "火", ice: "氷", elec: "電", force: "力", heal: "回復" };
 const RPG_ELEM_IC = { phys: "⚔️", fire: "🔥", ice: "❄️", elec: "⚡", force: "🌀", heal: "💚" };
 const RPG_EL_BURST = { phys: "#ffffff", fire: "#ff8a3c", ice: "#7fd8ff", elec: "#ffe04a", force: "#c08bff", heal: "#7af0a0" };
+
+// =========================================================================
+// 図像（2026-12-06 監査 docs/CHEAP_DESIGN_AUDIT_20261206.md 上位6）
+//   技・資源・属性・敵の意図・方向・ログ・コマンドの記号を、js/ui_icons.js の線アイコン一式（gi）にそろえる。
+//   ★データ（RPG_ELEM_IC・RPG_STATUS.ic・敵/商品の ic）は書き換えない＝表示の時だけ図像に差し替える。
+//   ★敵・商品・客の「キャラの絵文字」は絵が無い間はそのまま（図像にすると誰だか分からなくなる）。
+//   冒険G＝線の硬貨（gi coin・金色）／島コイン＝ゲーム共通の金貨（giCoin）で見分ける。
+// =========================================================================
+const RPG_ELEM_GI = { phys: "swords", fire: "flame", ice: "snow", elec: "zap", force: "wind", heal: "heart" };
+const RPG_STATUS_GI = { stun: "refresh", defdown: "shield", dazzle: "sparkles", seal: "meal" };
+function rpgGi(name, cls) { return (typeof gi === "function") ? gi(name, "rgi" + (cls ? " " + cls : "")) : ""; }
+function rpgGCoin() { return rpgGi("coin", "rgi-gold"); }                                         // 冒険G
+function rpgICoin() { return (typeof giCoin === "function") ? giCoin("rgi-icoin") : "🏝️"; }      // 島コイン
+function rpgElGi(e, cls) { return rpgGi(RPG_ELEM_GI[e] || "sparkles", "rgi-el rgi-" + e + (cls ? " " + cls : "")); }
+function rpgStGi(s, cls) { return rpgGi(RPG_STATUS_GI[s] || "sparkles", "rgi-st" + (cls ? " " + cls : "")); }
+function rpgEsc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+// 文の中の「記号としての絵文字」→図像。キャラ・商品の絵文字は表に無いので残る。
+const RPG_EMO_GI = {
+  "🪙": "@g", "🏝": "@i", "❤": "heart|rgi-hp", "💗": "heart|rgi-hp", "💖": "heart|rgi-hp", "💔": "heart|rgi-hp", "💧": "droplet|rgi-mp",
+  "⚔": "swords", "🔥": "flame|rgi-fire", "💚": "heart|rgi-heal", "❄": "snow|rgi-ice", "⚡": "zap|rgi-elec", "🌀": "wind|rgi-force",
+  "🛡": "shield", "🏃": "footprints", "✊": "hand", "🎒": "luggage", "🤖": "refresh", "🧪": "potion|rgi-hp", "🔵": "droplet|rgi-mp",
+  "✨": "sparkles|rgi-spark", "🎯": "target", "🎁": "gift", "🎟": "ticket", "🎫": "ticket", "🛒": "cart", "💰": "wallet", "💸": "wallet",
+  "⬆": "star|rgi-spark", "📍": "pin", "🏁": "flag", "👑": "crown|rgi-spark", "📦": "package", "🛍": "bag", "👗": "shirt",
+  "🔕": "moon", "🛗": "next|rgi-up", "🔼": "next|rgi-up", "🏬": "store", "🌟": "star|rgi-spark", "⭐": "star|rgi-spark", "✅": "check",
+  "💡": "lightbulb", "🔍": "search", "🏠": "home", "💬": "comment", "🎉": "party", "📈": "chart", "🚪": "back", "☕": "soup",
+  "❓": "help", "❔": "help", "🏆": "trophy|rgi-spark", "💫": "moon", "💤": "moon", "😵": "shield", "🍙": "meal", "🎡": "crown", "👹": "crown",
+  "🎰": "gift", "💎": "gem", "📖": "book", "🏅": "award", "🔒": "lock", "🗓": "calendar", "🧰": "luggage", "🛏": "bed", "🏯": "landmark",
+  "🧧": "gift", "💪": "zap", "🌅": "sunset", "🌇": "sunset", "🍢": "food", "🧝": "user", "🚧": "close", "🎲": "refresh", "📅": "calendar"
+};
+const RPG_EMO_RE = new RegExp("(" + Object.keys(RPG_EMO_GI).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\\uFE0F?", "gu");
+function rpgEmoIc(k) {
+  const v = RPG_EMO_GI[k]; if (!v) return k;
+  if (v === "@g") return rpgGCoin();
+  if (v === "@i") return rpgICoin();
+  const p = v.split("|"); return rpgGi(p[0], p[1]) || k;
+}
+// html＝こちらで組んだ文（外から来た文字はエスケープ済みであること）
+function rpgEmo(html) { if (typeof gi !== "function") return html; return String(html == null ? "" : html).replace(RPG_EMO_RE, (m, k) => rpgEmoIc(k)); }
+function rpgEmoText(text) { return rpgEmo(rpgEsc(text)); }
+// 図像の見た目（style.css には書かない＝モールの受け持ちの中だけで一度差し込む）
+function rpgGiStyle() {
+  if (typeof document === "undefined" || document.getElementById("gi-mall")) return;
+  const s = document.createElement("style"); s.id = "gi-mall";
+  s.textContent = [
+    ".rgi{vertical-align:-0.18em}",
+    ".rgi-gold{color:#ffd36a}.rgi-hp{color:#ff6f8e}.rgi-mp{color:#6fb8ff}.rgi-spark{color:#ffd86b}",
+    ".rgi-phys{color:#e9e4ff}.rgi-fire{color:#ffae6a}.rgi-ice{color:#8fe0ff}.rgi-elec{color:#ffe46a}.rgi-force{color:#cfa2ff}.rgi-heal{color:#7af0a0}",
+    ".rgi-up{transform:rotate(-90deg)}",
+    // 戦闘の技札：図像を丸い紋に収める（同じ一式のコマンド札にそろえる）
+    ".rpg-act .act-ic .rgi{width:1.25em;height:1.25em;vertical-align:middle;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}",
+    ".rpg-deck-skills .rpg-act .act-ic{display:inline-flex;align-items:center;justify-content:center;width:2.05em;height:2.05em;border-radius:50%;background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28)}",
+    ".rpg-deck-skills .rpg-act .act-ic .rgi{color:#fff;width:1.2em;height:1.2em}",
+    ".rpg-act.ult .act-ic .rgi{color:#fff3c4;width:1.5em;height:1.5em}",
+    ".rpg-act .act-sub .rgi{width:1.05em;height:1.05em;margin-left:2px}",
+    ".rpg-chip .act-ic .rgi{width:1.15em;height:1.15em}",
+    // 自分の行・敵の行
+    ".rpg-me .me-name .rgi{color:#ff9cc8}",
+    ".foe-line .fl-tg{color:#ff7b8f}.foe-line .fl-wk .rgi{width:1.05em;height:1.05em;margin-left:1px}",
+    ".rpg-autobtn .rgi,.rpg-nomanual .rgi{width:1.15em;height:1.15em;margin-right:3px}",
+    ".rpg-logline .rgi,.rpg-fxbanner .rgi,.rpg-tut-toast .rgi,.enc-label .rgi{width:1.05em;height:1.05em;vertical-align:-0.16em}",
+    // 探索HUD
+    ".rpg-runhead2 .rpg-chip .rgi,.rpg-runhead2 .rh-p .rgi{width:1.05em;height:1.05em;margin-right:2px}",
+    ".rpg-movebtn .rgi,.rpg-actbtn .rgi,.rpg-ctx-idle .rgi,.rpg-shop-hint .rgi{width:1.15em;height:1.15em;margin-right:4px;vertical-align:-0.2em}",
+    ".rpg-padbtn2 .rgi{width:1.5em;height:1.5em;vertical-align:middle;stroke-width:2.4}",
+    // 結果・台帳・ワゴン・扉
+    ".rpg-won-h .rgi{width:1.05em;height:1.05em;margin-right:6px;color:#ffd86b;vertical-align:-0.14em}",
+    ".rpg-led-row .rgi,.rpg-res-row .rgi,.rpg-res-lv .rgi,.rpg-res-outfit .rgi,.rpg-ledger-t .rgi,.rpg-showcase-h .rgi{width:1.1em;height:1.1em;margin-right:4px}",
+    ".rpg-wagon-h .rgi,.rpg-elev-h .rgi{width:1.1em;height:1.1em;margin-right:5px;vertical-align:-0.18em}",
+    ".rpg-elev-ic .rgi{width:1.7em;height:1.7em;color:#ffe7a8}",
+    ".rpg-wagon-btn .rgi{width:1.1em;height:1.1em;margin-right:3px}",
+    ".sc-ic .rgi{width:1.6em;height:1.6em}",
+    ".rpg-card-ic .rgi{width:.9em;height:.9em;vertical-align:middle;color:#fff;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}.rpg-card-ic .gi-goldcoin{width:.9em;height:.9em}",
+    ".rpg-reveal-h .rgi,.rpg-reveal-hint .rgi,.rpg-cmdbtn .rgi,.rpg-start .rgi,.rpg-hubbtn .rgi{width:1.1em;height:1.1em;margin-right:4px;vertical-align:-0.2em}",
+    ".navpop .rgi,.info-ov .rgi,.mm-ov .rgi{width:1.05em;height:1.05em;margin:0 2px;vertical-align:-0.18em}",
+    // 売り場
+    ".rpg-shop-t .rgi,.rpg-shop-sub .rgi,.gcat .rgi,.gprice .rgi,.ghaggle .rgi,.deal-tag .rgi,.rec-tag .rgi,.rpg-shop-teaser .rgi{width:1.05em;height:1.05em;margin-right:2px}",
+    // ハブ・エクスプレス
+    ".scmr-bk .rgi,.scmr-wallet .rgi,.scmr-goal .rgi,.scmr-daily .rgi,.scmr-rec small .rgi{width:1.05em;height:1.05em;margin-right:3px}",
+    ".scmr-wallet .rgi-gold{color:#e0a326}.scmr-bk .rgi-hp{color:#ef4f72}.scmr-bk .rgi-mp{color:#3d8fe0}",
+    ".scmr-cta-k .rgi{width:1.5em;height:1.5em;color:#fff}",
+    ".scmr-av .rgi{width:1.4em;height:1.4em;color:#d16a3a}",
+    "summary .rgi{width:1.1em;height:1.1em;margin-right:4px;vertical-align:-0.2em}",
+    ".mex-head .rgi,.navpop-t .rgi,.mex-res-t .rgi,.mex-outfit .rgi,.mex-best .rgi,.mex-lootlist .rgi,.mex-go .rgi,.mex-got .rgi,.mex-res .rgi,.mex-buy .rgi,.mex-mimi .rgi{width:1.05em;height:1.05em;margin-right:2px}",
+    ".mex-d-ic .rgi,.mp-ic .rgi,.mex-boss-ic .rgi{width:1.6em;height:1.6em}",
+    ".scm-banner-k .rgi{width:1.5em;height:1.5em}",
+    // モール入口・試着室
+    ".mallload-ic .rgi{width:1.1em;height:1.1em}",
+    ".scm-expr-b.face{display:inline-flex;align-items:center;justify-content:center;padding:0;width:40px;height:36px}",
+    ".scm-expr-face{display:block;width:28px;height:28px;border-radius:50%;box-shadow:0 0 0 1.5px #fff,0 1px 3px rgba(0,0,0,.18)}",
+    ".scm-expr-b.face:not(.on) .scm-expr-face{filter:saturate(.75);opacity:.8}",
+    ".scm-badge .rgi,.scm-cardchip .rgi{width:1.1em;height:1.1em;vertical-align:-0.2em}",
+    ".scm-cardchip .gi-goldcoin,.scm-hcoins .gi-goldcoin{width:1.05em;height:1.05em;margin-right:2px}",
+    ".scm-lockmsg .rgi,.scm-btn .rgi,.scm-fit-acq .rgi,.scm-backtown .rgi{width:1.1em;height:1.1em;margin-right:4px;vertical-align:-0.2em}",
+    ".navpop-ic .rgi{width:1em;height:1em}"
+  ].join("");
+  (document.head || document.body).appendChild(s);
+}
+// canvas 用：図像を画像にして描く（敵の意図・状態・前方の目印）。読み込み前は何も描かない（次の描画で出る）。
+const _rpgGiImgCache = {};
+function rpgGiImg(name, color) {
+  const key = name + "|" + color;
+  if (_rpgGiImgCache[key]) return _rpgGiImgCache[key];
+  if (typeof GI_PATHS === "undefined" || !GI_PATHS[name] || typeof Image === "undefined") return null;
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" fill="none" stroke="' + color + '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' + GI_PATHS[name] + '</svg>';
+  const im = new Image(); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  _rpgGiImgCache[key] = im; return im;
+}
+// 丸い紋（地色）＋白い図像。rot＝回転（階段の上向き矢印など）
+function rpgCanvasGi(ctx, name, x, y, r, bg, fg, rot) {
+  const im = rpgGiImg(name, fg || "#ffffff");
+  if (!im) return false;
+  ctx.save();
+  if (bg) { ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = Math.max(1, r * 0.12); ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.stroke(); }
+  if (im.complete && im.naturalWidth) {
+    const s = r * 1.25; ctx.translate(x, y); if (rot) ctx.rotate(rot);
+    ctx.drawImage(im, -s / 2, -s / 2, s, s);
+  }
+  ctx.restore();
+  return true;
+}
 // ★M1（docs/MINIGAME_LEVELUP_DIRECTIVE §4.2-A）：弱点一辺倒の作業化を防ぐため、属性技に搦め手を付けた。
 //   物理(atk)と火(fire)は素の威力で勝負（差別化）。氷/電/力は確率20%で敵に状態異常＝読み合いが増える。
 //   回復(heal)は自分の状態異常を1つ解除（cleanse）。新スキル・新通貨は足していない（既存RPG_STATUS再利用）。
@@ -474,6 +594,8 @@ function rpgLoadFloor(i) {
 // ミッション表示用テキスト（HUDチップ／フロアカード）
 function rpgGoalUnit(t) { return t === "explore" ? "%" : (t === "gold" ? "G" : ""); }
 function rpgGoalChip(g) { if (!g) return ""; return `${g.ic || "🎯"} ${g.label} ${Math.min(g.prog, g.n)}/${g.n}${rpgGoalUnit(g.type)}`; }
+// HUD用：目標の図像は「的」に統一（目標ごとの絵文字は文の中に残さない）
+function rpgGoalChipH(g) { if (!g) return ""; return `${rpgGi("target")}${rpgEsc(g.label)} ${Math.min(g.prog, g.n)}/${g.n}${rpgGoalUnit(g.type)}`; }
 function rpgGoalCardSub(meta) { const g = meta && meta.goal; return g ? (g.desc ? `🎯 ${g.desc.replace(/＝.*/, "")}` : `🎯 ${g.label} ${g.n}${rpgGoalUnit(g.type)}`) : "NEXT FLOOR"; }
 // パッシブ型（gold/explore）の進捗を現状から再計算し、達成判定する
 function rpgGoalSync() {
@@ -531,12 +653,12 @@ function rpgWagonPrompt() {
   ov.innerHTML =
     '<div class="rpg-wagon-bd"></div>' +
     '<div class="rpg-wagon-card">' +
-      '<div class="rpg-wagon-h">🛒 未精算のワゴン</div>' +
+      rpgEmo('<div class="rpg-wagon-h">🛒 未精算のワゴン</div>' +
       '<div class="rpg-wagon-amt">🪙 <b>' + w.toLocaleString("ja-JP") + '</b> 冒険G</div>' +
       '<div class="rpg-wagon-note">レジに寄れば確定。積んだまま上れば次の階で <b>🪙' + next.toLocaleString("ja-JP") + 'G</b>（×' + WAGON_MULT + '）に膨らむ。<br>ただし<b>気絶すると未精算ぶんは全部パー</b>。財布のお金と持ち物は無事。</div>' +
       '<div class="rpg-wagon-bar">' +
         '<button class="rpg-wagon-btn cash" data-act="cash">💰 レジで精算<small>🪙' + w.toLocaleString("ja-JP") + ' を確定</small></button>' +
-        '<button class="rpg-wagon-btn push" data-act="push">📈 積んだまま上へ<small>×' + WAGON_MULT + '＝🪙' + next.toLocaleString("ja-JP") + '（危険）</small></button>' +
+        '<button class="rpg-wagon-btn push" data-act="push">📈 積んだまま上へ<small>×' + WAGON_MULT + '＝🪙' + next.toLocaleString("ja-JP") + '（危険）</small></button>') +
       '</div>' +
     '</div>';
   document.body.appendChild(ov);
@@ -580,11 +702,11 @@ function rpgElevPrompt() {
   document.querySelectorAll(".rpg-elev-ov").forEach(n => n.remove());
   const ov = document.createElement("div");
   ov.className = "rpg-elev-ov";
-  let cards = doors.map(dr => `<button class="rpg-elev-door" data-k="${dr.k}"><span class="rpg-elev-ic">${dr.ic}</span><b>${dr.n}</b><small>${dr.hint}</small></button>`).join("");
+  let cards = doors.map(dr => `<button class="rpg-elev-door" data-k="${dr.k}"><span class="rpg-elev-ic">${rpgEmo(dr.ic)}</span><b>${dr.n}</b><small>${dr.hint}</small></button>`).join("");
   ov.innerHTML =
     '<div class="rpg-elev-bd"></div>' +
     '<div class="rpg-elev-card">' +
-      '<div class="rpg-elev-h">🛗 ' + (RPG.fi + 2) + 'F へ — どの扉を開ける？</div>' +
+      '<div class="rpg-elev-h">' + rpgEmo("🛗") + (RPG.fi + 2) + 'F へ — どの扉を開ける？</div>' +
       '<div class="rpg-elev-doors">' + cards + '</div>' +
     '</div>';
   document.body.appendChild(ov);
@@ -824,8 +946,8 @@ const rpgFx = {
   layer() { let l = document.getElementById("rpg-fx"); if (!l) { l = document.createElement("div"); l.id = "rpg-fx"; document.body.appendChild(l); } return l; },
   at(elm, text, cls) { if (!elm) return; const r = elm.getBoundingClientRect(); this.spot(r.left + r.width / 2, r.top + r.height * 0.4, text, cls); },
   spot(x, y, text, cls) { const n = document.createElement("div"); n.className = "rpg-fxnum " + (cls || ""); n.textContent = text; n.style.left = x + "px"; n.style.top = y + "px"; this.layer().appendChild(n); setTimeout(() => n.remove(), 950); },
-  banner(text, cls) { const n = document.createElement("div"); n.className = "rpg-fxbanner " + (cls || ""); n.textContent = text; this.layer().appendChild(n); setTimeout(() => n.remove(), 950); },
-  turn(text, cls) { const n = document.createElement("div"); n.className = "rpg-fxturn " + (cls || ""); n.textContent = text; this.layer().appendChild(n); setTimeout(() => n.remove(), 850); },
+  banner(text, cls) { const n = document.createElement("div"); n.className = "rpg-fxbanner " + (cls || ""); n.innerHTML = rpgEmoText(text); this.layer().appendChild(n); setTimeout(() => n.remove(), 950); },
+  turn(text, cls) { const n = document.createElement("div"); n.className = "rpg-fxturn " + (cls || ""); n.innerHTML = rpgEmoText(text); this.layer().appendChild(n); setTimeout(() => n.remove(), 850); },
   hit(elm) { if (!elm) return; elm.classList.remove("rpg-hit"); void elm.offsetWidth; elm.classList.add("rpg-hit"); },
   shakeApp() { if (rpgReduce()) return; const a = document.getElementById("app"); if (!a) return; a.classList.remove("rpg-shake"); void a.offsetWidth; a.classList.add("rpg-shake"); setTimeout(() => a.classList.remove("rpg-shake"), 420); },
   flash(cls) { if (rpgReduce()) return; const n = document.createElement("div"); n.className = "rpg-fxflash " + (cls || ""); this.layer().appendChild(n); setTimeout(() => n.remove(), 520); },
@@ -835,7 +957,7 @@ const rpgFx = {
     const n = document.createElement("div"); n.className = "rpg-enc " + (kind || "enc");
     const label = kind === "boss" ? "👹 BOSS" : (kind === "rare" ? "✨ おたからチャンス ✨" : "⚔ バトル！");
     n.innerHTML = '<div class="enc-flash"></div><div class="enc-bar top"></div><div class="enc-bar bot"></div><div class="enc-seam"></div><div class="enc-label"></div>';
-    n.querySelector(".enc-label").textContent = label;
+    n.querySelector(".enc-label").innerHTML = rpgEmoText(label);
     this.layer().appendChild(n);
     setTimeout(() => n.remove(), 1050);
   },
@@ -878,7 +1000,7 @@ const rpgFx = {
   // 初回だけ操作ガイドをそっと出す（？を能動的にタップしなくても一度は目に入るように・オンボーディング3点セット）
   tutorial(text) {
     if (document.getElementById("rpg-tut-toast")) return;   // 二重表示防止
-    const n = document.createElement("div"); n.id = "rpg-tut-toast"; n.className = "rpg-tut-toast"; n.textContent = text;
+    const n = document.createElement("div"); n.id = "rpg-tut-toast"; n.className = "rpg-tut-toast"; n.innerHTML = rpgEmoText(text);
     this.layer().appendChild(n);
     setTimeout(() => n.remove(), 5200);
   },
@@ -1395,6 +1517,7 @@ function rpgBuy(kind) {
 //    着る👗／飾る🪴／集める🐚／食べ歩き🍧 の4カテゴリ。すべて表示・コレクション（レース数値に非干渉）
 // =========================================================================
 const RPG_SHOP_CAT = { wear: { ic: "👗", n: "ファッション" }, decor: { ic: "🪴", n: "ざっか" }, souv: { ic: "🐚", n: "おみやげ" }, food: { ic: "🍧", n: "グルメ" } };
+const RPG_SHOP_CAT_GI = { wear: "shirt", decor: "sprout", souv: "shell", food: "food" };   // 売り場の棚札（表示だけ）
 const RPG_SHOPS = [
   [ // 1F ビーチサイド
     { id: "b_hat", ic: "👒", n: "むぎわら帽子", cat: "wear", price: 80 },
@@ -1595,13 +1718,15 @@ function renderMallRpg(flash) {
     // ★ロック案内で章題（＝未登場の顧問名）は出さない。予告は「第N話を読むと開放」までに留める。
     // 解禁条件の文は chapterUnlockHint（data_assets.js・実績ゲートの正本）から引く＝化石テキスト防止。
     const _rpgH2 = (typeof chapterUnlockHint === "function" && chapterUnlockHint("2")) || "";
-    if (typeof showInfoPopup === "function") showInfoPopup("🛍️ お買い物ダンジョン",
-      `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ開いていません</b><small><u>第2話</u>を読むとモールが解放されます${_rpgH2 ? `（第2話は${_rpgH2}）` : ""}。</small></div></div>`);
+    rpgGiStyle();
+    if (typeof showInfoPopup === "function") showInfoPopup(rpgEmo("🛍️ お買い物ダンジョン"),
+      `<div class="mm-row"><span class="mm-ic">${rpgGi("lock") || "🔒"}</span><div><b>まだ開いていません</b><small><u>第2話</u>を読むとモールが解放されます${_rpgH2 ? `（第2話は${_rpgH2}）` : ""}。</small></div></div>`);
     return;
   }
   state.ui.screen = "mall_rpg";
   if (window.Dialogue && Dialogue.dismiss) Dialogue.dismiss();
   rpgBindKeys();
+  rpgGiStyle();
   const app = beginScreen();
   if (RPG_REVEAL) return rpgRenderReveal(app);          // ガチャ/宝箱の演出は最優先
   if (RPG && RPG.mode === "ascend") return rpgRenderAscend(app);
@@ -1786,7 +1911,8 @@ function rpgShowHelp() {
     `<hr><p>ここは<b>崑崙島のドラゴンモール</b>（ハワイの巨大オープンエア・モールがモデル）。<b>全7階＋屋上</b>に、龍鱗ビーチ→雲海プール→🍱崑崙グルメ横丁→海竜→💎龍玉ラグジュアリー大通り→🏬崑崙百貨店→🎪龍神フェスステージ…と続く。各フロア限定の品（着る👗・飾る🪴・集める🐚・食べ歩き🍧）を集めよう。通路を進んで<b>お店の前に立つと「🛍️お店に入る」</b>が出る（値切りやセールも）。未所持の最安品には<b>💡おすすめ</b>が付き、<b>その階の品を全部そろえると🎀お買い物マスター（🎟️+1・✨+5）</b>。<b>全フロアの品をコンプすると👑グランドコンプ</b>＝記念衣装＋最上位称号「ドラゴンモールの主」。集めた<b>🏅称号</b>はハブの「称号」で確認できる（あと◯◯も表示）。<b>🛗階段</b>に着いたら「上の階へ」で上れる（残ってお買い物もOK）。観光客や👾と戦うときは<b>弱点(${RPG_ELEM_IC.fire}火/${RPG_ELEM_IC.ice}氷/${RPG_ELEM_IC.elec}電/${RPG_ELEM_IC.force}力)</b>を突くと「もう1回！」。倒れても持ち物はそのまま。</p>` +
     `<hr><p><b>📦 今回の冒険</b>：モールを出る・気絶・制覇のたびに、そのぼうけんの成果（持ち帰った品・冒険Gの収支とワゴンの内訳・撃破・到達と踏破・お買い物・衣装・✨みがきなど）を1枚にまとめて表示。<b>倒れても“持ち帰った物”が見える</b>から、もぐるたびに前進してるのが分かるっ。</p>` +
     `<hr><p><b>🗓️ デイリーラン</b>：URLに <code>?daily</code> を付けて開くと、<b>その日だけの固定ダンジョン</b>（床の変形＋通路閉鎖が日替わり）で遊べます。<code>?daily=合言葉</code> を付ければ友達と<b>同じ構造</b>を共有できる（同じ合言葉＝同じ地形）。</p>`;
-  if (typeof showInfoPopup === "function") showInfoPopup("もちもの＆あそびかた", html);
+  rpgGiStyle();
+  if (typeof showInfoPopup === "function") showInfoPopup("もちもの＆あそびかた", rpgEmo(html));
 }
 
 // ── 🛍️ フロアのショップ（買い物＝モールに来る理由。店主との値切り・タイムセール＝買い物自体を遊びに）
@@ -1827,8 +1953,8 @@ function rpgRenderShop(app) {
 
   const head = el("div", "rpg-shop-head");
   const complete = own >= arr.length;
-  head.innerHTML = `<div class="rpg-shop-t">🛍️ ${rpgShopName(fi)}<small>${meta.name}</small></div>` +
-    `<div class="rpg-shop-sub"><span title="レースで稼ぐ島コインで買う（冒険Gは使わない）">🏝️ 島コイン ${fmtCoins(state.player.coins || 0)}</span><span class="sc${complete ? " done" : ""}">${complete ? "✓ コンプ" : "そろえた"} ${own}/${arr.length}</span></div>`;
+  head.innerHTML = `<div class="rpg-shop-t">${rpgEmo("🛍️")}${rpgShopName(fi)}<small>${meta.name}</small></div>` +
+    `<div class="rpg-shop-sub"><span title="レースで稼ぐ島コインで買う（冒険Gは使わない）">${rpgICoin()} 島コイン ${fmtCoins(state.player.coins || 0)}</span><span class="sc${complete ? " done" : ""}">${complete ? "✓ コンプ" : "そろえた"} ${own}/${arr.length}</span></div>`;
   app.appendChild(head);
 
   // 💡おすすめ＝未所持の最安品（セール品以外）。買う動機を1つに絞る
@@ -1842,17 +1968,17 @@ function rpgRenderShop(app) {
     const isRec = it.id === recId, save = Math.max(0, it.price - price);
     const can = (state.player.coins || 0) >= price, cat = RPG_SHOP_CAT[it.cat] || { ic: "🛍️" };
     const card = el("div", "rpg-good" + (owned ? " owned" : can ? " ready" : " off") + (isDeal ? " deal" : "") + (isRec ? " rec" : ""));
-    let inner = (isDeal ? `<span class="deal-tag">🎉SALE</span>` : (isRec ? `<span class="rec-tag">💡おすすめ</span>` : "")) +
-      `<span class="gic">${it.ic}</span><b>${it.n}</b><span class="gcat">${cat.ic}${cat.n}</span>`;
+    let inner = (isDeal ? `<span class="deal-tag">${rpgGi("tag") || "🎉"}SALE</span>` : (isRec ? `<span class="rec-tag">${rpgGi("lightbulb") || "💡"}おすすめ</span>` : "")) +
+      `<span class="gic">${it.ic}</span><b>${it.n}</b><span class="gcat">${rpgGi(RPG_SHOP_CAT_GI[it.cat] || "bag") || cat.ic}${cat.n || ""}</span>`;
     if (owned) inner += `<span class="gprice owned">✓ 購入ずみ</span>`;
-    else inner += `<span class="gprice">🏝️${fmtCoins(price)}${save > 0 ? ` <s>${fmtCoins(it.price)}</s> <span class="gsave">−${fmtCoins(save)}</span>` : (price > it.price ? ` <span class="gover">+${fmtCoins(price - it.price)}</span>` : "")}</span>`;
+    else inner += `<span class="gprice">${rpgICoin()}${fmtCoins(price)}${save > 0 ? ` <s>${fmtCoins(it.price)}</s> <span class="gsave">−${fmtCoins(save)}</span>` : (price > it.price ? ` <span class="gover">+${fmtCoins(price - it.price)}</span>` : "")}</span>`;
     card.innerHTML = inner;
     if (!owned) {
       const acts = el("div", "good-acts");
       const buy = el("button", "gbuy" + (can ? "" : " off"), "買う");
       buy.onclick = () => rpgBuyGoods(it.id);
       acts.appendChild(buy);
-      if (!haggled) { const hg = el("button", "ghaggle", "💬値切る"); hg.onclick = () => rpgHaggle(it.id); acts.appendChild(hg); }
+      if (!haggled) { const hg = el("button", "ghaggle", `${rpgGi("comment") || "💬"}値切る`); hg.onclick = () => rpgHaggle(it.id); acts.appendChild(hg); }
       card.appendChild(acts);
     }
     grid.appendChild(card);
@@ -1865,13 +1991,13 @@ function rpgRenderShop(app) {
     const nm = rpgFloorMeta(nextI), na = rpgShopFor(RPG.tower ? -1 : nextI);
     const peek = na.slice(0, 3).map(x => x.ic + x.n).join("・");
     const tz = el("div", "rpg-shop-teaser");
-    tz.innerHTML = `🔼 <b>${RPG.tower ? "上の階" : nm.name}</b> のお店には…<br><span class="pk">${peek} などが並んでるみたい！</span>`;
+    tz.innerHTML = `${rpgEmo("🔼")}<b>${RPG.tower ? "上の階" : nm.name}</b> のお店には…<br><span class="pk">${peek} などが並んでるみたい！</span>`;
     app.appendChild(tz);
   } else {
-    app.appendChild(el("div", "rpg-shop-teaser", "🌅 ここは最上階。ぜんぶ集めたら自慢できるっ！"));
+    app.appendChild(el("div", "rpg-shop-teaser", rpgEmo("🌅 ここは最上階。ぜんぶ集めたら自慢できるっ！")));
   }
 
-  const back = el("button", "rpg-start", "↩ 探索にもどる");
+  const back = el("button", "rpg-start", `${rpgGi("back") || "↩ "}探索にもどる`);
   back.onclick = () => rpgCloseShop();
   app.appendChild(back);
 }
@@ -1891,20 +2017,20 @@ function rpgRenderExplore(app) {
   const _mpPct = Math.max(0, Math.min(100, Math.round(d.mp / (d.maxmp || 1) * 100)));
   head.innerHTML =
     `<div class="rh-top">` +
-      `<span class="rpg-chip win">${RPG.tower ? "🌟" : "🏬"} ${rpgFloorMeta(RPG.fi).name}</span>` +
-      (RPG.goal ? `<span class="rpg-chip goal${RPG.goal.done ? " done" : ""}"${RPG.goal.desc ? ` title="${RPG.goal.desc}"` : ""}>${RPG.goal.done ? "✅ " + RPG.goal.label : rpgGoalChip(RPG.goal)}</span>` : "") +
+      `<span class="rpg-chip win">${rpgGi(RPG.tower ? "star" : "store")}${rpgFloorMeta(RPG.fi).name}</span>` +
+      (RPG.goal ? `<span class="rpg-chip goal${RPG.goal.done ? " done" : ""}"${RPG.goal.desc ? ` title="${rpgEsc(RPG.goal.desc)}"` : ""}>${RPG.goal.done ? rpgGi("check") + rpgEsc(RPG.goal.label) : rpgGoalChipH(RPG.goal)}</span>` : "") +
       `<button class="rpg-chip rpg-runhelp" title="あそびかた">？</button>` +
     `</div>` +
     `<div class="rh-vit">` +
       `<span class="rh-g hp" title="体力"><i style="width:${_hpPct}%"></i><b>${d.hp}<small>/${d.maxhp}</small></b></span>` +
       `<span class="rh-g mp" title="魔力"><i style="width:${_mpPct}%"></i><b>${d.mp}<small>/${d.maxmp}</small></b></span>` +
-      `<span class="rh-p" title="冒険G＝冒険の財布（島コインとは別）">🪙${d.gold}<small>冒険G</small></span>` +
+      `<span class="rh-p" title="冒険G＝冒険の財布（島コインとは別）">${rpgGCoin()}${d.gold}<small>冒険G</small></span>` +
       `<span class="rh-p">Lv${d.lv}</span>` +
       // ★M2：目玉まであと◯階（屋上=最終フロアで制覇→目玉GET）。未制覇のメインランのみ。
-      ((!RPG.tower && RPG.showcase && RPG.showcase.length && !RPG.showcaseClaimed && !d.cleared) ? `<span class="rh-p prize" title="屋上のボスを倒すと本日の目玉から1着選べる">🎁 あと${Math.max(0, (RPG_FLOORS.length - 1) - RPG.fi)}F</span>` : "") +
+      ((!RPG.tower && RPG.showcase && RPG.showcase.length && !RPG.showcaseClaimed && !d.cleared) ? `<span class="rh-p prize" title="屋上のボスを倒すと本日の目玉から1着選べる">${rpgGi("gift")}あと${Math.max(0, (RPG_FLOORS.length - 1) - RPG.fi)}F</span>` : "") +
       // ★M2：未精算ワゴン（あるときだけ）＝リスクとリターンを可視化（次の階段で×WAGON_MULT or 気絶で消失）
-      ((RPG.wagon || 0) > 0 ? `<span class="rh-p wagon" title="次の階段で精算/積み増しを選ぶ。気絶で失う">🛒${RPG.wagon.toLocaleString("ja-JP")}G<small>未精算</small></span>` : "") +
-      ((RPG.calm || 0) > 0 ? `<span class="rh-p calm">🔕${RPG.calm}</span>` : "") +
+      ((RPG.wagon || 0) > 0 ? `<span class="rh-p wagon" title="次の階段で精算/積み増しを選ぶ。気絶で失う">${rpgGi("cart")}${RPG.wagon.toLocaleString("ja-JP")}G<small>未精算</small></span>` : "") +
+      ((RPG.calm || 0) > 0 ? `<span class="rh-p calm" title="静けさのお香（あと歩数）">${rpgGi("moon")}${RPG.calm}</span>` : "") +
     `</div>`;
   const _hq = head.querySelector(".rpg-runhelp");
   if (_hq) _hq.onclick = () => rpgShowHelp();
@@ -1920,14 +2046,14 @@ function rpgRenderExplore(app) {
   // ★ログは**いちばん新しい1行だけ**を出し、数秒で自分から消える（ユーザー指摘：3行出っぱなしで
   //   3Dビューの邪魔）。移動のたびに描き直されるので、新しい行が来ればまた4秒だけ見えて消える。
   const lg = el("div", "rpg-log ov");
-  RPG.log.slice(0, 1).forEach(L => lg.appendChild(el("div", "rpg-logline fade " + L.cls, L.t)));
+  RPG.log.slice(0, 1).forEach(L => lg.appendChild(el("div", "rpg-logline fade " + L.cls, rpgEmo(L.t))));
   stage.appendChild(lg);
   // 文脈フック：目の前が“お店の入口”か判定（壁＝店構え）。タップで世界そのものから入店できる導線を残しつつ、主役は下のボタン。
   const onStairs = rpgCell(RPG.px, RPG.py) === "U";
   const facingShop = !onStairs && rpgIsWall(rpgAhead(1, 0));
   const shopArr = rpgShopFor(RPG.fi), shopLeft = shopArr.length - rpgShopOwnedN(shopArr);
   if (facingShop) {
-    const hint = el("div", "rpg-shop-hint" + (shopLeft > 0 ? " has" : ""), `🛍️ 目の前に「${rpgShopName(RPG.fi)}」${shopLeft > 0 ? `（未入手 ${shopLeft}品）` : "（コンプ済み）"}`);
+    const hint = el("div", "rpg-shop-hint" + (shopLeft > 0 ? " has" : ""), `${rpgGi("bag")}目の前に「${rpgShopName(RPG.fi)}」${shopLeft > 0 ? `（未入手 ${shopLeft}品）` : "（コンプ済み）"}`);
     stage.appendChild(hint);
     stage.onclick = () => rpgOpenShop();
   } else {
@@ -1944,29 +2070,31 @@ function rpgRenderExplore(app) {
   const ctx = el("div", "rpg-ctx");
   if (onStairs) {
     const last = RPG.fi + 1 >= RPG_FLOORS.length && !RPG.tower;
-    const up = el("button", "rpg-movebtn wide stairs", last ? "🛗 上の階へ（ここが最上階）" : "🛗 この階段で上の階へ");
+    const up = el("button", "rpg-movebtn wide stairs", rpgGi("next", "rgi-up") + (last ? "上の階へ（ここが最上階）" : "この階段で上の階へ"));
     up.disabled = last; up.onclick = () => { if (RPG && RPG._autoT) { clearTimeout(RPG._autoT); RPG._autoT = null; RPG.auto = false; } rpgGoUp(); };
     ctx.appendChild(up);
   } else if (facingShop) {
-    const enter = el("button", "rpg-movebtn wide shopenter" + (shopLeft > 0 ? " has" : ""), shopLeft > 0 ? `🛍️ ${rpgShopName(RPG.fi)}に入る（未入手 ${shopLeft}品）` : `🛍️ ${rpgShopName(RPG.fi)}に入る（コンプ済み）`);
+    const enter = el("button", "rpg-movebtn wide shopenter" + (shopLeft > 0 ? " has" : ""), rpgGi("bag") + (shopLeft > 0 ? `${rpgShopName(RPG.fi)}に入る（未入手 ${shopLeft}品）` : `${rpgShopName(RPG.fi)}に入る（コンプ済み）`));
     enter.onclick = () => rpgOpenShop();
     ctx.appendChild(enter);
   } else if ((RPG.calm || 0) === 0 && (d.items.calm || 0) > 0) {
-    const cb = el("button", "rpg-movebtn wide calm", `🔕 静けさのお香をたく ×${d.items.calm}（${RPG_CALM_STEPS}歩 エンカ無し）`);
+    const cb = el("button", "rpg-movebtn wide calm", `${rpgGi("moon")}静けさのお香をたく ×${d.items.calm}（${RPG_CALM_STEPS}歩 エンカ無し）`);
     cb.onclick = () => rpgUseCalm();
     ctx.appendChild(cb);
   } else {
-    ctx.appendChild(el("div", "rpg-ctx-idle", (RPG.calm || 0) > 0 ? `🔕 静けさのお香 効果中（あと ${RPG.calm}歩）` : "🔍 通路を進んでお店や階段をさがそう"));
+    ctx.appendChild(el("div", "rpg-ctx-idle", (RPG.calm || 0) > 0 ? `${rpgGi("moon")}静けさのお香 効果中（あと ${RPG.calm}歩）` : `${rpgGi("search")}通路を進んでお店や階段をさがそう`));
   }
   dock.appendChild(ctx);
 
   const pad = el("div", "rpg-dpad");
-  [["↰", () => rpgTurn(-1), "turn"], ["▲", () => rpgForward(1), "fw"], ["↱", () => rpgTurn(1), "turn"]].forEach(([l, f, c]) => { const b = el("button", "rpg-padbtn2 " + c + (RPG.auto ? " dim" : ""), l); b.onclick = f; pad.appendChild(b); });
+  // 方向キー：線の図像（左に向く／進む／右に向く）。図像が無い環境では従来の記号。
+  const _pg = (n, cls, alt) => rpgGi(n, cls) || alt;
+  [[_pg("back", "", "↰"), () => rpgTurn(-1), "turn", "左を向く"], [_pg("next", "rgi-up", "▲"), () => rpgForward(1), "fw", "前へ進む"], [_pg("next", "", "↱"), () => rpgTurn(1), "turn", "右を向く"]].forEach(([l, f, c, t]) => { const b = el("button", "rpg-padbtn2 " + c + (RPG.auto ? " dim" : ""), l); b.title = t; b.setAttribute("aria-label", t); b.onclick = f; pad.appendChild(b); });
   dock.appendChild(pad);
-  const auto = el("button", "rpg-movebtn wide " + (RPG.auto ? "pause" : "play"), RPG.auto ? "⏸ オートで歩き中（タップで止める）" : "▶ オートで歩く");
+  const auto = el("button", "rpg-movebtn wide " + (RPG.auto ? "pause" : "play"), RPG.auto ? `${rpgGi("pause") || "⏸ "}オートで歩き中（タップで止める）` : `${rpgGi("play") || "▶ "}オートで歩く`);
   auto.onclick = () => rpgToggleAuto();
   dock.appendChild(auto);
-  const leave = el("button", "rpg-actbtn leave wide", "🏠 モールを出る");
+  const leave = el("button", "rpg-actbtn leave wide", `${rpgGi("home") || "🏠 "}モールを出る`);
   leave.onclick = () => rpgFinishRun("leave");
   dock.appendChild(leave);
 
@@ -2460,7 +2588,14 @@ function rpgDrawBattle(cv, t) {
       const pct = Math.max(0, e.hp) / e.maxhp;
       ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(ex - 26, s.y + 3, 52, 6);
       ctx.fillStyle = pct > 0.3 ? "#46d06a" : "#e2384f"; ctx.fillRect(ex - 26, s.y + 3, 52 * pct, 6);
-      if (e.intent && b.phase === "cmd") { const it = e.intent, ic = it.sp ? (RPG_STATUS[it.status] ? RPG_STATUS[it.status].ic : "✨") : "⚔️"; ctx.font = "17px serif"; ctx.fillText(ic, ex, s.y - 62 + Math.sin(ph * 3 + i) * 2); }
+      // 敵の意図：攻撃＝赤い剣の紋／搦め手＝紫の状態の紋（図像が無い時は従来の絵文字）
+      if (e.intent && b.phase === "cmd") {
+        // 紋は敵の頭の上（絵の高さ＝上の描画と同じ式）に浮かべ、顔に重ねない
+        const it = e.intent, iy = s.y - Math.max(62, Math.min(b.boss ? 104 : 84, H * (b.boss ? 0.55 : 0.42)) + 8) + Math.sin(ph * 3 + i) * 2;
+        const ok = it.sp ? rpgCanvasGi(ctx, RPG_STATUS_GI[it.status] || "sparkles", ex, iy, 11, "rgba(128,64,196,.92)", "#ffffff")
+                         : rpgCanvasGi(ctx, "swords", ex, iy, 11, "rgba(206,48,72,.92)", "#ffffff");
+        if (!ok) { const ic = it.sp ? (RPG_STATUS[it.status] ? RPG_STATUS[it.status].ic : "✨") : "⚔️"; ctx.font = "17px serif"; ctx.fillText(ic, ex, iy); }
+      }
     }
   });
   // ミミ（手前＝プレイヤー）
@@ -2497,7 +2632,7 @@ function rpgDrawBattle(cv, t) {
   // ── UI（固定・最小限：手番はターン切替の一瞬演出で示す）
   ctx.textAlign = "left"; ctx.textBaseline = "middle";
   const stk = Object.keys(RPG_STATUS).filter(k => b.pstatus[k] > 0);
-  if (stk.length) { ctx.font = "18px serif"; stk.forEach((k, i) => ctx.fillText(RPG_STATUS[k].ic, 10 + i * 24, 18)); }
+  if (stk.length) { ctx.font = "18px serif"; stk.forEach((k, i) => { if (!rpgCanvasGi(ctx, RPG_STATUS_GI[k] || "sparkles", 20 + i * 26, 18, 11, "rgba(128,64,196,.92)", "#ffffff")) ctx.fillText(RPG_STATUS[k].ic, 10 + i * 24, 18); }); }
   ctx.textAlign = "center";
   const vg = ctx.createRadialGradient(W / 2, H * 0.5, H * 0.34, W / 2, H * 0.5, H * 0.95); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.34)"); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
 }
@@ -2538,8 +2673,12 @@ function rpgStartAmbient(cv) {
   };
   _rpgRaf = requestAnimationFrame(loop);
 }
+// 前方の目印（宝箱/階段/ボス/出口/閉鎖）：図像の紋で描く（mall_view_3d.js からも呼ばれる）。図像が無い時は従来の絵文字。
+const RPG_AHEAD_GI = { "📦": ["package", "rgba(196,140,40,.92)"], "🛗": ["next", "rgba(46,120,200,.92)", -Math.PI / 2], "🎡": ["crown", "rgba(190,50,80,.92)"], "🚪": ["flag", "rgba(40,150,90,.92)"], "🚧": ["close", "rgba(120,110,120,.92)"] };
 function rpgDrawIcon(ctx, ic, r, cx, cy) {
   const size = Math.max(12, (r.b - r.t) * 0.42);
+  const g = RPG_AHEAD_GI[ic];
+  if (g && rpgCanvasGi(ctx, g[0], cx, (r.t + r.b) / 2, size * 0.62, g[1], "#ffffff", g[2] || 0)) return;
   ctx.font = size + "px serif";
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillText(ic, cx, (r.t + r.b) / 2);
@@ -2684,14 +2823,14 @@ function rpgRenderBattle(app) {
   let tgi = (b.enemies[b.target] && b.enemies[b.target].alive) ? b.target : (aliveList[0] ? b.enemies.indexOf(aliveList[0]) : 0);
   const tg0 = b.enemies[tgi];
   if (tg0) {
-    const seen = d.codex[tg0.id], wk = seen && seen.weak.length ? seen.weak.map(x => RPG_ELEM_IC[x]).join("") : "？";
+    const seen = d.codex[tg0.id], wk = seen && seen.weak.length ? seen.weak.map(x => rpgElGi(x) || RPG_ELEM_IC[x]).join("") : "？";
     const line = el("div", "foe-line" + (RPG_ENEMY_IMG[tg0.id] ? " has-art" : ""));
     // ★敵の顔つき（Codex納品 images/rpg/・未納品や未マッピングは絵文字のまま＝404で崩れない）
     const art = RPG_ENEMY_IMG[tg0.id]
       ? `<img class="fl-art" src="images/rpg/${RPG_ENEMY_IMG[tg0.id]}.webp" alt="" decoding="async"` +
         ` onerror="this.replaceWith(document.createTextNode('${tg0.ref.ic}'))">`
       : `${tg0.ref.ic}`;
-    line.innerHTML = `🎯 ${art} <b>${tg0.ref.n}</b> <span class="fl-wk">弱点 ${wk}</span> <span class="fl-hp">HP ${Math.max(0, tg0.hp)}/${tg0.maxhp}</span>`;
+    line.innerHTML = `<span class="fl-tg">${rpgGi("target") || "🎯"}</span> ${art} <b>${tg0.ref.n}</b> <span class="fl-wk">弱点 ${wk}</span> <span class="fl-hp">HP ${Math.max(0, tg0.hp)}/${tg0.maxhp}</span>`;
     foes.appendChild(line);
   }
   if (aliveList.length >= 2) {
@@ -2711,24 +2850,24 @@ function rpgRenderBattle(app) {
   // 自分の状態＝コンパクト1行（HP管理が楽になったのでHPは“読める範囲で控えめ”に）
   const me = el("div", "rpg-me");
   me.innerHTML =
-    `<span class="me-name">🧝 ミミ</span>` +
-    ((b.combo || 0) >= 2 ? `<span class="rpg-combo lvl${Math.min(5, Math.floor(b.combo / 3) + 1)}">🔥×${b.combo}</span>` : "") +
+    `<span class="me-name">${rpgGi("user") || "🧝"} ミミ</span>` +
+    ((b.combo || 0) >= 2 ? `<span class="rpg-combo lvl${Math.min(5, Math.floor(b.combo / 3) + 1)}">${rpgGi("flame") || "🔥"}×${b.combo}</span>` : "") +
     `<span class="me-stat hp${d.hp <= d.maxhp * 0.25 ? " low" : ""}"><i>HP</i><span class="me-bar"><span style="width:${Math.round(Math.max(0, d.hp) / d.maxhp * 100)}%"></span></span><b>${Math.max(0, d.hp)}/${d.maxhp}</b></span>` +
     `<span class="me-stat mp"><i>MP</i><span class="me-bar"><span style="width:${Math.round(d.mp / d.maxmp * 100)}%"></span></span><b>${d.mp}</b></span>` +
     `<span class="me-stat sp${(b.gauge || 0) >= 100 ? " full" : ""}"><i>SP</i><span class="me-bar"><span style="width:${Math.round(b.gauge || 0)}%"></span></span><b>${(b.gauge || 0) >= 100 ? "MAX" : Math.round(b.gauge || 0)}</b></span>`;
   panel.appendChild(me);
   const lg = el("div", "rpg-blog fixed1");
-  if (b.log[0]) lg.appendChild(el("div", "rpg-logline " + b.log[0].cls + " fresh", b.log[0].t));
+  if (b.log[0]) lg.appendChild(el("div", "rpg-logline " + b.log[0].cls + " fresh", rpgEmo(b.log[0].t)));
   panel.appendChild(lg);
 
   // 🤖 オートバトル切替（回数の多い雑魚はおまかせ＝ノーストレス）。
   // ★M1：ボス・フロアの主はクライマックス＝手で遊ぶ（オート不可）。雑魚のオートは利便として残す。
   if (!(b.boss || b.nushi)) {
-    const autoBar = el("button", "rpg-autobtn" + (b.auto ? " on" : ""), b.auto ? "🤖 オートでたたかい中（タップで手動にもどる）" : "🤖 オートでたたかう");
+    const autoBar = el("button", "rpg-autobtn" + (b.auto ? " on" : ""), rpgEmo(b.auto ? "🤖 オートでたたかい中（タップで手動にもどる）" : "🤖 オートでたたかう"));
     autoBar.onclick = () => rpgToggleBtlAuto();
     panel.appendChild(autoBar);
   } else if (b.phase === "cmd") {
-    panel.appendChild(el("div", "rpg-nomanual", `${b.boss ? "🎡 ボス戦" : "👑 主との勝負"}は手で戦おう！`));
+    panel.appendChild(el("div", "rpg-nomanual", `${b.boss ? rpgGi("crown") + "ボス戦" : rpgGi("crown") + "主との勝負"}は手で戦おう！`));
   }
 
   // ── ワンタップ・アクションデッキ（多段メニュー廃止＝技も道具も1タップ）
@@ -2737,7 +2876,7 @@ function rpgRenderBattle(app) {
     cmd.appendChild(el("div", "rpg-wait", "…"));
   } else {
     if ((b.gauge || 0) >= 100) {
-      const ult = el("button", "rpg-act ult full", `<span class="act-ic">✨</span><span class="act-n">スーパーぱほぱほ！</span><span class="act-sub">全体に大ダメージ・SP MAX</span>`);
+      const ult = el("button", "rpg-act ult full", `<span class="act-ic">${rpgGi("sparkles") || "✨"}</span><span class="act-n">スーパーぱほぱほ！</span><span class="act-sub">全体に大ダメージ・SP MAX</span>`);
       ult.onclick = () => rpgUltimate();
       cmd.appendChild(ult);
     }
@@ -2751,10 +2890,10 @@ function rpgRenderBattle(app) {
       const adv = sk.el !== "heal" && known.indexOf(sk.el) >= 0;
       const btn = el("button", "rpg-act el-" + sk.el + (can ? "" : " off") + (adv ? " adv" : ""));
       // ★M1：副次効果を act-sub にアイコンで示す（氷→😵ぐったり等）＝図鑑を開かずとも搦め手が分かる。
-      const riderIc = sk.rider ? RPG_STATUS[sk.rider.status].ic : (sk.cleanse ? "✨" : "");
+      const riderIc = sk.rider ? (rpgStGi(sk.rider.status) || RPG_STATUS[sk.rider.status].ic) : (sk.cleanse ? (rpgGi("sparkles") || "✨") : "");
       btn.innerHTML = (adv ? `<span class="act-weak">弱点!</span>` : "") +
-        `<span class="act-ic">${RPG_ELEM_IC[sk.el]}</span><span class="act-n">${sk.n}</span>` +
-        `<span class="act-sub">${sealed ? "🍙封じ" : (sk.el === "heal" ? "回復" : RPG_ELEM[sk.el])}${riderIc}${sk.mp ? " MP" + sk.mp : ""}</span>`;
+        `<span class="act-ic">${rpgElGi(sk.el) || RPG_ELEM_IC[sk.el]}</span><span class="act-n">${sk.n}</span>` +
+        `<span class="act-sub">${sealed ? (rpgGi("meal") || "🍙") + "封じ" : (sk.el === "heal" ? "回復" : RPG_ELEM[sk.el])}${riderIc}${sk.mp ? " MP" + sk.mp : ""}</span>`;
       btn.disabled = !can; btn.onclick = () => rpgUseSkill(id);
       skl.appendChild(btn);
     });
@@ -2767,30 +2906,30 @@ function rpgRenderBattle(app) {
     //   道具を開くと同じ行が「もどる／回復薬／マナ水」に切り替わる（使えば自動で閉じる＝rpgUseItem が sub=null）。
     const sub = el("div", "rpg-deck-sub chips grid4" + (b.sub === "items" ? " items" : ""));
     if (b.sub === "items") {
-      const bk = el("button", "rpg-act rpg-chip back", `<span class="act-ic">↩</span><span class="act-n">もどる</span>`);
+      const bk = el("button", "rpg-act rpg-chip back", `<span class="act-ic">${rpgGi("back") || "↩"}</span><span class="act-n">もどる</span>`);
       bk.title = "道具をしまう"; bk.onclick = () => rpgCmdBack();
       sub.appendChild(bk);
       [["potion", "🧪", "回復薬", "HP+40", d.items.potion || 0], ["ether", "🔵", "マナ水", "MP+20", d.items.ether || 0]].forEach(([k, ic, nm, ef, q]) => {
         const btn = el("button", "rpg-act rpg-chip item wide2" + (q > 0 ? "" : " off"));
-        btn.innerHTML = `<span class="act-ic">${ic}</span><span class="act-n">${nm}<small>${ef}</small></span><span class="chip-badge">${q}</span>`;
+        btn.innerHTML = `<span class="act-ic">${rpgEmo(ic)}</span><span class="act-n">${nm}<small>${ef}</small></span><span class="chip-badge">${q}</span>`;
         btn.title = nm + " ×" + q + "（" + ef + "）";
         btn.disabled = q <= 0; btn.onclick = () => rpgUseItem(k);
         sub.appendChild(btn);
       });
     } else {
-      const flee = el("button", "rpg-act rpg-chip flee" + (b.boss ? " off" : ""), `<span class="act-ic">🏃</span><span class="act-n">にげる</span>`);
+      const flee = el("button", "rpg-act rpg-chip flee" + (b.boss ? " off" : ""), `<span class="act-ic">${rpgEmo("🏃")}</span><span class="act-n">にげる</span>`);
       flee.title = b.boss ? "ボス戦は逃げられない" : "戦いから離脱する";
       flee.disabled = !!b.boss; flee.onclick = () => rpgFlee();
       sub.appendChild(flee);
-      const guard = el("button", "rpg-act rpg-chip guard", `<span class="act-ic">🛡️</span><span class="act-n">まもる</span>`);
+      const guard = el("button", "rpg-act rpg-chip guard", `<span class="act-ic">${rpgEmo("🛡️")}</span><span class="act-n">まもる</span>`);
       guard.title = "このターンの被ダメージを半減"; guard.onclick = () => rpgGuard();
       sub.appendChild(guard);
       // ★M1 ためる：次の一撃×2.2（1ターン無防備）。ためた状態は光らせて分かるように。
-      const charge = el("button", "rpg-act rpg-chip charge" + (b.charged ? " on" : ""), `<span class="act-ic">✊</span><span class="act-n">${b.charged ? "ためた！" : "ためる"}</span>`);
+      const charge = el("button", "rpg-act rpg-chip charge" + (b.charged ? " on" : ""), `<span class="act-ic">${rpgEmo("✊")}</span><span class="act-n">${b.charged ? "ためた！" : "ためる"}</span>`);
       charge.title = b.charged ? "ためた！ 次の一撃が強くなる" : "1ターン無防備の代わりに次撃×2.6"; charge.onclick = () => rpgCharge();
       sub.appendChild(charge);
       const nItems = (d.items.potion || 0) + (d.items.ether || 0);
-      const bag = el("button", "rpg-act rpg-chip bag" + (nItems > 0 ? "" : " off"), `<span class="act-ic">🎒</span><span class="act-n">道具</span><span class="chip-badge">${nItems}</span>`);
+      const bag = el("button", "rpg-act rpg-chip bag" + (nItems > 0 ? "" : " off"), `<span class="act-ic">${rpgEmo("🎒")}</span><span class="act-n">道具</span><span class="chip-badge">${nItems}</span>`);
       bag.title = `回復薬 ×${d.items.potion || 0}・マナ水 ×${d.items.ether || 0}`;
       bag.disabled = nItems <= 0; bag.onclick = () => rpgOpenItems();
       sub.appendChild(bag);
@@ -2803,35 +2942,35 @@ function rpgRenderBattle(app) {
   // オート進行ループ（cmd時に次の手を自動で。手動タップが割り込んでもOK）
   if (b.auto && !(b.boss || b.nushi) && b.phase === "cmd" && !RPG.busy) { clearTimeout(RPG._btlAutoT); RPG._btlAutoT = setTimeout(rpgAutoBattleTick, 430); }
 }
-function rpgBackBtn() { const b = el("button", "rpg-cmdbtn back", "<b>↩ もどる</b>"); b.onclick = () => rpgCmdBack(); return b; }
+function rpgBackBtn() { const b = el("button", "rpg-cmdbtn back", `<b>${rpgGi("back") || "↩ "}もどる</b>`); b.onclick = () => rpgCmdBack(); return b; }
 
 // ── 勝利（モダンなリザルト：カウントアップ＋演出）
 function rpgRenderWon(app) {
   const f = RPG.flash || {};
   const wrap = el("div", "rpg-won-wrap");
-  wrap.appendChild(el("h2", "rpg-won-h", f.boss ? "👑 ボス撃破！" : (f.combo >= 5 ? "🎉 PERFECT VICTORY" : "🎉 VICTORY")));
+  wrap.appendChild(el("h2", "rpg-won-h", rpgEmo(f.boss ? "👑 ボス撃破！" : (f.combo >= 5 ? "🏆 PERFECT VICTORY" : "🏆 VICTORY"))));
   const box = el("div", "rpg-resbox good");
   // 一つずつ理解できるよう、行を順番に出す（reveal遅延とカウントアップ開始を同期）
   let rows = `<div class="rpg-res-row rpg-rev" style="animation-delay:.25s"><span>獲得EXP</span><b class="rpg-cu" data-to="${f.exp || 0}" data-delay="250">0</b></div>` +
-    `<div class="rpg-res-row rpg-rev" style="animation-delay:.95s"><span>${f.wagon ? "🛒 ワゴンに積んだ" : "獲得 冒険G"}</span><b class="rpg-cu" data-to="${f.gold || 0}" data-delay="950">0</b><span class="rpg-cu-suf">G</span></div>`;
+    `<div class="rpg-res-row rpg-rev" style="animation-delay:.95s"><span>${f.wagon ? rpgGi("cart") + "ワゴンに積んだ" : rpgGCoin() + "獲得 冒険G"}</span><b class="rpg-cu" data-to="${f.gold || 0}" data-delay="950">0</b><span class="rpg-cu-suf">G</span></div>`;
   let d = 1.6;
   // ★批評2026-12-06：稼ぎは財布ではなくワゴン（未精算）へ入る＝「0Gの勝利」に見えないよう、確定前の合計を明記。
-  if (f.wagon && (RPG.wagon || 0) > 0) { rows += `<div class="rpg-res-row rpg-rev wagonsum" style="animation-delay:${d}s"><span>未精算ワゴンの合計</span><b>🛒${(RPG.wagon || 0).toLocaleString("ja-JP")}G</b><small>階段のレジか、モールを出ると精算</small></div>`; d += 0.45; }
-  if ((f.combo || 0) >= 2) { rows += `<div class="rpg-res-row combo rpg-rev" style="animation-delay:${d}s"><span>🔥 最大コンボ</span><b>×${f.combo}（報酬+${Math.round(Math.min(f.combo, 25) * 6)}%）</b></div>`; d += 0.45; }
+  if (f.wagon && (RPG.wagon || 0) > 0) { rows += `<div class="rpg-res-row rpg-rev wagonsum" style="animation-delay:${d}s"><span>未精算ワゴンの合計</span><b>${rpgGi("cart")}${(RPG.wagon || 0).toLocaleString("ja-JP")}G</b><small>階段のレジか、モールを出ると精算</small></div>`; d += 0.45; }
+  if ((f.combo || 0) >= 2) { rows += `<div class="rpg-res-row combo rpg-rev" style="animation-delay:${d}s"><span>${rpgGi("flame", "rgi-fire")}最大コンボ</span><b>×${f.combo}（報酬+${Math.round(Math.min(f.combo, 25) * 6)}%）</b></div>`; d += 0.45; }
   box.innerHTML = rows;
   wrap.appendChild(box);
   if (f.ups && f.ups.length) {
-    f.ups.forEach(u => { const e = el("div", "rpg-res-lv rpg-rev", `⬆️ LEVEL ${u.lv}！${u.learn && u.learn.length ? " 新スキル「" + u.learn.map(s => RPG_SKILLS[s].n).join("・") + "」習得！" : ""}`); e.style.animationDelay = d + "s"; e.setAttribute("data-sfx", "unlock"); e.setAttribute("data-delay", Math.round(d * 1000)); wrap.appendChild(e); d += 0.5; });
+    f.ups.forEach(u => { const e = el("div", "rpg-res-lv rpg-rev", `${rpgGi("star", "rgi-spark") || "⬆️ "}LEVEL ${u.lv}！${u.learn && u.learn.length ? " 新スキル「" + u.learn.map(s => RPG_SKILLS[s].n).join("・") + "」習得！" : ""}`); e.style.animationDelay = d + "s"; e.setAttribute("data-sfx", "unlock"); e.setAttribute("data-delay", Math.round(d * 1000)); wrap.appendChild(e); d += 0.5; });
   }
   if (f.outfit) {
-    const o = el("div", "rpg-res-outfit rpg-rev"); o.innerHTML = `👑 衣装「${f.outfit.name}」GET！ <small>モールで着られるよ</small>`; o.style.animationDelay = d + "s"; o.setAttribute("data-sfx", "win"); o.setAttribute("data-delay", Math.round(d * 1000)); wrap.appendChild(o); d += 0.5;
+    const o = el("div", "rpg-res-outfit rpg-rev"); o.innerHTML = `${rpgGi("shirt") || "👑 "}衣装「${f.outfit.name}」GET！ <small>モールで着られるよ</small>`; o.style.animationDelay = d + "s"; o.setAttribute("data-sfx", "win"); o.setAttribute("data-delay", Math.round(d * 1000)); wrap.appendChild(o); d += 0.5;
   }
   // ★M2 ショーウィンドウ：屋上制覇の褒賞＝本日の目玉3着から狙って1着を選べる（ランダムドロップと併存）。
   if (f.boss && RPG.showcase && RPG.showcase.length && typeof OUTFITS !== "undefined") {
     if (!RPG.showcaseClaimed) {
       const sc = el("div", "rpg-showcase rpg-rev"); sc.style.animationDelay = d + "s";
-      let h = '<div class="rpg-showcase-h">🎁 本日の目玉！ 好きな1着を選んでGET</div><div class="rpg-showcase-grid">';
-      RPG.showcase.forEach(id => { const o = OUTFITS.find(x => x.id === id); if (!o) return; h += `<button class="rpg-showcase-item" data-oid="${id}"><span class="sc-ic">👗</span><b>${o.name}</b><small>${o.flavor || ""}</small></button>`; });
+      let h = '<div class="rpg-showcase-h">' + rpgEmo("🎁") + '本日の目玉！ 好きな1着を選んでGET</div><div class="rpg-showcase-grid">';
+      RPG.showcase.forEach(id => { const o = OUTFITS.find(x => x.id === id); if (!o) return; h += `<button class="rpg-showcase-item" data-oid="${id}"><span class="sc-ic">${rpgEmo("👗")}</span><b>${o.name}</b><small>${o.flavor || ""}</small></button>`; });
       h += '</div>';
       sc.innerHTML = h; wrap.appendChild(sc); d += 0.5;
       sc.querySelectorAll(".rpg-showcase-item").forEach(btn => btn.onclick = () => {
@@ -2840,7 +2979,7 @@ function rpgRenderWon(app) {
         renderMallRpg();
       });
     } else if (RPG.showcasePicked) {
-      const pk = el("div", "rpg-res-outfit rpg-rev"); pk.innerHTML = `🎁 目玉から「${RPG.showcasePicked}」を選んだ！ <small>狙って手に入れた1着</small>`; pk.style.animationDelay = d + "s"; wrap.appendChild(pk); d += 0.5;
+      const pk = el("div", "rpg-res-outfit rpg-rev"); pk.innerHTML = `${rpgEmo("🎁")}目玉から「${RPG.showcasePicked}」を選んだ！ <small>狙って手に入れた1着</small>`; pk.style.animationDelay = d + "s"; wrap.appendChild(pk); d += 0.5;
     }
   }
   const cont = el("button", "rpg-start rpg-next", "▶ 次へ進む"); // アニメ非依存で常に押せる
@@ -2865,7 +3004,7 @@ function rpgRenderWon(app) {
 }
 // ── 敗北
 function rpgRenderLost(app) {
-  app.appendChild(el("h2", "rpg-won-h", "💫 気絶…"));
+  app.appendChild(el("h2", "rpg-won-h", rpgEmo("💫 気絶…")));
   const txt = RPG && RPG.tower ? `タワーの宝は手に入らなかった…（Lv・ゴールドは無事）` : `目が覚めたら迷宮の入口だった。<br>（持ち物・ゴールドは無事。HPは半分回復）`;
   const bx = el("div", "rpg-resbox bad", txt); app.appendChild(bx);
   const cont = el("button", "rpg-start rpg-next", "▶ 次へ進む"); // アニメ非依存で常に押せる
@@ -2874,8 +3013,8 @@ function rpgRenderLost(app) {
 }
 // ── 🌟 タワーの「さらに上 or 降りる」選択（プレスユアラック）
 function rpgRenderAscend(app) {
-  app.appendChild(el("h2", "rpg-won-h", "🌟 エンドレスタワー"));
-  const stars = "⭐".repeat(Math.min(5, 1 + Math.floor(RPG.towerLuck * 4)));
+  app.appendChild(el("h2", "rpg-won-h", rpgEmo("🌟 エンドレスタワー")));
+  const stars = (rpgGi("star", "rgi-spark") || "⭐").repeat(Math.min(5, 1 + Math.floor(RPG.towerLuck * 4)));
   const pulls = Math.min(5, 1 + Math.floor(RPG.depth / 2));
   const box = el("div", "rpg-resbox good");
   box.innerHTML =
@@ -2884,18 +3023,18 @@ function rpgRenderAscend(app) {
     `<div class="rpg-res-row combo"><span>ごほうびレア度</span><b>${stars}</b></div>`;
   app.appendChild(box);
   app.appendChild(el("div", "as-hint2", "さらに上はレア度UP・敵も強化。<b>倒れるとタワーの宝は無し</b>（ここまでのLv/ゴールドは残ります）"));
-  const up = el("button", "rpg-start", "🔼 さらに上へ（リスク覚悟）");
+  const up = el("button", "rpg-start", rpgEmo("🔼 さらに上へ（リスク覚悟）"));
   up.onclick = () => rpgTowerAscend();
   app.appendChild(up);
   const row = el("div", "rpg-hubrow");
-  const down = el("button", "rpg-hubbtn", "🏁 ここで降りて宝を開ける");
+  const down = el("button", "rpg-hubbtn", rpgEmo("🏁 ここで降りて宝を開ける"));
   down.onclick = () => rpgTowerDescend();
   row.appendChild(down);
   app.appendChild(row);
 }
 // ── 出口
 function rpgRenderResult(app) {
-  app.appendChild(el("h2", null, "🚪 迷宮をあとにした"));
+  app.appendChild(el("h2", null, rpgEmo("🚪 迷宮をあとにした")));
   app.appendChild(el("div", "rpg-resbox good", "またいつでももぐれる。お疲れさま！"));
   const cont = el("button", "rpg-start", "← 入口へ");
   cont.onclick = () => { RPG = null; renderMallRpg(); };
@@ -2906,20 +3045,20 @@ function rpgRenderSummary(app) {
   const sm = RPG.summary || { rows: [], next: "" };
   const lost = sm.reason === "lost";
   const conquered = sm.reason === "exit" && sm.cleared;
-  app.appendChild(el("h2", "rpg-won-h", conquered ? "🏆 モール制覇！" : (lost ? "💫 冒険おわり" : "🏁 冒険おわり")));
+  app.appendChild(el("h2", "rpg-won-h", rpgEmo(conquered ? "🏆 モール制覇！" : (lost ? "💫 冒険おわり" : "🏁 冒険おわり"))));
   app.appendChild(el("div", "rpg-sum-sub", lost ? "倒れちゃったけど、ちゃんと持ち帰ったよ！" : "おつかれさま！ 今回の成果はこちら"));
   // ★批評2026-12-06：一枚目は「何が残ったか」＝持ち帰った品の名前（数字の照合より先に）
   const haul = sm.haul || [];
   const hb = el("div", "rpg-resbox good rpg-haul");
-  hb.innerHTML = `<div class="rpg-ledger-t">🎁 持ち帰った品</div>` + (haul.length
-    ? `<div class="rpg-haul-list">` + haul.map(h => `<span class="rpg-haul-it"><i>${h.ic}</i><b>${h.n}</b>${h.note ? `<small>${h.note}</small>` : ""}</span>`).join("") + `</div>`
+  hb.innerHTML = `<div class="rpg-ledger-t">${rpgEmo("🎁")}持ち帰った品</div>` + (haul.length
+    ? `<div class="rpg-haul-list">` + haul.map(h => `<span class="rpg-haul-it"><i>${h.ic === "👗" ? rpgEmo(h.ic) : h.ic}</i><b>${h.n}</b>${h.note ? `<small>${h.note}</small>` : ""}</span>`).join("") + `</div>`
     : `<div class="rpg-haul-none">今回は品物なし。冒険Gと経験は持ち帰ったよ（売り場の品は島コインで買える）</div>`);
   app.appendChild(hb);
   const box = el("div", "rpg-resbox good rpg-ledger");
-  box.innerHTML = `<div class="rpg-ledger-t">📦 今回の冒険</div>` +
-    (sm.rows || []).map((r, i) => `<div class="rpg-led-row rpg-rev ${r.cls || ""}" style="animation-delay:${(0.15 + i * 0.1).toFixed(2)}s"><span>${r.ic} ${r.label}</span><b>${r.val}</b></div>`).join("");
+  box.innerHTML = `<div class="rpg-ledger-t">${rpgEmo("📦")}今回の冒険</div>` +
+    (sm.rows || []).map((r, i) => `<div class="rpg-led-row rpg-rev ${r.cls || ""}" style="animation-delay:${(0.15 + i * 0.1).toFixed(2)}s"><span>${rpgEmo(r.ic)}${r.label}</span><b>${r.val}</b></div>`).join("");
   app.appendChild(box);
-  app.appendChild(el("div", "rpg-sum-next", sm.next || ""));
+  app.appendChild(el("div", "rpg-sum-next", rpgEmo(sm.next || "")));
   const cont = el("button", "rpg-start rpg-next", "← 入口へ");
   cont.onclick = () => { RPG = null; renderMallRpg(); };
   app.appendChild(cont);
@@ -2995,18 +3134,18 @@ function rpgDoubleUp() {
   rpgSave(); renderMallRpg();
 }
 function rpgCardFace(it) {
-  return `<div class="rpg-card-ic">${it.icon}</div><div class="rpg-card-rar">${it.rarity.n}</div><div class="rpg-card-lb">${it.label}</div>` + (RPG_RIDX[it.rarity.id] >= 3 ? `<div class="rpg-card-rays"></div>` : "");
+  return `<div class="rpg-card-ic">${rpgEmo(it.icon)}</div><div class="rpg-card-rar">${it.rarity.n}</div><div class="rpg-card-lb">${it.label}</div>` + (RPG_RIDX[it.rarity.id] >= 3 ? `<div class="rpg-card-rays"></div>` : "");
 }
 function rpgRenderReveal(app) {
   const rv = RPG_REVEAL;
-  app.appendChild(el("h2", "rpg-reveal-h", rv.opts.title || "🎁 おたから！"));
+  app.appendChild(el("h2", "rpg-reveal-h", rpgEmo(rv.opts.title || "🎁 おたから！")));
   const grid = el("div", "rpg-reveal-grid" + (rv.items.length > 4 ? " many" : ""));
   rv._cards = [];
   rv.items.forEach((it, i) => {
     const settled = rv.phase === "done" || i < rv.revealed;
     const card = el("div", "rpg-card " + (settled ? "r-" + it.rarity.id + (it.rarity.rainbow ? " rainbow" : "") + " done" + (it.busted ? " busted" : "") : "spin"));
     card.style.setProperty("--rc", settled ? it.rarity.col : "#9aa6b8");
-    card.innerHTML = settled ? rpgCardFace(it) : `<div class="rpg-card-ic reel">🎰</div>`;
+    card.innerHTML = settled ? rpgCardFace(it) : `<div class="rpg-card-ic reel">${rpgEmo("🎰")}</div>`;
     grid.appendChild(card); rv._cards.push(card);
   });
   if (rv.phase !== "done") grid.onclick = () => rpgRevealSkip();
@@ -3015,14 +3154,14 @@ function rpgRenderReveal(app) {
     const acts = el("div", "rpg-reveal-acts");
     const single = rv.items.length === 1 ? rv.items[0] : null;
     if (single && single.gold && !single.busted && !rv.maxed && (rv.stage || 1) <= 3) {
-      const du = el("button", "rpg-cmdbtn main", `<b>🎲 ダブルアップ</b><small>50%で2倍 / 失敗で没収（現在 ${single.gold}G）</small>`);
+      const du = el("button", "rpg-cmdbtn main", `<b>${rpgEmo("🎲")}ダブルアップ</b><small>50%で2倍 / 失敗で没収（現在 ${single.gold}G）</small>`);
       du.onclick = () => rpgDoubleUp(); acts.appendChild(du);
     }
     const ok = el("button", "rpg-start", single && single.busted ? "とほほ…受け取る ▶" : "受け取る ▶");
     ok.onclick = () => rpgRevealClose(); acts.appendChild(ok);
     app.appendChild(acts);
   } else {
-    app.appendChild(el("div", "rpg-reveal-hint", "✨ 開封中…（タップで早送り）"));
+    app.appendChild(el("div", "rpg-reveal-hint", rpgEmo("✨ 開封中…（タップで早送り）")));
     rpgSlotAnim();
   }
 }
@@ -3038,7 +3177,7 @@ function rpgSlotAnim() {
     rv._cards.forEach((card, i) => {
       if (i < rv.revealed) return;
       const ic = card.querySelector(".rpg-card-ic");
-      if (ic) ic.textContent = pool[(Math.random() * pool.length) | 0];
+      if (ic) ic.innerHTML = rpgEmo(pool[(Math.random() * pool.length) | 0]);
       card.style.setProperty("--rc", cols[(Math.random() * cols.length) | 0]);
     });
     if (tick % 2 === 0) rpgSfx("tick");

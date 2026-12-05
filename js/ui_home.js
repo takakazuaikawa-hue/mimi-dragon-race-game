@@ -587,7 +587,7 @@ function renderHome() {
 
   // ── ヘッダー（バー型・ブランド入り）：🐲ブランド｜プロフィール(称号切替)｜資産情報｜相棒ボタン｜⋯
   const top = el("div", "hl-top");
-  top.appendChild(el("div", "hl-brand", `<span class="hl-brand-crest">🐲</span><b><i>ミミ</i>のドラゴンレース紀行</b>`));
+  top.appendChild(el("div", "hl-brand", `<span class="hl-brand-crest">${gi("race")}</span><b><i>ミミ</i>のドラゴンレース紀行</b>`));
   const prof = el("button", "hl-prof");
   // ヘッダー端正化：詰め込みで名前が「予想家ミ」に切れていたのを解消。
   //  ①名前は単独行で必ず全表示 ②ランクはアバター角のバッジへ（テキスト行から外す）
@@ -595,7 +595,7 @@ function renderHome() {
   prof.innerHTML =
     `<span class="hl-prof-av" style="${mimiAvatarStyle()}"><i class="hl-prof-lv" title="プレイヤーランク">${p.rank}</i></span>` +
     `<span class="hl-prof-tx"><b>予想家ミミ</b>` +
-    `<small><i class="hl-prof-title${eqTitle ? "" : " none"}">${eqTitle ? "🏅" + eqTitle : "称号なし"}<span class="hl-prof-caret">▾</span></i>${p.streak >= 2 ? ` <span class="hl-prof-streak">🔥${p.streak}</span>` : ""}</small></span>`;
+    `<small><i class="hl-prof-title${eqTitle ? "" : " none"}">${eqTitle ? giRank() + eqTitle : "称号なし"}<span class="hl-prof-caret">▾</span></i>${p.streak >= 2 ? ` <span class="hl-prof-streak">${gi("flame")}${p.streak}</span>` : ""}</small></span>`;
   prof.title = "取得済みの称号を切り替える／ランク" + p.rank + (rankLabel ? "・" + rankLabel : "");
   prof.onclick = () => showTitleSwitcher();
   top.appendChild(prof);
@@ -603,7 +603,7 @@ function renderHome() {
   // 資産情報をヘッダーへ（コイン＋総資産バー・タップで暮らし）
   const money = el("button", "hl-money");
   money.innerHTML =
-    `<span class="hl-money-coin">🪙 <b>${fmtCoins(p.coins)}</b></span>` +
+    `<span class="hl-money-coin">${giCoin()}<b>${fmtCoins(p.coins)}</b></span>` +
     `<span class="hl-money-as"><span class="t">総資産 <b>${fmtCoins(total)}</b></span>` +
       `<span class="bar"><span style="width:${fillPct}%"></span></span></span>`;
   money.title = "暮らし（総資産）へ";
@@ -614,7 +614,7 @@ function renderHome() {
   // 25以下で赤＝「食べないと走れない」の予告。タップで🍽ごはんへ。
   if (typeof hungerGet === "function") {
     const _hg = hungerGet();
-    const hpill = el("button", "hl-hunger" + (_hg <= 25 ? " low" : ""), `🍖<b>${_hg}</b>`);
+    const hpill = el("button", "hl-hunger" + (_hg <= 25 ? " low" : ""), `${gi("meal")}<b>${_hg}</b>`);
     hpill.title = "おなか（出走で減る・ごはんで回復）";
     hpill.onclick = () => renderMeals();
     top.appendChild(hpill);
@@ -625,7 +625,7 @@ function renderHome() {
   // 🔊 音量＝ホームはBGMが鳴るので、深いメニューに潜らず“すぐ”調整できるよう上部に常設（1タップでパネル）。
   if (typeof showVolumePanel === "function") {
     const _muted = (window.Sfx && Sfx.isMuted && Sfx.isMuted());
-    const volBtn = el("button", "hl-sys hl-vol", _muted ? "🔇" : "🔊");
+    const volBtn = el("button", "hl-sys hl-vol", _muted ? gi("mute") : gi("volume"));
     volBtn.title = "音量を調整"; volBtn.style.marginLeft = "auto";
     volBtn.onclick = () => showVolumePanel();
     top.appendChild(volBtn);
@@ -634,13 +634,13 @@ function renderHome() {
   const sysWrap = el("div", "hl-syswrap");
   const sysBtn = el("button", "hl-sys", "⋯");
   const sysDd = el("div", "hl-dd hidden");
-  const ddMoney = el("button", null, "💰 お金のしくみ");
+  const ddMoney = el("button", null, gi("coin") + "お金のしくみ");
   ddMoney.onclick = () => { sysDd.classList.add("hidden"); showMoneyMap(); };
   sysDd.appendChild(ddMoney);
-  const ddTitle = el("button", null, "🏠 タイトルへ"); ddTitle.onclick = () => renderTitle();
+  const ddTitle = el("button", null, gi("home") + "タイトルへ"); ddTitle.onclick = () => renderTitle();
   // ⛶ 全画面（Android Chrome等＝ステータスバーごと隠せる。iOS Safariは非対応のため非表示）
   if (document.documentElement.requestFullscreen) {
-    const ddFs = el("button", null, "⛶ 全画面 切り替え");
+    const ddFs = el("button", null, "<span class=\"hl-dd-glyph\">⛶</span>全画面 切り替え");
     ddFs.onclick = () => {
       try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {}
       sysDd.classList.add("hidden");
@@ -648,9 +648,9 @@ function renderHome() {
     sysDd.appendChild(ddFs);
   }
   // H1: 設定/シェアをヘッダー⋯へ常設（配信モードのタブバー統合の受け皿・静かモードでも便利）
-  const ddSet = el("button", null, "⚙️ 設定");
+  const ddSet = el("button", null, gi("settings") + "設定");
   ddSet.onclick = () => { sysDd.classList.add("hidden"); renderSettings(); };
-  const ddShare = el("button", null, "📣 友達にシェア");
+  const ddShare = el("button", null, gi("send") + "友達にシェア");
   ddShare.onclick = () => { sysDd.classList.add("hidden"); shareGameInfo(); };
   sysDd.appendChild(ddSet); sysDd.appendChild(ddShare);
   // ★データのリセットは設定画面だけに置く（⋯メニューからの誤タップで全消去しない）
@@ -718,8 +718,8 @@ function renderHome() {
       `<span class="hl-live"><i class="hl-live-dot"></i>LIVE</span>` +
       `<span class="hl-vpill">` +
         `<span class="hl-avs"><i></i><i></i><i></i></span>` +
-        `<span class="hl-float-v">👁 <b></b></span>` +
-        `<span class="hl-float-fol">💗 <b>${_fmtF(_folV)}</b></span>` +
+        `<span class="hl-float-v">${gi("eye")}<b></b></span>` +
+        `<span class="hl-float-fol">${gi("heart")}<b>${_fmtF(_folV)}</b></span>` +
       `</span>`;
     viewersEl = floatBox.querySelector(".hl-float-v b");
     topRow.appendChild(floatBox);
@@ -800,7 +800,7 @@ function renderHome() {
     }
     if (_title) {
       const goalBtn = el("button", _cls);
-      goalBtn.innerHTML = `<span class="hl-goal-t">${_title}</span><span class="hl-goal-caret">▸</span>`;
+      goalBtn.innerHTML = `<span class="hl-goal-t">${(typeof mmGiLead === "function") ? mmGiLead(_title) : _title}</span><span class="hl-goal-caret">▸</span>`;
       if (_onclick) goalBtn.onclick = _onclick;
       topRow.appendChild(goalBtn);
       // C4解消：☄️メーターチップの“ホーム初出”時に一度だけ自動説明（従来は島の経済画面でしか出なかった）。
@@ -826,7 +826,7 @@ function renderHome() {
         && typeof renderStoryChapter === "function") {
       const _t1 = ((typeof chapterTeaseTitle === "function") ? chapterTeaseTitle(_ch1) : "").replace(/^第1話[\s　]*/, "");
       const tip = el("button", "hl-storytip",
-        `<span class="hl-storytip-tx"><b>📖 はじめの出会い</b>${_t1 ? `<small>${_t1}</small>` : ""}</span><span class="hl-storytip-caret">▸</span>`);
+        `<span class="hl-storytip-tx"><b>${gi("book")} はじめの出会い</b>${_t1 ? `<small>${_t1}</small>` : ""}</span><span class="hl-storytip-caret">▸</span>`);
       tip.title = "物語の第1話を読む";
       tip.onclick = (e) => { e.stopPropagation(); renderStoryChapter("1"); };
       stage.appendChild(tip);
@@ -1036,7 +1036,11 @@ function renderHome() {
     if (!broadcast) return;   // ★ハート(いいね)は配信モードのみ＝全発生をここで一括ゲート（独り言/タップ反応は別途維持）
     const h = document.createElement("span");
     h.className = "hl-heart";
-    h.textContent = ch || ["💖", "💛", "🧡", "💚", "💙", "🤍", "✨"][Math.floor(Math.random() * 7)];
+    if (ch && ch !== "⭐") h.textContent = ch;   // ギフトの品（🥕など）は品物の絵としてそのまま
+    else {   // いいね・入場の噴出＝線アイコンを塗りつぶして色を付ける（絵文字の色ばらつきをやめる）
+      h.innerHTML = gi(ch === "⭐" ? "star" : (Math.random() < 0.14 ? "sparkles" : "heart"));
+      h.style.color = ch === "⭐" ? "#ffd34d" : ["#ff5c8a", "#ff7aa8", "#ffd34d", "#ff9a4a", "#7fe0a8", "#7cc0ff", "#ffffff"][Math.floor(Math.random() * 7)];
+    }
     h.style.left = x + "px"; h.style.top = y + "px";
     h.style.setProperty("--dx", (Math.random() * 48 - 24).toFixed(0) + "px");
     h.style.setProperty("--rz", (Math.random() * 40 - 20).toFixed(0) + "deg");
@@ -1199,7 +1203,7 @@ function renderHome() {
   }
   QRS.forEach(t => { const b = el("button", "hl-qr-b", t); b.onclick = () => _youSay(t); qr.appendChild(b); });
   const cmbar = el("div", "hl-cmbar");
-  const cmInput = el("button", "hl-cminput", "💬 コメントする…");
+  const cmInput = el("button", "hl-cminput", gi("comment") + "コメントする…");
   cmInput.onclick = () => {
     qr.classList.toggle("hidden");
     clearTimeout(_qrT);
@@ -1208,14 +1212,14 @@ function renderHome() {
   cmbar.appendChild(cmInput);
   // 🎁ギフト：視聴者が投げるギフト演出を自分でも起こせる（TikTokの入力行＝[コメント][🎁][❤️]。
   // 投げ銭ごっこ＝表示専用・コインは1枚も動かない）
-  const giftBtn = el("button", "hl-giftbtn", "🎁");
+  const giftBtn = el("button", "hl-giftbtn", gi("gift"));
   giftBtn.title = "ギフトを投げる（ごっこ・無料）";
   giftBtn.onclick = () => { try { _giftCm(); } catch (e) {} };
   cmbar.appendChild(giftBtn);
   // ❤️いいね：タップでカウント＋ハート噴出。自動でもじわじわ増える（ライブ感・表示専用）
   let _likes = 1200 + Math.floor(_viewers * 6) + p.completedRaces * 15;
   const _fmtL = v => v >= 10000 ? (v / 10000).toFixed(1) + "万" : v.toLocaleString("ja-JP");
-  const likeBtn = el("button", "hl-likebtn", `❤️<b>${_fmtL(_likes)}</b>`);
+  const likeBtn = el("button", "hl-likebtn", `${gi("heart")}<b>${_fmtL(_likes)}</b>`);
   const _setLike = () => { const b = likeBtn.querySelector("b"); if (b) b.textContent = _fmtL(_likes); };
   likeBtn.onclick = () => {
     _likes += 1; _setLike();
@@ -1280,7 +1284,7 @@ function renderHome() {
   //   「レースへ進む」のまま＝押すとレース選択の「コインが尽きています」に当たって、またホームへ戻ることになっていた。
   const _brokeBtn = (typeof playerBroke === "function") && playerBroke() && typeof showMushinOverlay === "function";
   const raceBtn = el("button", "hl-race" + (_brokeBtn ? " hl-race--broke" : _eatFirst ? " hl-race--eat" : ""),
-    _brokeBtn ? "🙏 村のみんなに、無心する" : _eatFirst ? "🍙 ごはんを食べて、レースへ" : "🐉 レースへ進む");
+    _brokeBtn ? gi("hand") + "村のみんなに、無心する" : _eatFirst ? gi("meal") + "ごはんを食べて、レースへ" : gi("race") + "レースへ進む");
   raceBtn.onclick = _brokeBtn ? (() => showMushinOverlay())
     : (() => _tikGo(() => { if (_eatFirst && typeof renderMeals === "function") renderMeals(); else renderRaceSelect(); }));
   dock.appendChild(raceBtn);
@@ -1338,39 +1342,39 @@ function renderHome() {
   const _tabNew = k => (typeof unlockTabNew === "function") && unlockTabNew(k);
   const _tabSeen = k => { try { if (typeof unlockTabSeen === "function") unlockTabSeen(k); } catch (e) {} };
   if (typeof konronMapUnlocked === "function" && konronMapUnlocked()) {
-    bar.appendChild(tikTab("🏝️", "おでかけ", () => { _tabSeen("island"); renderKonronMap(); }, { img: "island", dot: _tabNew("island") }));
+    bar.appendChild(tikTab(gi("compass"), "おでかけ", () => { _tabSeen("island"); renderKonronMap(); }, { img: "island", dot: _tabNew("island") }));
   } else {
-    bar.appendChild(tikTab("🏝️", "おでかけ", () => showInfoPopup("🏝️ おでかけ",
-      `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ開いていません</b><small>レースで<u>はじめて勝つ</u>と、島のみんなが崑崙島を案内してくれます（食べ歩き・買い物もここから）。</small></div></div>`), { locked: true, img: "island" }));
+    bar.appendChild(tikTab(gi("compass"), "おでかけ", () => showInfoPopup(gi("compass") + " おでかけ",
+      `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ開いていません</b><small>レースで<u>はじめて勝つ</u>と、島のみんなが崑崙島を案内してくれます（食べ歩き・買い物もここから）。</small></div></div>`), { locked: true, img: "island" }));
   }
   // 🐲竜＝龍舎（スカウト/図鑑/ポロ/グルメ）。龍舎が開く前(ポロ発見前)は図鑑単体、その前は🔒。
   if (typeof poroStableUnlocked === "function" && poroStableUnlocked()) {
-    bar.appendChild(tikTab("🐲", "竜", () => { _tabSeen("dragon"); renderStable(); }, { img: "stable", dot: _tabNew("dragon") }));
+    bar.appendChild(tikTab(gi("dragon"), "竜", () => { _tabSeen("dragon"); renderStable(); }, { img: "stable", dot: _tabNew("dragon") }));
   } else if (typeof dexUnlocked === "function" && dexUnlocked()) {
-    bar.appendChild(tikTab("🐲", "竜", () => { _tabSeen("dragon"); renderCollection(); }, { img: "dex", dot: _tabNew("dragon") }));
+    bar.appendChild(tikTab(gi("dragon"), "竜", () => { _tabSeen("dragon"); renderCollection(); }, { img: "dex", dot: _tabNew("dragon") }));
   } else {
-    bar.appendChild(tikTab("🐲", "竜", () => showInfoPopup("🐲 竜",
-      `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ開いていません</b><small>レースで<u>はじめて当てる</u>と、賭けた竜たちの記録が見られるようになります（のちに「龍舎」に集約）。</small></div></div>`), { locked: true, img: "dex" }));
+    bar.appendChild(tikTab(gi("dragon"), "竜", () => showInfoPopup(gi("dragon") + " 竜",
+      `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ開いていません</b><small>レースで<u>はじめて当てる</u>と、賭けた竜たちの記録が見られるようになります（のちに「龍舎」に集約）。</small></div></div>`), { locked: true, img: "dex" }));
   }
   // 🌳暮らし＝「する」専用（ツリー/習い事/経済/島づくり/相談）。
-  bar.appendChild(tikTab("🌳", "暮らし", () => { _tabSeen("kurashi"); renderAssets(); }, { img: "kurashi", dot: _tabNew("kurashi") }));
+  bar.appendChild(tikTab(gi("trees"), "暮らし", () => { _tabSeen("kurashi"); renderAssets(); }, { img: "kurashi", dot: _tabNew("kurashi") }));
   // 📖紀行＝ミミのブログ（全記録のハブ）。売上が受け取れる日はドット。
   const _kikoDue = (() => {
     try { if (typeof kikoHasUnread === "function" && kikoHasUnread()) return true; } catch (e) {}   // 未読の新記事
     try { return !!checkDailyLogin(); } catch (e) { return false; }
   })();
   if ((p.completedRaces || 0) >= 1) {
-    bar.appendChild(tikTab("📖", "紀行", () => renderKiko(), { dot: _kikoDue, img: "kiko" }));
+    bar.appendChild(tikTab(gi("notebook"), "紀行", () => renderKiko(), { dot: _kikoDue, img: "kiko" }));
   } else {
-    bar.appendChild(tikTab("📖", "紀行", () => showInfoPopup("📖 ？？？",
-      `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ始まっていません</b><small>まずは1戦、走ってみよう。島の姉御が、なにか勧めてくるらしい。</small></div></div>`), { locked: true, img: "kiko" }));
+    bar.appendChild(tikTab(gi("notebook"), "紀行", () => showInfoPopup(gi("notebook") + " ？？？",
+      `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ始まっていません</b><small>まずは1戦、走ってみよう。島の姉御が、なにか勧めてくるらしい。</small></div></div>`), { locked: true, img: "kiko" }));
   }
   // 📱メディア＝物語（ドキュメンタリー）＋SNS＋手紙。未読はドット。
   const _storyNew = (typeof storyHasUnread === "function") && storyHasUnread();
   const _unreadL = (broadcast && typeof snsUnreadLetters === "function") ? snsUnreadLetters() : 0;
   // ★表示名を「メディア」→「物語・配信」へ（2026-11-14・Codex 4回め §4-2・§6-2）。「メディア」から本編（サケとの出会い）が
   //   ここにあるとは想像しにくかった。中身＝本編の物語（密着ドキュメンタリー）と、スマホを買ってからの配信・SNS。ラベルだけ。
-  bar.appendChild(tikTab("📱", "物語・配信", () => renderMediaHub(), { dot: _storyNew || _unreadL > 0, img: "sns" }));
+  bar.appendChild(tikTab(gi("phone"), "物語・配信", () => renderMediaHub(), { dot: _storyNew || _unreadL > 0, img: "sns" }));
   dock.appendChild(bar);
   wrap.appendChild(dock);
 

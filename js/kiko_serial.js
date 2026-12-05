@@ -655,6 +655,15 @@ function kikoSerialTargetSpot() { var n = kikoSerialNext(); return n ? n.ep.spot
 
 // その回を書き上げると増える読者の数（第1回 +200 … 最終回 +1,450）。
 //   ★決まりはここ1か所。書く処理（下）と、書く前の案内（ui_kiko.js の「次の取材先」）の両方が読む＝数がずれない。
+// ★条件の1行（needs の文字列）を、頭の絵文字だけ線のアイコンに替えた HTML にする（2026-12-06・見た目だけ）。
+//   文字列そのもの（データ）は変えない＝ほかの画面がそのまま使っても意味は同じ。
+function kikoNeedHtml(t) {
+  t = String(t == null ? "" : t);
+  var m = t.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*/u);
+  if (!m || typeof gi !== "function") return t;
+  var name = (typeof _EMO_GI !== "undefined" && _EMO_GI[m[1].replace(/\uFE0F/g, "")]) || "check";
+  return '<span class="ks-need-ic">' + gi(name) + '</span>' + t.slice(m[0].length);
+}
 function kikoSerialFansFor(no) { return 150 + 50 * (no || 1); }
 
 // 書く。成功で回を返す（条件が欠けていれば null＝何も変えない）。
@@ -695,6 +704,7 @@ function kikoSerialComments(ep) {
 if (typeof window !== "undefined") {
   window.KIKO_SERIAL = KIKO_SERIAL;
   window.kikoSerialNext = kikoSerialNext;
+  window.kikoNeedHtml = kikoNeedHtml;
   window.kikoSerialReady = kikoSerialReady;
   window.kikoSerialReadyAt = kikoSerialReadyAt;
   window.kikoSerialWrite = kikoSerialWrite;

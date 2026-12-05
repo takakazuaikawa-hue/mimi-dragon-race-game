@@ -35,8 +35,68 @@ function _csSym(k)      { return (typeof castSymbolSafe === "function") ? castSy
 function _csColor(k)    { return (typeof castColorSafe === "function") ? castColorSafe(k) : "#8a8175"; }
 function _csStranger()  { return (typeof castStrangerSeen === "function") ? !!castStrangerSeen() : false; }
 
+// ★絵文字→線のアイコン（2026-12-06・安っぽさ監査 docs/CHEAP_DESIGN_AUDIT_20261206.md）。
+//   データ側（STORY_CAST.symbol・小話の ic・料理の icon 等）は絵文字のまま、描く所だけ js/ui_icons.js の gi() に置き換える。
+//   対応の無い絵文字は fb（既定 "sparkles"）。紀行・SNS・スカウト・ポロ・ごはん（ui_kiko/kiko_serial/ui_sns/sns/ui_scout/poro/meals）からも呼ぶ。
+const _EMO_GI = {
+  "🐲":"dragon","🐉":"dragon","📊":"chart","📈":"chart","🏠":"home","🏡":"home","🏘":"users","🎤":"megaphone","🎙":"megaphone","📣":"megaphone",
+  "☄":"star","⭐":"star","🌌":"moon","🌙":"moon","❓":"help","❔":"help","🔒":"lock","🔓":"unlock","🍜":"soup","🍙":"meal","🍢":"food","🍽":"meal","🍖":"food","🥢":"meal",
+  "🍶":"droplet","💧":"droplet","♨":"bath","🌅":"sunrise","🌧":"umbrella","🌳":"trees","🌲":"trees","🎉":"party","🎫":"ticket","📷":"camera","📸":"camera",
+  "🏃":"race","🗼":"landmark","🏆":"trophy","🏅":"medal","✨":"sparkles","🎁":"gift","🏝":"map","🗺":"map","🧭":"compass","📖":"book","📜":"scroll","📄":"scroll","📰":"scroll",
+  "✍":"notebook","💬":"comment","📱":"phone","🎬":"film","✉":"mail","💌":"mail","🔍":"search","📌":"pin","📍":"pin","💥":"zap","⚡":"zap","🔥":"flame",
+  "🌸":"leaf","🍃":"leaf","🌿":"leaf","🌱":"sprout","🌾":"sprout","❤":"heart","🤍":"heart","💗":"heart","💕":"heart","🥹":"heart","🔖":"bookmark","✈":"send",
+  "🐰":"user","👤":"user","🌋":"mountain","🪨":"mountain","⛰":"mountain","🌊":"waves","☁":"fog","🌫":"fog","🐾":"paw","👣":"footprints","⏱":"clock","⏰":"clock",
+  "🎯":"target","🏟":"flag","🏁":"flag","👀":"eye","🔮":"eye","✅":"check","🙏":"hand","🫳":"hand","👋":"hand","🐟":"fish","🛏":"bed","👗":"shirt","⚠":"alert",
+  "🛒":"cart","🧳":"luggage","🎒":"bag","☀":"sun","🌤":"sun","💰":"wallet","🐣":"sprout","🔔":"bell","🆕":"bell","🎵":"music","🛍":"bag","🏪":"store","⛺":"tent",
+  "👑":"crown","💎":"gem","🧒":"user","🧵":"shirt","🏺":"droplet","🍚":"meal","🍛":"meal","🍡":"food","🥟":"food","🍵":"soup","🍲":"soup","🍱":"meal","🦐":"fish","🦑":"fish","🥩":"food"
+};
+function _emo2gi(e, fb, cls) {
+  if (typeof gi !== "function") return e || "";
+  const k = String(e || "").replace(/\uFE0F/g, "").trim();
+  return gi(_EMO_GI[k] || fb || "sparkles", cls);
+}
+// 顧問の章印（番組の印章）。記号は門番 castSymbolSafe の結果から引く＝未登場は「？」、伏線段階のお姉さんは月（正体の☄は出さない）。
+function _csSeal(k) {
+  const s = _csSym(k);
+  return `<span class="st-seal">${_emo2gi(s, "help")}</span>`;
+}
+// 伏せ字の黒帯（■の並びの代わり）。w＝帯の長さ（字数）。
+function _stRedact(w) { return `<span class="news-censor st-redact" style="--rw:${w || 4}em" aria-label="伏せ字"></span>`; }
+// 未公開回の封印（フィルムの背面＋鍵）。
+function _stFilmSeal() { return `<span class="sym st-film"><span class="st-film-lock">${_emo2gi("🔒")}</span><span class="st-film-t">SEALED</span></span>`; }
+try { if (typeof document !== "undefined" && document.head) setTimeout(() => _stInjectCss(), 0); } catch (e) {}
+function _stInjectCss() {
+  if (document.getElementById("gi-story")) return;
+  const st = document.createElement("style"); st.id = "gi-story";
+  st.textContent =
+    ".st-seal{display:inline-flex;align-items:center;justify-content:center;width:1.9em;height:1.9em;border-radius:50%;" +
+      "color:var(--na,#c8ccd4);border:2px solid currentColor;box-shadow:inset 0 0 0 3px rgba(0,0,0,.35),0 0 0 3px rgba(255,255,255,.06);background:rgba(0,0,0,.25)}" +
+    ".st-seal .gi{width:1em;height:1em;vertical-align:0}" +
+    ".news-art:not(.news-art-consult) .news-photo-s .sym .st-seal{font-size:34px}" +
+    ".news-art-consult .news-photo-s .sym .st-seal{font-size:19px}" +
+    ".st-film{flex-direction:column;gap:6px;color:#9aa1ad;background:" +
+      "repeating-linear-gradient(90deg,transparent 0 10px,rgba(255,255,255,.07) 10px 18px) top/100% 9px no-repeat," +
+      "repeating-linear-gradient(90deg,transparent 0 10px,rgba(255,255,255,.07) 10px 18px) bottom/100% 9px no-repeat," +
+      "repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 6px,transparent 6px 12px)}" +
+    ".news-art:not(.news-art-consult) .news-photo-s .sym.st-film{justify-content:flex-start;align-items:flex-end;padding:16px 18px 0 0;opacity:.9;color:#b9c0cb}" +
+    ".st-film-lock{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:50%;border:1.5px solid rgba(255,255,255,.25)}" +
+    ".st-film-lock .gi{width:.62em;height:.62em;vertical-align:0}" +
+    ".st-film-t{font-size:9px;font-weight:900;letter-spacing:.32em;opacity:.8}" +
+    ".news-art-consult .st-film-lock{font-size:30px}.news-art-consult .st-film-t{display:none}" +
+    ".st-redact{display:inline-block;width:var(--rw,4em);max-width:100%;height:.78em;vertical-align:-.04em;border-radius:2px;" +
+      "background:repeating-linear-gradient(135deg,#3a3f48 0 5px,#2c3038 5px 10px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}" +
+    ".news-btn .gi,.news-done-t .gi{margin-right:4px}" +
+    ".news-brief-ic .gi{color:var(--naccent,#ff5c7a)}" +
+    ".news-clip-ic .gi{width:1em;height:1em;color:var(--naccent,#ff5c7a)}" +
+    ".news-art-go .gi{width:15px;height:15px;vertical-align:0;fill:currentColor}" +
+    ".news-irrev .gi{margin-right:3px}" +
+    ".mm-ic .gi{vertical-align:-.15em}";
+  document.head.appendChild(st);
+}
+
 function renderStory() {
   state.ui.screen = "story";
+  _stInjectCss();
   recomputeAssets(state);
   const total = assetsPeak(state);   // 公開条件の進捗＝解放判定と同じ到達最高で見せる（バーとロックがズレない）
   const app = beginScreen();
@@ -72,20 +132,20 @@ function renderStory() {
     // テーマ色も門番経由（未登場は無彩色）。解禁済みでも未読なら寄稿者はまだ他人＝色でも正体を出さない。
     if (cast) art.style.setProperty("--na", _csColor(ch.cast));
     const photo = !unlocked
-      ? `<span class="news-photo-s locked"><span class="sym">🔒</span></span>`
+      ? `<span class="news-photo-s locked">${_stFilmSeal()}</span>`
       : met
-        ? `<span class="news-photo-s">${photoOr("images/story/" + ch.id + ".jpg", `<span class="sym">${cast ? _csSym(ch.cast) : "🐲"}</span>`)}</span>`
-        // 未読＝顔写真を出さない。記号は門番経由（❓／セレスティアの伏線段階だけ🌌）。
-        : `<span class="news-photo-s"><span class="sym">${cast ? _csSym(ch.cast) : "🐲"}</span></span>`;
+        ? `<span class="news-photo-s">${photoOr("images/story/" + ch.id + ".jpg", `<span class="sym">${cast ? _csSeal(ch.cast) : `<span class="st-seal">${_emo2gi("🎬")}</span>`}</span>`)}</span>`
+        // 未読＝顔写真を出さない。記号は門番経由（？／セレスティアの伏線段階だけ月）。
+        : `<span class="news-photo-s"><span class="sym">${cast ? _csSeal(ch.cast) : `<span class="st-seal">${_emo2gi("🎬")}</span>`}</span></span>`;
     // EP番号＝カードの主役（Netflix式の話数導線）。EDはFINAL。
     const epNo = ch.id === "ED" ? "FINAL" : `EP.${String(_ci + 1).padStart(2, "0")}`;
     const kicker = !unlocked ? `${epNo} ─ COMING SOON`
       : met ? `${epNo} ─ ${cast ? cast.tag : (ch.id === "ED" ? "最終回" : "特報")}`
       : `${epNo} <span class="news-stamp">NEW</span>`;
-    const head = !unlocked ? `<span class="news-censor">■■■■■■</span>`
+    const head = !unlocked ? _stRedact(6)
       : met ? chapterDisplayTitle(ch)
       // 未視聴の見出しは「第N話」だけ（ED は元から名を含まない）。固有名を出さずに予告する（R7）。
-      : (ch.id === "ED" ? "エンディング" : `第${ch.id}話　<span class="news-censor">■■■■</span>`);
+      : (ch.id === "ED" ? "エンディング" : `第${ch.id}話　${_stRedact(4)}`);
     const lead2 = !unlocked
       ? `公開条件 ／ ${(typeof chapterUnlockHint === "function" && chapterUnlockHint(ch.id)) || ("総資産 " + fmtCoins(storyUnlockAt(ch.id)) + " で公開")}`
       : met ? (ch.id === "ED" ? "次なる物語へ——最終話。" : ch.title)
@@ -99,13 +159,13 @@ function renderStory() {
       const _cm = (typeof chapterMeta === "function") ? chapterMeta(ch.id) : null;
       const _read = (typeof chapterRead === "function") ? chapterRead(ch.id) : false;
       if (unlocked && !_read && _cm && _cm.irreversible && _cm.irreversible.length) {
-        irrev = `<span class="news-irrev">⚠️ 再生すると物語が次の段階へ進みます（戻せません）</span>`;
+        irrev = `<span class="news-irrev">${_emo2gi("⚠")}再生すると物語が次の段階へ進みます（戻せません）</span>`;
       }
     } catch (e) {}
     art.innerHTML = photo +
       `<span class="news-art-tx"><span class="news-kicker">${kicker}</span>` +
         `<span class="news-head">${head}</span><span class="news-lead2">${lead2}</span>${irrev}</span>` +
-      (unlocked ? `<span class="news-art-go">▶</span>` : `<span class="news-art-seal">🔒</span>`);
+      (unlocked ? `<span class="news-art-go">${gi("play")}</span>` : `<span class="news-art-seal">${gi("lock")}</span>`);
     if (unlocked) art.onclick = () => renderStoryChapter(ch.id);
     arts.appendChild(art);
   });
@@ -126,7 +186,7 @@ function renderStory() {
     STORY_EXTRA_ISSUE.articles.forEach(a => {
       const art = el("button", "news-art");
       art.innerHTML =
-        `<span class="news-photo-s"><span class="sym">${a.icon}</span></span>` +
+        `<span class="news-photo-s"><span class="sym"><span class="st-seal">${_emo2gi(a.icon)}</span></span></span>` +
         `<span class="news-art-tx"><span class="news-kicker">AFTER STORY</span>` +
           `<span class="news-head">${a.title}</span><span class="news-lead2">${a.body}</span></span>` +
         `<span class="news-art-go">▸</span>`;
@@ -150,7 +210,7 @@ function renderStory() {
         const read = (typeof storyEventRead === "function") ? storyEventRead(e.id) : true;
         const b = el("button", "news-brief" + (read ? "" : " unread"));
         b.innerHTML =
-          `<span class="news-brief-h">${read ? "" : `<span class="news-stamp">NEW</span>`}<span class="news-brief-ic">${e.ic || "✨"}</span>${e.title}</span>` +
+          `<span class="news-brief-h">${read ? "" : `<span class="news-stamp">NEW</span>`}<span class="news-brief-ic">${_emo2gi(e.ic, "scroll")}</span>${e.title}</span>` +
           (e.who ? `<span class="news-brief-b">── ${e.who}</span>` : "");
         b.onclick = () => showStoryEvent(e);
         briefs.appendChild(b);
@@ -162,13 +222,13 @@ function renderStory() {
   // フッター（操作ボタン）
   const foot = el("div", "news-foot");
   const btns = el("div", "news-btns");
-  const consultBtn = el("button", "news-btn", "🎙 MENTORS ─ 証言者たち"); consultBtn.onclick = () => renderConsult();
+  const consultBtn = el("button", "news-btn", gi("users") + "MENTORS ─ 証言者たち"); consultBtn.onclick = () => renderConsult();
   btns.appendChild(consultBtn);
   if (state.ui && state.ui.debug && typeof Dialogue !== "undefined") {
     const demoBtn = el("button", "news-btn", "▶ 立ち絵デモ"); demoBtn.onclick = () => Dialogue.demo();
     btns.appendChild(demoBtn);
   }
-  const back = el("button", "news-btn prim", "🏠 ホームへ"); back.onclick = () => renderHome();
+  const back = el("button", "news-btn prim", gi("home") + "ホームへ"); back.onclick = () => renderHome();
   btns.appendChild(back);
   foot.appendChild(btns);
   news.appendChild(foot);
@@ -184,7 +244,7 @@ function showStoryEvent(e) {
   const close = () => { ov.remove(); if (state.ui.screen === "story" && typeof renderStory === "function") renderStory(); };
   box.innerHTML =
     `<div class="news-clip-mast"><span>OFF&nbsp;SHOT</span><span>ミミ、爆走中。</span><span>こぼれ話</span></div>` +
-    `<div class="news-clip-ic">${e.ic || "✨"}</div>` +
+    `<div class="news-clip-ic">${_emo2gi(e.ic, "scroll")}</div>` +
     `<div class="news-clip-head">${e.title}</div>` +
     (e.who ? `<div class="news-clip-by">── ${e.who}</div>` : "") +
     `<div class="news-clip-body">${String(e.body || "").replace(/[<>&]/g, m => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[m])).replace(/\n/g, "<br>")}</div>`;
@@ -197,7 +257,7 @@ function showStoryEvent(e) {
 }
 
 function _storyEconomyButton() {
-  const button = el("button", "news-btn prim news-done-go", "🏝️ 島の収支と次の手を確かめる ▶");
+  const button = el("button", "news-btn prim news-done-go", gi("wallet") + "島の収支と次の手を確かめる ▶");
   button.onclick = () => renderEconomy();
   return button;
 }
@@ -208,7 +268,7 @@ function _storyEconomyButton() {
 function _storyDoneBox(ch, cast) {
   const box = el("div", "news-done");
   const _ep = (ch.id === "ED") ? "最終話" : ("第" + ch.id + "話");
-  box.appendChild(el("div", "news-done-t", "✅ " + _ep + "を、読み終えた"));
+  box.appendChild(el("div", "news-done-t", gi("check") + _ep + "を、読み終えた"));
   if (ch.id === "ED") return box;
   if (ch.id === "5" && typeof renderEconomy === "function") {
     box.appendChild(_storyEconomyButton());
@@ -217,13 +277,13 @@ function _storyDoneBox(ch, cast) {
   const broke = (typeof playerBroke === "function") && playerBroke();
   const hungry = (typeof hungryNeedsMeal === "function") && hungryNeedsMeal();
   let label, go;
-  if (broke) { label = "🙏 ホームで立て直す ▶"; go = () => renderHome(); }
-  else if (hungry) { label = "🍙 ごはんを食べて、レースへ ▶"; go = () => renderMeals(); }
-  else if (ch.cast === "sumika" && typeof renderLifeTree === "function") { label = "🏠 スミカの宿題（くらし）を見にいく ▶"; go = () => renderLifeTree(); }
-  else if (ch.cast === "makura" && typeof renderCollection === "function" && (typeof dexUnlocked !== "function" || dexUnlocked())) { label = "🐲 推し竜の記録（図鑑）を開く ▶"; go = () => renderCollection(); }
-  else if (ch.cast === "mizu") { label = "📊 市場を見る目で、次の出走表へ ▶"; go = () => renderRaceSelect(); }
-  else if (ch.cast === "sake") { label = "🐲 竜を見る目で、次の出走表へ ▶"; go = () => renderRaceSelect(); }
-  else { label = "🐉 次のレースへ ▶"; go = () => renderRaceSelect(); }
+  if (broke) { label = gi("home") + "ホームで立て直す ▶"; go = () => renderHome(); }
+  else if (hungry) { label = gi("meal") + "ごはんを食べて、レースへ ▶"; go = () => renderMeals(); }
+  else if (ch.cast === "sumika" && typeof renderLifeTree === "function") { label = gi("home") + "スミカの宿題（くらし）を見にいく ▶"; go = () => renderLifeTree(); }
+  else if (ch.cast === "makura" && typeof renderCollection === "function" && (typeof dexUnlocked !== "function" || dexUnlocked())) { label = gi("book") + "推し竜の記録（図鑑）を開く ▶"; go = () => renderCollection(); }
+  else if (ch.cast === "mizu") { label = gi("chart") + "市場を見る目で、次の出走表へ ▶"; go = () => renderRaceSelect(); }
+  else if (ch.cast === "sake") { label = gi("eye") + "竜を見る目で、次の出走表へ ▶"; go = () => renderRaceSelect(); }
+  else { label = gi("race") + "次のレースへ ▶"; go = () => renderRaceSelect(); }
   const b = el("button", "news-btn prim news-done-go", label);
   b.onclick = go;
   box.appendChild(b);
@@ -252,8 +312,8 @@ function renderStoryChapter(chId) {
       var _pid = _order[_k];
       if ((typeof chapterAvailable === "function") ? !chapterAvailable(_pid) : (assetsPeak(state) < storyUnlockAt(_pid))) continue;   // まだ解禁前の話は飛ばして良い
       if (!getStoryFlag("_chapter_intro_" + _pid)) {
-        if (typeof showInfoPopup === "function") showInfoPopup("📖 先に前のお話を",
-          `<div class="mm-row"><span class="mm-ic">📖</span><div><b>ちょっと待って！</b><small>いきなり結末まで飛ぶと、ミミが置いてけぼりで泣いちゃう。まずは手前のお話から、順番にどうぞ。</small></div></div>`);
+        if (typeof showInfoPopup === "function") showInfoPopup("先に前のお話を",
+          `<div class="mm-row"><span class="mm-ic">${gi("book")}</span><div><b>ちょっと待って！</b><small>いきなり結末まで飛ぶと、ミミが置いてけぼりで泣いちゃう。まずは手前のお話から、順番にどうぞ。</small></div></div>`);
         if (state.ui) state.ui._storyJustRead = null;
         renderStory();
         return;
@@ -332,7 +392,7 @@ function renderStoryChapter(chId) {
   const photo = el("div", "news-photo viewable");
   photo.innerHTML =
     `<div class="news-photo-img"><img class="news-story-art" src="images/story/${ch.id}.webp" alt="" width="683" height="1024" decoding="async" onerror="this.onerror=null;this.src='images/story/${ch.id}.jpg'">` +
-      `<span class="news-photo-zoom">🔍 全画面</span></div>` +
+      `<span class="news-photo-zoom">${gi("search")} 全画面</span></div>` +
     `<div class="news-cap"><span class="news-cap-tag">SCENE</span>${ch.scene || ""}</div>`;
   photo.onclick = () => showStoryArt(ch);
   news.appendChild(photo);
@@ -350,17 +410,17 @@ function renderStoryChapter(chId) {
   //   あとから同じ形で読み返す入口が無かった。本文はこのページにいつでもある＝二つの読み方をここで選べる。
   if (ch.id === "4" && typeof buyPhoneAndGoLive === "function" && !getStoryFlag("phoneBought")) {
     const terms = (state.player.coins || 0) >= 3000 ? "3,000コインで購入" : "マクラが立て替え";
-    const phone = el("button", "news-btn prim", "📱 マクラに相談して配信用スマホを持つ（" + terms + "）");
+    const phone = el("button", "news-btn prim", gi("phone") + "マクラに相談して配信用スマホを持つ（" + terms + "）");
     phone.onclick = () => buyPhoneAndGoLive();
     btns.appendChild(phone);
   } else if (ch.id === "4" && typeof renderChapterFourJourney === "function") {
-    const desk = el("button", "news-btn prim", "📱 マクラの配信席で、自分の一枚に届いた反応を読む");
+    const desk = el("button", "news-btn prim", gi("phone") + "マクラの配信席で、自分の一枚に届いた反応を読む");
     desk.onclick = () => renderChapterFourJourney(true);
     btns.appendChild(desk);
   }
   if (ch.id === "5" && !justRead && typeof renderEconomy === "function") btns.appendChild(_storyEconomyButton());
   if (typeof srOpenReader === "function") {
-    const again = el("button", "news-btn", "🎬 絵と大きな文字で読む");
+    const again = el("button", "news-btn", gi("film") + "絵と大きな文字で読む");
     again.onclick = () => srOpenReader(ch, (finished) => { if (finished) { state.ui._storyJustRead = ch.id; renderStoryChapter(ch.id); } });
     btns.appendChild(again);
   }
@@ -413,8 +473,8 @@ function renderConsult() {
   news.appendChild(_newsRubric(`MENTORS <span class="news-rub-n">証言者名鑑</span>`));
   // C5解消：各顧問の「機能としての効果」を1行明記（特に神眼1.1倍の在り処＝レース詳細画面）。
   const CONSULT_EFFECT = {
-    celestia: "🔮 効果：レース詳細の「1着を聞く」＝その竜の単勝・複勝が最低1.1倍で確実（答えは知れ渡り配当は縮む・使うかは任意）",
-    _default: "📖 効果：予想の視点を授ける読みもの（レース結果への介入なし）"
+    celestia: gi("eye") + " 効果：レース詳細の「1着を聞く」＝その竜の単勝・複勝が最低1.1倍で確実（答えは知れ渡り配当は縮む・使うかは任意）",
+    _default: gi("book") + " 効果：予想の視点を授ける読みもの（レース結果への介入なし）"
   };
   const arts = el("div", "news-arts");
   Object.keys(STORY_CAST).forEach(k => {
@@ -425,7 +485,7 @@ function renderConsult() {
     const art = el("div", "news-art news-art-consult" + (unlocked ? "" : " locked"));
     art.style.setProperty("--na", _csColor(k));   // 未登場は無彩色＝テーマ色から正体を推測させない
     if (unlocked) {
-      const photo = `<span class="news-photo-s">${photoOr("images/cast/" + k + ".png", `<span class="sym">${_csSym(k)}</span>`)}</span>`;
+      const photo = `<span class="news-photo-s">${photoOr("images/cast/" + k + ".png", `<span class="sym">${_csSeal(k)}</span>`)}</span>`;
       art.innerHTML = photo +
         `<span class="news-art-tx"><span class="news-kicker">${c.tag}</span>` +
           `<span class="news-head">${_csName(k)}</span>` +
@@ -441,9 +501,9 @@ function renderConsult() {
         ? `第${chId}話を読むと初登場`
         : `総資産 ${fmtCoins(castUnlockAt(k))} にて初登場`;
       art.innerHTML =
-        `<span class="news-photo-s locked"><span class="sym">${_csSym(k)}</span></span>` +
+        `<span class="news-photo-s locked">${stranger ? `<span class="sym">${_csSeal(k)}</span>` : _stFilmSeal()}</span>` +
         `<span class="news-art-tx"><span class="news-kicker">${stranger ? "素性不明" : "？？？"}</span>` +
-          `<span class="news-head">${stranger ? _csName(k) : `<span class="news-censor">■■■■</span>`}</span>` +
+          `<span class="news-head">${stranger ? _csName(k) : _stRedact(5)}</span>` +
           `<span class="news-lead2">${hint}</span></span>`;
     }
     arts.appendChild(art);
@@ -452,8 +512,8 @@ function renderConsult() {
 
   const foot = el("div", "news-foot");
   const btns = el("div", "news-btns");
-  const storyBtn = el("button", "news-btn", "🎬 エピソード一覧へ"); storyBtn.onclick = () => renderStory();
-  const back = el("button", "news-btn prim", "🏠 ホームへ"); back.onclick = () => renderHome();
+  const storyBtn = el("button", "news-btn", gi("film") + "エピソード一覧へ"); storyBtn.onclick = () => renderStory();
+  const back = el("button", "news-btn prim", gi("home") + "ホームへ"); back.onclick = () => renderHome();
   btns.appendChild(storyBtn); btns.appendChild(back);
   foot.appendChild(btns);
   news.appendChild(foot);

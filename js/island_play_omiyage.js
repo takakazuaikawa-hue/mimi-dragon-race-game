@@ -83,6 +83,9 @@
   const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const D = () => { const d = IslandPlay.data(ID); if (!d.got || typeof d.got !== "object") d.got = {}; if (!d.picked || typeof d.picked !== "object") d.picked = {}; if (!d.came || typeof d.came !== "object") d.came = {}; if (!d.fresh || typeof d.fresh !== "object") d.fresh = {}; return d; };
   const spotOf = (id) => (typeof KONRON_SPOTS !== "undefined" && KONRON_SPOTS[id]) || null;
+  // 記号は gi() の線アイコン（品そのものは絵を優先）
+  const G = n => (typeof gi === "function" && n) ? gi(n) : "";
+  const areaG = a => (typeof kmAreaGi === "function") ? kmAreaGi(a) : (a ? (a.ic || "") : "");
   const areaOf = (spotId) => { try { return KONRON_AREAS.find(a => a.spots.indexOf(spotId) >= 0) || null; } catch (e) { return null; } };
   const hiddenOk = (spotId) => { try { return typeof _kmHiddenQuiet !== "function" || _kmHiddenQuiet(spotId); } catch (e) { return false; } };
   // 見せてよい品（台帳にあるスポット・隠しは見つけたものだけ）
@@ -226,12 +229,12 @@
 .ipomiyage-it-ob span { display:inline-block; filter:drop-shadow(0 3px 2px rgba(0,0,0,.45)); transition:transform .15s; }
 .ipomiyage-it:active .ipomiyage-it-ob span { transform:translateY(-3px); }
 .ipomiyage-it-ob::after { content:""; position:absolute; bottom:0; left:50%; width:40px; height:6px; margin-left:-20px; border-radius:50%; background:rgba(0,0,0,.35); filter:blur(2px); }
-.ipomiyage-it.is-none .ipomiyage-it-ob span { filter:brightness(0) opacity(.42); }
+.ipomiyage-it.is-none .ipomiyage-it-ob span { filter:brightness(0) opacity(.6) drop-shadow(0 1px 0 rgba(255,236,200,.75)); }
 .ipomiyage-it.is-none .ipomiyage-it-ob::after { opacity:.4; }
 .ipomiyage-tag { margin-top:16px; max-width:96%; padding:3px 6px 4px; border-radius:2px; background:#fbf4e4; color:#3a2a1c; font-size:12px; line-height:1.3; text-align:center;
   box-shadow:0 1px 2px rgba(0,0,0,.45); position:relative; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .ipomiyage-it.is-none .ipomiyage-tag { background:#d9cdb6; color:#6a5a48; }
-.ipomiyage-new { position:absolute; top:4px; right:6px; z-index:1; padding:1px 6px; border-radius:99px; background:#e2604a; color:#fff; font-size:12px; font-weight:800; box-shadow:0 1px 2px rgba(0,0,0,.4); }
+.ipomiyage-new { position:absolute; top:4px; right:6px; z-index:1; padding:1px 6px; border-radius:99px; background:#e2604a; color:#fff; font-size:9.5px; letter-spacing:.04em; font-weight:800; box-shadow:0 1px 2px rgba(0,0,0,.4); }
 .ipomiyage-empty { margin:10px 0 0; padding:12px; border-radius:12px; background:#efe5d2; font-size:13px; line-height:1.7; color:#5a4a3a; text-align:center; }
 
 /* 品の絵（画像 or 絵文字） */
@@ -339,7 +342,7 @@
           const dis = own || pickedToday;
           return `<button class="ipomiyage-cand${sel === it.id ? " is-sel" : ""}" data-it="${it.id}"${dis ? " disabled" : ""}><span class="ipomiyage-cand-ob">${obHtml(it)}</span><span class="ipomiyage-cand-tx"><b>${esc(it.name)}</b><small>${esc(it.note)}</small></span>${own ? `<span class="ipomiyage-cand-tag">棚にある</span>` : ""}</button>`;
         }).join("")}</div>
-        <div class="ipomiyage-foot">${(!pickedToday && rest.length) ? `<button class="ipomiyage-ok"${sel ? "" : " disabled"}>${sel ? "これを持ち帰る" : "品をひとつ選んでください"}</button>` : `<button class="ipomiyage-ok" data-shelf="1">🎁 おみやげ棚を見る</button>`}</div>`;
+        <div class="ipomiyage-foot">${(!pickedToday && rest.length) ? `<button class="ipomiyage-ok"${sel ? "" : " disabled"}>${sel ? "これを持ち帰る" : "品をひとつ選んでください"}</button>` : `<button class="ipomiyage-ok" data-shelf="1">${G("gift")} おみやげ棚を見る</button>`}</div>`;
       wireImgs(panel);
       panel.querySelector(".ipomiyage-x").onclick = close;
       panel.querySelectorAll(".ipomiyage-cand").forEach(b => { b.onclick = () => { if (b.disabled) return; sel = b.getAttribute("data-it"); drawList(); }; });
@@ -381,12 +384,12 @@
         <div class="ipomiyage-fadein">${sayHtml(w, line)}
         ${sayHtml("mimi", mimi)}</div>
         <div class="ipomiyage-lead" style="text-align:center">棚に並んだ品　${own} / ${vis.length}${complete ? `<br><b style="color:#8e2f1e">${esc(OMI_AREA_SHORT[ar.id] || ar.name)}の段、そろった</b>` : ""}</div>
-        <div class="ipomiyage-foot"><button class="ipomiyage-sub">閉じる</button><button class="ipomiyage-ok" data-shelf="1">🎁 棚に並べて見る</button></div>`;
+        <div class="ipomiyage-foot"><button class="ipomiyage-sub">閉じる</button><button class="ipomiyage-ok" data-shelf="1">${G("gift")} 棚に並べて見る</button></div>`;
       panel.querySelector(".ipomiyage-x").onclick = close;
       wireImgs(panel);
       panel.querySelector(".ipomiyage-sub").onclick = close;
       panel.querySelector(".ipomiyage-ok").onclick = () => { close(); openShelf(itemId); };
-      IslandPlay.toast("🎁 " + it.name + "を持ち帰った");
+      IslandPlay.toast(G("gift") + " " + it.name + "を持ち帰った");
       if (!d.kiko || typeof d.kiko !== "object") d.kiko = {};
       if (!d.kiko[itemId]) {
         d.kiko[itemId] = 1; IslandPlay.save();
@@ -400,20 +403,20 @@
   function openShelf(landId) {
     const d = D();
     d.opened = 1; IslandPlay.save();
-    const sh = IslandPlay.sheet("🎁 おみやげ棚");
+    const sh = IslandPlay.sheet((typeof kmPlayTitle === "function") ? kmPlayTitle(ID, "おみやげ棚") : "おみやげ棚");
     const draw = () => {
       const vis = visibleItems(), own = vis.filter(x => d.got[x.id]).length;
       const areas = (typeof KONRON_AREAS !== "undefined" ? KONRON_AREAS : []).map(a => ({ a, items: vis.filter(it => a.spots.indexOf(it.spot) >= 0) })).filter(x => x.items.length);
       const tiers = areas.map(({ a, items }) => {
         const n = items.filter(it => d.got[it.id]).length, full = n === items.length;
         return `<div class="ipomiyage-tier">
-          <div class="ipomiyage-plate"><span class="ipomiyage-plate-ph" style="background-image:url('images/konron/area_${esc(a.id)}.webp')"></span><span class="ipomiyage-plate-n">${a.ic || ""} ${esc(a.name)}</span><span class="ipomiyage-plate-c">${n} / ${items.length}</span></div>
-          ${full ? `<div class="ipomiyage-done">🎖 ${esc(OMI_AREA_SHORT[a.id] || a.name)}の段、そろった</div>` : ""}
+          <div class="ipomiyage-plate"><span class="ipomiyage-plate-ph" style="background-image:url('images/konron/area_${esc(a.id)}.webp')"></span><span class="ipomiyage-plate-n">${areaG(a)} ${esc(a.name)}</span><span class="ipomiyage-plate-c">${n} / ${items.length}</span></div>
+          ${full ? `<div class="ipomiyage-done">${G("award")} ${esc(OMI_AREA_SHORT[a.id] || a.name)}の段、そろった</div>` : ""}
           <div class="ipomiyage-row">${items.map((it, j) => {
             const g = d.got[it.id];
             return g
-              ? `<button class="ipomiyage-it" data-it="${it.id}" style="--i:${j}">${d.fresh[it.id] ? `<span class="ipomiyage-new">🆕</span>` : ""}<span class="ipomiyage-it-ob"><span>${obHtml(it)}</span><i class="ipomiyage-glint"></i></span><span class="ipomiyage-tag">${esc(it.name)}</span></button>`
-              : `<button class="ipomiyage-it is-none" data-it="${it.id}"><span class="ipomiyage-it-ob"><span>${obHtml(it)}</span></span><span class="ipomiyage-tag">${esc(a.name)}のどこか</span></button>`;
+              ? `<button class="ipomiyage-it" data-it="${it.id}" style="--i:${j}">${d.fresh[it.id] ? `<span class="ipomiyage-new">NEW</span>` : ""}<span class="ipomiyage-it-ob"><span>${obHtml(it)}</span><i class="ipomiyage-glint"></i></span><span class="ipomiyage-tag">${esc(it.name)}</span></button>`
+              : `<button class="ipomiyage-it is-none" data-it="${it.id}"><span class="ipomiyage-it-ob"><span>${obHtml(it)}</span></span><span class="ipomiyage-tag">未収集</span></button>`;
           }).join("")}</div>
         </div>`;
       }).join("");
@@ -426,7 +429,7 @@
         <div class="ipomiyage-help">島の店や名所に、その土地のおみやげが置いてあります。その場所に来た日に、置いてある品からひとつ選んで持ち帰れます（1か所につき1日ひとつ・同じ品は1回だけ）。お金はかかりません。<br>影になっている品は、まだ持っていない品です。押すと、どのエリアにあるかがわかります。</div>
         <div class="ipomiyage-bar"><i style="width:${vis.length ? Math.round(own / vis.length * 100) : 0}%"></i></div>
         <div class="ipomiyage-cab">${tiers}</div>
-        ${own ? "" : `<div class="ipomiyage-empty">まだ棚は空っぽです。島の店や名所で「🎁 おみやげを選ぶ」を押すと、ここに並びます。</div>`}
+        ${own ? "" : `<div class="ipomiyage-empty">まだ棚は空っぽです。島の店や名所で「${G("gift")} おみやげを選ぶ」を押すと、ここに並びます。</div>`}
       </div>`;
       wireImgs(sh.body);
       if (landId) {
@@ -468,7 +471,7 @@
           <div><span class="k">誰と</span><span>${esc(who)}</span></div>
         </div>
         ${sayHtml(g.w, g.line)}
-        <div class="ipomiyage-card-foot"><button class="ipomiyage-sub" style="flex:1">棚にもどす</button>${(s && IslandPlay.open(it.spot)) ? `<button class="ipomiyage-ok" data-go="1">📍 ${esc(s.name)}へ</button>` : ""}</div>`;
+        <div class="ipomiyage-card-foot"><button class="ipomiyage-sub" style="flex:1">棚にもどす</button>${(s && IslandPlay.open(it.spot)) ? `<button class="ipomiyage-ok" data-go="1">${G("pin")} ${esc(s.name)}へ</button>` : ""}</div>`;
     } else {
       card.innerHTML = `
         <div class="ipomiyage-hero" style="background-image:url('${area ? "images/konron/area_" + esc(area.id) + ".webp" : ""}')"><button class="ipomiyage-x" aria-label="閉じる">✕</button></div>
@@ -491,7 +494,7 @@
     const paint = () => {
       const d = D(), today = IslandPlay.dayKey();
       const rest = items.filter(it => !d.got[it.id]).length;
-      let ic = "🎁", t, sub, done = false;
+      let ic = G("gift"), t, sub, done = false;
       if (!rest) { t = "ここのおみやげは、ぜんぶ棚に"; sub = "押すと、おみやげ棚を見られます"; done = true; }
       else if (d.picked[spotId] === today) { t = "今日はもう選びました"; sub = "明日また来ると、残り" + rest + "品から選べます"; done = true; }
       else { t = "おみやげを選ぶ（残り" + rest + "品）"; sub = "ここから、ひとつ持ち帰れます"; }
@@ -501,7 +504,7 @@
         try {
           const d2 = D();
           if (!items.some(it => !d2.got[it.id])) { openShelf(); return; }
-          if (!canPickHere(spotId)) { IslandPlay.toast("🎁 ここに来た日に選べます"); return; }
+          if (!canPickHere(spotId)) { IslandPlay.toast(G("gift") + " ここに来た日に選べます"); return; }
           openPick(spotId, paint);
         } catch (e) {}
       };

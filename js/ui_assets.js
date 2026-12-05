@@ -28,13 +28,13 @@ function showAssetBreakdown() {
   const sum = rows.reduce((s, r) => s + r[2], 0);
   const body =
     rows.map(r =>
-      `<div class="mm-row"><span class="mm-ic">${r[0]}</span><div><b>${r[1]}　${fmtCoins(r[2])}</b><small>${r[3]}</small></div></div>`
+      `<div class="mm-row"><span class="mm-ic">${mmGi(r[0])}</span><div><b>${r[1]}　${fmtCoins(r[2])}</b><small>${r[3]}</small></div></div>`
     ).join("") +
-    `<div class="mm-row mm-sum"><span class="mm-ic">🏦</span><div><b>合計＝資産　${fmtCoins(sum)}</b>` +
+    `<div class="mm-row mm-sum"><span class="mm-ic">${gi("wallet")}</span><div><b>合計＝資産　${fmtCoins(sum)}</b>` +
       `<small>これらを足しただけの数字です。コインで島に投資すれば、コインが減って投資が増える＝合計はほとんど変わりません。ごはんなどで使い切った分だけ、本当に減ります。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">🔓</span><div><b>お話やお店が開く条件は、減りません</b>` +
+    `<div class="mm-row"><span class="mm-ic">${mmGi("🔓")}</span><div><b>お話やお店が開く条件は、減りません</b>` +
       `<small>解放の判定には「これまでに届いた最高額（${fmtCoins((typeof assetsPeak === "function") ? assetsPeak(state) : sum)}）」を使います。資産を使ったせいで、読めた話が読めなくなることはありません。</small></div></div>`;
-  if (typeof showInfoPopup === "function") showInfoPopup("🏦 資産の内訳", body);
+  if (typeof showInfoPopup === "function") showInfoPopup(gi("wallet") + " 資産の内訳", body);
 }
 
 // 暮らし＝コンパクトなダッシュボード。状態は小さくグラフィカルに、情報量の多いもの
@@ -94,7 +94,7 @@ function renderAssets() {
       ? `<div class="lr-room-info"><div class="lr-room-lbl">資産</div>` +
           `<div class="lr-room-total">${fmtCoins(total)}</div>` +
           `<div class="lr-room-p">内訳を見る ▸</div></div>`
-      : `<div class="lr-room-info"><div class="lr-room-lbl">💸 のこり借金（自力分）</div>` +
+      : `<div class="lr-room-info"><div class="lr-room-lbl">${gi("coin")} のこり借金（自力分）</div>` +
           `<div class="lr-room-total lr-debt">−${fmtCoins((typeof mimiDebtLeft === "function") ? mimiDebtLeft() : 0)}</div>` +
           `<div class="lr-room-p">${(typeof mimiDebtAwaitsWin === "function" && mimiDebtAwaitsWin()) ? "のこりは、1勝して返す" : "名を上げて返す"} ／ サケ立替 297万</div></div>`);
   app.appendChild(hero);
@@ -114,25 +114,25 @@ function renderAssets() {
     const _mvOK = (p.coins || 0) >= _mvPrice;
     const mv = el("button", "lr-move" + (canMoveRoom() ? (_mvOK ? "" : " short") : " maxed"));
     mv.innerHTML = canMoveRoom()
-      ? `<span class="lr-move-ic">🚚</span><span class="lr-move-tx">` +
+      ? `<span class="lr-move-ic">${gi("package")}</span><span class="lr-move-tx">` +
           `<b>「${roomName(_mvNext)}」へ引っ越す（住まい ${_mvNext}）</b>` +
           `<small>${_mvOK
             ? `費用 ${fmtCoins(_mvPrice)} ／ 引っ越すと残り ${fmtCoins((p.coins || 0) - _mvPrice)}`
             : `費用 ${fmtCoins(_mvPrice)} ／ 所持 ${fmtCoins(p.coins || 0)}（足りない）`}</small>` +
         `</span><span class="as-entry-ch">›</span>`
-      : `<span class="lr-move-ic">🏯</span><span class="lr-move-tx"><b>「${roomName(5)}」——これ以上の家はない</b>` +
+      : `<span class="lr-move-ic">${gi("crown")}</span><span class="lr-move-tx"><b>「${roomName(5)}」——これ以上の家はない</b>` +
         `<small>ミミの暮らしは、島のてっぺんまで来た。</small></span>`;
     mv.onclick = () => {
       const r = tryMoveRoom();
       if (r.ok) {
         try { if (window.Sfx) Sfx.play("coin"); } catch (e) {}
-        if (typeof showInfoPopup === "function") showInfoPopup("🚚 引っ越し完了！",
-          `<div class="mm-row"><span class="mm-ic">🏠</span><div><b>「${roomName(r.level)}」（住まい ${r.level}）に移りました</b>` +
+        if (typeof showInfoPopup === "function") showInfoPopup(gi("package") + " 引っ越し完了！",
+          `<div class="mm-row"><span class="mm-ic">${mmGi("🏠")}</span><div><b>「${roomName(r.level)}」（住まい ${r.level}）に移りました</b>` +
           `<small>−${fmtCoins(r.price)}　ホームの背景も、新しいお部屋になります。</small></div></div>`);
         renderAssets();
       } else if (r.broke && typeof showInfoPopup === "function") {
-        showInfoPopup("🚚 まだ引っ越せない",
-          `<div class="mm-row"><span class="mm-ic">🪙</span><div><b>コインが足りません</b>` +
+        showInfoPopup(gi("package") + " まだ引っ越せない",
+          `<div class="mm-row"><span class="mm-ic">${mmGi("🪙")}</span><div><b>コインが足りません</b>` +
           `<small>「${roomName(_mvNext)}」の費用は ${fmtCoins(r.price)}。いまの所持は ${fmtCoins(r.coins)}。レースで稼いで戻ってきてね。</small></div></div>`);
       }
     };
@@ -155,12 +155,12 @@ function renderAssets() {
     const nextRk = pr.max ? null : livingRankOf(pr.lv + 1);
     const card = el("div", "card lrank");
     card.innerHTML =
-      `<div class="lrank-h">🏅 暮らしレベル</div>` +
+      `<div class="lrank-h">${giRank()} 暮らしレベル</div>` +
       `<div class="lrank-top"><span class="lrank-lv">Lv.${pr.lv}</span>` +
         `<span class="lrank-title">${rk.title}</span></div>` +
       `<div class="lrank-note">${rk.note}</div>` +
-      `<div class="lrank-gain"><span>💛 救済 <b>${fmtCoins(_rescue)}</b></span>` +
-        `<span>🎰 賭金の上限 <b>×${_mult}</b></span></div>` +
+      `<div class="lrank-gain"><span>${gi("heart")} 救済 <b>${fmtCoins(_rescue)}</b></span>` +
+        `<span>${gi("target")} 賭金の上限 <b>×${_mult}</b></span></div>` +
       (pr.max
         ? `<div class="lrank-next">この島で、これ以上の暮らしは無い。</div>`
         : `<div class="lrank-bar${pr.blocked ? " blocked" : ""}"><div style="width:${pr.pct}%"></div></div>` +
@@ -181,13 +181,13 @@ function renderAssets() {
                 const ready = (typeof LIFE_MILESTONES !== "undefined" && typeof lifeNodeState === "function")
                   ? LIFE_MILESTONES.filter(n => lifeNodeState(n) === "ready").slice(0, 3) : [];
                 const list = ready.length
-                  ? `<span class="lrank-goals">${ready.map(n => `<i>${n.icon}${n.title}</i>`).join("")}</span>`
+                  ? `<span class="lrank-goals">${ready.map(n => `<i>${mmGi(n.icon)}${n.title}</i>`).join("")}</span>`
                   : "";
                 return `<button class="lrank-block"><span>` +
                   `<b>次の暮らしへ — ${nextRk.title}</b>` +
                   `<small>${nextRk.note}</small>` +
                   list +
-                  `<small class="lrank-block-n">🌳 くらしスキルツリーで あと${pr.needNodes}個 身につけると届く</small>` +
+                  `<small class="lrank-block-n">${gi("trees")} くらしスキルツリーで あと${pr.needNodes}個 身につけると届く</small>` +
                   `</span><span class="as-entry-ch">›</span></button>`;
               })()
             : ""));
@@ -208,7 +208,7 @@ function renderAssets() {
   const _asBreak = el("div", "card as-break",   // ※「できること」の後（詳細）に配置するため、ここでは組むだけ。
     `<div class="as-break-bar">${parts.map(x => `<div style="width:${x[1] / sum * 100}%;background:${x[2]}"></div>`).join("")}</div>` +
     `<div class="as-break-legend">${parts.map(x => `<span><i style="background:${x[2]}"></i>${x[0]} ${fmtCoins(x[1])}</span>`).join("")}</div>` +
-    `<div class="as-break-rescue">💛 破産しても安心 — 救済見込み <b>${fmtCoins(calculateRescueCoins(state, p.rank))}</b></div>`);
+    `<div class="as-break-rescue">${gi("heart")} 破産しても安心 — 救済見込み <b>${fmtCoins(calculateRescueCoins(state, p.rank))}</b></div>`);
 
   // 情報量が多いものは専用画面へ遷移（小さなグラフィカルな入口）
   // ★解放はコインのみ（暮らしP撤廃）。readyは「prereq充足」だけでなく「コインで実際に払えるか」も見る。
@@ -226,8 +226,8 @@ function renderAssets() {
   const entry = (ic, label, sub, badge, onClick, avatarSrc) => {
     const avatar = avatarSrc ? `<img class="as-entry-mini" src="${avatarSrc}" alt="" onerror="this.remove()">` : "";
     const b = el("button", "as-entry",
-      `<span class="as-entry-ic">${ic}</span><span class="as-entry-tx"><span class="as-entry-l">${label}${badge ? ` <span class="as-entry-badge">${badge}</span>` : ""}</span>` +
-        `<span class="as-entry-s">${sub}</span></span>${avatar}<span class="as-entry-ch">›</span>`);
+      `<span class="as-entry-ic">${mmGi(ic)}</span><span class="as-entry-tx"><span class="as-entry-l">${label}${badge ? ` <span class="as-entry-badge">${mmGiText(badge)}</span>` : ""}</span>` +
+        `<span class="as-entry-s">${mmGiText(sub)}</span></span>${avatar}<span class="as-entry-ch">›</span>`);
     b.onclick = onClick; return b;
   };
   const ent = el("div", "as-entries");
@@ -247,17 +247,17 @@ function renderAssets() {
   }
   if (_ch3unlocked && ready && _readyNodeForTodo) {
     const _rtPrice = (typeof lifeNodePrice === "function") ? lifeNodePrice(_readyNodeForTodo) : 0;
-    todo.push({ ic: "🌳", label: "くらしツリーが取り入れられる", sub: `${_readyNodeForTodo.title}・🪙${_rtPrice.toLocaleString("ja-JP")}`, onClick: () => renderLifeTree() });
+    todo.push({ ic: "🌳", label: "くらしツリーが取り入れられる", sub: `${_readyNodeForTodo.title}・${giCoin()}${_rtPrice.toLocaleString("ja-JP")}`, onClick: () => renderLifeTree() });
   }
   const _nextSkill = ACTIVE_SKILLS.find(s => ((p.activeSkills || {})[s.id] || 0) < s.levels.length);
   const _fee = (typeof lessonFee === "function") ? lessonFee() : 0;
-  if (_nextSkill && (p.coins || 0) >= _fee) todo.push({ ic: "🎫", label: "習い事に通える", sub: `${_nextSkill.name}・🪙${_fee.toLocaleString("ja-JP")}で通える`, onClick: () => renderActiveSkills() });
+  if (_nextSkill && (p.coins || 0) >= _fee) todo.push({ ic: "🎫", label: "習い事に通える", sub: `${_nextSkill.name}・${giCoin()}${_fee.toLocaleString("ja-JP")}で通える`, onClick: () => renderActiveSkills() });
   if (todo.length) {
     app.appendChild(el("div", "lr-sec lr-sec--todo", `<span>すべきこと</span>`));
     const td = el("div", "lr-todo");
     todo.forEach(t => {
       const b = el("button", "lr-todo-item",
-        `<span class="lr-todo-ic">${t.ic}</span><span class="lr-todo-tx"><b>${t.label}</b><small>${t.sub}</small></span><span class="as-entry-ch">›</span>`);
+        `<span class="lr-todo-ic">${mmGi(t.ic)}</span><span class="lr-todo-tx"><b>${t.label}</b><small>${t.sub}</small></span><span class="as-entry-ch">›</span>`);
       b.onclick = t.onClick; td.appendChild(b);
     });
     app.appendChild(td);
@@ -303,8 +303,8 @@ function renderAssets() {
     locked.appendChild(entry("🔒", "くらしツリー・生活資産", "第3話を読むと開放", "", () => {
       // 解禁条件の文は chapterUnlockHint（実績ゲートの正本）から引く＝旧「総資産3万」の化石テキスト排除。
       const _enH3 = (typeof chapterUnlockHint === "function" && chapterUnlockHint("3")) || "";
-      if (typeof showInfoPopup === "function") showInfoPopup("🌱 くらしツリー・生活資産",
-        `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ開いていません</b><small><u>第3話</u>を読むと、くらしツリーと生活資産が開放されます${_enH3 ? `（第3話は${_enH3}）` : ""}。</small></div></div>`);
+      if (typeof showInfoPopup === "function") showInfoPopup(gi("sprout") + " くらしツリー・生活資産",
+        `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ開いていません</b><small><u>第3話</u>を読むと、くらしツリーと生活資産が開放されます${_enH3 ? `（第3話は${_enH3}）` : ""}。</small></div></div>`);
     }));
   }
   // 習い事：次に通える師範のミニ肖像を添える（未登場の師範なら無し＝ネタバレしない）。
@@ -318,8 +318,8 @@ function renderAssets() {
       locked.appendChild(entry("🔒", "相談（顧問）", "第2話を読むと、予想の相談ができます。", "", () => {
         // 解禁条件の文は chapterUnlockHint（実績ゲートの正本）から引く＝旧「総資産3千」の化石テキスト排除。
         const _coH2 = (typeof chapterUnlockHint === "function" && chapterUnlockHint("2")) || "";
-        if (typeof showInfoPopup === "function") showInfoPopup("💬 相談（顧問）",
-          `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ相談できません</b><small><u>第2話</u>を読むと、出会った顧問に予想の視点をもらえます${_coH2 ? `（第2話は${_coH2}）` : ""}。いまはカンで勝負！</small></div></div>`);
+        if (typeof showInfoPopup === "function") showInfoPopup(gi("comment") + " 相談（顧問）",
+          `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ相談できません</b><small><u>第2話</u>を読むと、出会った顧問に予想の視点をもらえます${_coH2 ? `（第2話は${_coH2}）` : ""}。いまはカンで勝負！</small></div></div>`);
       }));
     } else {
       // ★門番：誘い文に並べるのは「もう出会った顧問」だけ（遷移先の相談画面は未登場を？？？で伏せている＝そこと矛盾させない）。
@@ -368,6 +368,8 @@ function _shihanOf(skillId) {
 
 // 専用画面：習い事（アクティブスキル）。通うとレベルが上がり、効果テキストと称号がつくだけの
 // 完全な表示専用メタ進行。コイン・資産・着順・オッズ・配当には一切触れない。
+// 習い事の紋（線アイコン）＝ id ごとに決める（データの絵文字はそのまま）
+const _SKILL_GI = { english: "comment", gym: "zap", cooking: "meal", invest: "chart", tea: "leaf", yoga: "wind", reading: "book", volunteer: "hand" };
 function renderActiveSkills() {
   state.ui.screen = "active_skills";
   // ★K1：師範と出会った章で画面を開いたら、積んでいた実地経験を「開花」させる（fail-closed）。
@@ -392,17 +394,17 @@ function renderActiveSkills() {
       const chip = el("div", "shihan-chip" + (kaiden ? " kaiden" : "") + (met ? "" : " unmet"));
       chip.style.setProperty("--shc", m.color);
       chip.innerHTML = met
-        ? `<span class="shihan-crest"><img src="images/kurashi/shihan_${id}.webp" alt="" onerror="this.remove()"><i>${m.ic}</i></span>` +
-          `<span class="shihan-id"><b>${m.name}</b><small>${kaiden ? "🎓 免許皆伝！" : "皆伝 " + mastered + "/" + m.skills.length}</small></span>` +
+        ? `<span class="shihan-crest"><img src="images/kurashi/shihan_${id}.webp" alt="" onerror="this.remove()"><i>${mmGi(m.ic)}</i></span>` +
+          `<span class="shihan-id"><b>${m.name}</b><small>${kaiden ? gi("award") + " 免許皆伝！" : "皆伝 " + mastered + "/" + m.skills.length}</small></span>` +
           `<span class="shihan-word">“${m.word}”</span>`
-        : `<span class="shihan-crest"><i>❓</i></span>` +
+        : `<span class="shihan-crest"><i>${gi("help")}</i></span>` +
           `<span class="shihan-id"><b>？？？</b><small>第${m.ch}話で出会う</small></span>`;
       board.appendChild(chip);
     });
     app.appendChild(board);
   } catch (e) {}
   // C7解消：この画面の目的と称号の関係を1行で明示（無説明で放置されない）。
-  app.appendChild(el("div", "as-hint2", "「通う」を選ぶほど上達していく、ミミの暮らしの記録。極めると<b>称号</b>を獲得＝ホーム左上のプロフィール（🏅▾）で付け替えられます。コイン・総資産・レース結果には影響しません。"));
+  app.appendChild(el("div", "as-hint2", "「通う」を選ぶほど上達していく、ミミの暮らしの記録。極めると<b>称号</b>を獲得＝ホーム左上のプロフィール（" + giRank() + "▾）で付け替えられます。コイン・総資産・レース結果には影響しません。"));
 
   const titles = ACTIVE_SKILLS.filter(s => (as[s.id] || 0) >= s.levels.length).length;
   app.appendChild(el("div", "as-hint2",
@@ -414,7 +416,7 @@ function renderActiveSkills() {
   if (eq) {
     const ek = ACTIVE_SKILLS.find(s => s.id === eq);
     if (ek && (as[ek.id] || 0) >= ek.levels.length) {
-      app.appendChild(el("div", "askill-eqbanner", `🏅 ホームに飾り中：称号「${ek.title}」`));
+      app.appendChild(el("div", "askill-eqbanner", `${giRank()} ホームに飾り中：称号「${ek.title}」`));
     }
   }
 
@@ -434,33 +436,33 @@ function renderActiveSkills() {
     // 師範とまだ出会っていない習い事は通えない（「師範？？？」なのに通えるのは矛盾＝ユーザー指摘）。
     const _shihanMet = !_m || _chNow2 >= _m.ch;
     const _mTag = _m ? (_shihanMet
-      ? `<span class="askill-shihan" style="--shc:${_m.color}">${_m.ic} 師範 ${_m.name}</span>`
-      : `<span class="askill-shihan unmet">❓ 師範 ？？？</span>`) : "";
+      ? `<span class="askill-shihan" style="--shc:${_m.color}">${mmGi(_m.ic)} 師範 ${_m.name}</span>`
+      : `<span class="askill-shihan unmet">${gi("help")} 師範 ？？？</span>`) : "";
     card.innerHTML =
       `<div class="askill-top">` +
-        `<span class="askill-ic">${s.icon}</span>` +
+        `<span class="askill-ic">${(_SKILL_GI[s.id] && gi(_SKILL_GI[s.id])) || mmGi(s.icon)}</span>` +
         `<span class="askill-id"><span class="askill-nm">${s.name}</span><span class="askill-tag">${s.tag}</span>${_mTag}</span>` +
         `<span class="askill-lv">${maxed ? "極" : "Lv" + lv}</span>` +
       `</div>` +
       `<div class="askill-dots">${dots}</div>` +
       // ★K1 実地の由来（遊びで上がった分がある時だけ・金色）
-      (_gold > 0 ? `<div class="askill-field">✨ 実地で ${_gold} つ上達（遊びの成果）</div>` : "") +
+      (_gold > 0 ? `<div class="askill-field">${gi("sparkles")} 実地で ${_gold} つ上達（遊びの成果）</div>` : "") +
       `<div class="askill-effect">${maxed
-        ? `🏅 称号「${s.title}」を獲得！`
+        ? `${giRank()} 称号「${s.title}」を獲得！`
         : !_shihanMet ? `師範とまだ出会っていない。` : (lv > 0 ? s.levels[lv - 1] : "まだ通っていない。")}</div>` +
       (!maxed && _shihanMet ? `<div class="askill-next"><span>次</span>${s.levels[lv]}</div>` : "");
     if (!maxed && !_shihanMet) {
       card.classList.add("locked");
-      const go = el("button", "askill-go locked", "🔒 師範とまだ出会っていない");
+      const go = el("button", "askill-go locked", gi("lock") + " 師範とまだ出会っていない");
       go.onclick = () => {
-        if (typeof showInfoPopup === "function") showInfoPopup("❓ 師範 ？？？",
-          `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ通えません</b><small>第${_m.ch}話で師範と出会うと、「${s.name}」に通えるようになります。</small></div></div>`);
+        if (typeof showInfoPopup === "function") showInfoPopup(gi("help") + " 師範 ？？？",
+          `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ通えません</b><small>第${_m.ch}話で師範と出会うと、「${s.name}」に通えるようになります。</small></div></div>`);
       };
       card.appendChild(go);
     } else if (!maxed) {
       // E2：月謝制（基準単価×2）。払えたら1回通う。価格をボタンに明示。
       const _fee = (typeof lessonFee === "function") ? lessonFee() : 0;
-      const go = el("button", "askill-go", (lv > 0 ? "また通う" : "通ってみる") + `　🪙${_fee.toLocaleString("ja-JP")}`);
+      const go = el("button", "askill-go", (lv > 0 ? "また通う" : "通ってみる") + `　${giCoin()}${_fee.toLocaleString("ja-JP")}`);
       go.onclick = () => {
         if (typeof tryPayLesson === "function" && !tryPayLesson(s.name)) return;   // 月謝が払えなければ通えない
         const nv = Math.min((as[s.id] || 0) + 1, max);
@@ -471,7 +473,7 @@ function renderActiveSkills() {
       };
       card.appendChild(go);
     } else {
-      const eqBtn = el("button", "askill-equip" + (isEq ? " on" : ""), isEq ? "✓ ホームに飾り中" : "🏅 称号を飾る");
+      const eqBtn = el("button", "askill-equip" + (isEq ? " on" : ""), isEq ? gi("check") + " ホームに飾り中" : giRank() + " 称号を飾る");
       eqBtn.onclick = () => {
         state.player.equippedTitle = isEq ? null : s.id;
         if (typeof saveGame === "function") saveGame();
@@ -499,7 +501,7 @@ function showSkillTitleCutin(skill) {
     ov.innerHTML =
       `<div class="lt-cutin-flash"></div><div class="lt-cutin-lines"></div>` +
       `<div class="lt-cutin-band"><div class="lt-cutin-inner">` +
-        `<div class="lt-cutin-ic">${skill.icon}</div>` +
+        `<div class="lt-cutin-ic">${((e,fb)=>{const r=(typeof mmGi==="function")?mmGi(e,"gi-xl"):"";return /<svg/.test(r)?r:gi(fb,"gi-xl");})(skill.icon,"award")}</div>` +
         `<div class="lt-cutin-tx">` +
           `<div class="lt-cutin-kicker">${skill.name}・極めた！</div>` +
           `<div class="lt-cutin-title">称号「${skill.title}」</div>` +
@@ -528,6 +530,9 @@ const SUMIKA_HOMEWORK = {
   5: { note: "ここまで来たら、全部の枝を。暮らしの厚みが、島の底力になります。", items: [{ b: 0, n: 4 }, { b: 3, n: 4 }, { b: 5, n: 4 }] },
   6: { note: "……もう宿題はありません。あなたの暮らしが、みんなのお手本です。", items: [] }
 };
+// 枝ごとの紋（線アイコン）。色は LIFE_BRANCHES の color（2026-12-06・docs/CHEAP_DESIGN_AUDIT_20261206.md 上位2）。
+const _LT_BRANCH_GI = { food: "meal", home: "home", attire: "shirt", move: "compass", play: "palette", status: "crown" };
+let _ltShowFar = false;   // 遠い節（次の星から4つめ以降）を開いて見せるか（表示だけ・枝を替えると畳み直す）
 function renderLifeTree() {
   state.ui.screen = "life_tree";
   recomputeAssets(state);
@@ -545,13 +550,13 @@ function renderLifeTree() {
         const b = LIFE_BRANCHES[it.b]; if (!b) return "";
         const pr = lifeBranchProgress(b.id);
         const ok = pr.done >= it.n;
-        return `<div class="sh-row${ok ? " ok" : ""}"><span>${ok ? "☑" : "☐"}</span> ${b.icon} ${b.name}の枝を ${it.n} 節まで <i>（いま ${pr.done}）</i></div>`;
+        return `<div class="sh-row${ok ? " ok" : ""}"><span class="sh-ck">${ok ? gi("check") : ""}</span> <span class="lt-emb lt-emb--s" style="--bc:${b.color}">${gi(_LT_BRANCH_GI[b.id] || "sprout")}</span>${b.name}の枝を ${it.n} 節まで <i>（いま ${pr.done}）</i></div>`;
       }).join("");
       // ★門番：宿題の主（スミカ）の名前も castNameSafe 経由（この画面は第3話既読が前提だが、名前は必ず門番を通す＝fail-closed）。
       const _swName = ((typeof castNameSafe === "function") ? castNameSafe("sumika") : "？？？").split("・")[0];
       const box = el("div", "card sh-box");
       box.innerHTML =
-        `<div class="sh-t">🏘️ ${_swName}の宿題 <small>${ch >= 6 ? "クリア後" : "第" + ch + "話"}</small></div>` +
+        `<div class="sh-t">${gi("notebook")} ${_swName}の宿題 <small>${ch >= 6 ? "クリア後" : "第" + ch + "話"}</small></div>` +
         `<div class="sh-note">「${hw.note}」</div>` + rows;
       app.appendChild(box);
     }
@@ -564,14 +569,17 @@ function renderLifeTree() {
       if (pr.next && lifeNodeState(pr.next) === "ready") { _lifeTab = LIFE_BRANCHES[i].id; break; }
     }
   }
+  // ★枝タブ＝枝の色の丸い紋（線アイコン）＋進み具合の細い目盛り（2026-12-06・絵文字の紋をやめる）
   const tabs = el("div", "lt-tabs");
   LIFE_BRANCHES.forEach(b => {
     const pr = lifeBranchProgress(b.id);
     const tab = el("button", "lt-tab" + (b.id === _lifeTab ? " on" : ""),
-      `<span class="lt-tab-ic">${b.icon}</span><span class="lt-tab-nm">${b.name}</span><span class="lt-tab-pg">${pr.done}/${pr.total}</span>`);
+      `<span class="lt-tab-ic lt-emb">${gi(_LT_BRANCH_GI[b.id] || "sprout")}</span><span class="lt-tab-nm">${b.name}</span>` +
+      `<span class="lt-tab-pg">${pr.done}/${pr.total}</span>` +
+      `<span class="lt-tab-meter"><i style="width:${pr.total ? Math.round(pr.done / pr.total * 100) : 0}%"></i></span>`);
     tab.style.setProperty("--bc", b.color);
     if (pr.next && lifeNodeState(pr.next) === "ready") tab.classList.add("ready");
-    tab.onclick = () => { _lifeTab = b.id; renderLifeTree(); };
+    tab.onclick = () => { _lifeTab = b.id; _ltShowFar = false; renderLifeTree(); };
     tabs.appendChild(tab);
   });
   app.appendChild(tabs);
@@ -582,42 +590,65 @@ function renderLifeTree() {
   // フロンティア（次に狙える最初の未解放ノード）からの距離で段階開示する
   const _frPr = lifeBranchProgress(_lifeTab);
   const frontierPos = _frPr.next ? _frPr.next.pos : LIFE_TREE[_lifeTab].length;
+  // 枝の見出し：紋・枝の名前・いまどの節まで来たか（節番号で語る）
+  const _bh = el("div", "lt-branch-head",
+    `<span class="lt-emb lt-emb--l">${gi(_LT_BRANCH_GI[branch.id] || "sprout")}</span>` +
+    `<span class="lt-bh-tx"><b>${branch.name}の枝</b><small>${_frPr.done} / ${_frPr.total} 節` +
+    `${_frPr.next ? `　・　次は 第${frontierPos + 1}節` : "　・　すべての節を取り入れた"}</small></span>`);
+  _bh.style.setProperty("--bc", branch.color);
+  app.appendChild(_bh);
+  // ★未解放の節に鍵と「○○が必要」を1行ずつ複製しない（監査の上位2）。
+  //   ・同じ枝のひとつ手前だけが足りない節は、上からつながる線で順番が伝わる＝理由は書かない
+  //   ・ほかの枝の節や、総資産の帯で止まっている所＝境界だけ、理由を1回だけ出す（直前と同じ理由なら繰り返さない）
+  //   ・次の星から4つめより先は、開くボタンの中へ畳む（解放の判定・値段は一切変えない＝表示だけ）
+  const FAR_SHOW = 3;
+  const farBox = el("div", "lt-far" + (_ltShowFar ? "" : " hidden"));
+  let farN = 0, prevReason = "";
   LIFE_TREE[_lifeTab].forEach(node => {
     const stt = lifeNodeState(node);
-    const dot = stt === "prereq" ? "🔒" : node.icon;
+    const dot = `<b class="lt-node-no">${node.pos + 1}</b>`;
     // 星座＋段階開示クラス：解放済=点灯／フロンティア=次の星／その先は距離で減衰
     let cz = "";
     if (stt === "unlocked") cz = " is-lit";
     else if (node.pos === frontierPos) cz = " is-next";
     else if (node.pos > frontierPos) { const d = node.pos - frontierPos; cz = d >= 3 ? " is-far3" : (d === 2 ? " is-far2" : " is-far1"); }
     if (node.nodeId === _ltJustUnlocked) cz += " just";
-    let desc;
+    let desc = node.desc, reasonHTML = "";
     if (stt === "prereq") {
       const miss = lifeNodeMissingPrereqs(node);
-      const names = miss.slice(0, 2).map(pr => {
-        const bb = LIFE_BRANCHES.find(b => b.id === pr.branch);
-        return `${bb ? bb.icon : ""}${pr.title}`;
-      }).join("／");
-      desc = `<span class="lt-locked">🔒 ${names}${miss.length > 2 ? ` ほか${miss.length - 2}件` : ""} が必要</span>`;
+      const prev = node.pos > 0 ? LIFE_TREE[node.branch][node.pos - 1] : null;
+      const cross = miss.filter(pr => pr !== prev);
+      let reason = "";
+      if (cross.length) {
+        reason = cross.slice(0, 2).map(pr => {
+          const bb = LIFE_BRANCHES.find(b => b.id === pr.branch);
+          return `<span class="lt-req" style="--bc:${bb ? bb.color : "#8a8f99"}">${gi(_LT_BRANCH_GI[pr.branch] || "sprout")}${pr.title}</span>`;
+        }).join("") + (cross.length > 2 ? ` ほか${cross.length - 2}件` : "") + " が必要";
+      } else if (!miss.length && typeof lifeNodeBandAt === "function") {
+        reason = `総資産が <b>${fmtCoins(lifeNodeBandAt(node))}</b> に届くと開く`;
+      }
+      if (reason && reason !== prevReason) reasonHTML = `<div class="lt-gate">${gi("lock")}<span>${reason}</span></div>`;
+      if (reason) prevReason = reason;
     } else {
-      desc = node.desc;
+      prevReason = "";
     }
     // ★解放はコインのみ（暮らしPは解放条件から撤廃・ユーザー指示）。振り直し後の再取得（既購入）は無料。
     const _bought = (typeof lifeNodeBought === "function") && lifeNodeBought(node);
     const _coin = (typeof lifeNodePrice === "function") ? lifeNodePrice(node) : 0;
-    const _coinTag = (!_bought && _coin) ? ` 🪙${_coin.toLocaleString("ja-JP")}` : "";
+    const _coinTag = (!_bought && _coin) ? ` ${giCoin()}${_coin.toLocaleString("ja-JP")}` : "";
     let right;
-    if (stt === "unlocked") right = `<span class="lt-node-cost done">✓</span>`;
-    else if (stt === "ready") right = `<button class="lt-buy">取り入れる<b>${_coinTag || " 🪙0"}</b></button>`;
-    else right = `<span class="lt-node-cost lock">${_coinTag || "🪙0"}</span>`;
+    if (stt === "unlocked") right = `<span class="lt-node-cost done">${gi("check")}</span>`;
+    else if (stt === "ready") right = `<button class="lt-buy">取り入れる<b>${_coinTag || ` ${giCoin()}0`}</b></button>`;
+    else right = `<span class="lt-node-cost lock">${_coinTag || `${giCoin()}0`}</span>`;
     // 🌱 入手ヒント（2026-08-02・決裁）：どこで取れるかが見えるとバランスが取れる。
-    //   イベント授与の22件は「◯◯の日に授かる」、それ以外は「コインで購入」。
+    //   イベント授与の22件は「◯◯の日に授かる」、それ以外は「コインで購入」。先頭の記号だけ線アイコンへ。
     const _hint = (typeof lifeNodeHint === "function") ? lifeNodeHint(node) : "";
+    if (reasonHTML) cz += " has-gate";   // 境界の理由を持つ節は、遠くても理由の札だけは読める濃さで
     const row = el("div", "lt-node " + stt + cz,
       `<div class="lt-node-rail"><div class="lt-node-dot">${dot}</div></div>` +
-      `<div class="lt-node-body"><div class="lt-node-title">${node.title}</div>` +
+      `<div class="lt-node-body">${reasonHTML}<div class="lt-node-title">${node.title}</div>` +
         `<div class="lt-node-desc">${desc}</div>` +
-        (_hint ? `<small class="lt-hint">${_hint}</small>` : "") + `</div>` +
+        (_hint ? `<small class="lt-hint">${mmGiLead(_hint)}</small>` : "") + `</div>` +
       `<div class="lt-node-right">${right}</div>`);
     if (stt === "ready") {
       const btn = row.querySelector(".lt-buy");
@@ -635,12 +666,24 @@ function renderLifeTree() {
       // 解放済みノードはタップで回想ポップ（ユーザー指摘：タップしても無反応だった）。
       row.style.cursor = "pointer";
       row.onclick = () => {
-        if (typeof showInfoPopup === "function") showInfoPopup(`${node.icon} ${node.title}`,
-          `<div class="mm-row"><span class="mm-ic">✓</span><div><b>解放済み</b><small>${node.desc}</small></div></div>`);
+        if (typeof showInfoPopup === "function") showInfoPopup(`${mmGi(node.icon)} ${node.title}`,
+          `<div class="mm-row"><span class="mm-ic">${gi("check")}</span><div><b>解放済み</b><small>${node.desc}</small></div></div>`);
       };
     }
-    chain.appendChild(row);
+    if (_frPr.next && node.pos > frontierPos + FAR_SHOW) { farBox.appendChild(row); farN++; }
+    else chain.appendChild(row);
   });
+  if (farN) {
+    chain.appendChild(farBox);
+    const more = el("button", "lt-more");
+    const _paint = () => {   // その場で開け閉め（描き直すと画面の先頭へ戻ってしまう）
+      farBox.classList.toggle("hidden", !_ltShowFar); more.classList.toggle("open", _ltShowFar);
+      more.innerHTML = _ltShowFar ? `この先の節を畳む${gi("back")}` : `この先の <b>${farN}</b> 節を見る${gi("next")}`;
+    };
+    _paint();
+    more.onclick = () => { _ltShowFar = !_ltShowFar; _paint(); };
+    chain.appendChild(more);
+  }
   _ltJustUnlocked = null;   // 演出は一度だけ
   app.appendChild(chain);
 
@@ -651,7 +694,7 @@ function renderLifeTree() {
       () => { respecLifeTree(); renderLifeTree(); }, "振り直す");
   };
   app.appendChild(respec);
-  app.appendChild(el("div", "lt-respec-note", "💡 振り直しは無料。総資産もコインも減りません — 気軽に色々な暮らしを試せます。"));
+  app.appendChild(el("div", "lt-respec-note", gi("lightbulb") + " 振り直しは無料。総資産もコインも減りません — 気軽に色々な暮らしを試せます。"));
 
   const actions = el("div", "actions");
   const back = el("button", "secondary", "← 暮らしへ戻る"); back.onclick = () => renderAssets();
@@ -668,18 +711,18 @@ function renderLifeCollection() {
   const app = beginScreen();   // 上部に「← 暮らし」
   app.appendChild(el("h2", null, "生活資産コレクション"));
   const owned = LIFE_ASSETS.filter(it => isLifeAssetUnlocked(state, it, level)).length;
-  app.appendChild(el("div", "as-hint2", `所持 <b>${owned} / ${LIFE_ASSETS.length}</b>　<span class="as-hint">🛒＝コインで購入可／Lv＝資産段階で自動解放</span>`));
+  app.appendChild(el("div", "as-hint2", `所持 <b>${owned} / ${LIFE_ASSETS.length}</b>　<span class="as-hint">${gi("cart")}＝コインで購入可／Lv＝資産段階で自動解放</span>`));
   const itemsWrap = el("div", "as-items");
-  const CAT_IC = { housing: "🏠", food: "🍽️", outfit: "👗", tool: "🎤", decor: "🖼️", supporter: "🤝" };
+  const CAT_IC = { housing: "home", food: "meal", outfit: "shirt", tool: "megaphone", decor: "palette", supporter: "users" };   // 線アイコンの名前（ui_icons）
   LIFE_ASSETS.forEach(item => {
     const own = isLifeAssetUnlocked(state, item, level);
-    const right = item.unlockType === "auto" ? (own ? "✓" : `Lv${item.unlockAssetLevel}`) : (own ? "✓" : "🛒");
+    const right = item.unlockType === "auto" ? (own ? gi("check") : `Lv${item.unlockAssetLevel}`) : (own ? gi("check") : gi("cart"));
     const cell = el("div", "as-item " + (own ? "owned" : "lock"),
-      `<span class="as-item-ic">${CAT_IC[item.category] || "📦"}</span><span class="as-item-nm">${item.name}</span><span class="as-item-tag">${right}</span>`);
+      `<span class="as-item-ic">${gi(CAT_IC[item.category] || "package")}</span><span class="as-item-nm">${item.name}</span><span class="as-item-tag">${right}</span>`);
     if (item.unlockType !== "auto" && !own) {
       cell.classList.add("buyable");
       cell.title = `購入 ${fmtCoins(item.price)}`;
-      cell.onclick = () => { const res = buyLifeItem(item.id); if (res.ok) renderLifeCollection(); else if (res.reason === "poor") flashShareToast("🪙 コインが足りません"); };
+      cell.onclick = () => { const res = buyLifeItem(item.id); if (res.ok) renderLifeCollection(); else if (res.reason === "poor") flashShareToast("コインが足りません"); };
     }
     itemsWrap.appendChild(cell);
   });

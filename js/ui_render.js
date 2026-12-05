@@ -24,6 +24,21 @@ function updateHeader() {
   }
   if (coinEl) { coinEl.textContent = next; coinEl.dataset.v = next; }
   $("rank-display").textContent = state.player.rank;
+  _hdIconsOnce();
+}
+// ★金貨・ランク章の SVG はグラデーションの id（gi-cg / gi-rg）が固定。共通ヘッダーが隠れる画面（出走表など）では
+//   先頭の定義が display:none の中になり、後ろの硬貨が色を失う（実測：出走表の所持コインがくすむ）。呼ぶたびに id を振り直す。
+let _giUid = 0;
+function _giUniq(svg) { const n = ++_giUid; return String(svg).replace(/gi-(cg|rg)/g, "gi-$1-u" + n); }
+function giCoinU(cls) { return (typeof giCoin === "function") ? _giUniq(giCoin(cls)) : ""; }
+function giRankU(cls) { return (typeof giRank === "function") ? _giUniq(giRank(cls)) : ""; }
+// ★共通ヘッダーの🪙🏅（index.html に直書きの絵文字）を、ゲーム独自の金貨・ランク章へ一度だけ差し替える（2026-12-06・表示のみ）。
+function _hdIconsOnce() {
+  if (_hdIconsOnce.done || typeof giCoin !== "function") return;
+  const c = document.querySelector("#header .hd-coin .hd-pill-ic"), r = document.querySelector("#header .hd-rank .hd-pill-ic");
+  if (!c || !r) return;
+  c.innerHTML = giCoinU(); r.innerHTML = giRankU();
+  _hdIconsOnce.done = true;
 }
 
 // =====================================================================
@@ -285,7 +300,7 @@ function showTitleSwitcher() {
   const close = () => ov.remove();
   if (!earned.length) {
     box.innerHTML =
-      `<div class="navpop-ic">🏅</div><div class="navpop-t">称号をえらぶ</div>` +
+      `<div class="navpop-ic">${giRankU()}</div><div class="navpop-t">称号をえらぶ</div>` +
       `<div class="navpop-d">まだ称号がありません。<br>「習い事」を極めるなどで獲得できます。</div>`;
     const btns = el("div", "navpop-btns");
     const cancel = el("button", "navpop-cancel", "閉じる"); cancel.onclick = close;
@@ -293,7 +308,7 @@ function showTitleSwitcher() {
     btns.appendChild(cancel); btns.appendChild(go); box.appendChild(btns);
   } else {
     box.innerHTML =
-      `<div class="navpop-ic">🏅</div><div class="navpop-t">称号をえらぶ</div>` +
+      `<div class="navpop-ic">${giRankU()}</div><div class="navpop-t">称号をえらぶ</div>` +
       `<div class="navpop-d">ホームに飾る称号を切り替えます。</div>`;
     const list = el("div", "titlepop-list");
     const cur = p.equippedTitle || null;
@@ -536,17 +551,17 @@ function showVolumePanel() {
   const sfxV = Math.round(((window.Sfx && Sfx.getVolume) ? Sfx.getVolume() : 1) * 100);
   const forceOn = !!(window.Sfx && Sfx.isForceSound && Sfx.isForceSound());
   box.innerHTML =
-    `<div class="navpop-t">🔊 音量</div>` +
-    `<div class="vol-mute-row"><span class="vol-mute-lb">${isMuted() ? "🔇 ミュート中" : "🔊 サウンド ON"}</span>` +
+    `<div class="navpop-t">${gi("volume")} 音量</div>` +
+    `<div class="vol-mute-row"><span class="vol-mute-lb">${isMuted() ? gi("mute") + " ミュート中" : gi("volume") + " サウンド ON"}</span>` +
       `<button class="set-toggle${isMuted() ? "" : " on"} vol-mute-btn">${isMuted() ? "OFF" : "ON"}</button></div>` +
-    `<div class="vol-row"><span class="vol-ic">🎵</span><span class="vol-lb">BGM</span>` +
+    `<div class="vol-row"><span class="vol-ic">${gi("waves")}</span><span class="vol-lb">BGM</span>` +
       `<input type="range" class="vol-slider vol-bgm" min="0" max="100" value="${bgmV}"><span class="vol-pct vol-bgm-pct">${bgmV}%</span></div>` +
-    `<div class="vol-row"><span class="vol-ic">🔊</span><span class="vol-lb">効果音</span>` +
+    `<div class="vol-row"><span class="vol-ic">${gi("volume")}</span><span class="vol-lb">効果音</span>` +
       `<input type="range" class="vol-slider vol-sfx" min="0" max="100" value="${sfxV}"><span class="vol-pct vol-sfx-pct">${sfxV}%</span></div>` +
-    `<div class="vol-row"><span class="vol-ic">💬</span><span class="vol-lb">会話の声</span><button class="set-toggle vol-voice-btn" aria-label="会話の声"></button></div>` +
+    `<div class="vol-row"><span class="vol-ic">${gi("comment")}</span><span class="vol-lb">会話の声</span><button class="set-toggle vol-voice-btn" aria-label="会話の声"></button></div>` +
     // ★端末の消音スイッチとの主導権。Webから消音状態は読めないので「いま消音中」とは出せない。
     //   代わりに、どちらを上位にするかを本人に選ばせる（既定＝端末を尊重）。
-    `<div class="vol-row vol-force"><span class="vol-ic">📱</span>` +
+    `<div class="vol-row vol-force"><span class="vol-ic">${gi("phone")}</span>` +
       `<span class="vol-lb vol-force-lb">本体が消音でも鳴らす</span>` +
       `<button class="set-toggle${forceOn ? " on" : ""} vol-force-btn">${forceOn ? "ON" : "OFF"}</button></div>` +
     `<div class="vol-note">スマホを消音（マナーモード）にしていると、通常このゲームの音も鳴りません。` +
@@ -591,7 +606,7 @@ function showVolumePanel() {
     if (window.RaceBgm && RaceBgm.setMuted) RaceBgm.setMuted(m);
     muteBtn.textContent = m ? "OFF" : "ON";
     muteBtn.classList.toggle("on", !m);
-    box.querySelector(".vol-mute-lb").textContent = m ? "🔇 ミュート中" : "🔊 サウンド ON";
+    box.querySelector(".vol-mute-lb").innerHTML = m ? gi("mute") + " ミュート中" : gi("volume") + " サウンド ON";
     if (!m && window.Sfx && Sfx.play) Sfx.play("click");
     syncMuted();
     if (typeof mountVolumeFab === "function") mountVolumeFab();   // FABアイコンも即同期
@@ -603,12 +618,13 @@ function showVolumePanel() {
 function mountVolumeFab() {
   let fab = document.getElementById("vol-fab");
   if (!fab) {
-    fab = el("button", "vol-fab", "🔊"); fab.id = "vol-fab"; fab.title = "音量";
+    fab = el("button", "vol-fab", gi("volume")); fab.id = "vol-fab"; fab.title = "音量";
     fab.onclick = (e) => { e.stopPropagation(); if (typeof showVolumePanel === "function") showVolumePanel(); };
     document.body.appendChild(fab);
   }
   // アイコンは常にミュート状態を映す（🔇のまま🔊表示…の食い違いを防ぐ）
-  fab.textContent = (window.Sfx && Sfx.isMuted && Sfx.isMuted()) ? "🔇" : "🔊";
+  const _fabM = (window.Sfx && Sfx.isMuted && Sfx.isMuted()) ? "mute" : "volume";
+  if (fab.dataset.ic !== _fabM) { fab.innerHTML = gi(_fabM); fab.dataset.ic = _fabM; }
   return fab;
 }
 // 画面に応じて表示/非表示（beginScreen から毎遷移で呼ぶ）。ホームはナビに⚙️設定（🎚音量）があり
@@ -636,15 +652,15 @@ function showMoneyMap() {
   const _bcOn = (typeof broadcastOn === "function") && broadcastOn();
   // 資産は「借金を返し終えて開示される概念」。開示前は資産・解放判定の行を出さない（物語の順番を守る）。
   const _assetsOpen = (typeof assetsConceptOpen !== "function") || assetsConceptOpen();
-  showInfoPopup("💰 お金のしくみ", `
-    ${_assetsOpen ? `<div class="mm-flow">🪙 勝つ → 🏦 育つ → 🔓 解放される</div>` : ""}
-    <div class="mm-row"><span class="mm-ic">🪙</span><div><b>コイン</b><small>賭けるお金。配当・${(state.player.completedRaces || 0) >= 1 ? "紀行の売上・" : ""}救済で増え、賭け・お買い物で減る。<u>お財布はこれ一つ</u>です。</small></div></div>
-    ${_assetsOpen ? `<div class="mm-row"><span class="mm-ic">🏦</span><div><b>資産</b><small>いま持っているものの合計＝${parts}。<u>使えば減り、島に投資すればコインが施設に変わるだけで合計は保たれる</u>。内訳はいつでも開けます。</small></div></div>
-    <div class="mm-row"><span class="mm-ic">🔓</span><div><b>解放は「これまでの最高額」で判定</b><small>お話やお店が開く条件だけは、<u>これまでに届いた一番高い資産</u>で見ます。だから資産を使っても、読めた話が読めなくなることはありません。</small></div></div>` : ""}
-    <div class="mm-row"><span class="mm-ic">🏅</span><div><b>ランク</b><small>出走と勝利で昇格。新しいレースが解放される。</small></div></div>
-    <div class="mm-row"><span class="mm-ic">💛</span><div><b>救済</b><small>コインが0でも大丈夫。暮らしレベル1で <b>${fmtCoins(r1)}</b> から始まり、暮らしと名声が育つほど増えます。借金ではありません。</small></div></div>
-    ${_mallOpen ? `<div class="mm-row"><span class="mm-ic">🗼</span><div><b>モールの持ちもの</b><small>お買い物ダンジョンの中だけで使う <b>🪙G</b>・<b>🎟️チケット</b>・<b>✨評判</b>。<u>衣装の購入はコイン</u>で、Gでは買えません。</small></div></div>` : ""}
-    ${_bcOn ? `<div class="mm-row"><span class="mm-ic">💗</span><div><b>視聴者・いいね</b><small>配信のにぎわい（飾り）。勝負には影響しない。</small></div></div>` : ""}`);
+  showInfoPopup(gi("wallet") + " お金のしくみ", `
+    ${_assetsOpen ? `<div class="mm-flow">${giCoinU()} 勝つ → ${gi("landmark")} 育つ → ${gi("unlock")} 解放される</div>` : ""}
+    <div class="mm-row"><span class="mm-ic">${giCoinU()}</span><div><b>コイン</b><small>賭けるお金。配当・${(state.player.completedRaces || 0) >= 1 ? "紀行の売上・" : ""}救済で増え、賭け・お買い物で減る。<u>お財布はこれ一つ</u>です。</small></div></div>
+    ${_assetsOpen ? `<div class="mm-row"><span class="mm-ic">${gi("landmark")}</span><div><b>資産</b><small>いま持っているものの合計＝${parts}。<u>使えば減り、島に投資すればコインが施設に変わるだけで合計は保たれる</u>。内訳はいつでも開けます。</small></div></div>
+    <div class="mm-row"><span class="mm-ic">${gi("unlock")}</span><div><b>解放は「これまでの最高額」で判定</b><small>お話やお店が開く条件だけは、<u>これまでに届いた一番高い資産</u>で見ます。だから資産を使っても、読めた話が読めなくなることはありません。</small></div></div>` : ""}
+    <div class="mm-row"><span class="mm-ic">${giRankU()}</span><div><b>ランク</b><small>出走と勝利で昇格。新しいレースが解放される。</small></div></div>
+    <div class="mm-row"><span class="mm-ic">${gi("hand")}</span><div><b>救済</b><small>コインが0でも大丈夫。暮らしレベル1で <b>${fmtCoins(r1)}</b> から始まり、暮らしと名声が育つほど増えます。借金ではありません。</small></div></div>
+    ${_mallOpen ? `<div class="mm-row"><span class="mm-ic">${gi("bag")}</span><div><b>モールの持ちもの</b><small>お買い物ダンジョンの中だけで使う <b>🪙G</b>・<b>🎟️チケット</b>・<b>✨評判</b>。<u>衣装の購入はコイン</u>で、Gでは買えません。</small></div></div>` : ""}
+    ${_bcOn ? `<div class="mm-row"><span class="mm-ic">${gi("eye")}</span><div><b>視聴者・いいね</b><small>配信のにぎわい（飾り）。勝負には影響しない。</small></div></div>` : ""}`);
 }
 
 // Minimal-text nav: tapping a menu button opens a small description popup with
@@ -695,7 +711,7 @@ function hungryNeedsMeal() {
 function hungryCtaEl() {
   const free = (typeof hungerFreeMealOk === "function") && hungerFreeMealOk();
   const b = el("button", "broke-cta hungry-cta",
-    `<span class="broke-ic">🍙</span><span class="broke-tx"><b>おなかがすいて、走れません</b><small>${free ? "きょうは1品、店のおごりが出ます。" : "ひと皿食べれば、また走れます。"}</small></span><span class="broke-go">ごはんへ ▸</span>`);
+    `<span class="broke-ic">${gi("meal")}</span><span class="broke-tx"><b>おなかがすいて、走れません</b><small>${free ? "きょうは1品、店のおごりが出ます。" : "ひと皿食べれば、また走れます。"}</small></span><span class="broke-go">ごはんへ ▸</span>`);
   b.onclick = () => { if (typeof renderMeals === "function") renderMeals(); };
   return b;
 }
@@ -712,7 +728,7 @@ function showMushinOverlay() {
       `<div class="mushin-sub">そっと頭を下げて、少しだけ分けてもらう。<br>みんなが持ち寄ってくれるのは <b>${fmtCoins(amt)}</b> コイン。</div>` +
     `</div>`;
   const card = ov.querySelector(".mushin-card");
-  const go = el("button", "mushin-go", "🙏 無心する");
+  const go = el("button", "mushin-go", gi("hand") + " 無心する");
   go.onclick = () => runMushin(ov, amt);
   card.appendChild(go);
   // ★やめる道も残す（誤タップで開いたとき、無心する以外に出口が無かった）
@@ -790,7 +806,7 @@ function finishMushin(ov, amt) {
   ov.classList.remove("dark"); ov.classList.add("done");
   ov.innerHTML =
     `<div class="mushin-card">` +
-      `<div class="mushin-got-ic">💰</div>` +
+      `<div class="mushin-got-ic">${giCoinU("gi-xl")}</div>` +
       `<div class="mushin-got">村のみんなが、そっと握らせてくれた</div>` +
       `<div class="mushin-amt">+${fmtCoins(amt)}<span> コイン</span></div>` +
       `<div class="mushin-talk"><i>村の人</i>「${_talk[0]}」</div>` +
@@ -826,9 +842,9 @@ function showLifeCutin(node) {
     ov.innerHTML =
       `<div class="lt-cutin-flash"></div><div class="lt-cutin-lines"></div>` +
       `<div class="lt-cutin-band"><div class="lt-cutin-inner">` +
-        `<div class="lt-cutin-ic">${node.icon}</div>` +
+        `<div class="lt-cutin-ic">${((e,fb)=>{const r=(typeof mmGi==="function")?mmGi(e,"gi-xl"):"";return /<svg/.test(r)?r:gi(fb,"gi-xl");})(node.icon,"sprout")}</div>` +
         `<div class="lt-cutin-tx">` +
-          `<div class="lt-cutin-kicker">${branch ? branch.icon + " くらしツリー（" + branch.name + "）解放！" : "🌱 くらしツリー解放！"}</div>` +
+          `<div class="lt-cutin-kicker">${branch ? ((typeof mmGi==="function"&&/<svg/.test(mmGi(branch.icon)))?mmGi(branch.icon):gi("sprout")) + " くらしツリー（" + branch.name + "）解放！" : gi("sprout") + " くらしツリー解放！"}</div>` +
           `<div class="lt-cutin-title">${node.title}</div>` +
           `<div class="lt-cutin-sub">${sub}</div>` +
         `</div>` +
@@ -973,7 +989,7 @@ function celestiaSectionEl() {
     const renderClosed = () => {
       box.classList.remove("cel-open");
       box.innerHTML = `<div class="cel-head">${sym} ${who}に1着を聞く</div>`;
-      const ask = el("button", "cel-ask", "🔮 聞いてみる");
+      const ask = el("button", "cel-ask", gi("sparkles") + " 聞いてみる");
       ask.onclick = renderOpen;
       box.appendChild(ask);
     };
@@ -1021,7 +1037,7 @@ function showStoryArt(ch) {
     `<div class="sv-textbox">` +
       `<div class="sv-title">${ch.title || ""}${cast ? ` <span class="sv-cast">— ${cast.name}</span>` : ""}</div>` +
       (ch.scene ? `<div class="sv-scene">${ch.scene}</div>` : "") +
-      `<button class="sv-reread">📖 本文をもう一度読む</button>` +
+      `<button class="sv-reread">${gi("book")} 本文をもう一度読む</button>` +
     `</div>` +
     `<div class="sv-hint">画面タップで テキスト表示/非表示</div>` +
     `<button class="sv-close" aria-label="閉じる">×</button>`;
@@ -1054,7 +1070,7 @@ function renderVillage() {
   // いま実際に受け取れる額（最大の賭け金の5回ぶんまで・assets_engine.js）。下の「道のり」は表の基準額のまま。
   const rescue = (typeof calculateRescueCoins === "function") ? calculateRescueCoins(state, state.player.rank) : (RESCUE_COINS[v.level] || 300);
   const villMult = VILLAGE_MULT[v.level] || 1.0;
-  app.appendChild(el("h2", null, "🏘️ 暮らしの拠点"));   // 村名は下のヒーローに出す（見出しと二重にしない）
+  app.appendChild(el("h2", null, "暮らしの拠点"));   // 村名は下のヒーローに出す（見出しと二重にしない）
 
   // 村ヒーロー：名前＋レベル＋一言
   const hero = el("div", "card vil-hero");
@@ -1070,9 +1086,9 @@ function renderVillage() {
     `<div class="vil-stat"><div class="vil-stat-ic">${ic}</div><div class="vil-stat-k">${k}</div>` +
     `<div class="vil-stat-v">${val}</div><div class="vil-stat-s">${sub}</div></div>`;
   stats.innerHTML =
-    stat("💛", "救済コイン", fmtCoins(rescue), "破産時に支給") +
-    stat("🎰", "賭金倍率", "×" + villMult.toFixed(1), "上限が広がる") +   // 下の「道のり」と同じ小数1桁表記
-    stat("🐉", "解放した竜", `${(v.unlockedDragonIds || []).length}/${DRAGONS.length}`, "図鑑と連動");
+    stat(gi("hand"), "救済コイン", fmtCoins(rescue), "破産時に支給") +
+    stat(gi("target"), "賭金倍率", "×" + villMult.toFixed(1), "上限が広がる") +   // 下の「道のり」と同じ小数1桁表記
+    stat(gi("dragon"), "解放した竜", `${(v.unlockedDragonIds || []).length}/${DRAGONS.length}`, "図鑑と連動");
   app.appendChild(stats);
 
   // ── 村レベルの道のり ──────────────────────────────────────────────
@@ -1099,9 +1115,9 @@ function renderVillage() {
       `<div class="vil-road-top"><b>Lv ${v.level} → ${nextLv}</b><span>${have} / ${need}</span></div>` +
       `<div class="vil-road-bar"><i style="width:${pct}%"></i></div>` +
       `<div class="vil-road-next">` +
-        `<div class="vil-road-cell"><span>💛 救済コイン</span>` +
+        `<div class="vil-road-cell"><span>${gi("hand")} 救済コイン</span>` +
           `<b>${fmtCoins(RESCUE_COINS[v.level] || 300)} → ${fmtCoins(RESCUE_COINS[nextLv] || 0)}</b></div>` +
-        `<div class="vil-road-cell"><span>🎰 賭金倍率</span>` +
+        `<div class="vil-road-cell"><span>${gi("target")} 賭金倍率</span>` +
           // 「×2 → ×3」と「×1 → ×1.5」が混ざると桁が揃わないので小数1桁で固定
           `<b>×${(VILLAGE_MULT[v.level] || 1.0).toFixed(1)} → ` +
           `×${(VILLAGE_MULT[nextLv] || 1.0).toFixed(1)}</b></div>` +
@@ -1120,7 +1136,7 @@ function renderVillage() {
 function renderSettings() {
   state.ui.screen = "settings";
   const app = beginScreen();   // 上部に「← ホーム」
-  const _setH = el("h2", null, "⚙️ 設定");
+  const _setH = el("h2", null, "設定");
   // 見出しを7回タップ＝開発者モードの切り替え（隠し扉。1.5秒あくと数え直し）
   let _taps = 0, _tapAt = 0;
   _setH.onclick = () => {
@@ -1137,7 +1153,7 @@ function renderSettings() {
   // サウンド ON/OFF（効果音・歓声・BGM をまとめて切替）
   const muted = !!(window.Sfx && Sfx.isMuted && Sfx.isMuted());
   const sound = el("div", "set-row",
-    `<span class="set-ic">${muted ? "🔇" : "🔊"}</span>` +
+    `<span class="set-ic">${gi(muted ? "mute" : "volume")}</span>` +
     `<span class="set-tx"><span class="set-nm">サウンド</span><span class="set-sub">効果音・歓声・BGM</span></span>`);
   const sBtn = el("button", "set-toggle" + (muted ? "" : " on"), muted ? "OFF" : "ON");
   sBtn.onclick = () => {
@@ -1147,7 +1163,7 @@ function renderSettings() {
     if (!m && window.Sfx && Sfx.play) Sfx.play("click");
     renderSettings();
   };
-  const volBtn = el("button", "set-toggle on set-vol-open", "🎚 音量");
+  const volBtn = el("button", "set-toggle on set-vol-open", gi("volume") + " 音量");
   volBtn.onclick = () => { if (typeof showVolumePanel === "function") showVolumePanel(); };
   sound.appendChild(volBtn);
   sound.appendChild(sBtn);
@@ -1156,7 +1172,7 @@ function renderSettings() {
   // 画面合わせ（js/screen_adjust.js）：上下のずれ・切れ・余白をプレイヤーが合わせる。既定は何もしない
   if (window.ScreenAdjust) {
     const fit = el("div", "set-row",
-      `<span class="set-ic">📐</span>` +
+      `<span class="set-ic">${gi("ruler")}</span>` +
       `<span class="set-tx"><span class="set-nm">画面合わせ</span><span class="set-sub">上下が切れる・余る時に</span></span>`);
     const fitBtn = el("button", "set-toggle on", "調整");
     fitBtn.onclick = () => ScreenAdjust.open();
@@ -1197,7 +1213,7 @@ function renderSettings() {
   if (typeof renderHelp === "function") {
     app.appendChild(el("div", "as-sec", "予想入門・ヘルプ"));
     const help = el("div", "set-data");
-    const bHelp = el("button", "secondary", "🎓 予想入門をひらく"); bHelp.onclick = () => renderHelp();
+    const bHelp = el("button", "secondary", gi("book") + " 予想入門をひらく"); bHelp.onclick = () => renderHelp();
     help.appendChild(bHelp);
     app.appendChild(help);
   }
@@ -1205,8 +1221,8 @@ function renderSettings() {
   // データ
   app.appendChild(el("div", "as-sec", "データ"));
   const data = el("div", "set-data");
-  const bTitle = el("button", "secondary", "🏠 タイトルへ"); bTitle.onclick = () => renderTitle();
-  const bReset = el("button", "set-danger", "🔄 リセット");
+  const bTitle = el("button", "secondary", gi("home") + " タイトルへ"); bTitle.onclick = () => renderTitle();
+  const bReset = el("button", "set-danger", gi("refresh") + " リセット");
   bReset.onclick = () => confirmResetGame();
   data.appendChild(bTitle); data.appendChild(bReset);
   app.appendChild(data);
@@ -1426,14 +1442,14 @@ function renderSettings() {
   if (!edUnlocked) {
     // 🔒条件明示（進行の作法）。ネタバレになるので登場人物・結末には触れず、条件だけを出す。
     const edLock = el("div", "set-row",
-      `<span class="set-ic">🔒</span><span class="set-tx"><span class="set-nm">エンディングを観る</span><span class="set-sub">最終決戦をクリアすると解放されます</span></span>`);
-    const edLockBtn = el("button", "set-toggle", "🔒");
+      `<span class="set-ic">${gi("lock")}</span><span class="set-tx"><span class="set-nm">エンディングを観る</span><span class="set-sub">最終決戦をクリアすると解放されます</span></span>`);
+    const edLockBtn = el("button", "set-toggle", gi("lock"));
     edLockBtn.disabled = true;
     edLock.appendChild(edLockBtn);
     app.appendChild(edLock);
   } else {
     const edRow = el("div", "set-row",
-      `<span class="set-ic">🎬</span><span class="set-tx"><span class="set-nm">エンディングを観る</span><span class="set-sub">送り出し＋スタッフロール</span></span>`);
+      `<span class="set-ic">${gi("film")}</span><span class="set-tx"><span class="set-nm">エンディングを観る</span><span class="set-sub">送り出し＋スタッフロール</span></span>`);
     const edBtn = el("button", "set-toggle on", "▶ 再生");
     edBtn.onclick = () => {
       if (window.Sfx && Sfx.play) Sfx.play("click");
@@ -1456,7 +1472,7 @@ function renderSettings() {
   // ポロのグルメレース（クリア後解放・仕様§7）。表示専用ミニゲーム。
   if (typeof poroGourmetUnlocked === "function" && poroGourmetUnlocked()) {
     const pgRow = el("div", "set-row",
-      `<span class="set-ic">🏃</span><span class="set-tx"><span class="set-nm">ポロのグルメレース</span><span class="set-sub">食べ物を集めて走る・スコアアタック</span></span>`);
+      `<span class="set-ic">${gi("food")}</span><span class="set-tx"><span class="set-nm">ポロのグルメレース</span><span class="set-sub">食べ物を集めて走る・スコアアタック</span></span>`);
     const pgBtn = el("button", "set-toggle on", "▶ 遊ぶ");
     pgBtn.onclick = () => { if (window.Sfx && Sfx.play) Sfx.play("click"); renderPoroGourmet(); };
     pgRow.appendChild(pgBtn);
@@ -1488,7 +1504,7 @@ function showMimiViewer() {
   ov.id = "mimi-viewer";
   ov.innerHTML =
     '<div class="mv-top">' +
-      '<span class="mv-mode">🪞 鑑賞モード</span>' +
+      '<span class="mv-mode">' + gi("eye") + ' 鑑賞モード</span>' +
       '<span class="mv-count"></span>' +
       '<button class="mv-x" aria-label="とじる">✕</button>' +
     '</div>' +
@@ -1600,7 +1616,7 @@ function showMimiViewer() {
   // アクション：モールで買う（解放後のみ）／この姿でホームへ
   const acts = ov.querySelector(".mv-acts");
   if (typeof mallUnlocked === "function" && mallUnlocked()) {
-    const shop = el("button", "mv-shop", "🛍️ モールで新しい服を買う");
+    const shop = el("button", "mv-shop", gi("bag") + " モールで新しい服を買う");
     shop.onclick = (e) => { e.stopPropagation(); close(); renderMall(); };
     acts.appendChild(shop);
   }
@@ -1661,12 +1677,12 @@ function renderHelp() {
   // 開いた項目は既読として保存される。
   if (!state.player.tutSeen) state.player.tutSeen = {};
   const seen = state.player.tutSeen;
-  app.appendChild(el("div", "as-hint2", `気になる項目だけ開いて読めます　<span class="as-hint">🆕＝未読 ／ ✓＝読了</span>`));
+  app.appendChild(el("div", "as-hint2", `気になる項目だけ開いて読めます　<span class="as-hint"><i class="hs-dot" aria-hidden="true"></i>＝未読 ／ ✓＝読了</span>`));
   const section = (key, title, body) => {
     const d = document.createElement("details");
     d.className = "help-sec" + (seen[key] ? " seen" : "");
     d.innerHTML =
-      `<summary><span class="hs-badge">${seen[key] ? "✓" : "🆕"}</span>${title}</summary>` +
+      `<summary><span class="hs-badge">${seen[key] ? "✓" : '<i class="hs-dot" aria-label="未読"></i>'}</span>${title}</summary>` +
       `<div class="hs-body">${body.map(l => `<div>${l}</div>`).join("")}</div>`;
     d.addEventListener("toggle", () => {
       if (d.open && !seen[key]) {
@@ -1680,7 +1696,7 @@ function renderHelp() {
   };
 
   // 💰 お金のしくみ（共通モーダル）＝数値の関係はいつでもここから
-  const mm = el("button", "help-money", "💰 お金のしくみ — コイン・総資産・暮らしPの関係");
+  const mm = el("button", "help-money", gi("wallet") + " お金のしくみ — コイン・総資産・暮らしPの関係");
   mm.onclick = () => showMoneyMap();
   app.appendChild(mm);
 
@@ -1797,20 +1813,20 @@ function dexRarity(d) {
 }
 // 図鑑の章＝系統ごと（図鑑番号はこの順に 001〜）。固有（物語の12頭）を先頭に。
 const DEX_SECTIONS = [
-  { ic: "👑", title: "固有竜", ids: ["rubel", "seram", "poro", "gando", "miruka", "baran", "rosso", "momu", "phenix", "raika", "stella", "glaze"] },
-  { ic: "🔥", title: "炎の系統", ids: ["susu", "hibana", "benio", "shakunetsu", "guren", "enma", "goka"] },
-  { ic: "⚡", title: "疾風の系統", ids: ["akane", "kazemaru", "hayate", "raijin", "hayao", "raiou"] },
-  { ic: "⛰", title: "岩の系統", ids: ["goro", "kabe", "taiga", "konron", "banju", "gozan", "fugaku"] },
-  { ic: "🕊", title: "翼の系統", ids: ["nagi", "shio", "arashi", "sora", "tenku", "souten"] },
-  { ic: "🌀", title: "旋風の系統", ids: ["tsumuji", "sazare", "kirari", "senpu", "reppu"] },
-  { ic: "🌫", title: "霧の系統", ids: ["yoi", "murasame", "shirahae", "gekka", "yugiri", "yomi"] },
-  { ic: "☁", title: "雲と金鱗", ids: ["chiri", "yumeji", "kogane"] }
+  { ic: gi("crown"), title: "固有竜", ids: ["rubel", "seram", "poro", "gando", "miruka", "baran", "rosso", "momu", "phenix", "raika", "stella", "glaze"] },
+  { ic: gi("flame"), title: "炎の系統", ids: ["susu", "hibana", "benio", "shakunetsu", "guren", "enma", "goka"] },
+  { ic: gi("zap"), title: "疾風の系統", ids: ["akane", "kazemaru", "hayate", "raijin", "hayao", "raiou"] },
+  { ic: gi("mountain"), title: "岩の系統", ids: ["goro", "kabe", "taiga", "konron", "banju", "gozan", "fugaku"] },
+  { ic: gi("send"), title: "翼の系統", ids: ["nagi", "shio", "arashi", "sora", "tenku", "souten"] },
+  { ic: gi("refresh"), title: "旋風の系統", ids: ["tsumuji", "sazare", "kirari", "senpu", "reppu"] },
+  { ic: gi("fog"), title: "霧の系統", ids: ["yoi", "murasame", "shirahae", "gekka", "yugiri", "yomi"] },
+  { ic: gi("sparkles"), title: "雲と金鱗", ids: ["chiri", "yumeji", "kogane"] }
 ];
 function dexSections() {   // 章に無い竜（将来の追加分）は「その他」に拾う＝図鑑から漏れない
   const all = DEX_SECTIONS.reduce((a, s) => a.concat(s.ids), []);
   const rest = DRAGONS.filter(d => all.indexOf(d.id) < 0).map(d => d.id);
   const out = DEX_SECTIONS.map(s => ({ ic: s.ic, title: s.title, ids: s.ids.filter(id => DRAGONS.some(d => d.id === id)) }));
-  if (rest.length) out.push({ ic: "🐉", title: "その他", ids: rest });
+  if (rest.length) out.push({ ic: gi("star"), title: "その他", ids: rest });
   return out;
 }
 function dexNo(id) {
@@ -2009,8 +2025,8 @@ function _dexRepaintUntilReady(grid) {
 function renderCollection() {
   if (typeof dexUnlocked === "function" && !dexUnlocked()) {   // Ⓐ 早期解放を封じる：図鑑は初的中で開く（mall型の案内つき）。
     if (typeof renderHome === "function") renderHome();
-    if (typeof showInfoPopup === "function") showInfoPopup("🐉 竜図鑑",
-      `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ開いていません</b><small>レースで<u>はじめて的中</u>すると、出会った竜を図鑑に記録できます。</small></div></div>`);
+    if (typeof showInfoPopup === "function") showInfoPopup(gi("book") + " 竜図鑑",
+      `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ開いていません</b><small>レースで<u>はじめて的中</u>すると、出会った竜を図鑑に記録できます。</small></div></div>`);
     return;
   }
   state.ui.screen = "collection";
@@ -2018,8 +2034,8 @@ function renderCollection() {
   const _h = el("h2", "dex-h", "竜図鑑");
   const _help = el("button", "dex-help", "？");
   _help.setAttribute("aria-label", "竜図鑑の見かた");
-  _help.onclick = () => showInfoPopup("🃏 竜図鑑の見かた",
-    `<div class="mm-row"><span class="mm-ic">🤝</span><div><b>スカウトでカードを手に入れる</b><small>竜スカウトで心を開いてくれた竜は、カードがめくれて「仲間」の印がつきます。</small></div></div>` +
+  _help.onclick = () => showInfoPopup(gi("book") + " 竜図鑑の見かた",
+    `<div class="mm-row"><span class="mm-ic">${gi("users")}</span><div><b>スカウトでカードを手に入れる</b><small>竜スカウトで心を開いてくれた竜は、カードがめくれて「仲間」の印がつきます。</small></div></div>` +
     `<div class="mm-row"><span class="mm-ic">★</span><div><b>レア度＝竜の格</b><small>若竜（銀）→中堅（青）→竜王級（金）→祝祭級（薔薇金）→神格（虹）。物語の12頭は固有（黒金）。</small></div></div>` +
     `<div class="mm-row"><span class="mm-ic">？</span><div><b>シルエット＝まだ会っていない竜</b><small>その竜が走るレースを観戦すると図鑑に載ります。枠の色でレア度だけ先にわかります。</small></div></div>`);
   _h.appendChild(_help);
@@ -2027,7 +2043,7 @@ function renderCollection() {
   const seenCount = Object.values(state.player.collection || {}).filter(e => e.seen).length;
   const _ls = (typeof dragonLoreStats === "function") ? dragonLoreStats() : null;
   app.appendChild(el("div", "card", `見た竜: <b>${seenCount}</b> / ${DRAGONS.length} 種` +
-    (_ls ? `　｜　📜 伝承 <b>${_ls.got}</b> / ${_ls.total}` : "")));
+    (_ls ? `　｜　${gi("scroll")} 伝承 <b>${_ls.got}</b> / ${_ls.total}` : "")));
 
   // 🔍 鑑定待ちの仔（出会いの会話のあと、結果が届くまでのあいだだけ・poro.js）。
   try {
@@ -2218,7 +2234,12 @@ function gradeBadgeHTML(rank) {
   return `<span class="grade-badge ${tier}">${g}</span>`;
 }
 // レース番号＝時間帯（朝→夜）。第一〜第五の並びを直感的に。
-const RACE_TIME_LABEL = { 1: "🌅朝", 2: "☀️昼", 3: "🌇夕", 4: "🌆薄暮", 5: "🌙夜" };
+//   ★絵文字（🌅☀️🌇🌆🌙）をやめ、線のアイコン＋時間帯ごとの「日の帯」の色に（2026-12-06・表示のみ）。
+const RACE_TIME_LABEL = { 1: ["sunrise", "朝"], 2: ["sun", "昼"], 3: ["sunset", "夕"], 4: ["sunset", "薄暮"], 5: ["moon", "夜"] };
+function raceTimeTag(n) {
+  const t = RACE_TIME_LABEL[n];
+  return t ? `<span class="rs-time rt-${n}">${gi(t[0])}${t[1]}</span>` : `<span class="rs-time">第${n}</span>`;
+}
 function renderRaceSelect() {
   // ★新しいセーブでは、どの入口から来ても先に第1話の出会いを通す（2026-11-23）。サケは「最初から会っている」扱いなのに、
   //   第1話を読まずにレースへ行けたため、名乗る前のサケが名前つきで助言し、初陣祝いは名無しの「門前の女」が渡す
@@ -2244,7 +2265,7 @@ function renderRaceSelect() {
   //   レース一覧自体は下見できるよう残す（表示専用・数値非干渉）。
   if ((typeof playerBroke === "function") ? playerBroke() : (((state.player && state.player.coins) || 0) <= 0)) {
     const bk = el("button", "broke-cta",
-      `<span class="broke-ic">🙏</span><span class="broke-tx"><b>${((state.player && state.player.coins) || 0) <= 0 ? "コインが尽きています" : "ごはん代が足りません"}</b><small>ホームで「無心する」と、村のみんなが少しずつ分けてくれます</small></span><span class="broke-go">▸</span>`);
+      `<span class="broke-ic">${gi("hand")}</span><span class="broke-tx"><b>${((state.player && state.player.coins) || 0) <= 0 ? "コインが尽きています" : "ごはん代が足りません"}</b><small>ホームで「無心する」と、村のみんなが少しずつ分けてくれます</small></span><span class="broke-go">▸</span>`);
     bk.onclick = () => renderHome();
     app.appendChild(bk);
   } else if (hungryNeedsMeal()) {
@@ -2266,7 +2287,7 @@ function renderRaceSelect() {
         `<div class="feat-name">${gradeBadgeHTML(feat.rank)}${raceFullName(feat)}</div>` +
         `<div class="feat-meta">ランク${feat.rank}　${RANKS[feat.rank].label}　｜　${DISTANCE[feat.distance].label}　｜　${WEATHERS[feat.weather].label}</div>` +
         `<div class="feat-purpose">${raceBlurb(feat)}</div>` +
-        `<div class="feat-reward ${claimed ? "done" : ""}">${claimed ? "本日の注目ボーナスは 受取済み ✓" : "🎁 今日はじめての完走で 達成ボーナス！"}</div>` +
+        `<div class="feat-reward ${claimed ? "done" : ""}">${claimed ? "本日の注目ボーナスは 受取済み ✓" : gi("gift") + " 今日はじめての完走で 達成ボーナス！"}</div>` +
         `<button class="feat-go">${_sug.featured ? "注目レースへ ▶" : "このレースへ ▶"}</button>`;
       const _fph = _regionCoursePhoto(feat.region);   // 注目カードの背にもコースの写真（右側にうっすら）
       if (_fph) { fc.classList.add("feat-photo"); fc.style.setProperty("--feat-photo", `url("${_fph}")`); }
@@ -2292,15 +2313,15 @@ function renderRaceSelect() {
     }
     card.innerHTML =
       `<div class="rs-card-main">` +
-        `<div class="rs-head"><span class="rs-time">${RACE_TIME_LABEL[r.number] || ("第" + r.number)}</span>` +
+        `<div class="rs-head">${raceTimeTag(r.number)}` +
           `<span class="rs-name">${gradeBadgeHTML(r.rank)}${name}</span></div>` +
         `<div class="rs-meta"><span class="rs-chip">${DISTANCE[r.distance].label}</span>` +
           `<span class="rs-chip">${WEATHERS[r.weather].label}</span>` +
           `<span class="rs-chip wager">上限 ${wager}</span></div>` +
         `<div class="rs-course"><span>${getSection("early", r.early).label}</span><i>→</i><span>${getSection("mid", r.mid).label}</span><i>→</i><span>${getSection("late", r.late).label}</span></div>` +
-        (locked ? `<div class="rs-lock">🔒 ランク${r.rank} で解放</div>` : `<div class="rs-purpose">${raceBlurb(r)}</div>`) +
+        (locked ? `<div class="rs-lock">${gi("lock")} ランク${r.rank} で解放</div>` : `<div class="rs-purpose">${raceBlurb(r)}</div>`) +
       `</div>` +
-      `<div class="rs-arrow" aria-hidden="true">${locked ? "🔒" : "▶"}</div>`;
+      `<div class="rs-arrow" aria-hidden="true">${locked ? gi("lock") : "▶"}</div>`;
     if (!locked) card.onclick = () => { _heroRect = card.getBoundingClientRect(); renderRaceDetail(r); };
     return card;
   };
@@ -2317,8 +2338,8 @@ function renderRaceSelect() {
   if (state.ui.raceShowLocked == null) state.ui.raceShowLocked = false;
   const ctrl = el("div", "rs-ctrl");
   const sortSeg = el("div", "rs-seg");
-  const sRegion = el("button", "rs-seg-b", "📍 地域順");
-  const sRank = el("button", "rs-seg-b", "🏆 格順");
+  const sRegion = el("button", "rs-seg-b", gi("pin") + " 地域順");
+  const sRank = el("button", "rs-seg-b", gi("trophy") + " 格順");
   sortSeg.appendChild(sRegion); sortSeg.appendChild(sRank);
   const lockToggle = el("button", "rs-lockbtn", "");
   ctrl.appendChild(sortSeg); ctrl.appendChild(lockToggle);
@@ -2340,7 +2361,7 @@ function renderRaceSelect() {
   });
   // ★2段目としてひとまとまりにする（📏だけ1段目の右端に取り残されるのを防ぐ）
   const distRow = el("div", "rs-distrow");
-  distRow.appendChild(el("span", "rs-seg-lb", "📏 距離"));
+  distRow.appendChild(el("span", "rs-seg-lb", gi("ruler") + " 距離"));
   distRow.appendChild(distSeg);
   ctrl.appendChild(distRow);
   app.appendChild(ctrl);
@@ -2379,7 +2400,7 @@ function renderRaceSelect() {
       if (!vis.length) return;
       shownAny += vis.length;
       const head = el("div", "rs-grp-head",
-        `<b>${mode === "rank" ? gradeBadgeHTML(g.grade) : "📍 "}${g.title}</b><span>${g.sub}</span>`);
+        `<b>${mode === "rank" ? gradeBadgeHTML(g.grade) : gi("pin", "rs-grp-pin")}${g.title}</b><span>${g.sub}</span>`);
       // ★地域の見出しに、そのコースの写真を敷く（2026-11-12）。文字だけの一覧だったレース選択に、
       //   「どんな場所で走るのか」を絵で出す。写真は島の地図のコース写真（KONRON_SPOTS の region つき）を読むだけ。
       if (mode !== "rank") {
@@ -2393,15 +2414,15 @@ function renderRaceSelect() {
     });
     if (!shownAny) listWrap.appendChild(el("div", "condition-line",
       dist !== "all"
-        ? "この距離で、いま行けるレースはありません。📏を「全部」に戻すか、「すべて表示」で先のレースも見られます。"
+        ? "この距離で、いま行けるレースはありません。距離を「全部」に戻すか、「すべて表示」で先のレースも見られます。"
         : "表示できるレースがありません。「すべて表示」で先のレースも見られます。"));
-    else if (!showLocked && hiddenLocked > 0) listWrap.appendChild(el("div", "rs-morehint", `🔒 ほか ${hiddenLocked} レースはランクを上げると解放（「すべて表示」でプレビュー）`));
+    else if (!showLocked && hiddenLocked > 0) listWrap.appendChild(el("div", "rs-morehint", `${gi("lock")} ほか ${hiddenLocked} レースはランクを上げると解放（「すべて表示」でプレビュー）`));
   }
   function syncCtrl() {
     sRegion.classList.toggle("on", mode === "region");
     sRank.classList.toggle("on", mode === "rank");
     lockToggle.classList.toggle("on", state.ui.raceShowLocked);
-    lockToggle.innerHTML = state.ui.raceShowLocked ? "🔓 すべて表示中" : "▶ 今いけるレース";
+    lockToggle.innerHTML = state.ui.raceShowLocked ? gi("unlock") + " すべて表示中" : "▶ 今いけるレース";
     distBtns.forEach(function (d) { d.b.classList.toggle("on", (state.ui.raceDist || "all") === d.k); });
   }
   sRegion.onclick = () => { mode = "region"; state.ui.raceMode = "region"; syncCtrl(); renderList(); };
@@ -2448,19 +2469,19 @@ function termRow(ic, label, sub) {
 function showRaceTermInfo(kind, race) {
   if (kind === "rank") {
     const r = RANKS[race.rank] || {};
-    showInfoPopup(`🏅 ${r.label}（格 R${race.rank}）`,
-      termRow("🏅", "レースの格", "数字が大きいほど格上。強い竜が集まり、上の格ほど賭けられる額も配当の上限も跳ね上がります。") +
-      termRow("💰", `1回に賭けられる上限　${fmtCoins(r.maxWager)}コイン`, "格が上がるほど大きく張れます。無理に上限まで張る必要はありません。") +
-      termRow("📈", `単勝オッズの上限　${r.capsWin}倍`, "大穴が出たときに配当がどこまで伸びるかの天井です。") +
-      termRow("👀", "格が上がると人気の付き方が変わる", "下の格では見た目の実力どおりに人気が動きますが、上の格ほど戦績や評判で人気が決まり、実力とのズレ＝狙い目が生まれます。"));
+    showInfoPopup(`${giRankU()} ${r.label}（格 R${race.rank}）`,
+      termRow(giRankU(), "レースの格", "数字が大きいほど格上。強い竜が集まり、上の格ほど賭けられる額も配当の上限も跳ね上がります。") +
+      termRow(giCoinU(), `1回に賭けられる上限　${fmtCoins(r.maxWager)}コイン`, "格が上がるほど大きく張れます。無理に上限まで張る必要はありません。") +
+      termRow(gi("chart"), `単勝オッズの上限　${r.capsWin}倍`, "大穴が出たときに配当がどこまで伸びるかの天井です。") +
+      termRow(gi("eye"), "格が上がると人気の付き方が変わる", "下の格では見た目の実力どおりに人気が動きますが、上の格ほど戦績や評判で人気が決まり、実力とのズレ＝狙い目が生まれます。"));
     return;
   }
   if (kind === "distance") {
     const d = DISTANCE[race.distance] || {};
     const heavy = d.mult > 1;
-    showInfoPopup(`📏 ${d.label}`,
-      termRow("📏", "走る距離", "長いほどスタミナの消耗が激しくなります。") +
-      termRow("🫀", heavy ? "底力が重要" : (d.mult < 1 ? "底力より速さ" : "バランス型"),
+    showInfoPopup(`${gi("ruler")} ${d.label}`,
+      termRow(gi("ruler"), "走る距離", "長いほどスタミナの消耗が激しくなります。") +
+      termRow(gi("heart"), heavy ? "底力が重要" : (d.mult < 1 ? "底力より速さ" : "バランス型"),
         heavy
           ? `距離が長いぶんスタミナの減りが約${Math.round(d.mult * 100)}%。底力の低い竜は終盤で失速しやすくなります。`
           : (d.mult < 1
@@ -2471,9 +2492,9 @@ function showRaceTermInfo(kind, race) {
   if (kind === "weather") {
     const w = WEATHERS[race.weather] || {};
     const top = termTopStats(w.weights, 2);
-    showInfoPopup(`${w.label}`,
-      termRow("🌤", "当日の天候", "天候によって、どの能力が結果に効くかが変わります。") +
-      termRow("✨", `この天候で効くのは「${top.join("・")}」`, `${w.label}の日は、この能力が高い竜ほど本来の力を出せます。出走表で見比べてみてください。`));
+    showInfoPopup(`${raceWeatherIc(race.weather)} ${w.label}`,
+      termRow(raceWeatherIc(race.weather), "当日の天候", "天候によって、どの能力が結果に効くかが変わります。") +
+      termRow(gi("sparkles"), `この天候で効くのは「${top.join("・")}」`, `${w.label}の日は、この能力が高い竜ほど本来の力を出せます。出走表で見比べてみてください。`));
     return;
   }
   // early / mid / late ＝ コースの地形
@@ -2482,13 +2503,17 @@ function showRaceTermInfo(kind, race) {
   if (!s) return;
   const top = termTopStats(s.weights, 2);
   let body =
-    termRow("🗺", `${phaseJP}の地形`, "コースは序盤・中盤・終盤で地形が変わり、区間ごとに効く能力が違います。") +
-    termRow("✨", `ここで効くのは「${top.join("・")}」`, `${s.label}では、この能力が高い竜が前に出やすくなります。`);
+    termRow(gi("map"), `${phaseJP}の地形`, "コースは序盤・中盤・終盤で地形が変わり、区間ごとに効く能力が違います。") +
+    termRow(gi("sparkles"), `ここで効くのは「${top.join("・")}」`, `${s.label}では、この能力が高い竜が前に出やすくなります。`);
   if (s.terrain) {
-    body += termRow("🫀", `${TERM_STAT_JP[s.terrain.stat] || s.terrain.stat}が低いと消耗する`,
+    body += termRow(gi("heart"), `${TERM_STAT_JP[s.terrain.stat] || s.terrain.stat}が低いと消耗する`,
       `${s.label}は走るだけでスタミナを削る地形です。${TERM_STAT_JP[s.terrain.stat] || ""}が足りない竜は、ここで消耗して後半に響きます。`);
   }
-  showInfoPopup(`🗺 ${s.label}`, body);
+  showInfoPopup(`${gi("map")} ${s.label}`, body);
+}
+// 天候の印（絵文字の代わり・表示のみ）
+function raceWeatherIc(key) {
+  return gi({ clear: "sun", rain: "umbrella", strong_wind: "wind", thunder: "zap", fog: "fog" }[key] || "sun");
 }
 
 // ★前の一戦の学び → 次の出走表（2026-11-23・Codex 指摘「『速さで負けた』などの反省が、次の出走表で何を見ればいいかにつながらない」）。
@@ -2525,7 +2550,7 @@ function raceLessonStrip(race, oddsResult) {
   }
   if (!now) return null;
   const s = el("div", "bd-lesson");
-  s.innerHTML = `<span class="bd-lesson-k">📝 前の一戦から</span><span class="bd-lesson-t">${L.text}。</span><span class="bd-lesson-n">${now}</span>`;
+  s.innerHTML = `<span class="bd-lesson-k">${gi("notebook")} 前の一戦から</span><span class="bd-lesson-t">${L.text}。</span><span class="bd-lesson-n">${now}</span>`;
   return s;
 }
 
@@ -2582,7 +2607,7 @@ function renderRaceDetail(race) {
   //   スリップまで進んで詰まるのを防ぐ（出走表の下見はできるよう画面自体は出す）。
   if ((typeof playerBroke === "function") ? playerBroke() : (((state.player && state.player.coins) || 0) <= 0)) {
     const bk = el("button", "broke-cta",
-      `<span class="broke-ic">🙏</span><span class="broke-tx"><b>${((state.player && state.player.coins) || 0) <= 0 ? "コインが尽きています" : "ごはん代が足りません"}</b><small>ホームで「無心する」と、村のみんなが少しずつ分けてくれます</small></span><span class="broke-go">▸</span>`);
+      `<span class="broke-ic">${gi("hand")}</span><span class="broke-tx"><b>${((state.player && state.player.coins) || 0) <= 0 ? "コインが尽きています" : "ごはん代が足りません"}</b><small>ホームで「無心する」と、村のみんなが少しずつ分けてくれます</small></span><span class="broke-go">▸</span>`);
     bk.onclick = () => renderHome();
     app.appendChild(bk);
   } else if (hungryNeedsMeal()) {
@@ -2611,7 +2636,7 @@ function renderRaceDetail(race) {
   const _cs = ["early", "mid", "late"].map((ph, i) => {
     const sec = getSection(ph, race[ph]) || {};
     let ic = "";
-    try { if (typeof rcThemeOf === "function" && typeof rcTerrainInfo === "function") ic = rcTerrainInfo(rcThemeOf(race[ph])).icon || ""; } catch (e) {}
+    try { if (typeof rcThemeOf === "function" && typeof rcTerrainGi === "function") ic = rcTerrainGi(rcThemeOf(race[ph])); } catch (e) {}
     const dem = (typeof termTopStats === "function") ? (termTopStats(sec.weights, 1)[0] || "") : "";
     return `<button type="button" class="bd-cs" data-term="${ph}"><i>${["序盤", "中盤", "終盤"][i]}</i>` +
       `<b><span class="bd-cs-ic">${ic}</span>${sec.label || ""}</b>${dem ? `<small>${dem}が効く</small>` : ""}</button>`;
@@ -2620,12 +2645,12 @@ function renderRaceDetail(race) {
     <div class="bd-head-top">
       <button class="bd-back" id="back-race-select" type="button" aria-label="レース選択へ戻る">←</button>
       <div class="bd-title"><b>${_shortNm}</b><span class="bd-sub">${_region}</span></div>
-      <span class="bd-coin" title="所持コイン"><i>🪙</i><b>${fmtCoins(Math.floor(state.player.coins || 0))}</b></span>
+      <span class="bd-coin" title="所持コイン"><i>${giCoinU()}</i><b>${fmtCoins(Math.floor(state.player.coins || 0))}</b></span>
     </div>
     <div class="bd-chips">
-      <button type="button" class="bd-chip" data-term="rank">🏅 R${race.rank} ${RANKS[race.rank].label}</button>
-      <button type="button" class="bd-chip" data-term="distance">📏 ${DISTANCE[race.distance].label}</button>
-      <button type="button" class="bd-chip" data-term="weather">${WEATHERS[race.weather].label}</button>
+      <button type="button" class="bd-chip" data-term="rank">${giRankU()} R${race.rank} ${RANKS[race.rank].label}</button>
+      <button type="button" class="bd-chip" data-term="distance">${gi("ruler")} ${DISTANCE[race.distance].label}</button>
+      <button type="button" class="bd-chip" data-term="weather">${raceWeatherIc(race.weather)} ${WEATHERS[race.weather].label}</button>
     </div>
     <div class="bd-course">${_cs}</div>`;
   app.appendChild(head);
@@ -2664,7 +2689,7 @@ function renderRaceDetail(race) {
       { key: "celestia", label: "1着を聞く",    build: buildCelestiaPanel, gated: true },
     ];
     const hub = el("div", "advisor-hub");
-    hub.appendChild(el("div", "adv-hub-cap", "🎴 相談役をタップすると、その視点だけが開きます"));
+    hub.appendChild(el("div", "adv-hub-cap", gi("users") + " 相談役をタップすると、その視点だけが開きます"));
     const tabRow = el("div", "adv-tabs");
     const host = el("div", "adv-panel-host");
     const btnByKey = {};
@@ -2682,7 +2707,7 @@ function renderRaceDetail(race) {
       b.dataset.key = a.key;
       b.style.setProperty("--cg", color);
       b.innerHTML =
-        `<span class="adv-mark">${locked ? "🔒" : sym}</span>` +
+        `<span class="adv-mark">${locked ? gi("lock") : sym}</span>` +
         `<span class="adv-tab-label">${a.label}</span>` +
         `<span class="adv-tab-name">${name}</span>`;
       b.onclick = () => setOpen(state.current._openAdvisor === a.key ? null : a.key);
@@ -2699,9 +2724,9 @@ function renderRaceDetail(race) {
           && typeof showInfoPopup === "function") {
         setStoryFlag("_anaTutorSeen", true);
         setTimeout(function () {
-          showInfoPopup("📊 分析予想のつかいかた",
-            `<div class="mm-row"><span class="mm-ic">🎴</span><div><b>賭け画面の相談役</b><small>「分析予想」タブでミズがオッズの妙味・脚質の噛み合わせを読んでくれます。</small></div></div>` +
-            `<div class="mm-row"><span class="mm-ic">🔍</span><div><b>レースのあと</b><small>結果画面に「分析」「次のヒント」タブが増えています。外れたレースほど、次の材料になる。</small></div></div>` +
+          showInfoPopup(gi("chart") + " 分析予想のつかいかた",
+            `<div class="mm-row"><span class="mm-ic">${gi("users")}</span><div><b>賭け画面の相談役</b><small>「分析予想」タブでミズがオッズの妙味・脚質の噛み合わせを読んでくれます。</small></div></div>` +
+            `<div class="mm-row"><span class="mm-ic">${gi("search")}</span><div><b>レースのあと</b><small>結果画面に「分析」「次のヒント」タブが増えています。外れたレースほど、次の材料になる。</small></div></div>` +
             `<div class="mm-row"><span class="mm-ic">🐰</span><div><small>ミミ「カンは卒業……しないけど、カンに根拠がつくって、つよい。」</small></div></div>`);
         }, 350);
       }
@@ -2728,7 +2753,7 @@ function renderRaceDetail(race) {
       const wrap = el("div", "card adv-panel adv-locked mizu-locked");
       wrap.style.setProperty("--cg", (typeof castColorSafe === "function") ? castColorSafe("mizu") : "#8a8175");   // 未登場＝無彩色
       wrap.innerHTML =
-        `<div class="cel-lock-row"><span class="cel-lock-sym">🔒</span>` +
+        `<div class="cel-lock-row"><span class="cel-lock-sym">${gi("lock")}</span>` +
         `<div class="cel-lock-body"><div class="cel-lock-title">分析予想は、まだ読めない</div>` +
         `<div class="cel-lock-sub">総資産 ${fmtCoins(castUnlockAt("mizu"))} に届いて第2話を読むと、人気の理由を分解した本命・対抗・穴が読めます。</div></div></div>`;
       return wrap;
@@ -2818,7 +2843,7 @@ function renderRaceDetail(race) {
     const wrap = el("div", "card adv-panel cel-locked");
     wrap.style.setProperty("--cg", (typeof castColorSafe === "function") ? castColorSafe("celestia") : "#8a8175");   // 未登場＝無彩色（色でキャラを推測させない）
     wrap.innerHTML =
-      `<div class="cel-lock-row"><span class="cel-lock-sym">🔒</span>` +
+      `<div class="cel-lock-row"><span class="cel-lock-sym">${gi("lock")}</span>` +
       `<div class="cel-lock-body"><div class="cel-lock-title">“1着を聞ける相手” には、まだ出会っていない</div>` +
       `<div class="cel-lock-sub">総資産 ${fmtCoins(castUnlockAt("celestia"))} に届いて第5話を読むか、何度も無一文になって立ち上がるうち、ふと現れる誰かに出会うかもしれません。</div></div></div>`;
     return wrap;
@@ -2866,7 +2891,7 @@ function renderRaceDetail(race) {
     <div class="payout-box empty" id="expected-payout"><div class="po-hint">竜と賭金を選ぶと払戻が表示されます</div></div>
     <!-- ★根拠(どうしてこの子?)はここから撤去。スキップできる位置だと「選ばない」が大多数になり
          C-3の答え合わせが育たないため、出走確定の投票券ダイアログで必ず選ばせる方式に変更。 -->
-    <div class="slip-actions"><button id="bet-confirm" type="button" disabled>🔔 出走直前！この予想で観る ▶</button></div>
+    <div class="slip-actions"><button id="bet-confirm" type="button" disabled>${gi("bell")} 出走直前！この予想で観る ▶</button></div>
     <div class="condition-line slip-note">所持 ${fmtCoins(state.player.coins)} ／ この一戦の上限 ${fmtCoins(betCap)}<span class="cl-note">（暮らしLv${state.player.villageLevel}補正込）</span></div>
   `;
   app.appendChild(slip);
@@ -2970,7 +2995,7 @@ function renderRaceDetail(race) {
       if (n === 0) { drawer.hidden = true; drawer.innerHTML = ""; moreBtn.textContent = "▾ 見る"; card.classList.remove("expanded"); return; }
       const f = state.current.trialForms[d.id];
       // v2：特徴の行はカードの表から外して、開いた中の先頭へ（カードは名前とオッズが主役）
-      let html = `<span class="bp-traits">特徴　${d.traits.join("・")}</span><span class="bp-tell">👀 ${paddockTell(d, f)}</span>`;
+      let html = `<span class="bp-traits">特徴　${d.traits.join("・")}</span><span class="bp-tell">${gi("eye")} ${paddockTell(d, f)}</span>`;
       if (n >= 2) {
         // ③データ＝既存の出走表の内容をここへ“移設”（新規データは作らない）
         const S = [["速", d.stats.speed], ["耐", d.stats.stamina], ["回", d.stats.turn],
@@ -3263,12 +3288,12 @@ function generateValueHints(race, oddsResult, trialForms) {
   const bot = items.slice(-2);
   top.forEach(it => {
     if (it.fit - it.popularityPower > 5) {
-      hints.push(`💡 ${it.d.name} (${it.popRank}番人気・単${it.winOdds.toFixed(1)}): コース適性が市場評価より高い (推定差 +${(it.fit - it.popularityPower).toFixed(1)})`);
+      hints.push(`${gi("lightbulb")} ${it.d.name} (${it.popRank}番人気・単${it.winOdds.toFixed(1)}): コース適性が市場評価より高い (推定差 +${(it.fit - it.popularityPower).toFixed(1)})`);
     }
   });
   bot.forEach(it => {
     if (it.popularityPower - it.fit > 5) {
-      hints.push(`⚠ ${it.d.name} (${it.popRank}番人気・単${it.winOdds.toFixed(1)}): 市場が過剰評価の可能性 (推定差 -${(it.popularityPower - it.fit).toFixed(1)})`);
+      hints.push(`${gi("info")} ${it.d.name} (${it.popRank}番人気・単${it.winOdds.toFixed(1)}): 市場が過剰評価の可能性 (推定差 -${(it.popularityPower - it.fit).toFixed(1)})`);
     }
   });
   if (hints.length === 0) hints.push("今回は市場と実力の差が小さい平穏なレースです。");
@@ -3403,7 +3428,7 @@ function updateExpected() {
     // 竜の色の丸札＋名前（出走表・レース中の札・順位表と同じ記号＝docs/RESEARCH_RACE_VISUAL.md §3C）
     const nm = id => { const d = DRAGONS.find(x => x.id === id); return d ? `<i class="dchip-dot" style="--c:${dragonColor(d)}"></i>${d.name}` : ""; };
     ss.innerHTML =
-      `<span class="bss-tix">🎫</span><b class="bss-nm">${nm(a)}${type === "wide" ? " ＋ " + nm(b) : ""}</b>` +
+      `<span class="bss-tix">${gi("ticket")}</span><b class="bss-nm">${nm(a)}${type === "wide" ? " ＋ " + nm(b) : ""}</b>` +
       `<span class="bss-odds">${tL} <b>${odds.toFixed(1)}</b>倍</span>`;
   }
   // 畳んだ賭け札の要約：賭け金 → 的中時の払戻（押すと広がって賭け金を変えられる）
@@ -3678,7 +3703,7 @@ function showBetConfirm() {
   const serial = `No.${String((state.player.completedRaces || 0) + 1).padStart(4, "0")}`;   // 通算何戦目か（旧＝レースIDの断片「LDERA4」が見えていた）
   // 前回の賭けの理由（2戦目から。初回は選ばせる）。BET_REASONS に無い古い値は無視＝選ばせる側に倒す。
   const _prevReason = ((state.player.completedRaces || 0) >= 1 && state.player.betReason && BET_REASONS[state.player.betReason]) ? state.player.betReason : null;
-  document.getElementById("event-speaker").textContent = "🎫 聖龍レース投票券";
+  document.getElementById("event-speaker").innerHTML = gi("ticket") + " 聖龍レース投票券";
   document.getElementById("event-text").innerHTML =
     `<div class="tix" id="tix-card">` +
       `<div class="tix-main">` +
@@ -3698,10 +3723,10 @@ function showBetConfirm() {
     `<div class="bcf-reason" id="bcf-reason">` +
       `<div class="bcf-q">どうしてこの子？<small>${_prevReason ? "前回と同じ。押すと変えられます" : "選ぶと出走できます"}</small></div>` +
       `<div class="bcf-chips">` +
-        `<button type="button" class="bcf-chip${_prevReason === "kan" ? " chosen" : ""}" data-r="kan">💗 好み</button>` +
-        `<button type="button" class="bcf-chip${_prevReason === "data" ? " chosen" : ""}" data-r="data">📊 能力データ</button>` +
-        `<button type="button" class="bcf-chip${_prevReason === "tell" ? " chosen" : ""}" data-r="tell">🏁 レース展開</button>` +
-        `<button type="button" class="bcf-chip${_prevReason === "value" ? " chosen" : ""}" data-r="value">💰 うまみ</button>` +
+        `<button type="button" class="bcf-chip${_prevReason === "kan" ? " chosen" : ""}" data-r="kan">${gi("heart")} 好み</button>` +
+        `<button type="button" class="bcf-chip${_prevReason === "data" ? " chosen" : ""}" data-r="data">${gi("chart")} 能力データ</button>` +
+        `<button type="button" class="bcf-chip${_prevReason === "tell" ? " chosen" : ""}" data-r="tell">${gi("flag")} レース展開</button>` +
+        `<button type="button" class="bcf-chip${_prevReason === "value" ? " chosen" : ""}" data-r="value">${gi("gem")} うまみ</button>` +
       `</div>` +
     `</div>`;
   // Swap close button for two buttons（出走＝主ボタン／やめる＝副）
@@ -3713,7 +3738,7 @@ function showBetConfirm() {
   actions.id = "bet-confirm-actions";
   const no = document.createElement("button"); no.textContent = "やめる"; no.className = "secondary";
   no.onclick = () => { closeBetConfirm(); };
-  const yes = document.createElement("button"); yes.textContent = "🎫 千切って出走"; yes.className = "bcf-go";
+  const yes = document.createElement("button"); yes.innerHTML = gi("ticket") + " 千切って出走"; yes.className = "bcf-go";
   // ★根拠を選ぶまで「操作ボタンそのものを出さない」。
   //   以前は disabled で灰色表示していたが、押せないボタンが見えている状態は
   //   規制されている感じ＝心理的ストレスになる。選んだ瞬間に下からせり出させて、
@@ -3754,20 +3779,20 @@ function showBetConfirm() {
       const _freeMeal = (typeof hungerFreeMealOk === "function") && hungerFreeMealOk();
       // ★ごはん代も足りないなら、行き先はごはんではなく無心（詰み回避②・hunger.js hungerStuck）。
       if (typeof hungerStuck === "function" && hungerStuck()) {
-        if (typeof showInfoPopup === "function") showInfoPopup("🍖 おなかがすいて走れない…",
+        if (typeof showInfoPopup === "function") showInfoPopup(gi("meal") + " おなかがすいて走れない…",
           sakeLine +
-          `<div class="mm-row"><span class="mm-ic">🙏</span><div><b>ごはん代が足りません</b><small>ホームで「無心する」と、村のみんなが少しずつ分けてくれます。</small></div></div>`,
+          `<div class="mm-row"><span class="mm-ic">${gi("hand")}</span><div><b>ごはん代が足りません</b><small>ホームで「無心する」と、村のみんなが少しずつ分けてくれます。</small></div></div>`,
           null,
-          { label: "🙏 ホームへ ▸", fn: function () { if (typeof renderHome === "function") renderHome(); } });
+          { label: gi("home") + " ホームへ ▸", fn: function () { if (typeof renderHome === "function") renderHome(); } });
         return;
       }
-      if (typeof showInfoPopup === "function") showInfoPopup("🍖 おなかがすいて走れない…",
+      if (typeof showInfoPopup === "function") showInfoPopup(gi("meal") + " おなかがすいて走れない…",
         sakeLine +
-        `<div class="mm-row"><span class="mm-ic">🍽</span><div><b>ごはんを食べよう</b><small>` +
+        `<div class="mm-row"><span class="mm-ic">${gi("meal")}</span><div><b>ごはんを食べよう</b><small>` +
           (_freeMeal ? "きょうは1品「店のおごり」が出ます。" : "食べればまた走れます。") +
-          `ホーム上部の🍖、🏝おでかけの屋台からも行けます。</small></div></div>`,
+          `ホーム上部の${gi("meal")}、おでかけの屋台からも行けます。</small></div></div>`,
         null,
-        { label: "🍽 ごはんへ ▸", fn: function () { if (typeof renderMeals === "function") renderMeals(); } });
+        { label: gi("meal") + " ごはんへ ▸", fn: function () { if (typeof renderMeals === "function") renderMeals(); } });
       return;
     }
     const t = document.getElementById("tix-card");
@@ -4060,7 +4085,7 @@ function updateBroadcastFrame(wrap, c) {
   const betEl = wrap.querySelector("#bc-bet");
   if (c.bet && c.bet.selections.length) {
     betEl.style.display = "";
-    betEl.textContent = `🎯 ${phase.bettingStatus.summary}`;
+    betEl.innerHTML = gi("target") + " " + String(phase.bettingStatus.summary).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
   } else {
     betEl.style.display = "none";
   }
@@ -4090,9 +4115,9 @@ function updateBroadcastFrame(wrap, c) {
     const speedBtn = makeBtn(`速度 ${bs.speed}×`, cycleSpeed, { secondary: bs.speed === 1 });
     if (bs.speed > 1) speedBtn.classList.add("speed-active");
     controls.appendChild(speedBtn);
-    controls.appendChild(makeBtn("⏭ スキップ", skipToResult, { secondary: true }));
+    controls.appendChild(makeBtn(gi("next") + " スキップ", skipToResult, { secondary: true }));
   }
-  controls.appendChild(makeBtn("📜 全ログ", toggleLog, { secondary: true }));
+  controls.appendChild(makeBtn(gi("scroll") + " 全ログ", toggleLog, { secondary: true }));
   if (atEnd) {
     controls.appendChild(makeBtn("結果を見る", renderResult));
   }
@@ -4454,7 +4479,7 @@ function drawRecapScreen() {
         `<span class="rsr-msg">${_reply}</span></div>` +
         _trace +
         (_miss ? `<div class="rsr-miss">${_miss}</div>` : "") +
-        (_rv.revenged ? `<div class="rsr-revenge">⚔️ ${_rv.name} に、借りを返した。</div>` : "") +
+        (_rv.revenged ? `<div class="rsr-revenge">${gi("swords")} ${_rv.name} に、借りを返した。</div>` : "") +
         (oracleId && c.bet.type !== "wide" ? '<div class="rsr-stat">神眼で知った一着。この券は理由別の通算に含めません。</div>' :
           `<div class="rsr-stat">${R.ic} ${R.name}での予想　<b>${st.w}勝${st.l}敗</b>${ownPartner ? "（今回、自分で選んだ相手は" + ownPartner.dragon.name + "）" : ""}</div>`);
       // ★負けた相手を「名前のある相手」にする＝図鑑へ1タップで飛べる導線。
@@ -4465,7 +4490,7 @@ function drawRecapScreen() {
         //   死にボタンになる。走った直後なので実際は必ず seen だが、条件はここで明示して守る。
         const _foeSeen = foe && ((state.player.collection || {})[foe.id] || {}).seen;
         if (foe && _foeSeen) {
-          const chip = el("button", "rsr-dexlink", `📖 ${foe.name} を図鑑で見る`);
+          const chip = el("button", "rsr-dexlink", `${gi("book")} ${foe.name} を図鑑で見る`);
           chip.type = "button";
           chip.onclick = () => { if (typeof showCollectionDragonDetail === "function") showCollectionDragonDetail(foe); };
           box.appendChild(chip);
@@ -4483,11 +4508,11 @@ function drawRecapScreen() {
     if (g) {
       const rows = [];
       const R = (ic, label, val, cls) => rows.push(`<div class="rs-lg-row ${cls || ""}"><span class="ic">${ic}</span><span class="lb">${label}</span><b>${val}</b></div>`);
-      if (g.hit) R("💰", "配当", "＋" + fmtCoins(g.payout), "gain");
-      else R("💸", "賭金", "−" + fmtCoins(g.wager), "loss");
-      if (g.streakBonus > 0) R("🔥", "連勝ボーナス", "＋" + fmtCoins(g.streakBonus), "gain");
-      if (g.featuredBonus > 0) R("★", "注目レース達成", "＋" + fmtCoins(g.featuredBonus), "gain");
-      g.collectionLabels.forEach((lb, i) => R("📖", lb, "＋" + fmtCoins(c.collectionAwards[i].reward), "gain"));
+      if (g.hit) R(giCoinU(), "配当", "＋" + fmtCoins(g.payout), "gain");
+      else R(gi("coin"), "賭金", "−" + fmtCoins(g.wager), "loss");
+      if (g.streakBonus > 0) R(gi("flame"), "連勝ボーナス", "＋" + fmtCoins(g.streakBonus), "gain");
+      if (g.featuredBonus > 0) R(gi("star"), "注目レース達成", "＋" + fmtCoins(g.featuredBonus), "gain");
+      g.collectionLabels.forEach((lb, i) => R(gi("book"), lb, "＋" + fmtCoins(c.collectionAwards[i].reward), "gain"));
       // ★この一戦でお財布がどう動いたかの合計（2026-11-13）。外れ（賭金 −100）なのに注目や図鑑のごほうびで財布は増えている、
       //   というときに、上の「ハズレ」と財布の増減が食い違って見えた（Codex の通し試験）。台帳の数字を足すだけ。
       //   足すものが賭けの結果だけ（＝上の行と同じ数字）のときは出さない。
@@ -4497,22 +4522,22 @@ function drawRecapScreen() {
           const _net = (g.hit ? g.payout : 0) - (g.wager || 0) + _extra;
           // 当たりのときは上の行が「配当（賭金込みの受け取り）」なので、賭金を引いたことを題に書く＝上の行を足した数と食い違わない。
           const _lb = g.hit ? ("賭金 −" + fmtCoins(g.wager || 0) + " を引いて、お財布は") : "この一戦で、お財布は";
-          R("🧮", _lb, (_net >= 0 ? "＋" : "−") + fmtCoins(Math.abs(_net)), "sum " + (_net >= 0 ? "gain" : "loss"));
+          R(gi("wallet"), _lb, (_net >= 0 ? "＋" : "−") + fmtCoins(Math.abs(_net)), "sum " + (_net >= 0 ? "gain" : "loss"));
         }
       } catch (e) {}
       // ★資産は「借金を返し終えて開示される概念」（assetsConceptOpen）。開示前に「資産 ＋2万」が出ると、
       //   負けたのに増えた理由も分からず、開示の物語も先に割れる → 開示後だけ出す。
       const _assetsOpen = (typeof assetsConceptOpen !== "function") || assetsConceptOpen();
-      if (_assetsOpen && g.assetsDelta > 0) R("🏦", "資産", "＋" + fmtCoins(g.assetsDelta), "asset");
-      else if (_assetsOpen && g.assetsDelta < 0) R("🏦", "資産", "−" + fmtCoins(-g.assetsDelta), "loss");
-      if (g.rankUp) R("🏅", "ランク昇格！", "ランク" + g.rankUp, "rankup");
+      if (_assetsOpen && g.assetsDelta > 0) R(gi("landmark"), "資産", "＋" + fmtCoins(g.assetsDelta), "asset");
+      else if (_assetsOpen && g.assetsDelta < 0) R(gi("landmark"), "資産", "−" + fmtCoins(-g.assetsDelta), "loss");
+      if (g.rankUp) R(giRankU(), "ランク昇格！", "ランク" + g.rankUp, "rankup");
       // ★解放は結果画面では静かに1行だけ（章題は出さず「新しい話が届いた」）。詳しい案内は物語ナビ/ホーム側で。
       //   ★この行だけタップで物語へ飛ばす（rs-lg-go）。「次のレースへ」を連打してホームに戻らない人には
       //   ここが唯一の即時告知なのに、ただの表示で押せず鈴（ホーム到着時のカットイン）まで気づけなかった。
-      if (g.storyUnlocked && g.storyUnlocked.length) R("📖", "新しい話が届いた", "〈物語〉へ ▶", "rankup rs-lg-go");
-      if (g.mission) R("📋", "デイリーミッション「出走」", "達成！", "asset");
+      if (g.storyUnlocked && g.storyUnlocked.length) R(gi("book"), "新しい話が届いた", "〈物語〉へ ▶", "rankup rs-lg-go");
+      if (g.mission) R(gi("calendar"), "デイリーミッション「出走」", "達成！", "asset");
       const box = el("div", "rs-ledger");
-      box.innerHTML = `<div class="rs-lg-t">📦 今回の獲得</div>` + rows.join("");
+      box.innerHTML = `<div class="rs-lg-t">${gi("package")} 今回の獲得</div>` + rows.join("");
       // 台帳の他の行は表示のまま（触らない）。押せる行だけに導線を付ける。
       const goRow = box.querySelector(".rs-lg-go");
       if (goRow) {
@@ -4528,8 +4553,8 @@ function drawRecapScreen() {
 
       app.appendChild(box);
     } else {
-      if (c.featuredBonus) app.appendChild(el("div", "rs-bonus", `★ 注目レース達成ボーナス　<b>＋${fmtCoins(c.featuredBonus)}</b>`));
-      (c.collectionAwards || []).forEach(a => app.appendChild(el("div", "rs-bonus rs-bonus-dex", `📖 ${a.label} 達成！　<b>＋${fmtCoins(a.reward)}</b>`)));
+      if (c.featuredBonus) app.appendChild(el("div", "rs-bonus", `${gi("star")} 注目レース達成ボーナス　<b>＋${fmtCoins(c.featuredBonus)}</b>`));
+      (c.collectionAwards || []).forEach(a => app.appendChild(el("div", "rs-bonus rs-bonus-dex", `${gi("book")} ${a.label} 達成！　<b>＋${fmtCoins(a.reward)}</b>`)));
     }
   } catch (e) {}
   // ★撤去：結果画面の相談役ひとことカード（旧 .rs-advisor / spec #37）。
@@ -4556,7 +4581,7 @@ function drawRecapScreen() {
         `<span class="rng-t">${(typeof goalIconSafe === "function") ? goalIconSafe(_ng) : _ng.icon} ${(typeof goalTitleSafe === "function") ? goalTitleSafe(_ng) : _ng.title}</span>` +
         (_hint ? `<span class="rng-h">${_hint}</span>` : "");
     }
-    if (_rk) _h += `<span class="rng-r">🏅 ${String(_rk.label).split(" ")[0]}へ　<b>${_rk.short || _rk.sub}</b></span>`;   // 1行に収めるため、ランクの呼び名（地方小杯 など）は一覧のほうに任せる
+    if (_rk) _h += `<span class="rng-r">${giRankU()} ${String(_rk.label).split(" ")[0]}へ　<b>${_rk.short || _rk.sub}</b></span>`;   // 1行に収めるため、ランクの呼び名（地方小杯 など）は一覧のほうに任せる
     if (_h) {
       const _gb = el("button", "rs-nextgoal", _h + `<span class="rng-go">▸</span>`);
       _gb.onclick = () => { if (typeof renderGoals === "function") renderGoals(); };
@@ -4630,7 +4655,7 @@ function buildResultActions(c) {
   const streak = c.streakInfo?.streak || 0;
   const race = broke ? { label: "ホームで立て直す", go: renderHome }
     : hungry ? { label: "ごはんを食べて、次へ", go: renderMeals }
-    : { label: streak >= 2 && !story ? `🔥 ${streak}連勝中　次のレースへ` : "次のレースへ", go: renderRaceSelect };
+    : { label: streak >= 2 && !story ? `${gi("flame")} ${streak}連勝中　次のレースへ` : "次のレースへ", go: renderRaceSelect };
   const actions = el("div", "actions rs-actions" + (story ? " has-story-action" : ""));
   const add = (action, cls) => {
     const button = el("button", cls, action.label);
@@ -4663,10 +4688,10 @@ function refreshResultActions() {
 //   好み＝この子が好き／能力データ＝数字／レース展開＝脚質と地形の噛み合い／うまみ＝人気と実力のズレ。
 //   キー（kan/data/tell/value）は通算成績の保存キーなので変えない（旧セーブの戦績が消えるため）。
 const BET_REASONS = {
-  kan:   { ic: "💗", name: "好み",     win: "好きな子が、応えてくれた。この感情は正しい。", lose: "好きな子は届かず。でも、推した気持ちは間違いじゃない。" },
-  data:  { ic: "📊", name: "能力データ", win: "数字どおりの勝ち。能力は嘘をつかなかった。", lose: "数字は裏目。能力だけでは決まらない日もある。" },
-  tell:  { ic: "🏁", name: "レース展開", win: "展開を読み切った。脚質と地形が噛み合った。", lose: "展開が違った。ペースひとつで、勝ち負けは入れ替わる。" },
-  value: { ic: "💰", name: "うまみ",   win: "うまみを拾った！　人気の裏をかいた一撃。", lose: "うまみ狙いは不発。妙味と無謀は紙一重。" }
+  kan:   { ic: gi("heart"), name: "好み",     win: "好きな子が、応えてくれた。この感情は正しい。", lose: "好きな子は届かず。でも、推した気持ちは間違いじゃない。" },
+  data:  { ic: gi("chart"), name: "能力データ", win: "数字どおりの勝ち。能力は嘘をつかなかった。", lose: "数字は裏目。能力だけでは決まらない日もある。" },
+  tell:  { ic: gi("flag"), name: "レース展開", win: "展開を読み切った。脚質と地形が噛み合った。", lose: "展開が違った。ペースひとつで、勝ち負けは入れ替わる。" },
+  value: { ic: gi("gem"), name: "うまみ",   win: "うまみを拾った！　人気の裏をかいた一撃。", lose: "うまみ狙いは不発。妙味と無謀は紙一重。" }
 };
 // 通算成績を1件記録して返す（state.player.reasonStats[key] = {w,l}）。
 function recordReasonResult(key, hit, current) {
@@ -4710,8 +4735,8 @@ function fmtSigned(n) { return (n < 0 ? "−" : "+") + fmtCoins(Math.abs(n)); }
 // Build the streak line shown in the reward hero (and reused on home).
 function streakLineHtml(si) {
   if (!si) return "";
-  if (si.bonus > 0) return `🔥 <b>${si.streak}連勝！</b> 連勝ボーナス <b>＋${fmtCoins(si.bonus)}</b>`;
-  if (si.streak >= 2) return `🔥 <b>${si.streak}連勝中</b>　最高 ${si.best}`;
+  if (si.bonus > 0) return `${gi("flame")} <b>${si.streak}連勝！</b> 連勝ボーナス <b>＋${fmtCoins(si.bonus)}</b>`;
+  if (si.streak >= 2) return `${gi("flame")} <b>${si.streak}連勝中</b>　最高 ${si.best}`;
   if (si.broke) return `連勝ストップ… （${si.prev}連勝でした）`;
   return "";
 }
@@ -4784,7 +4809,7 @@ function resultBoardEl(c) {
   const row = e => {
     const col = dragonColor(e.dragon), ink = (typeof dragonChipInk === "function") ? dragonChipInk(col) : "#fff";
     const od = odOf(e.dragon.id), mine = sels.indexOf(e.dragon.id) >= 0;
-    return `<div class="rb-row${mine ? " mine" : ""}${e.rank > 3 ? " out" : ""}">` +
+    return `<div class="rb-row${mine ? " mine" : ""}${e.rank > 3 ? " out" : " rk" + e.rank}">` +
       `<span class="rb-rk">${e.rank}<small>着</small></span>` +
       `<i class="rb-chip" style="--c:${col};--ct:${ink}"></i>` +
       `<b class="rb-nm">${e.dragon.name}</b>` +
@@ -4844,7 +4869,7 @@ function buildResultHero(ps, tier, c) {
       const m = mine2[0], av2 = (typeof RC_DRAGON_ART_V !== "undefined") ? RC_DRAGON_ART_V : 1;
       const nm = String(m.dragon.name).replace(/^.*竜(?=.)/, "");
       pickTag = `<div class="rs-pick" style="--waku:${dragonColor(m.dragon)}"><img src="images/dragons/${m.dragon.id}.png?v=${av2}" alt="" decoding="async" onerror="this.remove()">` +
-        `<span>🐉 選んだ竜：<b>${nm}</b>・${m.rank}着${mine2.length > 1 ? `<small>（ほか${mine2.length - 1}頭）</small>` : ""}</span></div>`;
+        `<span><em class="rs-pick-k">選んだ竜</em><b>${nm}</b>・${m.rank}着${mine2.length > 1 ? `<small>（ほか${mine2.length - 1}頭）</small>` : ""}</span></div>`;
     }
   } catch (e) { pickTag = ""; }
   hero.innerHTML =
@@ -4988,25 +5013,25 @@ function showLoginBonus(info) {
   const _read = Math.min(info.royalty || 0, Math.max(0, _base));
   const _imp = (info.royalty || 0) - _read;
   const royaltyHtml = (_impOpen && _imp > 0)
-    ? `<div class="lb-part"><span>📖 紀行の印税</span><small>記録を読みに来た読者</small><b>${fmtCoins(_read)}</b></div>` +
-      `<div class="lb-part"><span>📡 インプレッション</span><small>配信が届いた分 — 記録の充実 ${Math.round((info.fill || 0) * 100)}%</small><b>${fmtCoins(_imp)}</b></div>`
-    : `<div class="lb-part"><span>📖 紀行の印税</span><small>読者 × 記録の充実 ${Math.round((info.fill || 0) * 100)}%</small><b>${fmtCoins(info.royalty)}</b></div>`;
+    ? `<div class="lb-part"><span>${gi("book")} 紀行の印税</span><small>記録を読みに来た読者</small><b>${fmtCoins(_read)}</b></div>` +
+      `<div class="lb-part"><span>${gi("megaphone")} インプレッション</span><small>配信が届いた分 — 記録の充実 ${Math.round((info.fill || 0) * 100)}%</small><b>${fmtCoins(_imp)}</b></div>`
+    : `<div class="lb-part"><span>${gi("book")} 紀行の印税</span><small>読者 × 記録の充実 ${Math.round((info.fill || 0) * 100)}%</small><b>${fmtCoins(info.royalty)}</b></div>`;
   const partsHtml = hasParts
     ? `<div class="lb-parts">` + royaltyHtml +
         (_assetsOpen
-          ? `<div class="lb-part"><span>🏦 資産の実り</span><small>総資産と島づくり投資が働いた分</small><b>${fmtCoins(info.yield)}</b></div>`
+          ? `<div class="lb-part"><span>${gi("landmark")} 資産の実り</span><small>総資産と島づくり投資が働いた分</small><b>${fmtCoins(info.yield)}</b></div>`
           : "") +
       `</div>`
     : "";
   ov.innerHTML =
     `<div class="login-card">` +
-      `<div class="lb-title">📖 今日の印税</div>` +
+      `<div class="lb-title">${gi("book")} 今日の印税</div>` +
       `<div class="lb-streak">『ドラゴンレース紀行』好評連載中 — ${info.streak}日連続</div>` +
       `<div class="lb-strip">${strip}</div>` +
       partsHtml +
       `<div class="lb-amount">＋<b id="lb-count">0</b> コイン</div>` +
       `<button class="lb-claim">受け取る</button>` +
-      `<button class="lb-blog">📖 受け取ってブログを見る</button>` +
+      `<button class="lb-blog">${gi("book")} 受け取ってブログを見る</button>` +
     `</div>`;
   document.body.appendChild(ov);
   requestAnimationFrame(() => {
@@ -5187,8 +5212,8 @@ function renderAnalysis() {
     const app0 = beginScreen();
     app0.appendChild(el("h2", null, "レース後分析"));
     app0.appendChild(el("div", "card",
-      `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ「分析」はできません</b>` +
-      `<small>いまはカンだけが頼りのミミ。<u>第2話</u>を読むと、オッズの読み方・妙味・次のヒントが手に入ります（第1話を読み、3戦走り、🛍️モールで普段着を買うと第2話が解禁）。</small></div></div>` +
+      `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ「分析」はできません</b>` +
+      `<small>いまはカンだけが頼りのミミ。<u>第2話</u>を読むと、オッズの読み方・妙味・次のヒントが手に入ります（第1話を読み、3戦走り、モールで普段着を買うと第2話が解禁）。</small></div></div>` +
       `<div class="mm-row"><span class="mm-ic">🐰</span><div><small>ミミ「ぶ、分析……？　なにそれおいしいの……？　いまはカン！　カンで勝負だよっ！（震え声）」</small></div></div>`));
     const acts = el("div", "actions");
     const bk = el("button", "secondary", "◀ 結果へ戻る"); bk.onclick = () => renderResult();
@@ -5202,12 +5227,33 @@ function renderAnalysis() {
   app.appendChild(el("h2", null, "レース後分析"));
   runEventHooks("afterRaceAnalysis", { race: c.race, analysis });
 
+  // ★見出しごとに印と色の帯（2026-12-06・監査#7「行が詰まった表・説明の連続」）。表示のみ。
+  const ANA_SEC = {
+    "勝因": ["trophy", "gold"], "ペース総括": ["wind", "blue"], "人気竜の分析": ["users", "violet"],
+    "妙味・人気とのズレ": ["gem", "teal"], "中継ハイライト": ["megaphone", "rose"], "今回の賭け評価": ["ticket", "gold"],
+    "スタミナ": ["zap", "green"], "天候": ["sun", "blue"], "強さの内訳（エキスパート）": ["chart", "violet"], "次戦へのヒント": ["lightbulb", "gold"]
+  };
   const sec = (label, lines) => {
-    const d = el("div", "analysis-section");
-    d.appendChild(el("span", "label", label));
+    const m = ANA_SEC[label] || ["info", "gold"];
+    const d = el("div", "analysis-section ana-" + m[1]);
+    d.appendChild(el("span", "label", `<i class="ana-ic">${gi(m[0])}</i>${label}`));
     lines.forEach(t => d.appendChild(el("div", null, t)));
     return d;
   };
+  // ★決着の帯：1〜3着を着順の色（金・銀・銅）で並べ、人気から何着に来たかを1枚で（確定済みの着順・人気を読むだけ）。
+  try {
+    const _ents = (c.raceResult.entries || []).slice().sort((a, b) => a.rank - b.rank).slice(0, 3);
+    const _od = id => ((c.oddsResult && c.oddsResult.oddsData) || []).find(o => o.dragonId === id) || {};
+    const _sels = (c.bet && c.bet.selections) || [];
+    if (_ents.length) app.appendChild(el("div", "ana-podium",
+      `<div class="ap-h">${gi("flag")}決着</div><div class="ap-row">` +
+      _ents.map(e => {
+        const od = _od(e.dragon.id);
+        return `<div class="ap-cell ap-${e.rank}${_sels.indexOf(e.dragon.id) >= 0 ? " mine" : ""}" style="--c:${dragonColor(e.dragon)}">` +
+          `<span class="ap-rk">${e.rank}<small>着</small></span><i class="ap-dot"></i><b class="ap-nm">${e.dragon.name}</b>` +
+          `<span class="ap-pop">${od.popularityRank != null ? od.popularityRank + "番人気" : ""}</span></div>`;
+      }).join("") + `</div>`));
+  } catch (e) {}
 
   const lvl = state.ui.infoLevel;
   // §07 §16 level-based analysis display.

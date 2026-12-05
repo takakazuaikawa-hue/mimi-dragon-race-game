@@ -47,6 +47,21 @@ const KURASHI_ECON_ARTICLES = {
        quote: "スミカ・ラグナ氏（村官吏）「ミミ様。次の明日も、ご一緒に考えてまいりましょう」" }
 };
 
+// 島づくりの6分野を、色の帯と紋で並べた小さな区域図（2026-12-06・docs/CHEAP_DESIGN_AUDIT_20261206.md 上位9）。
+//   各区域＝分野の色・紋・名前・発展Lvの目盛り（8つ）。表示専用（投資の数値・計算には触れない）。locked は名前だけ淡く。
+const _ECO_ZONE_GI = { infra: "landmark", commerce: "store", race: "flag", dragon: "paw", public: "droplet", industry: "settings" };
+function _ecoZoneMap(locked) {
+  if (typeof ISLAND_CATS === "undefined") return "";
+  return `<span class="eco-zones${locked ? " locked" : ""}">` + ISLAND_CATS.map(function (c) {
+    const lv = (!locked && typeof islandLevel === "function") ? islandLevel(c.id) : 0;
+    const max = c.maxLv || 8;
+    let pips = "";
+    for (let i = 0; i < max; i++) pips += `<i${i < lv ? " class=\"on\"" : ""}></i>`;
+    return `<span class="eco-zone${lv > 0 ? " grown" : ""}" style="--zc:${c.color}"><span class="eco-zone-ic">${gi(_ECO_ZONE_GI[c.id] || "landmark")}</span>` +
+      `<span class="eco-zone-nm">${c.name}</span><span class="eco-zone-lv">${pips}</span></span>`;
+  }).join("") + `</span>`;
+}
+
 function renderEconomy() {
   state.ui.screen = "economy";
   if (typeof recomputeAssets === "function") recomputeAssets(state);
@@ -56,7 +71,7 @@ function renderEconomy() {
   const app = beginScreen();   // 上部に「← 暮らし」
   if (typeof appendIslandDiscoveryEconomy === "function") appendIslandDiscoveryEconomy(app);
 
-  const _h2 = el("h2", null, `🏦 島の経済 <button class="info-q" title="お金のしくみ">？</button>`);
+  const _h2 = el("h2", "gi-h2", `<span class="gi-h2-seal">${gi("landmark")}</span>島の経済 <button class="info-q" title="お金のしくみ">？</button>`);
   const _q = _h2.querySelector(".info-q"); if (_q) _q.onclick = () => { if (typeof showMoneyMap === "function") showMoneyMap(); };
   app.appendChild(_h2);
   app.appendChild(el("div", "as-hint2", "暮らしの資産と、賭場を続けるための帳簿。"));
@@ -66,7 +81,7 @@ function renderEconomy() {
       const recovery = ShinganFestival.recoveryView(ShinganFestival.restore(p));
       if (recovery.required) {
         const business = el("button", "card isl-entry");
-        business.innerHTML = '<span class="isl-entry-ic">🏝️</span><span class="isl-entry-tx"><b>' +
+        business.innerHTML = '<span class="isl-entry-ic">' + gi("compass") + '</span><span class="isl-entry-tx"><b>' +
           (recovery.complete ? "島の営業を立て直した記録" : "次の営業と受渡しを決める") + '</b><small>営業現金 ' +
           _ecoNum(recovery.cash) + ' ／ 借入・未払 ' + _ecoNum(recovery.debt + recovery.arrears) + 'コイン</small></span><span class="isl-entry-go">›</span>';
         business.onclick = () => renderShinganRace(); app.appendChild(business);
@@ -100,7 +115,7 @@ function renderEconomy() {
       const appraisalReady = waiting && typeof poroAppraisalWaiting === "function" && poroAppraisalWaiting()?.left === 0;
       const title = appraisalReady ? "鑑定所の知らせを受け取る" : waiting ? "相棒との出会いへ · レースを選ぶ" : "竜の取材便へ";
       const hint = waiting ? poroRaceLead() : "編集部の手配で、未取材の決戦竜に会いに行く";
-      report.innerHTML = '<span class="isl-entry-ic">🐉</span><span class="isl-entry-tx"><b>' + title + '</b><small>' + hint + '</small></span><span class="isl-entry-go">›</span>';
+      report.innerHTML = '<span class="isl-entry-ic">' + gi("paw") + '</span><span class="isl-entry-tx"><b>' + title + '</b><small>' + hint + '</small></span><span class="isl-entry-go">›</span>';
       report.onclick = appraisalReady ? renderCollection : waiting ? renderRaceSelect : renderScout;
       app.appendChild(report);
     }
@@ -115,16 +130,18 @@ function renderEconomy() {
       const bd = el("button", "card isl-entry");
       const _tn = (typeof islandTier === "function") ? ISLAND_TIER_NAME[islandTier()] : "";
       const _dv = (typeof islandDevTotal === "function") ? islandDevTotal() + "/" + islandDevMax() : "";
-      bd.innerHTML = `<span class="isl-entry-ic">🏗</span><span class="isl-entry-tx"><b>島づくり</b>` +
-        `<small>${_tn}　発展度 ${_dv}　・　富を注いで絶滅を押し戻す</small></span><span class="isl-entry-go">›</span>`;
+      bd.className = "card isl-entry isl-entry--zones";
+      bd.innerHTML = `<span class="isl-entry-ic">${gi("landmark")}</span><span class="isl-entry-tx"><b>島づくり</b>` +
+        `<small>${_tn}　発展度 ${_dv}　・　富を注いで絶滅を押し戻す</small></span><span class="isl-entry-go">›</span>` + _ecoZoneMap(false);
       bd.onclick = () => renderIslandBuild();
       app.appendChild(bd);
     } else {
       const bl = el("button", "card isl-entry locked");
-      bl.innerHTML = `<span class="isl-entry-ic">🔒</span><span class="isl-entry-tx"><b>島づくり</b><small>第5話の出会いを読み終えると、島そのものに投資できるようになります</small></span>`;
+      bl.className = "card isl-entry locked isl-entry--zones";
+      bl.innerHTML = `<span class="isl-entry-ic">${gi("lock")}</span><span class="isl-entry-tx"><b>島づくり</b><small>第5話の出会いを読み終えると、島そのものに投資できるようになります</small></span>` + _ecoZoneMap(true);
       // ★ロック案内では未登場キャラの固有名（第5話の副題）を出さない。予告は「終章（総資産1億・第5話）」まで。
-      bl.onclick = () => { if (typeof showInfoPopup === "function") showInfoPopup("🏗 島づくり",
-        `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ開いていません</b><small><u>第5話の出会いを読み終えると</u>、島の施設・店・レース場・竜宿舎・公共・産業に投資できるようになります。</small></div></div>`); };
+      bl.onclick = () => { if (typeof showInfoPopup === "function") showInfoPopup(gi("landmark") + " 島づくり",
+        `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ開いていません</b><small><u>第5話の出会いを読み終えると</u>、島の施設・店・レース場・竜宿舎・公共・産業に投資できるようになります。</small></div></div>`); };
       app.appendChild(bl);
     }
   }
@@ -137,12 +154,12 @@ function renderEconomy() {
   const nextTier = nextTh ? _ecoTierOf(nextTh).t : null;
   const hero = el("div", "card eco-hero eco-hero--" + tier.lv);
   hero.innerHTML =
-    `<div class="eco-hero-top"><span class="eco-hero-ic">${tier.t.ic}</span>` +
+    `<div class="eco-hero-top"><span class="eco-hero-ic eco-emblem">${mmGi(tier.t.ic)}</span>` +
       `<div class="eco-hero-id"><div class="eco-hero-k">資産からみた発展の目安　Lv ${tier.lv} / 5</div>` +
       `<div class="eco-hero-name">${tier.t.name}</div></div></div>` +
     `<div class="eco-hero-total"><span class="eco-hero-tl">ミミの資産評価</span><b>${fmtCoins(total)}</b></div>` +
     `<div class="eco-hero-bar"><i style="width:${pct}%"></i></div>` +
-    `<div class="eco-hero-next">${nextTh ? `あと <b>${fmtCoins(nextTh - gate)}</b> で「${nextTier.name}」へ` : "🌃 資産評価の最高段階に到達。"}</div>` +
+    `<div class="eco-hero-next">${nextTh ? `あと <b>${fmtCoins(nextTh - gate)}</b> で「${nextTier.name}」へ` : gi("crown") + " 資産評価の最高段階に到達。"}</div>` +
     `<div class="eco-hero-note">${tier.t.note}</div>`;
   app.appendChild(hero);
 
@@ -163,14 +180,14 @@ function renderEconomy() {
   const winRate = (p.completedRaces || 0) > 0 ? Math.round((p.wins || 0) / p.completedRaces * 100) : 0;
   const vlv = p.villageLevel || (p.village && p.village.level) || 1;
   const tile = (ic, val, label, sub) =>
-    `<div class="eco-tile"><span class="eco-tile-ic">${ic}</span><span class="eco-tile-v">${val}</span>` +
+    `<div class="eco-tile"><span class="eco-tile-ic">${ic === "🏅" ? giRank() : mmGi(ic)}</span><span class="eco-tile-v">${val}</span>` +
     `<span class="eco-tile-l">${label}</span>${sub ? `<span class="eco-tile-s">${sub}</span>` : ""}</div>`;
   app.appendChild(el("div", "eco-sec", "ミミの活動の記録"));
   app.appendChild(el("div", "eco-grid",
     tile("💗", _ecoNum(folV), "読者", "取材と執筆の記録から") +
     tile("🏅", fmtCoins(a.fameValue || 0), "名声（評判）", "ランク " + (p.rank || 1)) +
     tile("🏘️", "Lv " + vlv, "暮らしの拠点", "ミミの村レベル") +
-    tile("🐉", _ecoNum(p.completedRaces || 0), "参加したレース", "自分の完走数") +
+    tile("🏁", _ecoNum(p.completedRaces || 0), "参加したレース", "自分の完走数") +
     tile("🏆", (p.wins || 0) + "勝", "的中の実績", "勝率 " + winRate + "%") +
     tile("💰", fmtCoins(p.biggestPayout || 0), "最高配当", "一撃の最高記録")));
 
@@ -180,19 +197,19 @@ function renderEconomy() {
   //   未定義のとき「出す」側に倒れていた（＝未登場のミズの名が出る）。伏せる側に倒す（R6）。
   if ((typeof advisorMet === "function") && advisorMet("mizu")) {
     const memo = "ここまで積んだ評判も暮らしも、値打ちはあるわ。でも、明日の仕入れは現金で払うの。帳簿のどの欄か、見ておきましょう。あはん。";
-    app.appendChild(el("div", "card eco-memo", `<span class="eco-memo-who">💧 ミズの市況メモ</span><span class="eco-memo-tx">「${memo}」</span>`));
+    app.appendChild(el("div", "card eco-memo", `<span class="eco-memo-who">${gi("droplet")} ミズの市況メモ</span><span class="eco-memo-tx">「${memo}」</span>`));
   }
 
   // ── 島の景色（I2・島づくりの発展度でテキストが進化。全体の一文＋育った分野ごとの“いま”）──
   if (typeof islandTier === "function" && typeof islandDevTotal === "function" && islandDevTotal() > 0) {
     const _scene = ["島に、新しい息吹が芽ぶきはじめた。", "道が、灯りが、少しずつ島を編み直していく。",
       "どこを歩いても、島が育っているのがわかる。人の声が、明るい。", "ここは、もう誰にも淘汰させない——栄えた島。"][islandTier()];
-    let _sceneHTML = `<div class="eco-scene-lead"><span class="eco-scene-ic">🏝️</span><span class="eco-scene-tx">${_scene}</span></div>`;
+    let _sceneHTML = `<div class="eco-scene-lead"><span class="eco-scene-ic">${gi("compass")}</span><span class="eco-scene-tx">${_scene}</span></div>`;
     // 育った分野ごとの一文（Lvが高い順に最大3つ）＝投資が“歩ける報酬”のテキストに化ける。
     const _domains = (typeof islandEvolveScenes === "function") ? islandEvolveScenes(3) : [];
     if (_domains.length) {
       _sceneHTML += `<div class="eco-scene-list">` + _domains.map(function (d) {
-        return `<div class="eco-scene-row"><span class="eco-scene-di">${d.ic}</span><span class="eco-scene-dt">${d.line}</span></div>`;
+        return `<div class="eco-scene-row"><span class="eco-scene-di">${mmGi(d.ic)}</span><span class="eco-scene-dt">${d.line}</span></div>`;
       }).join("") + `</div>`;
     }
     app.appendChild(el("div", "card eco-scene", _sceneHTML));
@@ -249,13 +266,13 @@ function _ecoExtinctionPanel() {
   wrap.appendChild(vista);
   const hud = el("div", "ep-hud ep-hud--" + zone + (react ? " ep-react-" + react : ""));
   hud.innerHTML =
-    `<div class="ep-hud-top"><span class="ep-hud-ttl">☄️ 絶滅メーター <button class="info-q" title="絶滅メーターって？">？</button></span>` +
+    `<div class="ep-hud-top"><span class="ep-hud-ttl">${gi("hourglass")} 絶滅メーター <button class="info-q" title="絶滅メーターって？">？</button></span>` +
     `<span class="ep-hud-odds">答えの単勝 <b class="ep-dial-num">${dial}</b><span class="ep-dial-x">倍</span></span></div>` +
     `<div class="ep-dial"><div class="ep-dial-track"><span class="ep-dial-needle" style="left:${prog}%"></span></div>` +
     `<div class="ep-dial-scale"><span class="ep-tk ep-tk-doom">1.0<small>淘汰</small></span>` +
     `<span class="ep-tk ep-tk-mid">1.05</span>` +
     `<span class="ep-tk ep-tk-safe">1.1<small>安全</small></span></div></div>` +
-    `<div class="ep-hud-note">🏠暮らし・👗装い・🏅的中が備えを支える。八頭の取材がそろえば、築いた時期を問わず公示へ。島の救済は、本番の予想と会計で確かめる。</div>`;
+    `<div class="ep-hud-note">${gi("home")}暮らし・${gi("shirt")}装い・${gi("trophy")}的中が備えを支える。八頭の取材がそろえば、築いた時期を問わず公示へ。島の救済は、本番の予想と会計で確かめる。</div>`;
   const _q = hud.querySelector(".info-q");
   if (_q) _q.onclick = (ev) => { ev.stopPropagation(); if (typeof showEpilogueMeterHelp === "function") showEpilogueMeterHelp(); };
   wrap.appendChild(hud);
@@ -264,10 +281,10 @@ function _ecoExtinctionPanel() {
   const prep = _finalPrepList();
   const prepDone = prep.filter(function (x) { return x.ok; }).length;
   const pl = el("div", "eco-prep");
-  pl.innerHTML = `<div class="eco-prep-t">⚔️ 決戦の準備と、島に残せるもの</div><p>八頭の取材が決戦の条件。島づくりは、できる範囲で。</p>` +
+  pl.innerHTML = `<div class="eco-prep-t">${gi("swords")} 決戦の準備と、島に残せるもの</div><p>八頭の取材が決戦の条件。島づくりは、できる範囲で。</p>` +
     prep.map(function (x) {
-      return `<div class="eco-prep-row${x.ok ? " done" : ""}"><span class="pk">${x.ok ? "✓" : "○"}</span>` +
-        `<span class="pic">${x.ic}</span><span class="plb">${x.label}</span><span class="pn">${x.now || ""}</span></div>`;
+      return `<div class="eco-prep-row${x.ok ? " done" : ""}"><span class="pk">${x.ok ? gi("check") : "○"}</span>` +
+        `<span class="pic">${mmGi(x.ic)}</span><span class="plb">${x.label}</span><span class="pn">${x.now || ""}</span></div>`;
     }).join("");
   wrap.appendChild(pl);
   if (typeof appendIslandLifePurpose === "function") appendIslandLifePurpose(wrap);
@@ -292,7 +309,7 @@ function _ecoExtinctionPanel() {
   // ★M3：最終決戦の中身＝神眼レース。メーター押し切り(finalReady) または 総資産10億で解放（shinganUnlocked）。
   if (e.finalReady || (typeof shinganUnlocked === "function" && shinganUnlocked())) {
     const fin = el("button", "hl-final eco-final", typeof shinganAllScouted === "function" && !shinganAllScouted()
-      ? "🐉 決戦の取材名簿を見る ▶" : "☄️ 最後の予想紙をつくる ▶");
+      ? gi("paw") + " 決戦の取材名簿を見る ▶" : gi("hourglass") + " 最後の予想紙をつくる ▶");
     fin.onclick = () => {
       if (typeof renderShinganRace === "function") renderShinganRace();
       else showInfoPopup("最後の一面", "<p>決戦の画面を読み込めませんでした。ページを再読み込みしてから、もう一度開いてください。</p>");

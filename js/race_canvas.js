@@ -359,6 +359,20 @@ const RC_TERRAIN = {
   bridge:   { icon: "🌉", word: "橋上",   tint: "rgba(150,200,220,0.10)", turn: 0 }
 };
 function rcTerrainInfo(key) { return RC_TERRAIN[key] || RC_TERRAIN.straight; }
+// ★地形の印を絵文字から線のアイコンへ（2026-12-06・監査「レース中のHUD」）。HUD・出走表の区間・地形の札で共通。表示のみ。
+const RC_TERRAIN_GI = { straight: "race", uphill: "mountain", narrow: "footprints", fire: "flame", mist: "fog", wind: "wind", turn: "refresh", rolling: "trees", bridge: "landmark" };
+function rcTerrainGi(key, cls) { return (typeof gi === "function") ? gi(RC_TERRAIN_GI[key] || "race", cls) : rcTerrainInfo(key).icon; }
+// 地形の札（canvas）に描くための白線の絵。読み込めるまでは従来の絵文字で代用。
+const _rcTerrainImg = {};
+function rcTerrainImg(key) {
+  const k = RC_TERRAIN_GI[key] ? key : "straight";
+  if (_rcTerrainImg[k]) return _rcTerrainImg[k];
+  if (typeof GI_PATHS === "undefined" || typeof Image === "undefined") return null;
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + GI_PATHS[RC_TERRAIN_GI[k]] + '</svg>');
+  _rcTerrainImg[k] = img;
+  return img;
+}
 
 // =========================================================================
 // Pixel dragon, drawn on canvas. Keeps the cute identity (base colour + belly +
@@ -2092,7 +2106,7 @@ function startRaceCanvas(container, ctx) {
       <div class="rc-hud-right">
         <span class="rc-weather">${(WEATHERS[race.weather] || {}).label || ""}</span>
         <span class="rc-remain" id="rc-remain">残り ${timeline.distanceMeters}m</span>
-        <span class="rc-viewers" id="rc-viewers" title="視聴者数"><i>👁</i><b>0</b></span>
+        <span class="rc-viewers" id="rc-viewers" title="視聴者数"><i>${gi("eye")}</i><b>0</b></span>
       </div>
     </div>
     <div class="rc-stage">
@@ -2104,7 +2118,7 @@ function startRaceCanvas(container, ctx) {
       <div class="rc-winner" aria-live="polite" hidden><div class="rcw-rays"></div><div class="rcw-in"><span class="rcw-rank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3a5 5 0 0 1-10 0z M5 4H3v2a4 4 0 0 0 4 4 M19 4h2v2a4 4 0 0 1-4 4 M10 13h4v3h-4z M8 21v-2h8v2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>1着</span><b class="rcw-name"></b><small class="rcw-sub"></small></div></div>
       <div class="rc-replay-caption" hidden><b>決着リプレイ</b><span></span></div>
       <div class="rc-camera-loading"><span role="status">出走竜を準備中…</span><button type="button" hidden>実況のみで発走</button></div>
-      <button class="rc-play" id="rc-play" title="再生/一時停止">⏸</button>
+      <button class="rc-play" id="rc-play" title="再生/一時停止">${gi("pause")}</button>
     </div>
     <!-- ★RACE_SCREEN_LIVE D1：生着順ボード。画面下半分の主役＝8頭の行がFLIPで入れ替わり続ける。
          旧 rc-rankbar（1行テキスト）と rc-bet（HUD隅の期待メーター）はここへ置換統合した。 -->
@@ -4914,7 +4928,9 @@ function startRaceCanvas(container, ctx) {
       const cx = x + slant + 12;
       cctx.textBaseline = "middle"; cctx.textAlign = "center";
       cctx.font = "20px 'Hiragino Sans','Yu Gothic','Meiryo',sans-serif"; cctx.fillStyle = "#fff";
-      cctx.fillText(ts.icon, cx + 9, y0 + h / 2);
+      const _tImg = ts.key ? rcTerrainImg(ts.key) : null;
+      if (_tImg && _tImg.complete && _tImg.naturalWidth) cctx.drawImage(_tImg, cx - 2, y0 + h / 2 - 11, 22, 22);
+      else cctx.fillText(ts.icon, cx + 9, y0 + h / 2);
       cctx.textAlign = "left"; cctx.fillStyle = "#fff"; cctx.font = "bold 19px 'Hiragino Sans','Yu Gothic','Meiryo',sans-serif";
       cctx.fillText(ts.label, cx + iconW, y0 + (ts.demand ? 15 : h / 2));
       if (ts.demand) { cctx.fillStyle = accent; cctx.font = "bold 11px 'Hiragino Sans','Yu Gothic','Meiryo',sans-serif"; cctx.fillText("▶ " + ts.demand, cx + iconW, y0 + 31); }
@@ -4970,7 +4986,11 @@ function startRaceCanvas(container, ctx) {
       }
     }
     const _hudKey = themeKeyAtP(leaderP);
-    rcSetTextIfChanged(sectionEl, rcTerrainInfo(_hudKey).icon + " " + sectionLabelAtP(leaderP));
+    const _secLb = sectionLabelAtP(leaderP), _secK = _hudKey + "|" + _secLb;
+    if (sectionEl && sectionEl._secK !== _secK) {
+      sectionEl._secK = _secK;
+      sectionEl.innerHTML = rcTerrainGi(_hudKey) + " " + String(_secLb).replace(/[&<>]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]));
+    }
     const _hudAcc = (RC_THEME[_hudKey] || RC_THEME.straight).accent;
     if (sectionEl._hudAcc !== _hudAcc) { sectionEl._hudAcc = _hudAcc; sectionEl.style.borderLeftColor = _hudAcc; }
     rcSetTextIfChanged(remainEl, S.finished ? "ゴール" : "残り " + timeline.distanceRemainingAt(S.tau) + "m");
@@ -5304,8 +5324,8 @@ function startRaceCanvas(container, ctx) {
     else gap = ranks.reduce((s, r) => s + Math.max(0, r - 3), 0);
     const inZone = gap === 0;
     const label = inZone
-      ? (bet.type === "win" ? "🔥 的中圏内！このまま逃げ切れ"
-        : bet.type === "place" ? "🔥 的中圏内！3着以内キープ" : "🔥 2頭とも圏内！")
+      ? gi("flame") + (bet.type === "win" ? " 的中圏内！このまま逃げ切れ"
+        : bet.type === "place" ? " 的中圏内！3着以内キープ" : " 2頭とも圏内！")
       : `的中まで あと${gap}頭`;
     return { inZone, gap, pct: gauge(gap), label };
   }
@@ -5964,7 +5984,7 @@ function startRaceCanvas(container, ctx) {
   playBtn.onclick = () => {
     S.playing = !S.playing;
     if(!S.playing){window.Sfx?.stopVenueSignal?.();window.Sfx?.stopRaceTakes?.();}
-    playBtn.textContent = S.playing ? "⏸" : "▶";
+    playBtn.innerHTML = gi(S.playing ? "pause" : "play");
   };
 
   renderControls();
@@ -6003,7 +6023,7 @@ function startRaceCanvas(container, ctx) {
       boardLastArrange=-1;
       broadcastLabels=Object.create(null);
       chaseCamera?.resetLabels();
-      if (playBtn) playBtn.textContent = "▶";
+      if (playBtn) playBtn.innerHTML = gi("play");
       S.countdown = 0;
       // skip the start ceremony when scrubbing; re-baseline standings so resuming
       // play doesn't fire a phantom overtake callout on the first frame

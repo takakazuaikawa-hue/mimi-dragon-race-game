@@ -20,6 +20,9 @@
   const SPOTS = ["kirimina", "hoshiuo", "quaybar", "suijo_ichi", "sena", "shiranami", "bangara", "lumina", "ryujin_falls"];
   const SPOT_LABEL = { lumina: "滝つぼ" };   // 図鑑での呼び名の補い
   const RARE_TX = { 1: "よく釣れる", 2: "ときどき", 3: "まぼろし" };
+  // 記号は gi() の線アイコン（天気は ui_konron_map.js の kmWxGi にそろえる）。魚そのものは絵を優先。
+  const G = n => (typeof gi === "function" && n) ? gi(n) : "";
+  const WX = w => (typeof kmWxGi === "function" && kmWxGi(w)) || W_IC[w] || "";
   const W_IC = { "快晴": "☀️", "晴れときどき霧": "🌤️", "霧ふかし": "🌫️", "通り雨のち晴れ": "🌦️", "薄曇り": "☁️", "夕焼け雲": "🌇", "海風つよし": "🌬️" };
 
   // ── 魚（全36種）──────────────────────────────────────────
@@ -402,7 +405,7 @@
 
   function openFishing(sp) {
     const s = spot(sp); if (!s) return;
-    const sh = IslandPlay.sheet("🎣 " + esc(s.name), { dark: true, onClose: () => { alive = false; try { if (refreshSpotCard) refreshSpotCard(); } catch (e) {} } });
+    const sh = IslandPlay.sheet((typeof kmPlayTitle === "function") ? kmPlayTitle(ID, esc(s.name)) : esc(s.name), { dark: true, onClose: () => { alive = false; try { if (refreshSpotCard) refreshSpotCard(); } catch (e) {} } });
     let alive = true;
     const n0 = nowInfo();
     const foggy = n0.w === "霧ふかし" || n0.w === "晴れときどき霧";
@@ -440,7 +443,7 @@
     const later = (fn, ms) => { const t = setTimeout(() => { if (alive && game.isConnected) try { fn(); } catch (e) { console.warn(e); } }, ms); timers.push(t); };
     const clearT = () => { timers.forEach(clearTimeout); timers = []; };
     const setMsg = (a, b) => { msg.innerHTML = esc(a) + (b ? `<small>${esc(b)}</small>` : ""); };
-    const info = () => `<div class="ipfishing-info"><span>${esc(spotShort(sp))}・${esc(n0.k)}・${W_IC[n0.w] || ""}${esc(n0.w)}</span><span>今日あと ${castsLeft(sp)} 投</span></div>`;
+    const info = () => `<div class="ipfishing-info"><span>${esc(spotShort(sp))}・${esc(n0.k)}・${WX(n0.w)}${esc(n0.w)}</span><span>今日あと ${castsLeft(sp)} 投</span></div>`;
     const floatState = c => { flo.className = "ipfishing-float" + (c ? " " + c : ""); };
 
     // ── 竿と糸（毎フレーム描く。しなり＝bend、張り＝tension、震え＝jitter）──
@@ -520,10 +523,10 @@
       const left = castsLeft(sp);
       if (left <= 0) {
         setMsg("今日はもう魚が警戒している", "水面が静かすぎる。また明日、来てみよう。");
-        panel.innerHTML = info() + `<div class="ipfishing-row"><button class="ipfishing-btn ipfishing-btn--ghost" data-a="zk">🐟 魚図鑑</button><button class="ipfishing-btn" data-a="close">閉じる</button></div>`;
+        panel.innerHTML = info() + `<div class="ipfishing-row"><button class="ipfishing-btn ipfishing-btn--ghost" data-a="zk">${G("book")} 魚図鑑</button><button class="ipfishing-btn" data-a="close">閉じる</button></div>`;
       } else {
         setMsg("水面を眺めて、ひと息……", "浮きが沈んだ瞬間にタップ。早すぎても遅すぎても逃げられる。");
-        panel.innerHTML = info() + `<button class="ipfishing-btn" data-a="cast">🎣 糸をたらす</button>`;
+        panel.innerHTML = info() + `<button class="ipfishing-btn" data-a="cast">${G("waves")} 糸をたらす</button>`;
       }
     }
 
@@ -574,7 +577,7 @@
     function actions(dark) {
       const left = castsLeft(sp);
       return `<div class="ipfishing-row" style="margin-top:6px">${left > 0 ? `<button class="ipfishing-btn" data-a="again">もう一投（あと${left}）</button>` : `<button class="ipfishing-btn" disabled>今日はもう魚が警戒している</button>`}</div>
-        <div class="ipfishing-row"><button class="ipfishing-btn ipfishing-btn--ghost" data-a="zk"${dark ? ' style="color:#2a3a40;border-color:rgba(0,0,0,.2)"' : ""}>🐟 魚図鑑</button><button class="ipfishing-btn ipfishing-btn--ghost" data-a="close"${dark ? ' style="color:#2a3a40;border-color:rgba(0,0,0,.2)"' : ""}>やめる</button></div>`;
+        <div class="ipfishing-row"><button class="ipfishing-btn ipfishing-btn--ghost" data-a="zk"${dark ? ' style="color:#2a3a40;border-color:rgba(0,0,0,.2)"' : ""}>${G("book")} 魚図鑑</button><button class="ipfishing-btn ipfishing-btn--ghost" data-a="close"${dark ? ' style="color:#2a3a40;border-color:rgba(0,0,0,.2)"' : ""}>やめる</button></div>`;
     }
     function showOverlay(html) {
       const old = game.querySelector(".ipfishing-res"); if (old) old.remove();
@@ -695,7 +698,7 @@
   function openZukan() {
     const d = store();
     d.hubSeen = 1; IslandPlay.save();
-    const sh = IslandPlay.sheet("🐟 崑崙島の魚図鑑", { onClose: () => { try { if (refreshSpotCard) refreshSpotCard(); } catch (e) {} } });
+    const sh = IslandPlay.sheet((typeof kmPlayTitle === "function") ? kmPlayTitle(ID, "崑崙島の魚図鑑") : "崑崙島の魚図鑑", { onClose: () => { try { if (refreshSpotCard) refreshSpotCard(); } catch (e) {} } });
     const got = caughtCount(), tt = title(got);
     let h = `<div class="ipfishing-zk">
       <div class="ipfishing-zk-hero"><small>KONRON ISLAND FISH BOOK</small><h2>${esc(tt)}</h2>
@@ -742,11 +745,11 @@
       b.classList.toggle("ipfishing-spot--rest", left <= 0);
       const lim = left > 0 && hasLimitedNow(sp) ? `<em>水面に、いまだけの気配がある……</em>` : "";
       b.innerHTML = `<span class="ipfishing-spot-ph" style="background-image:url('${esc(s.photo || s.gourmet || "")}')"></span>
-        <span class="ipfishing-spot-tx"><b>🎣 釣り糸をたらす</b><small>この水辺の魚 ${c} / ${all} 種・${left > 0 ? "今日あと " + left + " 投" : "今日はもう魚が警戒している"}</small>${lim}</span>`;
+        <span class="ipfishing-spot-tx"><b>${G("fish")} 釣り糸をたらす</b><small>この水辺の魚 ${c} / ${all} 種・${left > 0 ? "今日あと " + left + " 投" : "今日はもう魚が警戒している"}</small>${lim}</span>`;
     };
     paint();
     b.onclick = () => {
-      if (castsLeft(sp) <= 0) { IslandPlay.toast("今日はもう魚が警戒している…… 🎣"); return; }
+      if (castsLeft(sp) <= 0) { IslandPlay.toast("今日はもう魚が警戒している……"); return; }
       refreshSpotCard = () => { if (b.isConnected) paint(); };
       openFishing(sp);
     };
@@ -761,7 +764,7 @@
     },
     spot: (spotId, s) => {
       if (NO_FISH[spotId]) {
-        const n = document.createElement("div"); n.className = "ipfishing-spot-note"; n.textContent = "🎣 " + NO_FISH[spotId]; return n;
+        const n = document.createElement("div"); n.className = "ipfishing-spot-note"; n.innerHTML = G("fish") + " " + esc(NO_FISH[spotId]); return n;
       }
       if (SPOTS.indexOf(spotId) < 0 || !s) return null;
       return spotCard(spotId, s);

@@ -144,7 +144,7 @@
     genre: {
       avail: rnd => { const cs = Object.keys(GENRE).filter(c => allOpen().some(id => SP(id).cat === c)); return cs.length ? cs[Math.floor(rnd() * cs.length)] : undefined; },
       label: q => GENRE[q.p] || "島を歩く",
-      hint: q => { const c = (typeof KM_CATS !== "undefined" && KM_CATS[q.p]) || null; return c ? "「" + c.ic + " " + c.name + "」の場所をひとつ" : ""; },
+      hint: q => { const c = (typeof KM_CATS !== "undefined" && KM_CATS[q.p]) || null; return c ? "「" + c.name + "」の場所をひとつ" : ""; },
       match: (id, s, info, q) => !!s && s.cat === q.p,
       cands: q => allOpen().filter(id => SP(id).cat === q.p)
     },
@@ -426,6 +426,10 @@
 .ipshiori-chip small { display: block; font-size: 12px; color: #7a6f5a; margin-top: 1px; }
 .ipshiori-chip-seal { flex: none; width: 40px; height: 40px; border-radius: 8px; border: 2px dashed rgba(192,57,43,.45); color: #c0392b; display: grid; place-items: center; font: 700 13px ${MIN}; box-sizing: border-box; }
 .ipshiori-chip.done .ipshiori-chip-seal { border: 0; transform: rotate(-10deg); }
+/* 未押印＝紙に空押し（同じ印面を色なしで、うすく凹ませる） */
+.ipshiori-blind { display: block; width: 100%; height: 100%; padding: 3px; box-sizing: border-box; opacity: .3; filter: grayscale(1) contrast(.7) drop-shadow(0 1px 0 rgba(255,255,255,.9)); }
+.ipshiori-q-seal .ipshiori-blind { padding: 6px; opacity: .55; filter: grayscale(1) brightness(2.4) drop-shadow(0 1px 1px rgba(0,0,0,.45)); }
+.ipshiori-chip-seal { border-style: dotted; }
 /* 判の儀式 */
 .ipshiori-cer { position: fixed; inset: 0; z-index: 9500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; overflow: hidden; cursor: pointer; }
 .ipshiori-cer-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(30,16,8,.74), rgba(6,8,10,.93)); opacity: 0; transition: opacity .3s; }
@@ -499,7 +503,7 @@
     const d = ensure();
     try { photoCheck(d, here()); } catch (e) {}
     inkDefs();
-    const sh = IslandPlay.sheet("📜 旅のしおり");
+    const sh = IslandPlay.sheet((typeof kmPlayTitle === "function") ? kmPlayTitle(ID, "旅のしおり") : "旅のしおり");
     const draw = () => {
       const now = IslandPlay.now();
       const doneN = d.q.filter(q => q.done).length;
@@ -517,7 +521,7 @@
         h += `<div class="ipshiori-q${q.done ? " done" : ""}">` +
           `<div class="ipshiori-q-ph" style="background-image:url('${ph}')"><span class="ipshiori-q-no">其の${NUM[i] || i + 1}</span>` +
           `<div class="ipshiori-q-cap"><b>${esc(label(q))}</b><small>${q.done ? (q.at && SP(q.at) ? esc(SP(q.at).name) + "で判" : "判を押しました") : esc(hint(q))}</small></div>` +
-          `<div class="ipshiori-q-seal">${q.done ? sealSvg("旅", "崑崙島", shortDay(d.day)) : `<i>未</i>`}</div></div>`;
+          `<div class="ipshiori-q-seal">${q.done ? sealSvg("旅", "崑崙島", shortDay(d.day)) : `<i><span class="ipshiori-blind">${sealSvg("旅", "崑崙島", "")}</span></i>`}</div></div>`;
         if (!q.done) {
           h += `<div class="ipshiori-go"><span class="ipshiori-go-l">行き先</span>` +
             (c.length ? c.map(id => `<button data-go="${id}" style="background-image:url('${img(id)}')"><span>${esc(SP(id).name)}</span></button>`).join("")
@@ -578,7 +582,8 @@
       if (!q) return null;
       const b = document.createElement("button");
       b.className = "ipshiori-chip" + (q.done ? " done" : "");
-      b.innerHTML = `<span class="ipshiori-chip-seal">${q.done ? (inkDefs(), sealSvg("旅", "崑崙島", "")) : "未"}</span><span><b>📜 しおりのお題：${esc(label(q))}</b>` +
+      inkDefs();
+      b.innerHTML = `<span class="ipshiori-chip-seal">${q.done ? sealSvg("旅", "崑崙島", "") : `<span class="ipshiori-blind">${sealSvg("旅", "崑崙島", "")}</span>`}</span><span><b>しおりのお題：${esc(label(q))}</b>` +
         `<small>${q.done ? "ここで判を押しました" : (q.k === "photo" ? "ここで撮って★2以上なら判" : "ここで判がもらえます")}</small></span>`;
       b.onclick = openSheet;
       return b;

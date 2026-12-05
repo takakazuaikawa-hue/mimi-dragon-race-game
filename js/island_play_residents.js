@@ -516,6 +516,9 @@
   function slotsOf(r, i) { return SLOTS.filter(k => slotIdxRaw(r, k) === i); }
   function spotName(id) { return (KONRON_SPOTS[id] || {}).name || ""; }
   function areaOf(r) { try { return KONRON_AREAS.find(a => a.id === r.area) || null; } catch (e) { return null; } }
+  // 記号は gi() の線アイコン（人の顔は立ち絵を優先）
+  const G = n => (typeof gi === "function" && n) ? gi(n) : "";
+  const areaG = a => (typeof kmAreaGi === "function") ? kmAreaGi(a) : (a ? esc(a.ic || "") : "");
   function areaReachable(a) { try { return !!a && a.spots.some(spotOpen); } catch (e) { return false; } }
   // 今日、続きの話があるか（6話のあとは false）
   function hasNew(r) { const p = prog(r); if (!p || !p.n) return true; return p.n < 6 && p.last !== today(); }
@@ -589,7 +592,7 @@
       const on = i < n, up = i % 2 === 0;
       h += `<span class="ipresidents-step${on ? " on" : ""}${i === n && n < 6 ? " next" : ""}" style="--i:${i}" title="第${i + 1}話"><svg viewBox="0 0 24 30" aria-hidden="true" style="transform:translateY(${up ? -3 : 3}px) rotate(${up ? -10 : 10}deg)"><ellipse cx="12" cy="19" rx="6.5" ry="8.5"/><circle cx="6" cy="7" r="2.6"/><circle cx="11" cy="4.4" r="2.6"/><circle cx="16.4" cy="5.6" r="2.4"/><circle cx="19.6" cy="9.6" r="2.1"/></svg></span>`;
     }
-    h += `<span class="ipresidents-step-gift${n >= 6 ? " on" : ""}">🎁</span></div>`;
+    h += `<span class="ipresidents-step-gift${n >= 6 ? " on" : ""}">${G("gift")}</span></div>`;
     return h;
   }
   const TOWEL_SVG = `<svg viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true"><path d="M8 18 L56 14 L58 46 L10 50Z" fill="#2c4a7a"/><path d="M8 18 L56 14 L56 20 L8 24Z" fill="#3d5f96"/><path d="M10 50 L58 46" stroke="#1e3458" stroke-width="2"/><path d="M14 52 v5 M20 51.5 v5 M26 51 v5 M32 50.5 v5 M38 50 v5 M44 49.5 v5 M50 49 v5" stroke="#2c4a7a" stroke-width="1.6"/><path d="M38 38 q6 -5 12 0 q-6 5 -12 0Z M50 38 l4 -3 v6Z" fill="#f4efe2"/></svg>`;
@@ -604,7 +607,7 @@
         ov.style.setProperty("--c", r.color);
         ov.innerHTML = `<div class="ipresidents-gx-rays"></div>
           <div class="ipresidents-gx-stage">
-            <div class="ipresidents-gx-item"><span>${GIFT_IC[r.id] || "🎁"}</span></div>
+            <div class="ipresidents-gx-item"><span>${GIFT_IC[r.id] || G("gift")}</span></div>
             <svg class="ipresidents-gx-wrap" viewBox="0 0 160 160" aria-hidden="true">
               <path class="ipresidents-gx-cl" d="M80 30 L140 80 L80 138 L20 80Z" fill="${r.color}"/>
               <path d="M80 30 L140 80 L80 138 L20 80Z" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2" stroke-dasharray="4 5"/>
@@ -693,7 +696,7 @@
     const done = () => {
       const fin = () => { busy = false; if (after) try { after(); } catch (e) {} };
       if (kind === "ep" && epi === 5) { showGift(r).then(fin, fin); return; }
-      if (kind === "ep1") IslandPlay.toast("👋 " + r.name + "さんと知り合った");
+      if (kind === "ep1") IslandPlay.toast(G("hand") + " " + r.name + "さんと知り合った");
       fin();
     };
     if (typeof Dialogue === "undefined" || !Dialogue.play) { done(); return; }
@@ -710,10 +713,10 @@
   function btnHtml(r) {
     const n = heard(r), p = prog(r);
     let title, sub, cls = "";
-    if (!n) { title = "👋 " + r.role + "がいる"; sub = "話しかけてみる"; cls = " is-new"; }
-    else if (n >= 6) { title = "👋 " + r.name + "さんがいる"; sub = "記念の品「" + r.gift.name + "」・世間話をする"; cls = " is-done"; }
-    else if (p && p.last === today()) { title = "👋 " + r.name + "さんがいる"; sub = "第" + n + "話まで聞いた・今日はもう話した（続きは明日）"; cls = " is-rest"; }
-    else { title = "👋 " + r.name + "さんがいる"; sub = "第" + (n + 1) + "話「" + r.titles[n] + "」・今日の話の続き"; cls = " is-new"; }
+    if (!n) { title = r.role + "がいる"; sub = "話しかけてみる"; cls = " is-new"; }
+    else if (n >= 6) { title = r.name + "さんがいる"; sub = "記念の品「" + r.gift.name + "」・世間話をする"; cls = " is-done"; }
+    else if (p && p.last === today()) { title = r.name + "さんがいる"; sub = "第" + n + "話まで聞いた・今日はもう話した（続きは明日）"; cls = " is-rest"; }
+    else { title = r.name + "さんがいる"; sub = "第" + (n + 1) + "話「" + r.titles[n] + "」・今日の話の続き"; cls = " is-new"; }
     return { cls: cls, html: `<span class="ipresidents-av${portraitOk(r) ? " has-img" : ""}" style="--c:${r.color}">${portraitOk(r) ? `<img src="${esc(portraitSrc(r))}" alt="">` : r.ic}</span><span class="ipresidents-tx"><b>${esc(title)}</b><small>${esc(sub)}</small></span>` +
       (cls === " is-new" ? `<span class="ipresidents-dot">${n ? "続き" : "NEW"}</span>` : `<span class="ipresidents-go">›</span>`) };
   }
@@ -753,7 +756,7 @@
       if (!p || !p.n || p.n >= 6 || p.last === t || p.toast === t) return;
       if (hereSpot(r) !== spotId) return;
       p.toast = t; IslandPlay.save();
-      setTimeout(() => IslandPlay.toast("👋 " + r.name + "さんが、こっちに気づいて手を振っている"), 900);
+      setTimeout(() => IslandPlay.toast(G("hand") + " " + r.name + "さんが、こっちに気づいて手を振っている"), 900);
     });
   }
 
@@ -772,34 +775,34 @@
         <div class="ipresidents-bd">
           <div class="ipresidents-nmrow">${portraitBox(r, true)}<div><div class="ipresidents-nm">？？？</div><div class="ipresidents-role">${esc(a ? a.name : "")}のどこかに</div></div></div>
           <p class="ipresidents-hint">まだ会っていない。歩いていれば、向こうから声がかかるかもしれない。</p>
-          <button class="ipresidents-gobtn" data-area="${esc(r.area)}" ${ok ? "" : "disabled"}>${ok ? "📍 " + esc(a ? a.name : "") + "へ行ってみる" : "🔒 まだ行けないエリア"}</button>
+          <button class="ipresidents-gobtn" data-area="${esc(r.area)}" ${ok ? "" : "disabled"}>${ok ? G("pin") + " " + esc(a ? a.name : "") + "へ行ってみる" : G("lock") + " まだ行けないエリア"}</button>
         </div></article>`;
     }
     const p = prog(r) || {}, here = hereSpot(r), canGo = spotOpen(here);
     const ph = (KONRON_SPOTS[r.sp[0]] || {}).photo || "images/konron/area_" + r.area + ".webp";
     const places = r.sp.map((id, i) => {
       const sl = r.sp.length > 1 ? "（" + slotsOf(r, i).join("・") + "）" : "";
-      return esc(spotName(id)) + `<small>${esc(sl)}</small>` + (spotOpen(id) ? "" : " 🔒");
+      return esc(spotName(id)) + `<small>${esc(sl)}</small>` + (spotOpen(id) ? "" : " " + G("lock"));
     }).join("<i>／</i>");
     const chips = r.titles.slice(0, n).map((t, i) => `<span>${i + 1}. ${esc(t)}</span>`).join("");
     const stTxt = n >= 6 ? "6話ぜんぶ聞いた・会えば世間話" : (p.last === today() ? "今日はもう話した・続きは明日" : "今日、第" + (n + 1) + "話の続きが聞ける");
     const gift = n >= 6
-      ? `<div class="ipresidents-gift"><i class="ipresidents-gift-ic">${GIFT_IC[r.id] || "🎁"}</i><div><b>${esc(r.gift.name)}</b><span>${esc(r.gift.note)}</span></div></div>`
-      : `<div class="ipresidents-gift is-locked"><b>🎁 記念の品</b><span>6話め（あと${6 - n}話）で、なにかをくれるらしい。</span></div>`;
+      ? `<div class="ipresidents-gift"><i class="ipresidents-gift-ic">${GIFT_IC[r.id] || G("gift")}</i><div><b>${esc(r.gift.name)}</b><span>${esc(r.gift.note)}</span></div></div>`
+      : `<div class="ipresidents-gift is-locked"><b>${G("gift")} 記念の品</b><span>6話め（あと${6 - n}話）で、なにかをくれるらしい。</span></div>`;
     return `<article class="ipresidents-card" style="--c:${r.color}">
-      <div class="ipresidents-ph" style="background-image:url('${esc(ph)}')"><span class="ipresidents-area">${esc(a ? a.ic + " " + a.name : "")}</span></div>
+      <div class="ipresidents-ph" style="background-image:url('${esc(ph)}')"><span class="ipresidents-area">${a ? areaG(a) + " " + esc(a.name) : ""}</span></div>
       <div class="ipresidents-bd">
         <div class="ipresidents-nmrow">${portraitBox(r, false)}<div><div class="ipresidents-nm">${esc(r.name)}<small>${esc(r.kin)}</small></div><div class="ipresidents-role">${esc(r.role)}</div></div></div>
-        <div class="ipresidents-loc">📍 ${places}</div>
+        <div class="ipresidents-loc">${G("pin")} ${places}</div>
         <div class="ipresidents-prog">${footsteps(r, n)}<span>第${n}話まで</span></div>
         <div class="ipresidents-state${n < 6 && p.last !== today() ? " is-new" : ""}">${esc(stTxt)}</div>
         <div class="ipresidents-chips">${chips}</div>
         ${gift}
-        <button class="ipresidents-gobtn" data-spot="${esc(here)}" ${canGo ? "" : "disabled"}>${canGo ? "📍 会いに行く（いまは" + esc(spotName(here)) + "）" : "🔒 いまは行けない場所にいる"}</button>
+        <button class="ipresidents-gobtn" data-spot="${esc(here)}" ${canGo ? "" : "disabled"}>${canGo ? G("pin") + " 会いに行く（いまは" + esc(spotName(here)) + "）" : G("lock") + " いまは行けない場所にいる"}</button>
       </div></article>`;
   }
   function openBook() {
-    const sh = IslandPlay.sheet("👋 島の顔なじみ");
+    const sh = IslandPlay.sheet((typeof kmPlayTitle === "function") ? kmPlayTitle(ID, "島の顔なじみ") : "島の顔なじみ");
     const render = () => {
       const c = counts();
       // 知り合った人を先に、その中では話の進んだ順。まだの人は後ろ（エリア順のまま）。

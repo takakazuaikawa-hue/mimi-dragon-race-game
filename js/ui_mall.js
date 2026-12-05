@@ -8,6 +8,16 @@
 // =========================================================================
 
 // 細い線画アイコン（station SQUARE風アウトライン・currentColor）。
+// 図像（2026-12-06 監査）：モールの記号を js/ui_icons.js の gi 一式へ。🪙＝島コイン＝ゲーム共通の金貨（giCoin）。
+//   キャラの絵文字（🐉🐲🐰😅 など案内の小ネタ）はそのまま。
+const _SCM_EMO = { "🕐": "clock", "⏰": "clock", "🛎": "bell", "📣": "megaphone", "🐾": "paw", "🆕": "sparkles", "👤": "user", "📔": "book", "📰": "mail" };
+function _scmE(s) {
+  if (typeof gi !== "function") return s;
+  s = String(s == null ? "" : s).replace(/🪙️?/gu, () => (typeof giCoin === "function" ? giCoin("rgi-icoin") : "🪙"));
+  s = s.replace(/(🕐|⏰|🛎|📣|🐾|🆕|👤|📔|📰)️?/gu, (m, k) => gi(_SCM_EMO[k], "rgi") || k);
+  return (typeof rpgEmo === "function") ? rpgEmo(s) : s;
+}
+function _scmGi(n, alt) { return (typeof gi === "function" && gi(n, "rgi")) || alt || ""; }
 function _scmIcon(name) {
   var I = {
     search: '<circle cx="10.5" cy="10.5" r="6.4"/><line x1="15.3" y1="15.3" x2="21" y2="21"/>',
@@ -110,7 +120,7 @@ function showMallLoading(host, onReady) {
     box.className = "mallload";
     box.innerHTML =
       '<div class="mallload-in">' +
-        '<div class="mallload-ic">🛍️</div>' +
+        '<div class="mallload-ic">' + _scmGi("bag", "🛍️") + '</div>' +
         '<div class="mallload-ttl">ショッピングモール</div>' +
         '<div class="mallload-bar"><i></i></div>' +
         '<div class="mallload-note">試着室を用意しています……</div>' +
@@ -147,8 +157,9 @@ function renderMall() {
     // 解禁条件の文は chapterUnlockHint（data_assets.js・実績ゲートの正本）から引く＝化石テキスト防止。
     const _need = (typeof buniqroPrice === "function") ? buniqroPrice() : 2000;
     const _have = (state.player && state.player.maxCoinsReached) || 0;
-    if (typeof showInfoPopup === "function") showInfoPopup("🛍️ ショッピングモール",
-      `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ開いていません</b><small>服が一着買えるだけ稼ぐと開きます（${fmtCoins(_need)}／これまでの最高 ${fmtCoins(_have)}）。</small></div></div>`);
+    if (typeof rpgGiStyle === "function") rpgGiStyle();
+    if (typeof showInfoPopup === "function") showInfoPopup(_scmE("🛍️ ショッピングモール"),
+      `<div class="mm-row"><span class="mm-ic">${_scmGi("lock", "🔒")}</span><div><b>まだ開いていません</b><small>服が一着買えるだけ稼ぐと開きます（${fmtCoins(_need)}／これまでの最高 ${fmtCoins(_have)}）。</small></div></div>`);
     return;
   }
   // ★読み込み画面はモールへ「入るとき」だけ。モールの中での再描画
@@ -161,6 +172,7 @@ function renderMall() {
 
 function _renderMallBody() {
   if (window.Dialogue && Dialogue.dismiss) Dialogue.dismiss();
+  if (typeof rpgGiStyle === "function") rpgGiStyle();
   // 初訪問＝サケの開店祝いVN（衣装ギフト）。ホームではVNを出さない鉄則のためここで再生（1回だけ）。
   if (typeof playMallIntroVN === "function" && !(state.player.flags || {}).mallIntroSeen) {
     setTimeout(() => { try { playMallIntroVN(); } catch (e) {} }, 500);
@@ -173,7 +185,7 @@ function _renderMallBody() {
     const _tb = app.querySelector(".topback");
     const _canTown = typeof renderKonronMap === "function" && (typeof konronMapUnlocked !== "function" || konronMapUnlocked());
     if (_tb && _canTown) {
-      const tw = el("button", "topback-btn scm-backtown", "🏝 港町・市街へ戻る");
+      const tw = el("button", "topback-btn scm-backtown", _scmGi("map", "🏝 ") + "港町・市街へ戻る");
       tw.onclick = () => { if (!(typeof kmGotoSpot === "function" && kmGotoSpot("mall"))) { if (state.ui.screen !== "konron_map") renderKonronMap(); } };
       _tb.appendChild(tw);
     }
@@ -185,7 +197,7 @@ function _renderMallBody() {
   head.innerHTML = `<div class="scm-logo"><small>せいりゅう ショッピングセンター</small><b>MIMI&nbsp;<span>MALL</span></b></div>`;
   const hic = el("div", "scm-headic");
   const sBtn = el("button", "scm-hbtn"); sBtn.innerHTML = _scmIcon("search"); sBtn.title = "さがす"; sBtn.onclick = () => _scmSearch();
-  const cBtn = el("button", "scm-hbtn scm-hcoins"); cBtn.innerHTML = `${_scmIcon("clock")}<b>🪙${(typeof fmtCoins === "function") ? fmtCoins(state.player.coins || 0) : (state.player.coins || 0)}</b>`;
+  const cBtn = el("button", "scm-hbtn scm-hcoins"); cBtn.innerHTML = `${_scmIcon("clock")}<b>${_scmE("🪙")}${(typeof fmtCoins === "function") ? fmtCoins(state.player.coins || 0) : (state.player.coins || 0)}</b>`;
   cBtn.title = "おさいふ・モールの遊び方"; cBtn.onclick = () => _scmHelp();
   hic.appendChild(sBtn); hic.appendChild(cBtn);
   head.appendChild(hic);
@@ -259,7 +271,7 @@ function _scmHero() {
   const track = el("div", "scm-hero-track");
   banners.forEach(b => {
     const card = el("button", "scm-banner " + b.cls);
-    card.innerHTML = `<span class="scm-banner-k">${b.k}</span><span class="scm-banner-tx"><b>${b.t}</b><small>${b.s}</small></span><span class="scm-banner-go">▶</span>`;
+    card.innerHTML = `<span class="scm-banner-k">${_scmE(b.k)}</span><span class="scm-banner-tx"><b>${b.t}</b><small>${b.s}</small></span><span class="scm-banner-go">▶</span>`;
     card.onclick = b.go;
     track.appendChild(card);
   });
@@ -303,12 +315,16 @@ function _scmFitting() {
   const _src = outfitImg(sel.id, state.ui.mallExpr), _fb = outfitImg(sel.id, "smile");
   img.innerHTML =
     `<img alt="${_scmName(sel)}" src="${_src}" onerror="this.onerror=null;this.src='${_fb}'">` +
-    (isWorn ? `<span class="scm-badge worn">着用中</span>` : (owned ? `<span class="scm-badge owned">所持</span>` : `<span class="scm-badge lock">🔒</span>`)) +
+    (isWorn ? `<span class="scm-badge worn">着用中</span>` : (owned ? `<span class="scm-badge owned">所持</span>` : `<span class="scm-badge lock">${_scmGi("lock", "🔒")}</span>`)) +
     (owned ? "" : `<span class="scm-silq">？</span>`);
   stage.appendChild(img);
   const seg = el("div", "scm-expr");
+  // 表情えらび：絵文字の顔ではなく、ミミ本人の顔（いま着ている衣装の立ち絵から切り出し）を並べる。
+  const _exN = { default: "ふつう", smile: "にっこり", happy: "わくわく", panic: "あせり" };
   [["default", "🙂"], ["smile", "😊"], ["happy", "🌟"], ["panic", "💦"]].forEach(([k, lb]) => {
-    const b = el("button", "scm-expr-b" + (state.ui.mallExpr === k ? " on" : ""), lb);
+    const _fs = (typeof mimiAvatarStyle === "function") ? mimiAvatarStyle(k) : "";
+    const b = el("button", "scm-expr-b" + (_fs ? " face" : "") + (state.ui.mallExpr === k ? " on" : ""), _fs ? `<span class="scm-expr-face" style="${_fs.replace(/"/g, "&quot;")}"></span>` : lb);
+    b.title = _exN[k]; b.setAttribute("aria-label", "表情：" + _exN[k]);
     b.onclick = () => { state.ui.mallExpr = k; renderMall(); setTimeout(() => _scmScrollTo(".scm-fit"), 20); };
     seg.appendChild(b);
   });
@@ -320,8 +336,8 @@ function _scmFitting() {
   if (sel.acquire.free) acq = "いつでも着られる基本衣装";
   else if (sel.acquire.price != null) acq = owned ? "購入済み" : `価格 <b>${fmtCoins(sel.acquire.price)}</b>`;
   else if (sel.acquire.assets != null) acq = owned ? "解放済み" : `総資産 <b>${fmtCoins(sel.acquire.assets)}</b> で解放`;
-  else if (sel.acquire.travel) acq = owned ? "旅の証（獲得済み）" : "📔 旅ノートで<b>全エリア制覇</b>すると手に入る";   // ★T3
-  else if (sel.acquire.epilogue) acq = owned ? "決戦の装束（授かった）" : "⚔️ 終章、島のみんなから<b>贈られる</b>一着";   // 竜帝の戴冠衣＝買えない
+  else if (sel.acquire.travel) acq = owned ? "旅の証（獲得済み）" : _scmE("📔 旅ノートで<b>全エリア制覇</b>すると手に入る");   // ★T3
+  else if (sel.acquire.epilogue) acq = owned ? "決戦の装束（授かった）" : _scmE("⚔️ 終章、島のみんなから<b>贈られる</b>一着");   // 竜帝の戴冠衣＝買えない
   else acq = "";
   info.innerHTML = `<div class="scm-fit-nm">${_scmName(sel)}</div><div class="scm-fit-fl">${_scmFlavor(sel)}</div>${_scmSwatchHtml(sel)}<div class="scm-fit-acq">${acq}</div>`;
   // ★衣装ミッション＋ご褒美CG：達成していれば開けてから、ミッション列を差し込む（持っている衣装だけ）
@@ -336,7 +352,7 @@ function _scmFitting() {
   const cta = el("div", "scm-fit-cta");
   if (isWorn) {
     cta.appendChild(el("div", "scm-worn", "✓ いま着ています"));
-    const hb = el("button", "scm-btn ghost", "🏠 ホームで見る"); hb.onclick = () => renderHome();
+    const hb = el("button", "scm-btn ghost", _scmE("🏠 ホームで見る")); hb.onclick = () => renderHome();
     cta.appendChild(hb);
   } else if (owned) {
     const wb = el("button", "scm-btn primary", "この服に着替える");
@@ -344,7 +360,7 @@ function _scmFitting() {
     cta.appendChild(wb);
   } else if (sel.acquire.price != null) {
     const poor = (state.player.coins || 0) < sel.acquire.price;
-    const bb = el("button", "scm-btn primary" + (poor ? " poor" : ""), `🛒 ${fmtCoins(sel.acquire.price)} で購入して着る`);
+    const bb = el("button", "scm-btn primary" + (poor ? " poor" : ""), `${_scmGi("cart", "🛒 ")}${fmtCoins(sel.acquire.price)} で購入して着る`);
     bb.onclick = () => {
       const r = buyOutfit(sel.id);
       if (r.ok) {
@@ -367,7 +383,7 @@ function _scmFitting() {
         `買うと、お財布は <b>${fmtCoins(_left)}</b> コインに`));
     }
   } else if (sel.acquire.assets != null) {
-    cta.appendChild(el("div", "scm-lockmsg", `🔒 総資産 ${fmtCoins(sel.acquire.assets)} で解放`));
+    cta.appendChild(el("div", "scm-lockmsg", `${_scmGi("lock", "🔒 ")}総資産 ${fmtCoins(sel.acquire.assets)} で解放`));
   }
   info.appendChild(cta);
   card.appendChild(info);
@@ -404,10 +420,10 @@ function _scmShops() {
     let chip = "";
     if (oWorn) chip = `<span class="scm-cardchip worn">着用中</span>`;
     else if (oOwned) chip = `<span class="scm-cardchip owned">所持</span>`;
-    else if (o.acquire.price != null) chip = `<span class="scm-cardchip price">🪙${fmtCoins(o.acquire.price)}</span>`;
-    else if (o.acquire.assets != null) chip = `<span class="scm-cardchip lock">🔒</span>`;
-    else if (o.acquire.travel) chip = `<span class="scm-cardchip lock">📔</span>`;   // ★T3 旅の証
-    else if (o.acquire.epilogue) chip = `<span class="scm-cardchip lock">⚔️</span>`;  // 竜帝の戴冠衣＝終章のイベント
+    else if (o.acquire.price != null) chip = `<span class="scm-cardchip price">${_scmE("🪙")}${fmtCoins(o.acquire.price)}</span>`;
+    else if (o.acquire.assets != null) chip = `<span class="scm-cardchip lock">${_scmGi("lock", "🔒")}</span>`;
+    else if (o.acquire.travel) chip = `<span class="scm-cardchip lock">${_scmGi("book", "📔")}</span>`;   // ★T3 旅の証
+    else if (o.acquire.epilogue) chip = `<span class="scm-cardchip lock">${_scmGi("swords", "⚔️")}</span>`;  // 竜帝の戴冠衣＝終章のイベント
     card.innerHTML =
       `<div class="scm-card-img${oOwned ? "" : " silhouette"}"><img alt="${_scmName(o)}" src="${outfitImg(o.id, "default")}" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">${chip}</div>` +
       `<div class="scm-card-nm">${_scmName(o)}</div>`;
@@ -483,7 +499,7 @@ function _scmSecTitle(jp, en) { const t = el("div", "scm-sectitle"); t.innerHTML
 // ブラウザ標準の prompt はスマホで浮くので、ゲーム内の確認ポップに入力欄を載せる。
 function _scmSearch() {
   let inp = null;
-  showNavConfirm("🔍", "衣装名で検索",
+  showNavConfirm(_scmGi("search", "🔍"), "衣装名で検索",
     `<input class="scm-search-in" type="search" enterkeyhint="search" placeholder="一部でOK（例：デニム）">`,
     () => _scmSearchRun(inp ? inp.value : ""), "さがす");
   inp = document.querySelector(".navpop .scm-search-in");
@@ -504,7 +520,7 @@ function _scmNews() {
   const rows = newest.map(o => `<div class="mm-row"><span class="mm-ic">🆕</span><div><b>${_scmName(o)}</b><small>${_scmFlavor(o)}</small></div></div>`).join("");
   _scmInfo("📰 ショップニュース", rows + `<div class="mm-row"><span class="mm-ic">🛍️</span><div><b>新作、続々入荷中！</b><small>「新着」フィルタからどうぞ。</small></div></div>`);
 }
-function _scmInfo(title, html) { if (typeof showInfoPopup === "function") showInfoPopup(title, html); }
+function _scmInfo(title, html) { if (typeof rpgGiStyle === "function") rpgGiStyle(); if (typeof showInfoPopup === "function") showInfoPopup(_scmE(title), _scmE(html)); }
 function _scmHelp() {
   _scmInfo("🛍️ MIMI MALL の遊び方",
     `<div class="mm-row"><span class="mm-ic">🪙</span><div><b>おさいふ ${fmtCoins(state.player.coins || 0)}</b><small>服はコインで購入。着替えは何度でも無料。</small></div></div>` +

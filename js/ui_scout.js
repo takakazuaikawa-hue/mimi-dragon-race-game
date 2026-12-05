@@ -16,12 +16,31 @@ let _scoutMeetLoc = null;  // 交渉中のロケ
 // ★遊びかたは短く。ここは「困ったときに開く」場所であって、遊ぶ前に読ませる
 //   説明書ではない（ユーザー指摘：読んでも大したことがない文章が多く、読む気が失せる）。
 //   旧版は7項目・約400字あり、しかも廃止した「交渉術」を説明したままの嘘になっていた。
+// ★見た目だけの追加CSS（2026-12-06・絵文字→線のアイコン）。地形は地図ピン、旅費は共通の金貨（giCoin）。
+function _scIconCss() {
+  if (typeof document === "undefined" || document.getElementById("gi-scout")) return;
+  const st = document.createElement("style"); st.id = "gi-scout";
+  st.textContent =
+    ".sc-loc-ic.sc-pin{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;font-size:15px;" +
+      "border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:linear-gradient(135deg,#f6d27a,#c9902f);color:#2a1d08;" +
+      "box-shadow:0 2px 6px rgba(0,0,0,.45),inset 0 0 0 1.5px rgba(255,255,255,.35);filter:none}" +
+    ".sc-loc-ic.sc-pin .gi{transform:rotate(45deg);width:16px;height:16px;vertical-align:0}" +
+    ".sc-loc--locked .sc-loc-ic.sc-pin{background:#3a434a;color:#9aa6ae}" +
+    ".sc-loc.has-photo .sc-loc-ic.sc-pin{font-size:15px}" +
+    ".sp-ic .gi,.sg-ic .gi{width:24px;height:24px;vertical-align:0;color:#ffe6a8}" +
+    ".sp-tag .gi,.sc-sec .gi,.stable-sec .gi,.scout-bar .gi,.sc-cost .gi,.sc-meter-l .gi,.sc-lore-t .gi,.scw-lore .gi,.sc-memo .gi,.sc-discover .gi,.sc-nearwin .gi,.scw-sub .gi{width:1.1em;height:1.1em;margin-right:3px;vertical-align:-.2em}" +
+    ".sc-loc-hintb .gi{width:1em;height:1em;margin-right:3px;vertical-align:-.14em}" +
+    "#app h2 > .gi.sc-h{width:1em;height:1em;margin-right:6px;vertical-align:-.12em;color:#ffe6a8}" +
+    ".mm-ic .gi{vertical-align:-.15em}";
+  document.head.appendChild(st);
+}
+try { if (typeof document !== "undefined") setTimeout(() => _scIconCss(), 0); } catch (e) {}
 function showScoutHelp() {
-  showInfoPopup("🔍 竜と仲よくなる",
+  showInfoPopup("竜と仲よくなる",
     // ★2026-09-24：旧「向いた方を押す／満ちたら踊る」（廃止したダンス方式）の説明が残っていた＝今の「しのびあし」に合わせた
-    `<div class="mm-row"><span class="mm-ic">🌾</span><div><b>しのびあしで近づく</b><small>竜に見られないよう、草やぶや岩のかげを伝って近づく。黄色いマスは見られている。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">♡</span><div><b>竜のよこで話しかける</b><small>♡のマスに立ったら、話題を3つから選ぶ。好きな話題は竜ごとに決まっている。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">🍃</span><div><b>断られても平気</b><small>竜は消えない。何度でも会いにいける。</small></div></div>` +
+    `<div class="mm-row"><span class="mm-ic">${gi("footprints")}</span><div><b>しのびあしで近づく</b><small>竜に見られないよう、草やぶや岩のかげを伝って近づく。黄色いマスは見られている。</small></div></div>` +
+    `<div class="mm-row"><span class="mm-ic">${gi("heart")}</span><div><b>竜のよこで話しかける</b><small>♡のマスに立ったら、話題を3つから選ぶ。好きな話題は竜ごとに決まっている。</small></div></div>` +
+    `<div class="mm-row"><span class="mm-ic">${gi("refresh")}</span><div><b>断られても平気</b><small>竜は消えない。何度でも会いにいける。</small></div></div>` +
     `<div class="mm-note">この遊びはレースの着順・オッズ・配当に影響しません。</div>`);
 }
 
@@ -33,13 +52,14 @@ function renderScout() {
       renderCollection(); return;
     }
     if (typeof renderHome === "function") renderHome();
-    if (typeof showInfoPopup === "function") showInfoPopup("🐉 ドラゴンスカウト",
-      `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ開いていません</b><small>レースを勝ち進み、相棒と出会うと、新しい竜を探しに行けるようになります。</small></div></div>`);
+    if (typeof showInfoPopup === "function") showInfoPopup("ドラゴンスカウト",
+      `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ開いていません</b><small>レースを勝ち進み、相棒と出会うと、新しい竜を探しに行けるようになります。</small></div></div>`);
     return;
   }
   state.ui.screen = "scout";
+  _scIconCss();
   const app = beginScreen();
-  const h2 = el("h2", null, "🔍 竜スカウト <button class=\"info-q\" title=\"読み合いのルール\">？</button>");
+  const h2 = el("h2", null, gi("search", "sc-h") + "竜スカウト <button class=\"info-q\" title=\"読み合いのルール\">？</button>");
   h2.querySelector(".info-q").onclick = () => showScoutHelp();
   app.appendChild(h2);
   app.appendChild(el("div", "as-hint2", "竜のうごきを読んで、心を開かせる。"));
@@ -51,7 +71,7 @@ function renderScout() {
   }
 
   const owned = Object.keys(state.player.collection || {}).filter(id => id !== "poro" && state.player.collection[id] && state.player.collection[id].scouted).length;   // スカウトで仲間にした竜だけ（見ただけの竜は数えない）
-  app.appendChild(el("div", "scout-bar", `🏠 龍舎の竜：<b>${owned}</b>頭　｜　🪙 <b>${(state.player.coins || 0).toLocaleString("ja-JP")}</b>`));
+  app.appendChild(el("div", "scout-bar", `${gi("home")}龍舎の竜：<b>${owned}</b>頭　｜　${giCoin()} <b>${(state.player.coins || 0).toLocaleString("ja-JP")}</b>`));
 
   if (typeof chapterRead === "function" && chapterRead("5") && typeof stalkReportDepart === "function" && typeof SHINGAN_ROSTER !== "undefined") {
     const missing = SHINGAN_ROSTER.filter(r => r.id !== "poro" && !(state.player.collection[r.id] && state.player.collection[r.id].scouted));
@@ -74,7 +94,7 @@ function renderScout() {
     }
   }
 
-  app.appendChild(el("div", "stable-sec", "📍 旅に出る場所をえらぶ"));
+  app.appendChild(el("div", "stable-sec", gi("map") + "旅に出る場所をえらぶ"));
   const grid = el("div", "sc-loc-grid");
   // 崑崙の地図「竜の気配」から来たときは、その場所のカードを印つきで目立たせて画面内に寄せる（一度きり）。
   const fromHint = state.ui.scoutFrom || null;
@@ -90,23 +110,23 @@ function renderScout() {
       const cost = loc.cost || 0;
       const canPay = (state.player.coins || 0) >= cost;
       const card = el("button", "sc-loc" + (allDone ? " sc-loc--done" : (canPay ? "" : " sc-loc--poor")),
-        `<span class="sc-loc-ic">${loc.ic}</span>` +
+        `<span class="sc-loc-ic sc-pin">${_emo2gi(loc.ic, "pin")}</span>` +
         `<span class="sc-loc-bd"><b>${loc.name}</b><i class="sc-loc-tier">${loc.tier}</i>` +
-          (allDone ? "" : `<i class="sc-loc-cost">旅費 🪙${cost.toLocaleString("ja-JP")}</i>`) + `</span>` +
+          (allDone ? "" : `<i class="sc-loc-cost">旅費 ${giCoin()}${cost.toLocaleString("ja-JP")}</i>`) + `</span>` +
         `<span class="sc-loc-mood">${loc.mood}</span>` +
-        `<span class="sc-loc-cnt">${allDone ? "✓ この場の竜とは みんな仲良し" : `棲む竜 <b>${all.length}</b>頭・出会い <b>${done}</b>`}</span>`);
+        `<span class="sc-loc-cnt">${allDone ? gi("check") + " この場の竜とは みんな仲良し" : `棲む竜 <b>${all.length}</b>頭・出会い <b>${done}</b>`}</span>`);
       card.onclick = () => scoutEnterLocation(loc.id);
       // 場所の景色＝崑崙の地図と同じ写真（旧＝絵文字＋文字だけで、地図の写真カードと比べて仮組みに見えた）
       if (SCOUT_LOC_PHOTO[loc.id]) { card.classList.add("has-photo"); card.style.setProperty("--ph", `url('images/konron/spots/${SCOUT_LOC_PHOTO[loc.id]}.webp')`); }
       if (fromHint === loc.id) {
         card.classList.add("sc-loc--hint");
-        card.insertAdjacentHTML("afterbegin", `<span class="sc-loc-hintb">🐾 気配のした場所</span>`);
+        card.insertAdjacentHTML("afterbegin", `<span class="sc-loc-hintb">${gi("paw")}気配のした場所</span>`);
         hintCard = card;
       }
       grid.appendChild(card);
     } else {
       const card = el("div", "sc-loc sc-loc--locked",
-        `<span class="sc-loc-ic">🔒</span>` +
+        `<span class="sc-loc-ic sc-pin">${gi("lock")}</span>` +
         `<span class="sc-loc-bd"><b>？？？</b><i class="sc-loc-tier">${loc.tier}</i></span>` +
         `<span class="sc-loc-mood">まだ行けない場所。</span>` +
         `<span class="sc-loc-cnt">${loc.unlockLabel}</span>`);
@@ -118,10 +138,10 @@ function renderScout() {
 
   const actions = el("div", "actions");
   if (fromHint && typeof renderKonronMap === "function") {
-    const mapBtn = el("button", "secondary", "🗺️ 地図へ戻る"); mapBtn.onclick = () => renderKonronMap();
+    const mapBtn = el("button", "secondary", gi("map") + " 地図へ戻る"); mapBtn.onclick = () => renderKonronMap();
     actions.appendChild(mapBtn);
   }
-  const stBtn = el("button", "secondary", "🏠 龍舎へ"); stBtn.onclick = () => { if (typeof renderStable === "function") renderStable(); };
+  const stBtn = el("button", "secondary", gi("home") + " 龍舎へ"); stBtn.onclick = () => { if (typeof renderStable === "function") renderStable(); };
   const back = el("button", null, "ホームへ戻る"); back.onclick = () => renderHome();
   actions.appendChild(stBtn); actions.appendChild(back);
   app.appendChild(actions);
@@ -134,8 +154,8 @@ function scoutEnterLocation(locId) {
   const loc = scoutLocation(locId);
   const pool = unscoutedAtLocation(locId);
   if (!pool.length) {
-    showInfoPopup(`${loc.ic} ${loc.name}`,
-      `<div class="mm-row"><span class="mm-ic">✓</span><div><b>この場の竜とは、もう みんな仲良くなった。</b><small>別の場所をのぞいてみよう。</small></div></div>`);
+    showInfoPopup(`${loc.name}`,
+      `<div class="mm-row"><span class="mm-ic">${gi("check")}</span><div><b>この場の竜とは、もう みんな仲良くなった。</b><small>別の場所をのぞいてみよう。</small></div></div>`);
     return;
   }
   _scoutMeetLoc = locId; _scoutGiftMeal = null;
@@ -155,21 +175,21 @@ function _scoutRenderProbe() {
   head.innerHTML =
     bg +
     `<div class="sc-stage-vig"></div>` +
-    `<div class="sc-probe-t"><b>${loc.ic} ${loc.name}</b><small>${loc.mood}</small></div>`;
+    `<div class="sc-probe-t"><b>${_emo2gi(loc.ic, "pin")} ${loc.name}</b><small>${loc.mood}</small></div>`;
   app.appendChild(head);
 
   // 手土産＝実食済みメニューから1品（大好物なら特大効果）。持たずに行ってもよい。
   const eaten = (typeof MEALS !== "undefined" && typeof mealEaten === "function")
     ? MEALS.filter(m => !m.quiz && mealEaten(m.id)) : [];
   if (eaten.length) {
-    app.appendChild(el("div", "sc-sec", "🎁 手土産をひとつ持っていく？"));
+    app.appendChild(el("div", "sc-sec", gi("gift") + "手土産をひとつ持っていく？"));
     const row = el("div", "sc-gift-row");
     const mk = (m) => {
       const price = (m && typeof mealPrice === "function") ? mealPrice(m) : 0;
       const on = _scoutGiftMeal && m && _scoutGiftMeal.id === m.id;
       const b = el("button", "sc-gift" + (on ? " on" : ""),
-        m ? `<span class="sg-ic">${m.icon || "🍽"}</span><span class="sg-nm">${m.name}</span><small>−${price.toLocaleString("ja-JP")}</small>`
-          : `<span class="sg-ic">🚫</span><span class="sg-nm">持たない</span><small>0</small>`);
+        m ? `<span class="sg-ic">${_emo2gi(m.icon, "meal")}</span><span class="sg-nm">${m.name}</span><small>−${price.toLocaleString("ja-JP")}</small>`
+          : `<span class="sg-ic">${gi("close")}</span><span class="sg-nm">持たない</span><small>0</small>`);
       b.onclick = () => { _scoutGiftMeal = (on || !m) ? null : m; _scoutRenderProbe(); };
       return b;
     };
@@ -179,7 +199,7 @@ function _scoutRenderProbe() {
   }
 
   // 探し方3択
-  app.appendChild(el("div", "sc-sec", "🔎 どうやって探す？"));
+  app.appendChild(el("div", "sc-sec", gi("search") + "どうやって探す？"));
   const cost = loc.cost || 0;
   const giftCost = (_scoutGiftMeal && typeof mealPrice === "function") ? mealPrice(_scoutGiftMeal) : 0;
   const total = cost + giftCost;
@@ -187,15 +207,15 @@ function _scoutRenderProbe() {
   const list = el("div", "sc-probe-list");
   probes.forEach(p => {
     const b = el("button", "sc-probe" + (canPay ? "" : " poor"),
-      `<span class="sp-ic">${p.ic}</span>` +
+      `<span class="sp-ic">${_emo2gi(p.ic, "search")}</span>` +
       `<span class="sp-bd"><b>${p.name}</b><small>${p.fl}</small></span>` +
-      `<span class="sp-tag">${p.wary < 0 ? "🕊️ 警戒うすめ" : p.wary > 0 ? "⚡ 警戒つよめ" : "🎯 素直"}</span>`);
+      `<span class="sp-tag">${p.wary < 0 ? gi("leaf") + "警戒うすめ" : p.wary > 0 ? gi("zap") + "警戒つよめ" : gi("target") + "素直"}</span>`);
     b.onclick = () => { if (canPay) _scoutDoProbe(p.id); };
     list.appendChild(b);
   });
   app.appendChild(list);
   app.appendChild(el("div", "sc-cost",
-    `🪙 旅費 <b>${cost.toLocaleString("ja-JP")}</b>` +
+    `${giCoin()} 旅費 <b>${cost.toLocaleString("ja-JP")}</b>` +
     (giftCost ? `　＋ 手土産 <b>${giftCost.toLocaleString("ja-JP")}</b>` : "") +
     `　＝ <b>${total.toLocaleString("ja-JP")}</b>　（所持 ${(state.player.coins || 0).toLocaleString("ja-JP")}）` +
     (canPay ? "" : `<span class="sc-poor-note">コインが足りません</span>`)));
@@ -295,7 +315,7 @@ function _scoutRenderEncounter(first, lastReaction, fx) {
   stage.innerHTML =
     bg +
     `<div class="sc-stage-vig"></div>` +
-    `<div class="sc-meet-tag"><b>${d.name}</b><small>${loc.ic} ${loc.name}・気性 ${typeof poroTemperLabel === "function" ? poroTemperLabel(d) : "—"}</small></div>` +
+    `<div class="sc-meet-tag"><b>${d.name}</b><small>${_emo2gi(loc.ic, "pin")} ${loc.name}・気性 ${typeof poroTemperLabel === "function" ? poroTemperLabel(d) : "—"}</small></div>` +
     `<div class="sc-drg-wrap${dist}${first ? " sc-reveal" : ""}${fx.outcome ? " " + (SCOUT_FX_CLASS[fx.outcome] || "") : ""}" style="--dc:${(typeof dragonColor === "function") ? dragonColor(d) : (d.color || "#caa24a")}">` +
       `<img class="sc-drg" alt="">` +
     `</div>` +
@@ -310,13 +330,13 @@ function _scoutRenderEncounter(first, lastReaction, fx) {
   // 探索の手ごたえ→遭遇の一文（“どう探したか”が物語になる）
   if (first) {
     if (fx.probe) app.appendChild(el("div", "sc-probe-log", `${fx.probe.ic} ${fx.probe.hit}`));
-    app.appendChild(el("div", "sc-discover", `🐾 ${loc.mood.replace(/。$/, "")}——<b>${d.name}</b>が、そっと姿を見せた。`));
+    app.appendChild(el("div", "sc-discover", `${gi("paw")}${loc.mood.replace(/。$/, "")}——<b>${d.name}</b>が、そっと姿を見せた。`));
     if (fx.probeFind) {
       const fd = el("div", "sc-find",
-        `👀 <b>小発見</b>：この地にはもう一頭、<b>${fx.probeFind.name}</b> が棲んでいるらしい。`);
+        `${gi("eye")}<b>小発見</b>：この地にはもう一頭、<b>${fx.probeFind.name}</b> が棲んでいるらしい。`);
       // P2-10：見つけた相手をその場で図鑑に確認できる（既知の断章があれば読める）
       if (typeof showDragonDetail === "function") {
-        const b = el("button", "sc-find-go", "📖 図鑑で見る");
+        const b = el("button", "sc-find-go", gi("book") + " 図鑑で見る");
         b.onclick = () => showDragonDetail(fx.probeFind.id);
         fd.appendChild(b);
       }
@@ -327,28 +347,28 @@ function _scoutRenderEncounter(first, lastReaction, fx) {
   // ── 緊張のデュアルゲージ（成立/逃走マーカー＋デルタ演出＋大詰めパルス）──
   const meters = el("div", "sc-meters");
   meters.innerHTML =
-    _scoutBar("💗 信頼", sess.trust, SCOUT_TRUST_GOAL, "sc-trust", "成立", fx.dt, nearWin) +
-    _scoutBar("⚠️ 警戒", sess.wary, SCOUT_WARY_MAX, "sc-wary", "逃走", fx.dw, false);
+    _scoutBar(gi("heart") + "信頼", sess.trust, SCOUT_TRUST_GOAL, "sc-trust", "成立", fx.dt, nearWin) +
+    _scoutBar(gi("eye") + "警戒", sess.wary, SCOUT_WARY_MAX, "sc-wary", "逃走", fx.dw, false);
   app.appendChild(meters);
-  if (nearWin) app.appendChild(el("div", "sc-nearwin", "✨ あと少しで、心が通じそう……！"));
+  if (nearWin) app.appendChild(el("div", "sc-nearwin", gi("sparkles") + "あと少しで、心が通じそう……！"));
 
   // 直前の反応（竜の返事）
   if (lastReaction) app.appendChild(el("div", "sc-react", lastReaction));
   // 📓 新しくメモできた瞬間＝上達の手ざわり
   if (fx.memoNew) app.appendChild(el("div", "sc-memo-new",
-    `📓 メモした：<b style="color:${SCOUT_CAT_COLOR[fx.memoNew] || "#caa24a"}">${fx.memoNew}</b> の技が、この子には効く。`));
+    `${gi("notebook")}メモした：<b style="color:${SCOUT_CAT_COLOR[fx.memoNew] || "#caa24a"}">${fx.memoNew}</b> の技が、この子には効く。`));
 
   // 📜 伝承（スカウト体験の核＝竜ごとの読み物が少しずつ解禁され図鑑に集まる）
   //   新規解禁＝金の演出つき／再訪の初手＝既知の断章Iを静かに再掲（読み返せる）。
   const loreT = (typeof dragonLoreTexts === "function") ? dragonLoreTexts(d.id) : null;
   if (fx.lore) {
     const lp = el("div", "sc-lore new");
-    lp.innerHTML = `<div class="sc-lore-t">📜 ${DRAGON_LORE_TITLES[(fx.loreLv || 1) - 1]}——図鑑に刻まれた</div>` +
+    lp.innerHTML = `<div class="sc-lore-t">${gi("scroll")}${DRAGON_LORE_TITLES[(fx.loreLv || 1) - 1]}——図鑑に刻まれた</div>` +
       `<div class="sc-lore-tx">${fx.lore}</div>`;
     app.appendChild(lp);
   } else if (first && loreT && typeof dragonLoreLv === "function" && dragonLoreLv(d.id) >= 1) {
     const lp = el("div", "sc-lore");
-    lp.innerHTML = `<div class="sc-lore-t">📜 島の噂</div><div class="sc-lore-tx">${loreT[0]}</div>`;
+    lp.innerHTML = `<div class="sc-lore-t">${gi("scroll")}島の噂</div><div class="sc-lore-tx">${loreT[0]}</div>`;
     app.appendChild(lp);
   }
 
@@ -363,7 +383,7 @@ function _scoutRenderEncounter(first, lastReaction, fx) {
   //   初回は「発見」を読ませて、ボタンでゲームに入る＝物語としても素直。
   if (first && !sess.started) {
     const go = el("div", "actions");
-    const b1 = el("button", "sc-start", "🗣️ 話しかけてみる ▶");
+    const b1 = el("button", "sc-start", gi("comment") + " 話しかけてみる ▶");
     b1.onclick = () => { sess.started = true; _scoutRenderEncounter(false, null, {}); };
     go.appendChild(b1);
     app.appendChild(go);
@@ -382,7 +402,7 @@ function _scoutRenderEncounter(first, lastReaction, fx) {
     // 手土産＝1回だけの切り札。話しかけの最中にいつでも切れる。
     if (sess.gift && !sess.usedGift) {
       const exWrap = el("div", "sc-extras");
-      const g = el("button", "sc-extra sc-extra--gift", `<span>🎁</span> ${sess.gift.name}を差し出す`);
+      const g = el("button", "sc-extra sc-extra--gift", `<span>${gi("gift")}</span> ${sess.gift.name}を差し出す`);
       g.onclick = () => _scoutGive();
       exWrap.appendChild(g);
       app.appendChild(exWrap);
@@ -400,7 +420,7 @@ function _scoutRenderEncounter(first, lastReaction, fx) {
   // ★交渉メモ（学習）＝この竜に前回効いた技カテゴリ。再訪ほど有利になる＝上達の可視化。
   const memo = (typeof scoutMemoGet === "function") ? scoutMemoGet(d.id) : [];
   app.appendChild(el("div", "sc-hand-lbl",
-    "交渉術をえらぶ" + (memo.length ? `<span class="sc-memo">📓 メモ：${memo.map(c => `<i style="color:${SCOUT_CAT_COLOR[c] || "#caa24a"}">${c}</i>`).join("・")} が効いた</span>` : "")));
+    "交渉術をえらぶ" + (memo.length ? `<span class="sc-memo">${gi("notebook")}メモ：${memo.map(c => `<i style="color:${SCOUT_CAT_COLOR[c] || "#caa24a"}">${c}</i>`).join("・")} が効いた</span>` : "")));
   const handWrap = el("div", "sc-hand");
   hand.forEach(a => {
     const known = memo.indexOf(a.cat) >= 0;
@@ -422,7 +442,7 @@ function _scoutRenderEncounter(first, lastReaction, fx) {
   const exWrap = el("div", "sc-extras");
   // 🎁 手土産＝持参していれば1回だけ切れる強カード（大好物なら特大）
   if (sess.gift && !sess.usedGift) {
-    const g = el("button", "sc-extra sc-extra--gift", `<span>🎁</span> ${sess.gift.name}を差し出す`);
+    const g = el("button", "sc-extra sc-extra--gift", `<span>${gi("gift")}</span> ${sess.gift.name}を差し出す`);
     g.onclick = () => _scoutGive();
     exWrap.appendChild(g);
   }
@@ -550,13 +570,13 @@ function _scoutWinPop(d, isNew, loreNew) {
   const ov = el("div", "navpop-ov");
   const box = el("div", "navpop infopop scw-pop " + T.cls);
   box.innerHTML =
-    `<div class="navpop-t">🤝 ${d.name}と ともだちに！</div>` +
+    `<div class="navpop-t">${d.name}と ともだちに！</div>` +
     `<div class="scw-art"><div class="scw-ring"></div><img class="scw-img" alt=""></div>` +   // カードが作れない時の従来表示（下で差し替え）
-    `<div class="scw-sub">${T.nm ? `✨${T.nm}クラス・` : ""}気性 ${temper}</div>` +
-    (loreNew ? `<div class="scw-lore">📜 断章IIIが図鑑に増えた</div>` : "");
+    `<div class="scw-sub">${T.nm ? `${gi("sparkles")}${T.nm}クラス・` : ""}気性 ${temper}</div>` +
+    (loreNew ? `<div class="scw-lore">${gi("scroll")}断章IIIが図鑑に増えた</div>` : "");
   const btns = el("div", "navpop-btns");
   // 📖 図鑑は**上に重ねて**開く（閉じれば成立ポップに戻る＝八竜集結の結線を壊さない）。
-  const colBtn = el("button", "secondary scw-col", "📖 図鑑で見る");
+  const colBtn = el("button", "secondary scw-col", gi("book") + " 図鑑で見る");
   colBtn.onclick = () => { if (typeof showDragonDetail === "function") showDragonDetail(d.id); };
   const ok = el("button", "navpop-go", "わかった！");
   const close = () => { ov.remove(); if (!_maybeEightAssembly(isNew)) renderScout(); };
@@ -609,12 +629,12 @@ function _scoutLose() {
   const m = (sess && SCOUT_MOODS[sess.mood]) || null;
   const memo = (typeof scoutMemoGet === "function") ? scoutMemoGet(d.id) : [];
   _scoutSess = null;
-  showInfoPopup(`💨 ${d.name} は去っていった……`,
-    `<div class="mm-row"><span class="mm-ic">🍃</span><div><b>警戒を解けなかった。</b><small>竜は逃げただけ。何度でも会いにいける（失うのは旅費だけ）。</small></div></div>` +
+  showInfoPopup(`${d.name} は去っていった……`,
+    `<div class="mm-row"><span class="mm-ic">${gi("wind")}</span><div><b>警戒を解けなかった。</b><small>竜は逃げただけ。何度でも会いにいける（失うのは旅費だけ）。</small></div></div>` +
     (m ? `<div class="sc-lose-read"><b>${m.ic || "🐲"} 今日は「${m.name}」の気分だったらしい。</b>` +
          `<span>${(m.reads || [""])[0] || ""}</span></div>` : "") +
     (memo.length
-      ? `<div class="mm-row"><span class="mm-ic">📓</span><div><b>メモに残った</b><small>この子には <u>${memo.join("・")}</u> の技が効いた。次はそこから。</small></div></div>`
-      : `<div class="mm-row"><span class="mm-ic">💡</span><div><b>次の一手</b><small>迷ったら「👀観察」で気持ちを確かめてから動くのも手。</small></div></div>`),
+      ? `<div class="mm-row"><span class="mm-ic">${gi("notebook")}</span><div><b>メモに残った</b><small>この子には <u>${memo.join("・")}</u> の技が効いた。次はそこから。</small></div></div>`
+      : `<div class="mm-row"><span class="mm-ic">${gi("lightbulb")}</span><div><b>次の一手</b><small>迷ったら「👀観察」で気持ちを確かめてから動くのも手。</small></div></div>`),
     () => renderScout());
 }
