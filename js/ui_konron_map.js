@@ -1231,6 +1231,7 @@ function _kmRenderPanel() {
     if (discoveryHost && typeof appendIslandDiscoveryPlace === "function") appendIslandDiscoveryPlace(discoveryHost, _kmSpot);
     if (typeof kmTourBindAreaMap === "function") kmTourBindAreaMap(panel);
     if (typeof kmTourBindNearby === "function") kmTourBindNearby(panel);
+    if (open && typeof kmTourPlaySpot === "function") kmTourPlaySpot(panel, _kmSpot);   // 島あそび（釣り・顔なじみ・おみやげ…）
     const bk = panel.querySelector(".km-areaback");
     if (bk) bk.onclick = () => { _kmSpot = null; _kmRenderPanel(); };
     const ser = panel.querySelector("button.km-serial");

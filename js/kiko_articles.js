@@ -70,6 +70,8 @@ function _kikoSeed(s) {
 }
 function _kikoPick(arr, seed) { return (arr && arr.length) ? arr[_kikoSeed(seed) % arr.length] : ""; }
 function _kikoCoins(n) { try { return (typeof fmtCoins === "function") ? fmtCoins(n) : (n + "コイン"); } catch (e) { return n + "コイン"; } }
+// 島あそびの材料の「一緒にいた人」＝会えている人のキーだけが入っている（送る側が kmTourCompanion で絞る）
+function _kikoWith(k) { var N = { sake: "サケさん", mizu: "ミズさん", sumika: "スミカさん", makura: "マクラさん", celestia: "セレスティアさん", poro: "ポロ" }; return (k && N[k]) || ""; }
 function _kikoFind(mats, t) { for (var i = mats.length - 1; i >= 0; i--) if (mats[i].t === t) return mats[i]; return null; }
 
 // ★§2接続：まだ出会っていない一皿の「うわさ」を1行だけ拾う（食レポ回の結びに置く）。
@@ -283,6 +285,168 @@ var KIKO_CUTS = [
     },
     photo: function (d) { return d.src || ""; }
   },
+  // ═════ 🎒 島あそびの回（js/island_play_*.js が IslandPlay.kiko で送る材料・2026-12-06）═════
+  //   島で遊んだことが、そのまま読みものになる。差し込むのは実データ（魚名・場所・品名・人の名前）だけ。
+  // ── ✨ 巡り合わせ回（その日・その時間・その天気だけの景色） ──
+  {
+    id: "ip_meguri", tag: "今日だけの景色",
+    take: function (m) { return _kikoFind(m, "ip_meguri"); },
+    headline: function (d, c) {
+      return _kikoPick([
+        "✨ " + d.spot + "で、" + (d.title || "今日だけの景色") + "に会いました",
+        "✨ たまたま、" + d.spot + "にいてよかった日",
+        "✨ " + (d.title || "見たことのない景色") + "。——" + d.spot + "にて"
+      ], "ipm" + c.seq);
+    },
+    paras: function (d, c) {
+      var w = _kikoWith(d.with);
+      return [
+        (d.line ? d.line + "　" : "") + d.spot + "に着いたら、ちょうど、でした。",
+        _kikoPick([
+          "島の人に聞いたら「その空の日にしか見られないよ」と言われました。同じ場所に明日来ても、もう会えないかもしれない。そう思ったら、写真を撮る手がちょっと震えました。",
+          "わたしが何かをしたわけじゃありません。時間と天気と、わたしがそこにいたことが、たまたま重なっただけ。……だから、うれしいんだと思います。",
+          "この島は、行くたびに違う顔をします。今日の顔は、ちょっとだけ特別でした。"
+        ], "ipmb" + c.seq),
+        w ? (w + "も、しばらく黙って見ていました。帰り道、二人ともなんとなく小声でした。") : "ひとりで見たのが、もったいないような、ひとりでよかったような。帰り道、ずっと空を見ていました。"
+      ];
+    },
+    photo: function (d) { return d.src || ""; }
+  },
+  // ── 👋 顔なじみ回（島の人と知り合った／記念の品をもらった） ──
+  {
+    id: "ip_resident", tag: "島のひと",
+    take: function (m) { return _kikoFind(m, "ip_resident"); },
+    headline: function (d, c) {
+      if (d.gift) return "👋 " + d.name + "さんから、「" + d.gift + "」をもらいました";
+      return _kikoPick([
+        "👋 " + d.spot + "の" + (d.role || "") + "、" + d.name + "さんのこと",
+        "👋 " + d.spot + "で、知り合いがひとり増えました",
+        "👋 「" + (d.topic || "こんにちは") + "」——" + d.name + "さんの話"
+      ], "ipr" + c.seq);
+    },
+    paras: function (d, c) {
+      if (d.gift) return [
+        d.spot + "の" + d.name + "さん。何度も通ううちに、行くと先に手を振ってくれるようになりました。",
+        "今日、帰りぎわに「これ、持っていきな」と渡されたのが、" + d.gift + "です。わたしの宝物入れの、いちばん上に入れました。",
+        "島に知り合いがいる、というのは、思っていたよりずっと心強いです。次に行ったら、何の話をしよう。"
+      ];
+      return [
+        d.spot + "で、" + (d.role ? d.role + "の" : "") + d.name + "さんに声をかけてもらいました。" + (d.topic ? "今日の話は「" + d.topic + "」。" : ""),
+        _kikoPick([
+          "島の人の話は、どこから聞いても、その場所の匂いがします。わたしの知らないこの島の昨日のことを、少しだけ分けてもらいました。",
+          "わたしが異世界から来たと言ったら、「へえ」とだけ言って、普通に続きを話してくれました。それが、なんだかうれしかったです。",
+          "毎日同じ場所で働いている人の目には、わたしの見ている景色の何倍もの景色が入っているんだと思います。"
+        ], "iprb" + c.seq),
+        "また会いに行きます。たぶん、明日も。"
+      ];
+    },
+    photo: function (d) { return d.src || ""; }
+  },
+  // ── 🐟 釣果回（その魚を初めて釣った） ──
+  {
+    id: "ip_fish", tag: "釣り日誌",
+    take: function (m) { return _kikoFind(m, "ip_fish"); },
+    headline: function (d, c) {
+      if ((d.rare || 0) >= 2) return "🐟 まぼろしの" + d.fish + "、釣れました（" + d.spot + "）";
+      return _kikoPick([
+        "🐟 " + d.spot + "で、" + d.fish + "を釣りました",
+        "🐟 " + d.fish + (d.size ? "、" + d.size : "") + "。わたしの釣果です",
+        "🐟 浮きが沈んだ、その一瞬の話"
+      ], "ipf" + c.seq);
+    },
+    paras: function (d, c) {
+      var w = _kikoWith(d.with);
+      return [
+        d.spot + "で糸をたらしていたら、浮きが、すっと沈みました。あわてて合わせて、引いて、引かれて。上がってきたのは" + d.fish + (d.size ? "（" + d.size + "）" : "") + "です。",
+        (d.rare || 0) >= 2
+          ? "あとで島の人に見せたら、目を丸くされました。「それ、めったに上がらないやつだよ」。……わたし、今日いちばんの運を、ここで使ってしまったかもしれません。"
+          : _kikoPick([
+              "魚の名前を覚えるたびに、この島の水のことが少しずつ分かってきます。同じ海でも、場所と時間で、来る魚が違うんです。",
+              "釣りって、待つ遊びなんですね。待っているあいだ、水の色や風の向きばかり見ていました。それも、たぶん釣りのうちです。"
+            ], "ipfb" + c.seq),
+        w ? (w + "が「やるじゃない」みたいな顔をしていました。ちょっと得意です。") : "図鑑に一行増えました。ひとりでにやにやしてしまいました。"
+      ];
+    },
+    photo: function (d) { return d.src || ""; }
+  },
+  // ── 🎁 おみやげ回 ──
+  {
+    id: "ip_omiyage", tag: "おみやげ",
+    take: function (m) { return _kikoFind(m, "ip_omiyage"); },
+    headline: function (d, c) {
+      return _kikoPick([
+        "🎁 " + d.spot + "で、" + d.item + "を連れて帰りました",
+        "🎁 今日のおみやげ：" + d.item,
+        "🎁 棚に、" + d.item + "が増えました"
+      ], "ipo" + c.seq);
+    },
+    paras: function (d, c) {
+      var w = _kikoWith(d.with);
+      return [
+        d.spot + "で見つけた、" + d.item + "。" + (d.note ? d.note : ""),
+        _kikoPick([
+          "おみやげを選ぶのが、こんなに楽しいとは思いませんでした。渡す相手がいなくても、選んでいるあいだは、その場所のことばかり考えているからかもしれません。",
+          "部屋の棚に並べたら、そこだけ" + d.spot + "の空気になりました。物って、場所を連れてくるんですね。"
+        ], "ipob" + c.seq),
+        w ? (w + "に見せたら、ひとこと感想をくれました。それも一緒に、しまっておきます。") : "棚がだんだん埋まっていくのを見るのが、最近のひそかな楽しみです。"
+      ];
+    },
+    photo: function (d) { return d.src || ""; }
+  },
+  // ── 📜 しおり回（今日のお題、ぜんぶ達成） ──
+  {
+    id: "ip_shiori", tag: "旅のしおり",
+    take: function (m) { return _kikoFind(m, "ip_shiori"); },
+    headline: function (d, c) { return (d.streak || 0) >= 3 ? ("📜 しおりの判、" + d.streak + "日つづけて三つそろいました") : "📜 今日のお題、三つぜんぶ！"; },
+    paras: function (d, c) {
+      var t = (d.tasks || []).slice(0, 3);
+      return [
+        "旅のしおりの、今日のお題。" + (t.length ? "「" + t.join("」「") + "」。" : "") + "ぜんぶ、判をもらいました。",
+        "最後の判は" + (d.spot || "島のどこか") + "で。朱色がぱっと広がる瞬間が、たまらなく好きです。",
+        "明日のお題は、明日になるまで分かりません。それが、いい。"
+      ];
+    },
+    photo: function (d) { return d.src || ""; }
+  },
+  // ── 📍 場所あて回（5問ぜんぶ正解） ──
+  {
+    id: "ip_quiz", tag: "地図読み",
+    take: function (m) { return _kikoFind(m, "ip_quiz"); },
+    headline: function (d) { return "📍 「この景色はどこ？」、五問ぜんぶ当てました"; },
+    paras: function (d, c) {
+      var sp = (d.spots || []).slice(0, 5);
+      return [
+        "写真を一枚見て、島のどこかを当てる遊び。今日は五問、ぜんぶ正解でした" + ((d.streak || 0) > 5 ? "（連続" + d.streak + "問）" : "") + "。",
+        sp.length ? ("今日の問題は、" + sp.join("、") + "。歩いたことのある場所は、写真の端っこの石畳だけで分かるようになってきました。") : "歩いたことのある場所は、写真の端っこだけで分かるようになってきました。",
+        "この島の地図が、少しずつ、わたしの頭の中にもできていきます。"
+      ];
+    },
+    photo: function (d) { return d.src || ""; }
+  },
+  // ── 🗺 島めぐりの一日（その日5か所） ──
+  {
+    id: "ip_tourday", tag: "島めぐり",
+    take: function (m) { return _kikoFind(m, "ip_tourday"); },
+    headline: function (d, c) {
+      return _kikoPick([
+        "🗺 " + (d.first || "") + "から" + (d.last || "") + "まで、島をめぐった一日",
+        "🗺 今日は" + ((d.places || []).length || 5) + "か所。足がぱんぱんです",
+        "🗺 " + (d.first || "朝") + "で始まった、長い寄り道"
+      ], "ipt" + c.seq);
+    },
+    paras: function (d, c) {
+      var pl = (d.places || []).slice(0, 7), w = _kikoWith(d.with);
+      return [
+        "今日の道のり：" + (pl.length ? pl.join(" → ") : "島のあちこち") + "。",
+        _kikoPick([
+          "場所を移るたびに、空気の匂いが変わります。港の潮、滝の水、湯けむり。一日でこんなに違う匂いをかいだのは、はじめてかもしれません。",
+          "地図の上で見ると近いのに、歩くと遠い。でも、その途中にあるものが、いちばん覚えていたりします。"
+        ], "iptb" + c.seq),
+        w ? (w + "と一緒でした。最後のほうは、二人とも口数が減っていました。いい疲れ方です。") : "ひとりで歩いた一日。自分の足音が、ずっと友だちでした。"
+      ];
+    },
+    photo: function (d) { return d.src || ""; }
+  },
   // ── 🏝️ 散歩回 ──
   {
     id: "walk", tag: "島さんぽ",
@@ -399,7 +563,8 @@ function kikoMaybeWrite() {
     var mats = p.kikoMat || (p.kikoMat = []);
     var races = p.completedRaces || 0;
     // 1件あればすぐ1本になる素材（勝ち・物語に加えて、すっからかん／クラス昇格／服＝暮らしの節目）
-    var strong = mats.filter(function (m) { return m.t === "bigwin" || m.t === "win" || m.t === "story" || m.t === "broke" || m.t === "rankup" || m.t === "outfit"; });
+    var strong = mats.filter(function (m) { return m.t === "bigwin" || m.t === "win" || m.t === "story" || m.t === "broke" || m.t === "rankup" || m.t === "outfit" ||
+      m.t === "ip_meguri" || m.t === "ip_shiori" || m.t === "ip_tourday" || (m.t === "ip_resident" && m.d && m.d.gift) || (m.t === "ip_fish" && m.d && (m.d.rare || 0) >= 2); });
     var floorDue = (races - (p.kikoLastRace == null ? -KIKO_DAILY_EVERY : p.kikoLastRace)) >= KIKO_DAILY_EVERY;
     if (!(mats.length >= 2 || strong.length >= 1 || floorDue)) return null;
 
@@ -549,7 +714,8 @@ var KIKO_VOICES = {
   ]
 };
 // 切り口→声のプール（無い切り口は近いものへ寄せる）
-var KIKO_VOICE_MAP = { broke: "broke", rankup: "rank", outfit: "fit", win: "win", bigwin: "bigwin", lose: "lose", slump: "lose", meal: "meal", view: "view", walk: "view", story: "story", daily: "daily" };
+var KIKO_VOICE_MAP = { broke: "broke", rankup: "rank", outfit: "fit", win: "win", bigwin: "bigwin", lose: "lose", slump: "lose", meal: "meal", view: "view", walk: "view", story: "story", daily: "daily",
+  ip_meguri: "view", ip_resident: "daily", ip_fish: "view", ip_omiyage: "fit", ip_shiori: "daily", ip_quiz: "daily", ip_tourday: "view" };
 
 function kikoComments(art) {
   var out = [];

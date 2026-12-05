@@ -39,6 +39,51 @@ function _scmGated(o) {
 function _scmHide(o)   { try { return _scmGated(o) && !outfitOwned(o); } catch (e) { return false; } }
 function _scmName(o)   { return _scmHide(o) ? "？？？" : o.name; }
 function _scmFlavor(o) { return _scmHide(o) ? "どんな一着かは、手に入れてからのお楽しみ。" : o.flavor; }
+// ★買う前の手がかり（批評2026-12-06）：通常販売の服は、シルエットのままでも「色・素材・ミミの短評」で比べられるように。
+//   全身絵の解禁（買ってから見える）は維持。特別衣装（条件つき＝_scmGated）は「？」のまま＝ここは使わない。表示だけ。
+//   c＝配色の見本（3色）／f＝生地の一言／m＝ミミの短評（来訪者＝反応と驚きだけ・「〜です/ます」「〜っ！」）
+const SCM_SWATCH = {
+  buniqro:       { c: ["#f2efe8", "#8a9bb0", "#3b3b40"], f: "綿のTシャツ＋キャンバストート", m: "肩の力が抜けて、楽そうですっ！" },
+  dara:          { c: ["#2f3a52", "#efe9df", "#b08d6a"], f: "張りのあるジャケット生地", m: "ちょっと大人っぽく見えるかも…！" },
+  jungle:        { c: ["#4f7a3a", "#c9a46a", "#2e2a20"], f: "葉っぱ飾り＋ざっくり麻", m: "馬券がくっついてます…？" },
+  tarzan:        { c: ["#d6a24a", "#3a2a1a", "#8a5a2e"], f: "ヒョウ柄のフェイクファー", m: "野性味がすごいですっ！" },
+  gymhigh:       { c: ["#1f1f25", "#e8c3c8", "#9aa3ad"], f: "伸びる速乾ジャージー", m: "動いても平気そうですっ！" },
+  drago:         { c: ["#111114", "#3a3a40", "#c9b27a"], f: "黒の上質ウール＋金具", m: "黒ずくめ…背筋が伸びます！" },
+  maumau:        { c: ["#24395e", "#f3efe4", "#9e2b33"], f: "トラッドなニット＋プリーツ", m: "お嬢様の制服みたいですっ" },
+  gymlow:        { c: ["#5b6f9c", "#e9e6e1", "#2a2830"], f: "コットンシャツ＋ジャージ", m: "腰に巻くの、こなれてますね！" },
+  gymmiddle:     { c: ["#d8c2a5", "#a68b6c", "#f1ebe2"], f: "ベージュの吸汗ニット", m: "体の線がきれいに出そう…！" },
+  leonmall:      { c: ["#f2c6cf", "#fbf3ef", "#b98a7a"], f: "ふわふわのカーディガン", m: "さわったら気持ちよさそうですっ" },
+  darugi:        { c: ["#c9c0b6", "#8f8a86", "#eee8e2"], f: "ゆるい裏毛スウェット", m: "このまま寝ちゃいそうです…" },
+  mannel:        { c: ["#a33a32", "#2b2b30", "#e6dccb"], f: "あったかフランネルのチェック", m: "ぬくぬくの音がしますっ！" },
+  merine:        { c: ["#efe4d2", "#7c6a58", "#2c2a2e"], f: "やわらかい上質ニット", m: "触るのがもったいない…！" },
+  draspo:        { c: ["#4b2a66", "#25c0b0", "#f4f0ee"], f: "竜柄のスポーツメッシュ", m: "竜がいます！ 速そうですっ" },
+  doraqi:        { c: ["#e2338a", "#ffd23a", "#1d1b20"], f: "ネオンのパーカー＋小物いっぱい", m: "にぎやかで目がまわりますっ" },
+  drajela:       { c: ["#e9d9cc", "#b78a7a", "#c9b27a"], f: "ひらりと揺れるシフォン", m: "歩くたびに揺れそうです…！" },
+  mermes:        { c: ["#121214", "#d7a043", "#7c3a1d"], f: "艶のある黒サテン＋金", m: "これは…値段が怖いですっ" },
+  fashioncenter: { c: ["#f3e3d6", "#c06a6e", "#7b8fb0"], f: "プチプラのコットン", m: "袋が大きい！ お得そうですっ" },
+  DU:            { c: ["#f5f3f2", "#4a6587", "#2d2b34"], f: "ロゴT＋デニムショート", m: "今どきっぽいです！" },
+  amekaji:       { c: ["#4f6c93", "#c9b79a", "#7a3a2a"], f: "洗いざらしのデニムシャツ", m: "腰に巻くと、それっぽいですね" },
+  departgirl:    { c: ["#f4e7d3", "#c9a77a", "#7a3a3a"], f: "クリーム色のセットアップ", m: "受付のお姉さんみたいですっ" },
+  denim:         { c: ["#ffffff", "#3c5a85", "#c9b79a"], f: "白T＋ハイウエストデニム", m: "まっすぐで気持ちいいです！" },
+  swimsuitCHEAP: { c: ["#3fa7d6", "#ffffff", "#f2c14e"], f: "シンプルなビキニ＋ビーサン", m: "海…入ってみたいですっ！" },
+  street:        { c: ["#3b3a3f", "#c9b9a8", "#a33a32"], f: "ビッグカーデ＋チェック", m: "古着ってこういうのなんですね" },
+  suit:          { c: ["#22232a", "#ffffff", "#5c6a80"], f: "きっちりしたスーツ生地", m: "社員証、本物っぽいです…！" },
+  darapike:      { c: ["#f7d6dc", "#fbf2ef", "#c9a3a8"], f: "もこもこのパイル地", m: "とろけそうですっ…" },
+  bangya:        { c: ["#1d1b20", "#e86aa0", "#7a6a80"], f: "合皮＋網タイツ", m: "ライブって、こういう服で…？" },
+  swimsuitMID:   { c: ["#ff8a5c", "#3fc1b0", "#ffffff"], f: "シアーの羽織り＋トロピカル柄", m: "南国の色ですっ！" },
+  taipei:        { c: ["#a3141e", "#d7a043", "#1d1b20"], f: "深紅のサテン＋タッセル", m: "夜市で目立ちそうですっ" },
+  swimsuitHIGH:  { c: ["#1d1b20", "#d7a043", "#f4ede0"], f: "金糸あしらいの水着", m: "キラキラしてます…！" },
+  kigurumi:      { c: ["#f4f0ec", "#f2a7b8", "#6b5a50"], f: "ふわふわの着ぐるみ", m: "うさぎになれるんですか！？" },
+  jirai:         { c: ["#f2b6c8", "#1d1b20", "#ffffff"], f: "フリル＋リボン", m: "かわいいのに、ちょっと危うい…" }
+};
+function _scmSwatchHtml(o) {
+  try {
+    if (!o || outfitOwned(o) || _scmGated(o) || !o.acquire || o.acquire.price == null) return "";
+    const s = SCM_SWATCH[o.id]; if (!s) return "";
+    return `<div class="scm-swatch"><span class="scm-sw-chips">${s.c.map(c => `<i style="background:${c}"></i>`).join("")}</span>` +
+      `<span class="scm-sw-f">${s.f}</span></div><div class="scm-sw-m">ミミ「${s.m}」</div>`;
+  } catch (e) { return ""; }
+}
 var _mallFilter = "all";        // all / new / locked / owned
 var _scmHeroTimer = null;       // ヒーロー自動送りのタイマー
 
@@ -122,6 +167,17 @@ function _renderMallBody() {
   }
   if (typeof recomputeAssets === "function") recomputeAssets(state);
   const app = beginScreen();                 // 上部にゲーム共通の「← ホーム」
+  // ★批評2026-12-06：観光（おでかけ→港町・市街のモール）から来た人が、ホームを経由せず街へ戻れるように。
+  //   「← ホーム」の隣に置く。島が開いている時だけ（kmGotoSpot が無い／行けない時は地図そのものへ）。
+  try {
+    const _tb = app.querySelector(".topback");
+    const _canTown = typeof renderKonronMap === "function" && (typeof konronMapUnlocked !== "function" || konronMapUnlocked());
+    if (_tb && _canTown) {
+      const tw = el("button", "topback-btn scm-backtown", "🏝 港町・市街へ戻る");
+      tw.onclick = () => { if (!(typeof kmGotoSpot === "function" && kmGotoSpot("mall"))) { if (state.ui.screen !== "konron_map") renderKonronMap(); } };
+      _tb.appendChild(tw);
+    }
+  } catch (e) {}
   const scm = el("div", "scm");              // ライト・ポータル本体
 
   // ── ① ヘッダー（ロゴ＋線画アイコン） ──
@@ -267,7 +323,7 @@ function _scmFitting() {
   else if (sel.acquire.travel) acq = owned ? "旅の証（獲得済み）" : "📔 旅ノートで<b>全エリア制覇</b>すると手に入る";   // ★T3
   else if (sel.acquire.epilogue) acq = owned ? "決戦の装束（授かった）" : "⚔️ 終章、島のみんなから<b>贈られる</b>一着";   // 竜帝の戴冠衣＝買えない
   else acq = "";
-  info.innerHTML = `<div class="scm-fit-nm">${_scmName(sel)}</div><div class="scm-fit-fl">${_scmFlavor(sel)}</div><div class="scm-fit-acq">${acq}</div>`;
+  info.innerHTML = `<div class="scm-fit-nm">${_scmName(sel)}</div><div class="scm-fit-fl">${_scmFlavor(sel)}</div>${_scmSwatchHtml(sel)}<div class="scm-fit-acq">${acq}</div>`;
   // ★衣装ミッション＋ご褒美CG：達成していれば開けてから、ミッション列を差し込む（持っている衣装だけ）
   try {
     if (typeof costumeMissionCheck === "function") costumeMissionCheck(sel.id);
@@ -288,7 +344,7 @@ function _scmFitting() {
     cta.appendChild(wb);
   } else if (sel.acquire.price != null) {
     const poor = (state.player.coins || 0) < sel.acquire.price;
-    const bb = el("button", "scm-btn primary" + (poor ? " poor" : ""), `🛒 ${fmtCoins(sel.acquire.price)} で購入`);
+    const bb = el("button", "scm-btn primary" + (poor ? " poor" : ""), `🛒 ${fmtCoins(sel.acquire.price)} で購入して着る`);
     bb.onclick = () => {
       const r = buyOutfit(sel.id);
       if (r.ok) {

@@ -11080,3 +11080,40 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 .scr-adj-btns .scr-adj-ok { background: #e6b24a; color: #1a1408; }
 .scr-adj-note { font-size: 11px; color: #c9d6d1; margin-top: 8px; line-height: 1.5; }
 .scr-adj-ro { font-size: 10.5px; color: #8fa49e; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+/* =====================================================================
+   🏬 モール批評の手直し（2026-12-06・docs/MALL_CRITIQUE_20261206.md）表示だけ
+   ===================================================================== */
+/* ⚔️ 戦闘の補助列：4等分の格子に固定＝375pxでも「にげる/まもる/ためる/道具」が全部見える（横に切れない） */
+.rpg-deck-sub.chips.grid4 { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; }
+.rpg-deck-sub.chips.grid4.items { grid-template-columns:minmax(0, .8fr) minmax(0, 1.1fr) minmax(0, 1.1fr); }
+.rpg-deck-sub.chips.grid4 .rpg-chip { min-width:0; width:auto; flex:none; margin:0; padding:4px 4px; justify-content:center; }
+.rpg-deck-sub.chips.grid4 .rpg-chip.flee { flex:none; margin-right:0; padding:4px 4px; }
+.rpg-deck-sub.chips.grid4 .rpg-chip .act-n { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.rpg-deck-sub.chips.grid4 .rpg-chip .act-n small { margin-left:3px; font-size:9px; font-weight:700; opacity:.8; }
+.rpg-deck-sub.chips.grid4 .rpg-chip.bag { background:linear-gradient(165deg,#2f8f8a,#1c5a57); }
+.rpg-deck-sub.chips.grid4 .rpg-chip.back { background:linear-gradient(165deg,#4a4458,#2e2a38); }
+.rpg-deck-sub.chips.grid4 .rpg-chip .chip-badge { right:2px; }
+/* 財布の名前（冒険G／未精算）を数字の横に小さく */
+.rpg-runhead2 .rh-p small { margin-left:2px; font-size:9.5px; font-weight:700; opacity:.78; }
+.mex-g small { margin-left:3px; font-size:10px; opacity:.78; }
+.rpg-shop-t small { display:block; font-size:11px; font-weight:600; opacity:.7; margin-top:1px; }
+/* 勝利：未精算ワゴンの合計 */
+.rpg-res-row.wagonsum { flex-wrap:wrap; }
+.rpg-res-row.wagonsum small { flex:1 0 100%; font-size:11px; opacity:.72; text-align:right; }
+/* 結果：一枚目の「持ち帰った品」 */
+.rpg-haul { margin-bottom:10px; }
+.rpg-haul-list { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.rpg-haul-it { display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:var(--r-full);
+  background:rgba(255,220,150,.14); border:1px solid rgba(255,210,130,.4); font-size:13px; }
+.rpg-haul-it i { font-style:normal; font-size:17px; }
+.rpg-haul-it small { font-size:10.5px; opacity:.7; }
+.rpg-haul-none { font-size:12.5px; opacity:.8; line-height:1.5; margin-top:4px; }
+/* 試着室：買う前の配色見本・生地・ミミの短評 */
+.scm-swatch { display:flex; align-items:center; gap:8px; margin:2px 0 4px; }
+.scm-sw-chips { display:inline-flex; gap:3px; flex:0 0 auto; }
+.scm-sw-chips i { width:18px; height:18px; border-radius:50%; border:1px solid rgba(0,0,0,.18); box-shadow:inset 0 -2px 3px rgba(0,0,0,.12); }
+.scm-sw-f { font-size:12px; color:#6a635c; line-height:1.4; }
+.scm-sw-m { font-size:12px; color:#8a5a3c; margin:0 0 6px; line-height:1.5; }
+/* モール入口：「← ホーム」の隣に「港町・市街へ戻る」 */
+.topback .scm-backtown { margin-left:8px; }

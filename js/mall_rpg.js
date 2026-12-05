@@ -89,18 +89,37 @@ function rpgNextGoalText() {
   return `🌟 エンドレスタワー 最深 <b>${rec.depth || 0}</b> 層を更新しよう！`;
 }
 // スナップショット差分→台帳の行（増えたものだけ名前を付けて返す）
-function rpgRunLedger() {
+// ★批評2026-12-06：表示の分け方だけ直す（報酬・みがきの計算＝rpgEndRun は runMissions/_maxFi のまま不変）。
+//   ・「到達」＝いちばん上まで来た階／「踏破」＝階段に着いた階（_clearedFloors）＋屋上の出口。0歩で出れば踏破0。
+//   ・「ミッション達成」は画面の目標（店内ミッション）と、フロアの主の討伐を別の行に。
+//   ・冒険G（冒険の財布）と島コインを文字で分け、ワゴンに積んだ分と精算した分の内訳を出す。
+function rpgRunLedger(reason) {
   const d = rpgData(), s = RPG.snap || {}, tot = rpgShopTotalOwned();
   const outfitsNow = ((state.player && state.player.outfitsWon) || []).length;
   const rows = [];
   const goldD = (d.gold | 0) - (s.gold || 0);
-  rows.push({ ic: "🪙", label: "ゴールド収支", val: (goldD >= 0 ? "+" : "") + goldD + "G", cls: goldD >= 0 ? "good" : "" });
+  rows.push({ ic: "🪙", label: "冒険G の収支", val: (goldD >= 0 ? "+" : "") + goldD + "G", cls: goldD >= 0 ? "good" : "" });
+  if (RPG._wagonIn) rows.push({ ic: "🛒", label: "ワゴンに積んだ", val: `+${RPG._wagonIn.toLocaleString("ja-JP")}G` });
+  if (RPG._wagonCashed) rows.push({ ic: "💰", label: "ワゴンを精算", val: `+${RPG._wagonCashed.toLocaleString("ja-JP")}G`, cls: "good" });
+  if (RPG._wagonLost) rows.push({ ic: "💸", label: "ワゴンを落とした", val: `−${RPG._wagonLost.toLocaleString("ja-JP")}G` });
+  if (RPG._islandSpent) rows.push({ ic: "🏝️", label: "島コインで買い物", val: `−${fmtCoins(RPG._islandSpent)}` });
   const lvD = (d.lv | 0) - (s.lv || 0);
   if (lvD > 0) rows.push({ ic: "⬆️", label: "レベルアップ", val: `Lv${s.lv}→${d.lv}`, cls: "lv" });
   if (RPG.runKills) rows.push({ ic: "⚔️", label: "魔物を撃破", val: `${RPG.runKills}体` });
-  const floors = RPG.tower ? (RPG.depth || 1) : ((RPG._maxFi != null ? RPG._maxFi : (RPG.fi || 0)) + 1);
-  rows.push({ ic: "🏁", label: RPG.tower ? "のぼった高さ" : "踏破フロア", val: RPG.tower ? `${floors}層` : `${floors}/${RPG_FLOORS.length}F` });
-  if (RPG.runMissions) rows.push({ ic: "🎯", label: "ミッション達成", val: `${RPG.runMissions}件` });
+  if (RPG.tower) {
+    rows.push({ ic: "🏁", label: "のぼった高さ", val: `${RPG.depth || 1}層` });
+  } else {
+    const topI = RPG_FLOORS.length - 1;
+    const maxFi = RPG._maxFi != null ? RPG._maxFi : (RPG.fi || 0);
+    rows.push({ ic: "📍", label: "到達", val: maxFi >= topI ? "屋上" : `${maxFi + 1}F` });
+    let cleared = Object.keys(RPG._clearedFloors || {}).length;
+    if (reason === "exit") cleared = Math.min(RPG_FLOORS.length, cleared + 1);   // 屋上は階段が無い＝出口で踏破
+    rows.push({ ic: "🏁", label: "踏破", val: `${cleared}/${RPG_FLOORS.length}F` });
+  }
+  const nushiN = Object.keys(RPG._nushiBeat || {}).length;
+  const floorMis = RPG._floorMissions != null ? RPG._floorMissions : Math.max(0, (RPG.runMissions || 0) - nushiN);
+  if (floorMis) rows.push({ ic: "🎯", label: "店内ミッション達成", val: `${floorMis}件` });
+  if (nushiN) rows.push({ ic: "👑", label: "フロアの主を討伐", val: `${nushiN}体` });
   const chests = Object.keys(RPG.collected || {}).length;
   if (chests) rows.push({ ic: "📦", label: "宝箱を開けた", val: `${chests}個` });
   const shopD = tot.o - (s.shop || 0);
@@ -115,14 +134,24 @@ function rpgRunLedger() {
   if (tkD > 0) rows.push({ ic: "🎟️", label: "おたから券", val: `+${tkD}枚` });
   return rows;
 }
+// 持ち帰った品（品名）：このランで買った売り場の品＋手に入れた衣装。結果の一枚目に出す。
+function rpgRunHaul() {
+  const s = RPG.snap || {}, out = [];
+  (RPG._bought || []).forEach(it => out.push(it));
+  try {
+    const won = ((state.player && state.player.outfitsWon) || []).slice(s.outfits || 0);
+    won.forEach(id => { const o = (typeof OUTFITS !== "undefined") ? OUTFITS.find(x => x.id === id) : null; out.push({ ic: "👗", n: o ? o.name : "衣装", note: "衣装" }); });
+  } catch (e) {}
+  return out;
+}
 // ランの締め（退場／気絶／出口クリア共通）：⭐をバンクし、📦サマリー画面へ。
 function rpgFinishRun(reason) {
   if (!RPG) { renderMallRpg(); return; }
   if (RPG._autoT) { clearTimeout(RPG._autoT); RPG._autoT = null; RPG.auto = false; }
   // ★M2：無事に帰る（制覇・自主撤退）ならワゴンは自動精算＝持ち帰る。気絶(lost)は rpgAfterLose で没収済み。
-  if (reason !== "lost" && (RPG.wagon || 0) > 0) { const got = rpgCashOut(); if (got > 0) rpgLog(`💰 帰り道でワゴンを精算＝🪙+${got.toLocaleString("ja-JP")}。`, "win"); }
+  if (reason !== "lost" && (RPG.wagon || 0) > 0) { const got = rpgCashOut(); if (got > 0) rpgLog(`💰 帰り道でワゴンを精算＝🪙+${got.toLocaleString("ja-JP")}冒険G。`, "win"); }
   rpgEndRun(true);
-  RPG.summary = { reason: reason, rows: rpgRunLedger(), next: rpgNextGoalText(), cleared: !!rpgData().cleared };
+  RPG.summary = { reason: reason, rows: rpgRunLedger(reason), haul: rpgRunHaul(), next: rpgNextGoalText(), cleared: !!rpgData().cleared };
   if (typeof recordIslandLifeEvent === "function") recordIslandLifeEvent({ type: "mall_return" });
   RPG.mode = "summary"; RPG.battle = null; RPG.busy = false;
   rpgSfx(reason === "lost" ? "nav" : "unlock");
@@ -149,13 +178,14 @@ function rpgGainGold(n) {
   if (!n) return;
   if (RPG && !RPG.tower && !RPG.express && (RPG.mode === "explore" || RPG.mode === "battle" || RPG.mode === "won")) {
     RPG.wagon = (RPG.wagon || 0) + n;
+    RPG._wagonIn = (RPG._wagonIn || 0) + n;   // 📦結果の内訳（表示だけ）
   } else { rpgData().gold += n; }
 }
 // 精算：ワゴンの中身を財布へ確定移動。
 function rpgCashOut() {
   if (!RPG) return 0;
   const w = RPG.wagon || 0;
-  if (w > 0) { rpgData().gold += w; RPG.wagon = 0; rpgSave(); }
+  if (w > 0) { rpgData().gold += w; RPG.wagon = 0; RPG._wagonCashed = (RPG._wagonCashed || 0) + w; rpgSave(); }
   return w;
 }
 function rpgRnd(a, b) { return a + Math.random() * (b - a); }
@@ -290,7 +320,7 @@ const RPG_BASE = [
 // 島のリゾートモール・1F→屋上。far: U=上り階段 / E=ボス(屋上)。accent=フロアのテーマ色
 // 🏝️ アラモアナを手本にした巨大オープンエア・モール（全7階＋屋上）。屋上=ボス（最終）
 const RPG_FLOORS = [
-  { name: "1F 🏄 龍鱗ビーチ通り",    t: "id",        far: "U", accent: [38, 196, 176], foes: ["selfie", "kid", "hula", "baku", "kowako"], nushi: { base: "hula", n: "フラ大会の主", ic: "💃" }, goal: { type: "defeat", n: 3, label: "観光客をもてなす", ic: "😌" } },
+  { name: "1F 🏄 龍鱗ビーチ通り",    t: "id",        far: "U", accent: [38, 196, 176], foes: ["selfie", "kid", "hula", "baku", "kowako"], nushi: { base: "hula", n: "フラ大会の主", ic: "💃" }, goal: { type: "defeat", n: 3, label: "客・魔物をもてなす", desc: "遭遇した客・魔物を3体もてなす（任意）＝戦闘で勝つと1体ずつ加算", ic: "😌" } },
   { name: "2F 🏊 雲海プールデッキ",   t: "mirrorH",   far: "U", accent: [64, 176, 235], foes: ["kid", "selfie", "stroller", "hula", "kumonosei"], nushi: { base: "stroller", n: "プールデッキの主", ic: "🌊" }, goal: { type: "explore", n: 70, label: "フロアを踏破", ic: "🗺️" } },
   { name: "3F 🍱 崑崙グルメ横丁",     t: "mirrorV",   far: "U", accent: [255, 140, 90], foes: ["gourmet", "oldies", "baku", "madam", "gourmet"], nushi: { base: "gourmet", n: "食べ歩きの主", ic: "🍢" }, goal: { type: "gold", n: 250, label: "グルメで稼ぐ", ic: "🪙" } },
   { name: "4F 🐬 海竜アドベンチャー", t: "rot180",   far: "U", accent: [40, 130, 210], foes: ["stroller", "kid", "gourmet", "kowako", "slime"], nushi: { base: "kowako", n: "海竜の主", ic: "🐉" }, goal: { type: "weak", n: 5, label: "弱点を突く", ic: "⚡" } },
@@ -299,6 +329,9 @@ const RPG_FLOORS = [
   { name: "7F 🎪 龍神フェスステージ", t: "mirrorH",   far: "U", accent: [255, 170, 70], foes: ["hula", "influencer", "baku", "selfie", "kumonosei"], nushi: { base: "influencer", n: "バズりの主", ic: "📸" }, goal: { type: "defeat", n: 6, label: "フェスの人波をさばく", ic: "💃" } },
   { name: "🌅 雲頂サンセットテラス",  t: "transpose", far: "E", accent: [255, 120, 150], sky: true, foes: ["influencer", "luxe", "kowako", "mannequin", "kumonosei"], goal: { type: "boss", n: 1, label: "ボスを倒す", ic: "👑" } },
 ];
+// ★批評2026-12-06：店の前の文脈ボタンを「お店」ではなく店名入りに（各階の売り場の顔）。表示だけ。
+const RPG_SHOP_NAMES = ["ビーチ雑貨店", "プールサイド売店", "横丁の屋台みせ", "海竜みやげ館", "龍玉ブティック", "百貨店の特選売場", "フェスグッズ売場", "テラスの売店"];
+function rpgShopName(i) { return (i != null && i >= 0 && i < RPG_SHOP_NAMES.length) ? RPG_SHOP_NAMES[i] : "タワーの売店"; }
 function rpgTransform(base, kind) {
   const m = base.map(r => r.split("")), n = m.length;
   let o;
@@ -382,6 +415,7 @@ function rpgStartRun() {
   rpgLoadFloor(0);
   const sg = rpgUpLv("gold") * 50; if (sg) { rpgData().gold += sg; rpgLog(`👛 やりくり上手で +${sg}G で出発！`, "good"); }   // 👛やりくり上手（自分磨き）
   rpgLog("🏝️ リゾート探検へ！ ▲で進む・↰↱で向き（▶でオートにも切替）", "good");
+  if (RPG.goal && RPG.goal.desc) rpgLog(`🎯 ${RPG.goal.desc}`, "good");   // ★批評2026-12-06：何をすれば加算されるかを最初の一行に
   rpgFx.floorCard(RPG_FLOORS[0].name, rpgGoalCardSub(RPG_FLOORS[0]), RPG_FLOORS[0].accent);
   rpgMaybeShowTutorial();
   renderMallRpg();
@@ -391,7 +425,7 @@ function rpgMaybeShowTutorial() {
   const d = rpgData();
   if (d.tutSeen) return;
   d.tutSeen = true; rpgSave();
-  setTimeout(() => rpgFx.tutorial("💡 ▲で進む・↰↱で向きを変える。🛗階段で次の階へ、🛍️お店の前で入店できるよ！"), 2500);
+  setTimeout(() => rpgFx.tutorial("💡 ▲で進むと、ときどき客や魔物に遭遇＝勝つと🎯目標が1つ進む（任意）。🛍️「ビーチ雑貨店」は店の前で入れる。🛗階段で次の階へ！"), 2500);
 }
 // 🗓️ デイリーラン：合言葉（既定＝今日の日付）で“床の変形＋通路閉鎖”が端末をまたいで同一になる固定ダンジョン。
 // 入口は競合中のハブを避け、URL ?daily=YYYYMMDD（値なし＝今日）と window.rpgStartDaily(seed) から起動。
@@ -431,16 +465,16 @@ function rpgLoadFloor(i) {
   const d = rpgData();
   // フロア・ミッション（任意＋達成ボーナス）：入場のたびに進捗リセット
   const g = rpgFloorMeta(i).goal;
-  RPG.goal = g ? { type: g.type, n: g.n, label: g.label, ic: g.ic, prog: 0, done: false, base: g.type === "gold" ? d.gold : 0 } : null;
+  RPG.goal = g ? { type: g.type, n: g.n, label: g.label, desc: g.desc || "", ic: g.ic, prog: 0, done: false, base: g.type === "gold" ? d.gold : 0 } : null;
   const s0 = rpgShopFor(i), nleft = s0.length - rpgShopOwnedN(s0);
-  if (nleft > 0) rpgLog(`🛍️ お店に ${s0[0].ic}${s0[0].n} など${nleft}品！「お店」ボタンでお買い物♪`, "good");
+  if (nleft > 0) rpgLog(`🛍️ ${rpgShopName(i)}に ${s0[0].ic}${s0[0].n} など${nleft}品！ 店の前で「${rpgShopName(i)}に入る」`, "good");
   if (!RPG.tower && (d.best.floor == null || i > d.best.floor)) { d.best.floor = i; rpgSave(); }
   if (!RPG.tower && (RPG._maxFi == null || i > RPG._maxFi)) RPG._maxFi = i;   // 📦サマリーの踏破フロア数
 }
 // ミッション表示用テキスト（HUDチップ／フロアカード）
 function rpgGoalUnit(t) { return t === "explore" ? "%" : (t === "gold" ? "G" : ""); }
 function rpgGoalChip(g) { if (!g) return ""; return `${g.ic || "🎯"} ${g.label} ${Math.min(g.prog, g.n)}/${g.n}${rpgGoalUnit(g.type)}`; }
-function rpgGoalCardSub(meta) { const g = meta && meta.goal; return g ? `🎯 ${g.label} ${g.n}${rpgGoalUnit(g.type)}` : "NEXT FLOOR"; }
+function rpgGoalCardSub(meta) { const g = meta && meta.goal; return g ? (g.desc ? `🎯 ${g.desc.replace(/＝.*/, "")}` : `🎯 ${g.label} ${g.n}${rpgGoalUnit(g.type)}`) : "NEXT FLOOR"; }
 // パッシブ型（gold/explore）の進捗を現状から再計算し、達成判定する
 function rpgGoalSync() {
   const g = RPG && RPG.goal; if (!g || g.done) return;
@@ -459,6 +493,7 @@ function rpgGoalCheck() {
   g.done = true;
   const d = rpgData();
   RPG.runMissions = (RPG.runMissions || 0) + 1;   // ⭐評判の算出に反映
+  RPG._floorMissions = (RPG._floorMissions || 0) + 1;   // 📦台帳の「店内ミッション」（表示だけ・主の討伐とは別に数える）
   const bonusG = 50 + RPG.fi * 30, bonusE = 15 + RPG.fi * 10;
   rpgGainGold(bonusG); d.exp += bonusE;   // ★M2：ミッション報酬もワゴンへ
   d.records = d.records || {}; d.records.missions = (d.records.missions || 0) + 1;
@@ -497,7 +532,7 @@ function rpgWagonPrompt() {
     '<div class="rpg-wagon-bd"></div>' +
     '<div class="rpg-wagon-card">' +
       '<div class="rpg-wagon-h">🛒 未精算のワゴン</div>' +
-      '<div class="rpg-wagon-amt">🪙 <b>' + w.toLocaleString("ja-JP") + '</b> G</div>' +
+      '<div class="rpg-wagon-amt">🪙 <b>' + w.toLocaleString("ja-JP") + '</b> 冒険G</div>' +
       '<div class="rpg-wagon-note">レジに寄れば確定。積んだまま上れば次の階で <b>🪙' + next.toLocaleString("ja-JP") + 'G</b>（×' + WAGON_MULT + '）に膨らむ。<br>ただし<b>気絶すると未精算ぶんは全部パー</b>。財布のお金と持ち物は無事。</div>' +
       '<div class="rpg-wagon-bar">' +
         '<button class="rpg-wagon-btn cash" data-act="cash">💰 レジで精算<small>🪙' + w.toLocaleString("ja-JP") + ' を確定</small></button>' +
@@ -513,7 +548,9 @@ function rpgWagonPrompt() {
     proceed();
   };
   ov.querySelector('[data-act="push"]').onclick = () => {
-    RPG.wagon = Math.round((RPG.wagon || 0) * WAGON_MULT);
+    const _w0 = RPG.wagon || 0;
+    RPG.wagon = Math.round(_w0 * WAGON_MULT);
+    RPG._wagonIn = (RPG._wagonIn || 0) + (RPG.wagon - _w0);   // 📦内訳：積み増しで膨らんだ分も「積んだ」に含める（表示だけ）
     rpgSfx("nav"); rpgFx.banner("📈 積み増し ×" + WAGON_MULT, "more");
     rpgLog(`📈 精算せず積み増した＝🛒未精算 🪙${RPG.wagon.toLocaleString("ja-JP")}（気絶で全部失う）。`, "");
     proceed();
@@ -1253,7 +1290,7 @@ function rpgBattleWin() {
   // レベルアップ判定
   const ups = rpgCheckLevel();
   RPG.mode = "won"; RPG.busy = false;
-  RPG.flash = { exp, gold, ups, outfit, boss: b.boss, combo };
+  RPG.flash = { exp, gold, ups, outfit, boss: b.boss, combo, wagon: !!(RPG && !RPG.tower && !RPG.express) };
   rpgBumpRecords();
   rpgSfx("win"); rpgSave();
   rpgFx.banner(b.boss ? "👑 CLEAR!" : "VICTORY!", "victory");
@@ -1335,7 +1372,7 @@ function rpgAfterLose() {
   d.hp = Math.max(1, Math.floor(d.maxhp * 0.5));   // ソフト：気絶して入口へ（罰は軽め）
   // ★M2：気絶で未精算のワゴンを失う（財布・レベル・図鑑・持ち物は無事＝失うのは欲張った上澄みだけ）。
   const lost = RPG ? (RPG.wagon || 0) : 0;
-  if (lost > 0) { RPG.wagon = 0; rpgBLog(`💸 気を失って、ワゴンの🪙${lost.toLocaleString("ja-JP")}を全部ぶちまけた…！`, "bad"); }
+  if (lost > 0) { RPG.wagon = 0; RPG._wagonLost = (RPG._wagonLost || 0) + lost; rpgBLog(`💸 気を失って、ワゴンの🪙${lost.toLocaleString("ja-JP")}を全部ぶちまけた…！`, "bad"); }
   rpgFinishRun("lost");   // 倒れても📦今回の成果を見せる（持ち帰った物を可視化）
 }
 
@@ -1477,6 +1514,7 @@ function rpgBuyGoods(id) {
   const save = Math.max(0, it.price - price);           // 値切り/セールで浮いた額（成功体験を明示）
   state.player.coins = coins - price; d.shop = d.shop || {}; d.shop[id] = true;
   rpgLifeMark("purchases");
+  if (RPG) { RPG._bought = RPG._bought || []; RPG._bought.push({ ic: it.ic, n: it.n, note: (RPG_SHOP_CAT[it.cat] || {}).n || "" }); RPG._islandSpent = (RPG._islandSpent || 0) + price; }   // 📦持ち帰った品（表示だけ）
   if (RPG) { RPG._shopMsg = save > 0 ? `お買い上げ♪ ${fmtCoins(save)}もお得でしたわね、ミミ様！` : "お買い上げ、ありがとうございますっ♪ お似合いですわ"; rpgLog(`🛍️ ${it.ic} ${it.n} を ${fmtCoins(price)} で買った！${save > 0 ? `（−${fmtCoins(save)}）` : ""}`, "good"); }
   rpgSfx("coin"); rpgFx.banner(it.ic + " おかいあげ！" + (save > 0 ? ` −${fmtCoins(save)}` : ""), "victory");
   if (typeof updateHeader === "function") updateHeader();   // 財布ヘッダ更新（通常モールの buyOutfit と同じ作法）
@@ -1740,12 +1778,13 @@ function rpgRenderHubLegacy(app) {
 // もちもの＆あそびかた（？モーダル＝常設説明を隠す）
 function rpgShowHelp() {
   const html =
-    `<p><b>🪙 ゴールド</b>：探索で稼ぐお金。お店の買い物・道具・10連ガチャに使う。</p>` +
+    `<p><b>🪙 冒険G</b>：冒険の中だけの財布。戦闘や宝箱で稼ぎ、道具・10連ガチャに使う。稼ぎはまず<b>🛒ワゴン（未精算）</b>に積まれ、階段のレジかモールを出たときに精算。</p>` +
+    `<p><b>🏝️ 島コイン</b>：レースで稼ぐいつものお金。各フロアのお店の品（帽子・雑貨など）は島コインで買う。冒険Gとは別の財布。</p>` +
     `<p><b>🎟️ おたから券</b>：ガチャ1回ぶん。ログボや探索で手に入る。</p>` +
     `<p><b>✨ みがき</b>：ぼうけんのたびにたまる成長ポイント。「💖自分磨き」で永久に強くなる（倒れても持ち帰る）。</p>` +
     `<p><b>🔕 静けさのお香</b>：たくと<b>${RPG_CALM_STEPS}歩のあいだ魔物に遭わない</b>探索アイテム。<b>フロアを踏破（🛗階段に到達）すると手に入りやすく</b>、屋上制覇でもごほうび。お店（🧰おでかけ準備）でも買える。階段や宝までを安全に駆け抜けたい時に。</p>` +
     `<hr><p>ここは<b>崑崙島のドラゴンモール</b>（ハワイの巨大オープンエア・モールがモデル）。<b>全7階＋屋上</b>に、龍鱗ビーチ→雲海プール→🍱崑崙グルメ横丁→海竜→💎龍玉ラグジュアリー大通り→🏬崑崙百貨店→🎪龍神フェスステージ…と続く。各フロア限定の品（着る👗・飾る🪴・集める🐚・食べ歩き🍧）を集めよう。通路を進んで<b>お店の前に立つと「🛍️お店に入る」</b>が出る（値切りやセールも）。未所持の最安品には<b>💡おすすめ</b>が付き、<b>その階の品を全部そろえると🎀お買い物マスター（🎟️+1・✨+5）</b>。<b>全フロアの品をコンプすると👑グランドコンプ</b>＝記念衣装＋最上位称号「ドラゴンモールの主」。集めた<b>🏅称号</b>はハブの「称号」で確認できる（あと◯◯も表示）。<b>🛗階段</b>に着いたら「上の階へ」で上れる（残ってお買い物もOK）。観光客や👾と戦うときは<b>弱点(${RPG_ELEM_IC.fire}火/${RPG_ELEM_IC.ice}氷/${RPG_ELEM_IC.elec}電/${RPG_ELEM_IC.force}力)</b>を突くと「もう1回！」。倒れても持ち物はそのまま。</p>` +
-    `<hr><p><b>📦 今回の冒険</b>：モールを出る・気絶・制覇のたびに、そのぼうけんの成果（ゴールド収支・撃破・踏破フロア・お買い物・衣装・✨みがきなど）を1枚にまとめて表示。<b>倒れても“持ち帰った物”が見える</b>から、もぐるたびに前進してるのが分かるっ。</p>` +
+    `<hr><p><b>📦 今回の冒険</b>：モールを出る・気絶・制覇のたびに、そのぼうけんの成果（持ち帰った品・冒険Gの収支とワゴンの内訳・撃破・到達と踏破・お買い物・衣装・✨みがきなど）を1枚にまとめて表示。<b>倒れても“持ち帰った物”が見える</b>から、もぐるたびに前進してるのが分かるっ。</p>` +
     `<hr><p><b>🗓️ デイリーラン</b>：URLに <code>?daily</code> を付けて開くと、<b>その日だけの固定ダンジョン</b>（床の変形＋通路閉鎖が日替わり）で遊べます。<code>?daily=合言葉</code> を付ければ友達と<b>同じ構造</b>を共有できる（同じ合言葉＝同じ地形）。</p>`;
   if (typeof showInfoPopup === "function") showInfoPopup("もちもの＆あそびかた", html);
 }
@@ -1788,8 +1827,8 @@ function rpgRenderShop(app) {
 
   const head = el("div", "rpg-shop-head");
   const complete = own >= arr.length;
-  head.innerHTML = `<div class="rpg-shop-t">🛍️ ${meta.name} のお店</div>` +
-    `<div class="rpg-shop-sub"><span>🪙 ${fmtCoins(state.player.coins || 0)}</span><span class="sc${complete ? " done" : ""}">${complete ? "✓ コンプ" : "そろえた"} ${own}/${arr.length}</span></div>`;
+  head.innerHTML = `<div class="rpg-shop-t">🛍️ ${rpgShopName(fi)}<small>${meta.name}</small></div>` +
+    `<div class="rpg-shop-sub"><span title="レースで稼ぐ島コインで買う（冒険Gは使わない）">🏝️ 島コイン ${fmtCoins(state.player.coins || 0)}</span><span class="sc${complete ? " done" : ""}">${complete ? "✓ コンプ" : "そろえた"} ${own}/${arr.length}</span></div>`;
   app.appendChild(head);
 
   // 💡おすすめ＝未所持の最安品（セール品以外）。買う動機を1つに絞る
@@ -1806,7 +1845,7 @@ function rpgRenderShop(app) {
     let inner = (isDeal ? `<span class="deal-tag">🎉SALE</span>` : (isRec ? `<span class="rec-tag">💡おすすめ</span>` : "")) +
       `<span class="gic">${it.ic}</span><b>${it.n}</b><span class="gcat">${cat.ic}${cat.n}</span>`;
     if (owned) inner += `<span class="gprice owned">✓ 購入ずみ</span>`;
-    else inner += `<span class="gprice">🪙${fmtCoins(price)}${save > 0 ? ` <s>${fmtCoins(it.price)}</s> <span class="gsave">−${fmtCoins(save)}</span>` : (price > it.price ? ` <span class="gover">+${fmtCoins(price - it.price)}</span>` : "")}</span>`;
+    else inner += `<span class="gprice">🏝️${fmtCoins(price)}${save > 0 ? ` <s>${fmtCoins(it.price)}</s> <span class="gsave">−${fmtCoins(save)}</span>` : (price > it.price ? ` <span class="gover">+${fmtCoins(price - it.price)}</span>` : "")}</span>`;
     card.innerHTML = inner;
     if (!owned) {
       const acts = el("div", "good-acts");
@@ -1853,18 +1892,18 @@ function rpgRenderExplore(app) {
   head.innerHTML =
     `<div class="rh-top">` +
       `<span class="rpg-chip win">${RPG.tower ? "🌟" : "🏬"} ${rpgFloorMeta(RPG.fi).name}</span>` +
-      (RPG.goal ? `<span class="rpg-chip goal${RPG.goal.done ? " done" : ""}">${RPG.goal.done ? "✅ " + RPG.goal.label : rpgGoalChip(RPG.goal)}</span>` : "") +
+      (RPG.goal ? `<span class="rpg-chip goal${RPG.goal.done ? " done" : ""}"${RPG.goal.desc ? ` title="${RPG.goal.desc}"` : ""}>${RPG.goal.done ? "✅ " + RPG.goal.label : rpgGoalChip(RPG.goal)}</span>` : "") +
       `<button class="rpg-chip rpg-runhelp" title="あそびかた">？</button>` +
     `</div>` +
     `<div class="rh-vit">` +
       `<span class="rh-g hp" title="体力"><i style="width:${_hpPct}%"></i><b>${d.hp}<small>/${d.maxhp}</small></b></span>` +
       `<span class="rh-g mp" title="魔力"><i style="width:${_mpPct}%"></i><b>${d.mp}<small>/${d.maxmp}</small></b></span>` +
-      `<span class="rh-p">🪙${d.gold}</span>` +
+      `<span class="rh-p" title="冒険G＝冒険の財布（島コインとは別）">🪙${d.gold}<small>冒険G</small></span>` +
       `<span class="rh-p">Lv${d.lv}</span>` +
       // ★M2：目玉まであと◯階（屋上=最終フロアで制覇→目玉GET）。未制覇のメインランのみ。
       ((!RPG.tower && RPG.showcase && RPG.showcase.length && !RPG.showcaseClaimed && !d.cleared) ? `<span class="rh-p prize" title="屋上のボスを倒すと本日の目玉から1着選べる">🎁 あと${Math.max(0, (RPG_FLOORS.length - 1) - RPG.fi)}F</span>` : "") +
       // ★M2：未精算ワゴン（あるときだけ）＝リスクとリターンを可視化（次の階段で×WAGON_MULT or 気絶で消失）
-      ((RPG.wagon || 0) > 0 ? `<span class="rh-p wagon" title="次の階段で精算/積み増しを選ぶ。気絶で失う">🛒${RPG.wagon.toLocaleString("ja-JP")}G</span>` : "") +
+      ((RPG.wagon || 0) > 0 ? `<span class="rh-p wagon" title="次の階段で精算/積み増しを選ぶ。気絶で失う">🛒${RPG.wagon.toLocaleString("ja-JP")}G<small>未精算</small></span>` : "") +
       ((RPG.calm || 0) > 0 ? `<span class="rh-p calm">🔕${RPG.calm}</span>` : "") +
     `</div>`;
   const _hq = head.querySelector(".rpg-runhelp");
@@ -1888,7 +1927,7 @@ function rpgRenderExplore(app) {
   const facingShop = !onStairs && rpgIsWall(rpgAhead(1, 0));
   const shopArr = rpgShopFor(RPG.fi), shopLeft = shopArr.length - rpgShopOwnedN(shopArr);
   if (facingShop) {
-    const hint = el("div", "rpg-shop-hint" + (shopLeft > 0 ? " has" : ""), `🛍️ 目の前のお店${shopLeft > 0 ? `（未入手 ${shopLeft}品）` : "（コンプ済み）"}`);
+    const hint = el("div", "rpg-shop-hint" + (shopLeft > 0 ? " has" : ""), `🛍️ 目の前に「${rpgShopName(RPG.fi)}」${shopLeft > 0 ? `（未入手 ${shopLeft}品）` : "（コンプ済み）"}`);
     stage.appendChild(hint);
     stage.onclick = () => rpgOpenShop();
   } else {
@@ -1909,7 +1948,7 @@ function rpgRenderExplore(app) {
     up.disabled = last; up.onclick = () => { if (RPG && RPG._autoT) { clearTimeout(RPG._autoT); RPG._autoT = null; RPG.auto = false; } rpgGoUp(); };
     ctx.appendChild(up);
   } else if (facingShop) {
-    const enter = el("button", "rpg-movebtn wide shopenter" + (shopLeft > 0 ? " has" : ""), shopLeft > 0 ? `🛍️ お店に入る（未入手 ${shopLeft}品）` : "🛍️ お店に入る（コンプ済み）");
+    const enter = el("button", "rpg-movebtn wide shopenter" + (shopLeft > 0 ? " has" : ""), shopLeft > 0 ? `🛍️ ${rpgShopName(RPG.fi)}に入る（未入手 ${shopLeft}品）` : `🛍️ ${rpgShopName(RPG.fi)}に入る（コンプ済み）`);
     enter.onclick = () => rpgOpenShop();
     ctx.appendChild(enter);
   } else if ((RPG.calm || 0) === 0 && (d.items.calm || 0) > 0) {
@@ -2723,25 +2762,39 @@ function rpgRenderBattle(app) {
     // ★UX磨き（Tier制）：低頻度の5操作は40px級の「チップ」1行へ圧縮＝毎ターンの属性6は大きいまま、
     //   スクロールも多段メニューも作らない。にげる＝緊急ボタンは**左端に分離固定**（位置記憶で押せる）。
     //   説明文（被ダメ半減等）はチップでは title と使用時ログに委ねる。onclick/disabled 条件は従来と同一。
-    const sub = el("div", "rpg-deck-sub chips");
-    const flee = el("button", "rpg-act rpg-chip flee" + (b.boss ? " off" : ""), `<span class="act-ic">🏃</span><span class="act-n">にげる</span>`);
-    flee.title = b.boss ? "ボス戦は逃げられない" : "戦いから離脱する";
-    flee.disabled = !!b.boss; flee.onclick = () => rpgFlee();
-    sub.appendChild(flee);
-    [["potion", "🧪", "回復薬", d.items.potion || 0], ["ether", "🔵", "マナ水", d.items.ether || 0]].forEach(([k, ic, nm, q]) => {
-      const btn = el("button", "rpg-act rpg-chip item" + (q > 0 ? "" : " off"));
-      btn.innerHTML = `<span class="act-ic">${ic}</span><span class="act-n">${nm}</span><span class="chip-badge">${q}</span>`;
-      btn.title = nm + " ×" + q;
-      btn.disabled = q <= 0; btn.onclick = () => rpgUseItem(k);
-      sub.appendChild(btn);
-    });
-    const guard = el("button", "rpg-act rpg-chip guard", `<span class="act-ic">🛡️</span><span class="act-n">まもる</span>`);
-    guard.title = "このターンの被ダメージを半減"; guard.onclick = () => rpgGuard();
-    sub.appendChild(guard);
-    // ★M1 ためる：次の一撃×2.2（1ターン無防備）。ためた状態は光らせて分かるように。
-    const charge = el("button", "rpg-act rpg-chip charge" + (b.charged ? " on" : ""), `<span class="act-ic">✊</span><span class="act-n">${b.charged ? "ためた！" : "ためる"}</span>`);
-    charge.title = b.charged ? "ためた！ 次の一撃が強くなる" : "1ターン無防備の代わりに次撃×2.6"; charge.onclick = () => rpgCharge();
-    sub.appendChild(charge);
+    // ★批評2026-12-06：375pxで右端（ためる）が切れていた。チップを4等分の格子に固定し、
+    //   消耗品（回復薬・マナ水）は「🎒道具」の中へまとめる＝常に「にげる／まもる／ためる／道具」が全部見える。
+    //   道具を開くと同じ行が「もどる／回復薬／マナ水」に切り替わる（使えば自動で閉じる＝rpgUseItem が sub=null）。
+    const sub = el("div", "rpg-deck-sub chips grid4" + (b.sub === "items" ? " items" : ""));
+    if (b.sub === "items") {
+      const bk = el("button", "rpg-act rpg-chip back", `<span class="act-ic">↩</span><span class="act-n">もどる</span>`);
+      bk.title = "道具をしまう"; bk.onclick = () => rpgCmdBack();
+      sub.appendChild(bk);
+      [["potion", "🧪", "回復薬", "HP+40", d.items.potion || 0], ["ether", "🔵", "マナ水", "MP+20", d.items.ether || 0]].forEach(([k, ic, nm, ef, q]) => {
+        const btn = el("button", "rpg-act rpg-chip item wide2" + (q > 0 ? "" : " off"));
+        btn.innerHTML = `<span class="act-ic">${ic}</span><span class="act-n">${nm}<small>${ef}</small></span><span class="chip-badge">${q}</span>`;
+        btn.title = nm + " ×" + q + "（" + ef + "）";
+        btn.disabled = q <= 0; btn.onclick = () => rpgUseItem(k);
+        sub.appendChild(btn);
+      });
+    } else {
+      const flee = el("button", "rpg-act rpg-chip flee" + (b.boss ? " off" : ""), `<span class="act-ic">🏃</span><span class="act-n">にげる</span>`);
+      flee.title = b.boss ? "ボス戦は逃げられない" : "戦いから離脱する";
+      flee.disabled = !!b.boss; flee.onclick = () => rpgFlee();
+      sub.appendChild(flee);
+      const guard = el("button", "rpg-act rpg-chip guard", `<span class="act-ic">🛡️</span><span class="act-n">まもる</span>`);
+      guard.title = "このターンの被ダメージを半減"; guard.onclick = () => rpgGuard();
+      sub.appendChild(guard);
+      // ★M1 ためる：次の一撃×2.2（1ターン無防備）。ためた状態は光らせて分かるように。
+      const charge = el("button", "rpg-act rpg-chip charge" + (b.charged ? " on" : ""), `<span class="act-ic">✊</span><span class="act-n">${b.charged ? "ためた！" : "ためる"}</span>`);
+      charge.title = b.charged ? "ためた！ 次の一撃が強くなる" : "1ターン無防備の代わりに次撃×2.6"; charge.onclick = () => rpgCharge();
+      sub.appendChild(charge);
+      const nItems = (d.items.potion || 0) + (d.items.ether || 0);
+      const bag = el("button", "rpg-act rpg-chip bag" + (nItems > 0 ? "" : " off"), `<span class="act-ic">🎒</span><span class="act-n">道具</span><span class="chip-badge">${nItems}</span>`);
+      bag.title = `回復薬 ×${d.items.potion || 0}・マナ水 ×${d.items.ether || 0}`;
+      bag.disabled = nItems <= 0; bag.onclick = () => rpgOpenItems();
+      sub.appendChild(bag);
+    }
     cmd.appendChild(sub);
   }
   panel.appendChild(cmd);
@@ -2760,8 +2813,10 @@ function rpgRenderWon(app) {
   const box = el("div", "rpg-resbox good");
   // 一つずつ理解できるよう、行を順番に出す（reveal遅延とカウントアップ開始を同期）
   let rows = `<div class="rpg-res-row rpg-rev" style="animation-delay:.25s"><span>獲得EXP</span><b class="rpg-cu" data-to="${f.exp || 0}" data-delay="250">0</b></div>` +
-    `<div class="rpg-res-row rpg-rev" style="animation-delay:.95s"><span>獲得ゴールド</span><b class="rpg-cu" data-to="${f.gold || 0}" data-delay="950">0</b><span class="rpg-cu-suf">G</span></div>`;
+    `<div class="rpg-res-row rpg-rev" style="animation-delay:.95s"><span>${f.wagon ? "🛒 ワゴンに積んだ" : "獲得 冒険G"}</span><b class="rpg-cu" data-to="${f.gold || 0}" data-delay="950">0</b><span class="rpg-cu-suf">G</span></div>`;
   let d = 1.6;
+  // ★批評2026-12-06：稼ぎは財布ではなくワゴン（未精算）へ入る＝「0Gの勝利」に見えないよう、確定前の合計を明記。
+  if (f.wagon && (RPG.wagon || 0) > 0) { rows += `<div class="rpg-res-row rpg-rev wagonsum" style="animation-delay:${d}s"><span>未精算ワゴンの合計</span><b>🛒${(RPG.wagon || 0).toLocaleString("ja-JP")}G</b><small>階段のレジか、モールを出ると精算</small></div>`; d += 0.45; }
   if ((f.combo || 0) >= 2) { rows += `<div class="rpg-res-row combo rpg-rev" style="animation-delay:${d}s"><span>🔥 最大コンボ</span><b>×${f.combo}（報酬+${Math.round(Math.min(f.combo, 25) * 6)}%）</b></div>`; d += 0.45; }
   box.innerHTML = rows;
   wrap.appendChild(box);
@@ -2853,6 +2908,13 @@ function rpgRenderSummary(app) {
   const conquered = sm.reason === "exit" && sm.cleared;
   app.appendChild(el("h2", "rpg-won-h", conquered ? "🏆 モール制覇！" : (lost ? "💫 冒険おわり" : "🏁 冒険おわり")));
   app.appendChild(el("div", "rpg-sum-sub", lost ? "倒れちゃったけど、ちゃんと持ち帰ったよ！" : "おつかれさま！ 今回の成果はこちら"));
+  // ★批評2026-12-06：一枚目は「何が残ったか」＝持ち帰った品の名前（数字の照合より先に）
+  const haul = sm.haul || [];
+  const hb = el("div", "rpg-resbox good rpg-haul");
+  hb.innerHTML = `<div class="rpg-ledger-t">🎁 持ち帰った品</div>` + (haul.length
+    ? `<div class="rpg-haul-list">` + haul.map(h => `<span class="rpg-haul-it"><i>${h.ic}</i><b>${h.n}</b>${h.note ? `<small>${h.note}</small>` : ""}</span>`).join("") + `</div>`
+    : `<div class="rpg-haul-none">今回は品物なし。冒険Gと経験は持ち帰ったよ（売り場の品は島コインで買える）</div>`);
+  app.appendChild(hb);
   const box = el("div", "rpg-resbox good rpg-ledger");
   box.innerHTML = `<div class="rpg-ledger-t">📦 今回の冒険</div>` +
     (sm.rows || []).map((r, i) => `<div class="rpg-led-row rpg-rev ${r.cls || ""}" style="animation-delay:${(0.15 + i * 0.1).toFixed(2)}s"><span>${r.ic} ${r.label}</span><b>${r.val}</b></div>`).join("");

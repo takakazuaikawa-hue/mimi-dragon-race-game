@@ -408,6 +408,19 @@ function raceSinceChapter(id) {
     return ((state.player && state.player.completedRaces) || 0) > at;
   } catch (e) { return true; }
 }
+// ★次の話は「島で出会う予兆」から始まる（2026-12-06・ユーザー「〇戦で次の話、と言われて楽しいか？」）。
+//   条件がそろっても、すぐには開かない。島のある場所に物語の気配が現れ、そこへ自分の足で行くと短い予兆の場面が流れて、
+//   はじめて次の話が開く（js/island_tour.js の STORY_OMEN）。大勝ちで条件が一度にそろっても、章が続けざまに開かない。
+//   印の無い古いセーブ（前の章を読んだ戦数の記録が無い）は、従来どおり待たせない。
+const CHAPTER_OMEN = { "3": "2", "4": "3", "5": "4" };   // 章 → その前の章
+function chapterOmenOk(id) {
+  try {
+    const prev = CHAPTER_OMEN[String(id)]; if (!prev) return true;
+    const at = state.player && state.player.flags ? state.player.flags["_chapter_read_race_" + prev] : null;
+    if (typeof at !== "number") return true;
+    return typeof getStoryFlag === "function" && !!getStoryFlag("_omen_" + id);
+  } catch (e) { return true; }
+}
 function chapterRead(id) { try { return typeof getStoryFlag === "function" && !!getStoryFlag("_chapter_intro_" + id); } catch (e) { return false; } }
 
 function chapterFourLifeStatus(player = state.player) {
@@ -491,7 +504,7 @@ function buniqroPrice() {
   try { const o = OUTFITS.find(x => x.id === "buniqro"); return (o && o.acquire && o.acquire.price) || 2000; }
   catch (e) { return 2000; }
 }
-function chapterAvailable(chId) {
+function chapterAvailable(chId, ignoreOmen) {
   try {
     const p = state.player || {};
     // ★不変条件：一度読んだ章は、条件が後から変わっても必ず読み返せる。
@@ -505,9 +518,9 @@ function chapterAvailable(chId) {
       //   ブニクロ普段着を買う、という一連の暮らしの立ち上げを、2話より前に置き切る。
       case "2":  return chapterRead("1") && races >= 3
                         && (typeof outfitOwned === "function") && outfitOwned(OUTFITS.find(o => o.id === "buniqro"));
-      case "3":  return chapterRead("2") && wins >= 1 && raceSinceChapter("2");             // スミカ＝2話を読み、初勝利で勝ち分の守り方に直面してから
-      case "4":  return chapterRead("3") && chapterFourEntryMet() && raceSinceChapter("3");
-      case "5":  return chapterRead("4") && chapterFiveEntryMet() && raceSinceChapter("4");
+      case "3":  return chapterRead("2") && wins >= 1 && raceSinceChapter("2") && (ignoreOmen || chapterOmenOk("3"));             // スミカ＝2話を読み、初勝利で勝ち分の守り方に直面してから
+      case "4":  return chapterRead("3") && chapterFourEntryMet() && raceSinceChapter("3") && (ignoreOmen || chapterOmenOk("4"));
+      case "5":  return chapterRead("4") && chapterFiveEntryMet() && raceSinceChapter("4") && (ignoreOmen || chapterOmenOk("5"));
       // ★M3（2026-07-30）：EDの金額バイパスを廃止。総資産10億は「神眼レースの解放額」であって
       //   EDの直行券ではない（クリマックス＝3頭同着のパズルを飛ばせない）。edFlag は
       //   神眼レースのクリア（shingan_race.js _sgClear→epilogueClear）で立つ。
@@ -520,7 +533,7 @@ function chapterAvailable(chId) {
 function chapterUnlockHint(chId) {
   switch (String(chId)) {
     case "2":  return "第1話を読み、数戦こなして「ブニクロ普段着」を買うと解禁";
-    case "3":  return "第2話を読み、はじめて単勝を当てると解禁（第2話のあとに1戦走ってから）";
+    case "3":  return "第2話を読み、はじめて単勝を当てると解禁（第2話のあとに1戦走ってから。そのあと島のどこかに次の話の気配が現れる）";
     case "4":  return "第3話のあと1戦走り、寄り道で試したことを現地でアヤに話すか、島の発見を1件確かめる。到達最高資産100万でも読めます。";
     case "5":  return "第4話のあと1戦走り、自分の投稿への反応をマクラと読む。島で発見2件と予想手帖か竜の取材を重ねるか、到達最高資産1億で島の次の出来事へ。";
     case "ED": return "第5話を読み、最終決戦をクリアすると解禁";

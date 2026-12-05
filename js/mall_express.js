@@ -125,7 +125,7 @@ function mexHeader() {
     `<div class="mex-h-stat">` +
       `<span class="mex-hp">❤️ ${Math.max(0, d.hp)}/${d.maxhp}</span>` +
       `<span class="mex-mp">💧 ${d.mp}/${d.maxmp}</span>` +
-      `<span class="mex-g">🪙 ${d.gold}</span>` +
+      `<span class="mex-g" title="冒険の財布（島コインとは別）">🪙 ${d.gold}<small>冒険G</small></span>` +
     `</div>` +
     (ex.build.length
       ? `<div class="mex-build">${ex.build.map(id => { const b = mexBuildDef(id); return `<i title="${b.fl}">${b.ic} ${b.n}</i>`; }).join("")}</div>`
@@ -234,8 +234,8 @@ function mexShop() {
   const draw = () => {
     body.innerHTML = `<div class="mex-ev-b">売り場に着いた。${mexHas("nego") ? "（値切り上手で3割引！）" : ""}</div>` +
       `<div class="mex-shop">` + items.map((it, i) =>
-        `<button class="mex-buy" data-i="${i}" ${d.gold < it.p ? "disabled" : ""}>${it.ic} ${it.n}<small>🪙${it.p}</small></button>`).join("") + `</div>` +
-      `<div class="mex-mimi">所持 🪙${d.gold}</div>`;
+        `<button class="mex-buy" data-i="${i}" ${d.gold < it.p ? "disabled" : ""}>${it.ic} ${it.n}<small>🪙${it.p} 冒険G</small></button>`).join("") + `</div>` +
+      `<div class="mex-mimi">所持 🪙${d.gold} 冒険G（島コインは使わない）</div>`;
     body.querySelectorAll(".mex-buy").forEach(b => {
       b.onclick = () => {
         const it = items[+b.getAttribute("data-i")];
@@ -335,7 +335,7 @@ function mexFinish(how) {
   body.innerHTML =
     `<div class="mex-res-t">${how === "clear" ? "🏆 屋上まで制覇！" : how === "lost" ? "💤 力尽きた……" : "🚪 引き上げた"}</div>` +
     `<div class="mex-got big">` +
-      `<span>🪙 ${earned >= 0 ? "+" : ""}${earned}G</span>` +
+      `<span>🪙 冒険G ${earned >= 0 ? "+" : ""}${earned}G</span>` +
       (ex.build.length ? `<span>🛒 ${ex.build.length}つの買い物術</span>` : "") +
     `</div>` +
     (outfit ? `<div class="mex-outfit">👗 <b>${outfit.name}</b> を持ち帰った！</div>` : "") +

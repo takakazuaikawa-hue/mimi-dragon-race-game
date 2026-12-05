@@ -80,8 +80,16 @@ function chapterRaceHint(previous) {
   if (!_gRead(previous) || raceSinceChapter(previous)) return "";
   return "第" + previous + "話のあとにレースをあと1戦完走する（勝敗不問）";
 }
+// 条件はそろったが、まだ島で予兆に出会っていない＝行き先を言葉で指す（数字で待たせない）
+function chapterOmenHint(chId) {
+  try {
+    if (typeof chapterAvailable !== "function" || !chapterAvailable(chId, true) || chapterAvailable(chId)) return "";
+    return (typeof storyOmenHint === "function" && storyOmenHint(chId)) || "島のどこかに、次の話の気配がある。おでかけで探してみよう。";
+  } catch (e) { return ""; }
+}
 function _gCh3Hint() {
   try {
+    const omen3 = chapterOmenHint("3"); if (omen3) return omen3;
     var need = [];
     if (!_gRead("2")) need.push("📖 第2話を読む");
     if (((state.player && state.player.wins) || 0) < 1) need.push("🏆 はじめての勝利（単勝で1着）");
@@ -92,6 +100,7 @@ function _gCh3Hint() {
 }
 function _gCh4Hint() {
   try {
+    const omen4 = chapterOmenHint("4"); if (omen4) return omen4;
     if (!_gRead("3")) return "まず第3話を読む。";
     if (chapterAvailable("4")) return _gChHint("4", [], "");
     const race = chapterRaceHint("3");
@@ -103,6 +112,7 @@ function _gCh4Hint() {
 // ★☄️（セレスティアの記号）は出さない＝未登場ゲート。文面に固有名も入れない（伏字と同じ内容で足りる）。
 function _gCh5Hint() {
   try {
+    const omen5 = chapterOmenHint("5"); if (omen5) return omen5;
     if (!_gRead("4")) return "まず第4話を読む。";
     if (chapterAvailable("5")) return _gChHint("5", [], "");
     const race = chapterRaceHint("4");
