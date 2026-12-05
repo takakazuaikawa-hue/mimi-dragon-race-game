@@ -2101,6 +2101,7 @@ function startRaceCanvas(container, ctx) {
       <div class="rc-fitness" hidden></div>
       <canvas class="rc-celebration" width="1" height="1" aria-hidden="true" hidden></canvas>
       <div class="rc-goal-call" role="status" hidden><strong><img src="images/race_ui/goal_banner.webp" width="1200" height="195" alt="">${RC_GOAL_LETTERING}<span>ゴール！！</span></strong><small></small></div>
+      <div class="rc-winner" aria-live="polite" hidden><div class="rcw-rays"></div><div class="rcw-in"><span class="rcw-rank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3a5 5 0 0 1-10 0z M5 4H3v2a4 4 0 0 0 4 4 M19 4h2v2a4 4 0 0 1-4 4 M10 13h4v3h-4z M8 21v-2h8v2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>1着</span><b class="rcw-name"></b><small class="rcw-sub"></small></div></div>
       <div class="rc-replay-caption" hidden><b>決着リプレイ</b><span></span></div>
       <div class="rc-camera-loading"><span role="status">出走竜を準備中…</span><button type="button" hidden>実況のみで発走</button></div>
       <button class="rc-play" id="rc-play" title="再生/一時停止">⏸</button>
@@ -2232,6 +2233,16 @@ function startRaceCanvas(container, ctx) {
   const goalCall = wrap.querySelector(".rc-goal-call");
   const goalVerdict = goalCall.querySelector("small");
   const winnerCall = "1着　" + commentaryName(winnerCross.id);
+  // ★勝者の名乗り（2026-12-06・ユーザー「ゴール時に、しっかり名前と派手な祝福のゴール！が出た方が一位の竜を好きになれる」）。
+  //   ゴールの帯が消えたあと、勝者の大写しの上に、名前を大きく掲げる。表示専用＝着順は raceResult のまま。
+  const winnerEl = wrap.querySelector(".rc-winner");
+  try {
+    const wd = (typeof DRAGONS !== "undefined") && DRAGONS.find(x => x.id === winnerCross.id);
+    winnerEl.querySelector(".rcw-name").textContent = (wd && wd.name) || commentaryName(winnerCross.id);
+    winnerEl.querySelector(".rcw-sub").textContent = betSet.has(winnerCross.id) ? "あなたの竜が、一着！" : "堂々の一着！ おめでとう！";
+    if (wd && wd.color) winnerEl.style.setProperty("--wc", wd.color);
+    if (betSet.has(winnerCross.id)) winnerEl.classList.add("mine");
+  } catch (e) {}
   const replayCaption = wrap.querySelector(".rc-replay-caption");
   const replayMoment = replayCaption.querySelector("span");
   const goalHold = 2.45;
@@ -2342,10 +2353,22 @@ function startRaceCanvas(container, ctx) {
     bakePara();
     if(paraBaked)skyBase=null;else buildSkyBase();
   }
+  // ★スマホを横にしたら、走る絵だけを画面いっぱいに（2026-12-06・ユーザー「レース中は横向きにもできると体験が深まる」）。
+  //   CSS（race_camera.css の横向きの節）が .rc-stage を全画面に固定し、ここで絵の解像度をその大きさに合わせる。
+  const _rcLandMQ = window.matchMedia ? window.matchMedia("(orientation: landscape) and (max-height: 560px) and (pointer: coarse)") : null;
+  const rcLandFull = () => !!(_rcLandMQ && _rcLandMQ.matches);
   function resize() {
     broadcastLabels=Object.create(null);
     const parent = canvas.parentElement;
     if (!parent) return;          // canvas が DOM から外れている — リサイズをスキップ
+    if (rcLandFull()) {
+      cw = Math.max(280, window.innerWidth);
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      baseH = Math.max(200, window.innerHeight);
+      RC_STAGE_MAX = 2000;
+      applyStageH(baseH);
+      return;
+    }
     const rect = parent.getBoundingClientRect();
     cw = Math.max(280, rect.width);
     // ★省電力（2026-11-14）：解像度は端末の2倍まで。走る絵は毎コマ全面を描き直すので、3倍の端末（多くの iPhone）では
@@ -2364,6 +2387,7 @@ function startRaceCanvas(container, ctx) {
   function growToFit() {
     try {
       if(stopped || !canvas.isConnected)return;
+      if (rcLandFull()) return;   // 横向きの全画面では、resize() が画面の大きさに合わせ済み
       const stage = canvas.parentElement;
       if (!stage) return;
       const wrap = stage.closest(".rc-wrap");
@@ -2410,6 +2434,7 @@ function startRaceCanvas(container, ctx) {
   }
   const onResize = () => { resize(); draw(); growToFit(); };
   window.addEventListener("resize", onResize);
+  try { if (_rcLandMQ && _rcLandMQ.addEventListener) _rcLandMQ.addEventListener("change", () => setTimeout(onResize, 120)); } catch (e) {}
   resize();
   // 着順ボードや操作列が組み上がってから測らないと「余り」が正しく出ない。
   const initialFit=requestAnimationFrame(growToFit);
@@ -5373,7 +5398,14 @@ function startRaceCanvas(container, ctx) {
         window.Sfx?.play("tick", .55);
         if(championship)window.Sfx?.confirmPhoto?.();
       }
-      if (S.goalAge >= goalHold) goalCall.hidden = true;
+      if (S.goalAge >= goalHold) {
+        goalCall.hidden = true;
+        if (winnerEl.hidden) {
+          winnerEl.hidden = false;
+          requestAnimationFrame(() => winnerEl.classList.add("on"));
+          if (!_reduceMotion) { spawnFirework(cw*.22,ch*.2,"#ffd88d"); spawnFirework(cw*.8,ch*.16,"#fff1b6"); spawnConfetti(S.lowSpec?14:26); }
+        }
+      }
       else goalCall.style.setProperty("--goal-delay", -S.goalAge + "s");
     }
     if (!S.playing || S.finished) return;
@@ -5775,7 +5807,7 @@ function startRaceCanvas(container, ctx) {
       if(!replayCaption.hidden){
         playingPass=key==="highlight"?raceHighlight():null;
         replayCaption.querySelector("b").textContent=playingPass?"勝負どころ":"決着リプレイ";
-        replayTau=playingPass?playingPass.from:replayStart();goalCall.hidden=true;chaseCamera?.resetLabels();
+        replayTau=playingPass?playingPass.from:replayStart();goalCall.hidden=true;winnerEl.hidden=true;winnerEl.classList.remove("on");chaseCamera?.resetLabels();
       }
       if(S.showLog)renderLog();
       wrap.classList.toggle("rc-photo",key==="photo");
@@ -6003,6 +6035,7 @@ function startRaceCanvas(container, ctx) {
       const _winCross = timeline.crossings.find(c => c.place === 1);
       if (!goalCall.hidden || S.tapeBroken) window.Sfx?.stopCrowd?.();
       goalCall.hidden = true;
+      winnerEl.hidden = true; winnerEl.classList.remove("on");
       S.particles=S.particles.filter(p=>!p.scr);
       S.photoT = 0;
       S.tapeBroken = !!(_winCross && S.tau >= _winCross.tau);

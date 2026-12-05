@@ -293,3 +293,42 @@
   #app .rc-ended .rc-camera-choices button[data-view="highlight"],
   #app .rc-ended .rc-camera-choices button[data-view="replay"] {border-left:2px solid #a8894f;}
 }
+
+/* ── 勝者の名乗り（ゴールの帯のあと・勝者の大写しの上）2026-12-06 ── */
+.rc-goal-call small { font-size:15px; padding:5px 12px; letter-spacing:.06em; color:#ffe9a8; }
+.rc-stage .rc-winner { position:absolute; left:0; right:0; top:6%; z-index:12; display:grid; place-items:center; pointer-events:none; opacity:0; container-type:inline-size; }
+.rc-stage .rc-winner[hidden] { display:none; }
+.rc-stage .rc-winner.on { animation:rcwIn .7s cubic-bezier(.2,1.3,.4,1) forwards; }
+@keyframes rcwIn { 0% { opacity:0; transform:translateY(-14px) scale(.8); } 100% { opacity:1; transform:none; } }
+.rcw-rays { position:absolute; width:520px; height:520px; left:50%; top:50%; margin:-260px 0 0 -260px; border-radius:50%;
+  background:repeating-conic-gradient(color-mix(in srgb, var(--wc,#ffd36a) 40%, transparent) 0 7deg, transparent 7deg 20deg);
+  -webkit-mask-image:radial-gradient(circle, #000 10%, transparent 58%); mask-image:radial-gradient(circle, #000 10%, transparent 58%);
+  animation:rcwSpin 16s linear infinite; opacity:.75; }
+@keyframes rcwSpin { to { transform:rotate(360deg); } }
+.rcw-in { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 26px 12px; border-radius:14px;
+  background:linear-gradient(180deg, rgba(20,14,8,.78), rgba(20,14,8,.55)); box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 0 0 1.5px #e6b24a; }
+.rcw-rank { display:inline-flex; align-items:center; gap:5px; font:800 13px/1 system-ui,sans-serif; letter-spacing:.3em; padding:4px 10px 4px 12px; border-radius:99px;
+  color:#2a1c05; background:linear-gradient(180deg,#ffe7a0,#e6b24a); box-shadow:0 2px 8px rgba(0,0,0,.35); }
+.rcw-rank svg { width:15px; height:15px; }
+.rcw-name { font-family:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Hiragino Mincho Pro","HG明朝E",serif; font-weight:800; font-size:clamp(26px, 8.5cqw, 46px); line-height:1.15;
+  color:#fff6d8; letter-spacing:.06em; white-space:nowrap;
+  background:linear-gradient(180deg,#ffffff 20%,#fff1b8 55%,#ffc94a 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 2px 0 #6a4310) drop-shadow(0 0 12px color-mix(in srgb, var(--wc,#ffd36a) 75%, transparent)); }
+.rcw-sub { font:700 12.5px/1.2 system-ui,sans-serif; color:#ffe9b0; letter-spacing:.08em; }
+.rc-winner.mine .rcw-sub { color:#fff; background:#d9466a; padding:3px 10px; border-radius:99px; animation:rcwPulse 1.4s ease-in-out infinite; }
+@keyframes rcwPulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.07); } }
+@media(prefers-reduced-motion:reduce) { .rcw-rays, .rc-winner.mine .rcw-sub { animation:none; } .rc-stage .rc-winner.on { animation:none; opacity:1; } }
+
+/* ── スマホ横向き：レースと「見せたい全画面」だけは横で大きく（2026-12-06）──
+   ほかの画面は従来どおり「縦にしてね」（style.css の #rotate-hint）。PC の 9:16 の枠もこの時だけ外す。 */
+@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+  body:has(#race-canvas-host), body:has(.kmr), body:has(.kmz), body:has(.km-viewer) {
+    width: 100vw !important; max-width: none !important; height: 100dvh !important; aspect-ratio: auto !important;
+    border-radius: 0 !important; box-shadow: none !important; }
+  body:has(#race-canvas-host) #rotate-hint, body:has(.kmr) #rotate-hint, body:has(.kmz) #rotate-hint, body:has(.km-viewer) #rotate-hint { display: none !important; }
+  /* レース：走る絵だけを全画面に。字幕・順位の塔・ゴールの演出は絵の上に重なったまま */
+  #app .rc-v2 .rc-stage { position: fixed !important; inset: 0 !important; z-index: 8000; width: 100vw; height: 100dvh; margin: 0; }
+  #app .rc-v2 .rc-stage .rc-play { right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); }
+  .rc-stage .rc-winner { top: 4%; }
+  .rcw-name { font-size: clamp(26px, 6cqw, 52px); }
+}
