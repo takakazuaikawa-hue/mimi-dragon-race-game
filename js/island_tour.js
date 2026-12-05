@@ -1,0 +1,573 @@
+// =========================================================================
+// island_tour.js — 島めぐりの「旅の手ざわり」（表示専用メタ・レースの数値に一切触れない）
+// =========================================================================
+// ① 場所を変えたら、まずその場所の絵を画面いっぱいに（大写し）。地名・見頃・道のり・同行者の一言を重ねる。
+// ② 同行者のセリフをスポットごとに（data_island_scenes.js の ISLAND_SCENES）。無ければ今までの汎用台本へ落ちる。
+// ③ 島の地図の詳細：全スポットに地図上の位置（KM_SPOT_POS）を持たせ、エリアの拡大地図に点で並べる。
+//    「いまここ」の印と、今日歩いた道（足あと）を島全図に描く。
+// ④ となりの景色へ：近い順に3か所、歩いて何分かを出して、そのまま移動できる。
+// ⑤ 今日いっしょに歩く人を、おでかけの画面で選べる（おまかせ＝場所の分類ごとの案内役）。
+// ★ui_konron_map.js の後に読み込む（_kmSpot 等はそちらのトップレベル let）。
+// =========================================================================
+
+// ── 地図上の位置（images/konron/island_map.webp に対する %・目で地形に合わせた）──
+//   市街＝左の城塞の港町／瀑布＝左上の滝／レース場＝円形闘技場／竜舎林・ダコン湖＝中央のカルデラ湖と森／
+//   温泉郷＝中央下の湯の段々／崖線＝右の断崖／南岸＝左下の白砂と下の黒い溶岩／漁村＝右下の入江の小屋／奥地＝上の霧の峰。
+//   8つのレース走路は、それぞれの地域（滝・火口・湖・峡谷…）の上に置く＝走った土地を島の上で確かめられる。
+const KM_SPOT_POS = {
+  // 港町・市街
+  mistra: [8, 46], kirimina: [17, 46], market: [21, 43], ohzuba: [26, 47], hotel: [12, 44], admin: [12, 36],
+  mall: [24.5, 39], arcade: [20, 38], donryu: [22.5, 45.5], kachimeshi: [27, 44.5], makemeshi: [19, 47.5],
+  lounge: [14, 40], yosou: [28.5, 48.5], cafe: [10, 42], patisserie: [15.5, 37.5], gelato: [17.5, 41],
+  rooftoppool: [13, 42.2], lavasteak: [23, 42], kissaten: [9.5, 39.5], backbistro: [19, 40], oyakata: [25.5, 42.3],
+  furununo: [21.5, 40.6], left_wing: [17, 35], ushiome_dora: [4.5, 50], wagashi: [22, 37], ura_bistro: [18.4, 38.4],
+  neko_tsuji: [24, 36],
+  // ルミナ瀑布
+  lumina: [31.5, 30], lodge: [28, 25], ryujin_falls: [32, 21], tanada: [28, 33],
+  // 聖龍レース場（＋8地域の走路）
+  racecourse: [36, 50], tanryu: [33, 53], oshigoods: [37.5, 47], jogai: [33.5, 48], ennichi: [34.5, 56.5],
+  yokukatown: [31.5, 51], amazake_chaya: [38.6, 51.8], backlot: [39.6, 48],
+  rg_clock: [29, 42.5], rg_lumina: [34.5, 29], rg_rosso: [39.5, 55], rg_caldera: [44, 32], rg_mist: [55.5, 36],
+  rg_vento: [76, 32], rg_notte: [43, 62], rg_lapan: [31, 58],
+  // 竜舎林・ダコン湖
+  ryusha: [45, 44], ryu_mizunomi: [47.5, 46.5], yakuso_sato: [42.5, 41], dakon: [50.5, 38],
+  // ウロコトロ温泉郷
+  uroko: [54, 60], jigoku_mushi: [60, 53], ashiyu_dori: [50, 64], hoshizora: [64, 57],
+  // キビシス崖線
+  kibishis: [83, 50], kazami_yagura: [88, 42], tsubasa_dana: [80, 57], hoshimi: [86, 35], hoshikuzu: [74, 47],
+  // 南岸ビーチ
+  sena: [34, 79], bangara: [57, 84], mango: [40, 70], shiranami: [22, 64], tsukikage: [50, 86.5], tsubo_roji: [44.5, 72.5],
+  // ホシウオ村
+  hoshiuo: [81, 69], ryoshimeshi: [85.5, 68], quaybar: [79, 74], suijo_ichi: [84.5, 75.5],
+  // 奥地・霧の彼方（遠景のみ）
+  dadake: [40, 22], susufuka: [52, 17], rondo: [53.5, 40.5], gwaruga: [88, 25], kyokai: [70, 19]
+};
+function kmSpotPos(id) {
+  const p = KM_SPOT_POS[id]; if (p) return { x: p[0], y: p[1] };
+  const a = (typeof _kmAreaOf === "function") ? _kmAreaOf(id) : null;
+  return a ? { x: a.mx, y: a.my } : null;
+}
+
+// ── エリアに入った時の大写しの文と、同行者の一言（9エリア×7人）──
+const ISLAND_AREA_SCENES = {
+  city: { lead: "城壁の港町。霧の向こうから船が入り、石畳の路地に屋台の湯気が立つ。",
+    with: { sake: "港の匂いを覚えておけ。迷ったら、潮の方へ歩けば帰れる。", mizu: "島じゅうの物と人が、いったんここを通るのよ。……流れが見えるでしょう？",
+      sumika: "ミミ様、市街は路地が細かく分かれております。はぐれたら大翼通りへ。", makura: "港町って音がいいんだよね。鐘、呼び込み、カモメ。全部入れたい！",
+      celestia: "上から見ると、この町は貝殻みたいな形なんだよ。ぐるっと巻いてるの。", poro: "ポロが鼻をひくひくさせて、屋台の並ぶ路地のほうへ首を伸ばした。",
+      solo: "わあ……石の壁に、旗がいっぱい。どの路地から歩こう……！" } },
+  falls: { lead: "密林を割って、白い水が落ちてくる。谷じゅうに水音がこだまする、島の水の始まり。",
+    with: { sake: "竜は水音で落ち着く。うるさいくらいがちょうどいい。", mizu: "この水が棚田を回って、最後は湾に戻るの。島の家計簿の一行目ね。",
+      sumika: "足もとが濡れております。ミミ様、手すりの内側をお歩きください。", makura: "滝の音、マイク割れそう。……いや、割れてもいいかこれは。",
+      celestia: "ここ、何回来ても音が違うんだ。水って、同じ顔をしないから。", poro: "ポロが水しぶきに目をつむって、ぶるっと首を振った。",
+      solo: "空気が冷たくて、甘い……！　これが滝の匂いなんですね。" } },
+  race: { lead: "火山を背にした円形の観戦席。旗が鳴り、歓声が石の壁に丸くたまる、島の熱の中心。",
+    with: { sake: "走路の土を見ろ。今日の脚は、ここに全部書いてある。", mizu: "あたくしの職場みたいなものよ。数字が、いちばん速く動く場所。",
+      sumika: "観戦席の入口は三つございます。混む前に、北の門からどうぞ。", makura: "ここはあたしのホーム！　歓声の反響、何回聞いても鳥肌立つ。",
+      celestia: "賭場の音って、どこの国でも似てるんだ。……ここのは、ちょっと明るいね。", poro: "ポロが歓声に耳をぴんと立てて、ミミの足にぴたりとくっついた。",
+      solo: "地面が、どどどって鳴ってる……！　胸までひびきますっ。" } },
+  sanctum: { lead: "火山のふもとの深い森と、霧をまとった湖。竜たちが眠り、人が声をひそめる場所。",
+    with: { sake: "ここでは声を落とせ。竜は耳がいい。", mizu: "値札のつかない場所って、島にもちゃんと残ってるのね。……いいことだわ。",
+      sumika: "この先は竜の領分です。わたくしたちは、道の内側だけを歩きます。", makura: "……ここは配信しない。たぶん、しちゃいけない場所だよね。",
+      celestia: "湖の向こう、見えない？　……そっか。見えないなら、そのほうがいいよ。", poro: "ポロが森の奥をじっと見つめて、小さく、くるる、と喉を鳴らした。",
+      solo: "しーん、としてる……。木の葉っぱが、ぜんぶこっちを見てるみたい。" } },
+  onsen: { lead: "湯けむりの立つ青い湯の段々。火山の熱が、島でいちばんやわらかい時間に変わる。",
+    with: { sake: "竜も湯治に来る。脚の熱を抜くには、ここがいちばんだ。", mizu: "火山の熱を、いちばん上手にお金に変えたのがここよ。……入ればわかるわ。",
+      sumika: "手ぬぐいと浴衣はご用意しております。ミミ様、ごゆっくり。", makura: "湯けむりフィルター、天然でこれ。何撮っても雰囲気出るじゃん。",
+      celestia: "旅の終わりにいつも温泉を探すの。……ここは、途中で来たくなる湯だね。", poro: "ポロが湯けむりの匂いをかいで、しっぽを大きくぶんぶん振った。",
+      solo: "あったかい湯気……！　もう、溶けちゃいそうです。" } },
+  cliff: { lead: "海へまっすぐ落ちる断崖。下から吹き上がる風に、翼の竜が乗っていく。空がいちばん近い場所。",
+    with: { sake: "崖の風は下から来る。帽子は手で押さえておけ。", mizu: "ここは、何も売ってないのよ。……だから人が来るの。あはん。",
+      sumika: "柵の外へは出ないでくださいませ。ミミ様の分の書類は、増やしたくありません。", makura: "高っ！　広角でも入りきんない。こういうの、肉眼最強なんだよね。",
+      celestia: "高いところ、好きなんだ。……世界が、ちゃんと小さく見えるから。", poro: "ポロが風に向かって翼をひろげ、ちょっとだけ浮いて、すぐ降りた。",
+      solo: "風が、下から……！　髪の毛、ぜんぶ空に持っていかれそうですっ。" } },
+  beach: { lead: "白い砂と青い浅瀬、その先に黒い溶岩。南の海は、明るさと荒々しさが隣りあう。",
+    with: { sake: "砂は脚にいい。竜も人も、ここで歩き方を思い出す。", mizu: "白い浜と黒い浜。同じ島なのに、来る人がまるで違うのよ。",
+      sumika: "日差しが強うございます。ミミ様、日除けをお忘れなく。", makura: "海の青、彩度いじってないからね！　これ素だからね！",
+      celestia: "裸足で歩くと、島の温度がわかるよ。……ほら、脱いでみたら？", poro: "ポロが波打ちぎわまで走って、波が来た瞬間に全力で逃げてきた。",
+      solo: "海が、透けてる……！　足もとの砂まで見えますっ。" } },
+  fishing: { lead: "入江に寄りそう茅葺きの小屋と、干された網。観光地の奥にある、島の暮らしの朝。",
+    with: { sake: "竜の餌の魚は、ここから来る。礼を言っておけ。", mizu: "島の台所はここ。値段の始まりは、いつも浜なのよ。",
+      sumika: "村の方々は朝が早いので、昼過ぎには静かになります。お声はやさしめに。", makura: "生活の音ってエモいよね。網を干す音とか、ずっと聞いてられる。",
+      celestia: "賭場のない町って、落ち着くんだ。……わたし、こういうとこで育ちたかったな。", poro: "ポロが干物の列をじっと見上げて、よだれを一滴たらした。",
+      solo: "潮の匂いが濃い……。ここの人たちの毎日の場所なんですね。" } },
+  okuchi: { lead: "霧の向こうに、峰と古い道が見え隠れする。地図には載るが、踏み込む者のいない島の奥。",
+    with: { sake: "ここから先は、見るだけだ。道は霧が決める。", mizu: "あそこには、あたくしの物差しが届かないの。……少し悔しいわね。",
+      sumika: "奥地は、自治庁の管轄の外でございます。眺めるだけにいたしましょう。", makura: "霧で何も映んない。……でも、映んないのが正解な気がする。",
+      celestia: "奥のほうはね、急がないほうがいいよ。向こうから見せてくれる日がある。", poro: "ポロが霧の奥へ鼻を向けて、毛をふわっと逆立てた。",
+      solo: "霧の向こうに、何かある……。でも、今日はここから見るだけ。" } }
+};
+
+// ── 同行者 ──────────────────────────────────────────────
+const KM_TOUR_PARTY = ["sake", "mizu", "sumika", "makura", "celestia", "poro"];
+const KM_TOUR_NAME = { sake: "サケ", mizu: "ミズ", sumika: "スミカ", makura: "マクラ", celestia: "セレスティア", poro: "ポロ", mimi: "ミミ", narrator: "" };
+const KM_TOUR_COLOR = { sake: "#c2603a", mizu: "#3f7fd0", sumika: "#6ac06a", makura: "#caa44a", celestia: "#9a6ad0", poro: "#e08a3a", mimi: "#ff8fb6" };
+function _kmTourMet(k) {
+  try {
+    if (k === "poro") return typeof poroFound === "function" && !!poroFound();
+    return typeof advisorMet === "function" && advisorMet(k);
+  } catch (e) { return false; }
+}
+function kmTourPartyAvailable() { return KM_TOUR_PARTY.filter(_kmTourMet); }
+// 選択：state.player.tourCompanion ＝ "auto"（既定）| "solo" | 人物キー。
+//   未設定なら探索手帖で選んだ相手（discoveryCompanion）を引き継ぐ。
+function kmTourChoice() {
+  const p = state.player || {};
+  let c = p.tourCompanion;
+  if (!c && p.discoveryCompanion) c = p.discoveryCompanion;
+  if (!c) c = "auto";
+  if (c !== "auto" && c !== "solo" && !_kmTourMet(c)) c = "auto";
+  return c;
+}
+// その場所で一緒にいる人（null＝ひとり）。おまかせ＝分類の案内役（会えていなければひとり）。
+function kmTourCompanion(cat) {
+  const c = kmTourChoice();
+  if (c === "solo") return null;
+  if (c !== "auto") return c;
+  const g = (typeof KM_GUIDE !== "undefined" && KM_GUIDE[cat]) || null;
+  return (g && _kmTourMet(g)) ? g : null;
+}
+function kmTourSetChoice(c) {
+  state.player.tourCompanion = c;
+  // 探索手帖の同行と食い違わないよう、手帖が扱える相手ならそちらにもそろえる
+  if (["solo", "sake", "sumika", "mizu", "poro"].indexOf(c) >= 0) state.player.discoveryCompanion = c;
+  if (typeof saveGame === "function") saveGame();
+}
+
+// ── 現在地・足あと・訪問回数（state.player.kurashi に置く＝既存の観光台帳と同じ箱）──
+function _kmTourKz() { const p = state.player; return p.kurashi || (p.kurashi = {}); }
+function kmTourHere() { try { return _kmTourKz().here || null; } catch (e) { return null; } }
+function kmTourTrail() {
+  try {
+    const kz = _kmTourKz(), day = (typeof _kmDayKey === "function") ? _kmDayKey() : 0;
+    if (!kz.trail || kz.trail.day !== day) return [];
+    return kz.trail.ids || [];
+  } catch (e) { return []; }
+}
+function kmTourVisits(id) { try { return ((_kmTourKz().visits) || {})[id] || 0; } catch (e) { return 0; } }
+function _kmTourRecord(id) {
+  const kz = _kmTourKz(), day = (typeof _kmDayKey === "function") ? _kmDayKey() : 0;
+  const prev = kz.here || null;
+  kz.here = id;
+  if (!kz.trail || kz.trail.day !== day) kz.trail = { day: day, ids: [] };
+  const ids = kz.trail.ids;
+  if (ids[ids.length - 1] !== id) ids.push(id);
+  if (ids.length > 24) ids.splice(0, ids.length - 24);
+  const v = kz.visits || (kz.visits = {});
+  v[id] = (v[id] || 0) + 1;
+  if (typeof saveGame === "function") saveGame();
+  return prev;
+}
+
+// ── 道のり（地図上の距離から、歩き／竜車のおおよその時間）──
+function kmTourDist(a, b) {
+  const p = kmSpotPos(a), q = kmSpotPos(b); if (!p || !q) return null;
+  return Math.hypot(p.x - q.x, (p.y - q.y) * 0.67);
+}
+function kmTourRoute(fromId, toId) {
+  const d = kmTourDist(fromId, toId); if (d == null) return null;
+  const s = KONRON_SPOTS[toId] || {};
+  if (s.cat === "okuchi") return { ic: "🌫️", tx: "霧の道の手前まで", min: 0 };
+  if (d < 2) return { ic: "👣", tx: "すぐそこ", min: 1 };
+  if (d < 9) { const m = Math.max(2, Math.round(d * 1.5)); return { ic: "🚶", tx: "歩いて" + m + "分", min: m }; }
+  const m = Math.round(d * 0.5 + 6);
+  return { ic: "🐉", tx: "竜車で" + m + "分", min: m };
+}
+
+// ── いまが見頃か（スポットの time に、いまの時間帯のことばが入っているか）──
+function kmTourInSeason(s) {
+  try {
+    const t = (s && s.time) || ""; if (!t || t === "—") return false;
+    const h = new Date().getHours();
+    const words = h < 5 ? ["深夜", "夜"] : h < 10 ? ["朝", "早朝"] : h < 12 ? ["昼前", "午前", "朝〜昼"] : h < 15 ? ["昼", "午後", "昼すぎ"]
+      : h < 18 ? ["夕", "午後", "レース後"] : h < 22 ? ["夜", "宵", "夕〜夜"] : ["夜", "深夜"];
+    return words.some(w => t.indexOf(w) >= 0);
+  } catch (e) { return false; }
+}
+
+// ── 台詞の取り出し ──────────────────────────────────────
+function _kmScene(id) { return (typeof ISLAND_SCENES !== "undefined" && ISLAND_SCENES[id]) || null; }
+// 大写しに添える一言 {s, t}。初回＝相手の一言（無ければミミ）／再訪＝again を日替わりで。
+function kmTourBubble(id, first) {
+  const sc = _kmScene(id); if (!sc) return null;
+  const s = KONRON_SPOTS[id] || {};
+  const g = kmTourCompanion(s.cat);
+  const w = sc.with || {};
+  if (!first && sc.again && sc.again.length) {
+    const n = kmTourVisits(id);
+    if (n % 2 === 0 && g && w[g]) return { s: g, t: w[g][0] };
+    return { s: "mimi", t: sc.again[n % sc.again.length] };
+  }
+  if (g && w[g]) return { s: g === "poro" ? "narrator" : g, t: w[g][0] };
+  if (w.solo && w.solo[0]) return { s: "mimi", t: w.solo[0] };
+  return null;
+}
+// 初訪問の会話（ISLAND_SCENES があればスポット固有。無ければ null＝呼び出し側が汎用台本へ）。
+function kmTourArrivalScript(id, s) {
+  const sc = _kmScene(id); if (!sc) return null;
+  const bg = s.photo;
+  const g = kmTourCompanion(s.cat);
+  const guide = (typeof KM_GUIDE !== "undefined" && KM_GUIDE[s.cat]) || null;
+  const toLine = r => {
+    const o = { s: r[0], t: r[1] };
+    if (r[0] === "mimi") o.e = r[2] || "default";
+    return o;
+  };
+  let lines = [];
+  if (g && g === guide && sc.guide && sc.guide.length) {
+    lines = sc.guide.map(toLine);
+  } else if (g && sc.with && sc.with[g]) {
+    const w = sc.with[g];
+    lines = [{ s: g === "poro" ? "narrator" : g, t: w[0] }, { s: "mimi", t: w[1], e: "smile" }];
+  } else if (sc.with && sc.with.solo) {
+    lines = sc.with.solo.map(t => ({ s: "mimi", t: t, e: "smile" }));
+  }
+  if (!lines.length) return null;
+  // look（目に飛びこむ一点）は大写しで出しているので、会話には重ねない
+  lines[0].bg = bg;
+  return lines;
+}
+
+// ── 大写し（全画面）──────────────────────────────────────
+//   opt: { img, fallback, kicker, name, sub, line, badges[], route:{from,ic,tx}, bubble:{s,t}, first }
+//   タップで閉じる（出た直後の0.35秒は誤タップを無視）。Promise を返す＝閉じたあとに会話を続けられる。
+let _kmRevealP = null;
+function kmReveal(opt) {
+  document.querySelectorAll(".kmr").forEach(v => v.remove());
+  const esc = v => String(v == null ? "" : v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const ov = document.createElement("div");
+  ov.className = "kmr" + (opt.first ? " kmr--first" : "");
+  const b = opt.bubble;
+  const bName = b ? (KM_TOUR_NAME[b.s] || "") : "";
+  ov.innerHTML =
+    `<div class="kmr-photo"><img class="kmr-img" src="${esc(opt.img)}" alt="" decoding="async"></div>` +
+    `<div class="kmr-shade"></div>` +
+    (opt.route ? `<div class="kmr-route"><span class="kmr-route-from">${esc(opt.route.from)}</span><i class="kmr-route-line"></i>` +
+      `<span class="kmr-route-mode">${opt.route.ic} ${esc(opt.route.tx)}</span><i class="kmr-route-line"></i><span class="kmr-route-to">${esc(opt.name)}</span></div>` : "") +
+    `<div class="kmr-tx">` +
+      `<div class="kmr-kicker">${opt.kicker || ""}</div>` +
+      `<h2 class="kmr-name">${esc(opt.name)}</h2>` +
+      (opt.badges && opt.badges.length ? `<div class="kmr-badges">${opt.badges.map(x => `<span class="kmr-badge${x.cls ? " " + x.cls : ""}">${x.t}</span>`).join("")}</div>` : "") +
+      (opt.line ? `<p class="kmr-line">${esc(opt.line)}</p>` : "") +
+      (b && b.t ? `<div class="kmr-bubble" style="--bc:${KM_TOUR_COLOR[b.s] || "#bbb"}">${bName ? `<b>${esc(bName)}</b>` : ""}<span>${esc(b.t)}</span></div>` : "") +
+      `<div class="kmr-tap">タップで${opt.first ? "歩きだす" : "進む"} ▸</div>` +
+    `</div>`;
+  const img = ov.querySelector(".kmr-img");
+  img.onerror = () => { if (opt.fallback && img.getAttribute("src") !== opt.fallback) img.src = opt.fallback; else ov.classList.add("kmr--noimg"); };
+  document.body.appendChild(ov);
+  try { if (typeof Sfx !== "undefined" && Sfx.play) Sfx.play("whoosh"); } catch (e) {}
+  const t0 = Date.now();
+  _kmRevealP = new Promise(resolve => {
+    const close = () => {
+      if (Date.now() - t0 < 350) return;
+      ov.onclick = null;
+      ov.classList.add("kmr--out");
+      setTimeout(() => { ov.remove(); _kmRevealP = null; resolve(); }, 320);
+    };
+    ov.onclick = close;
+  });
+  requestAnimationFrame(() => ov.classList.add("kmr--in"));
+  return _kmRevealP;
+}
+// 大写しが開いていれば、閉じてから fn（到着の会話を重ねないため）
+function kmAfterReveal(fn, delay) {
+  const run = () => setTimeout(fn, delay == null ? 200 : delay);
+  if (_kmRevealP) _kmRevealP.then(run); else run();
+}
+
+function _kmTourKicker(area, s) {
+  const c = (typeof KM_CATS !== "undefined" && KM_CATS[s.cat]) || { ic: "", name: "" };
+  return `📍 崑崙島 › ${area ? area.ic + " " + area.name : ""}<span class="kmr-kicker-cat">${c.ic} ${c.name}</span>`;
+}
+
+// ── 移動の入口（地図のチップ・点・となりの景色・今日の一枚・ほかの画面から）──
+//   open でない（鍵のかかった）場所は大写しを出さずに、詳細（解放条件）を出すだけ。
+function kmMoveTo(id, opt) {
+  opt = opt || {};
+  const s = KONRON_SPOTS[id]; if (!s) return;
+  const area = _kmAreaOf(id);
+  _kmArea = area ? area.id : null; _kmSpot = id;
+  const open = _kmSpotOpen(s);
+  let prev = null, first = false;
+  if (open) {
+    first = kmTourVisits(id) === 0;
+    prev = _kmTourRecord(id);
+  }
+  _kmRenderPanel();
+  const stage = document.querySelector(".km-stage");
+  if (stage) { _kmMarkSel(stage); kmTourDrawIsland(stage); }
+  kmTourUpdateHereBar();
+  if (open && !opt.quiet) {
+    const route = (prev && prev !== id) ? kmTourRoute(prev, id) : null;
+    const badges = [];
+    badges.push(first ? { t: "はじめての場所", cls: "new" } : { t: (kmTourVisits(id)) + "回目" });
+    if (kmTourInSeason(s)) badges.push({ t: "✨ いまが見頃", cls: "season" });
+    else if (s.time && s.time !== "—") badges.push({ t: "見頃 " + s.time });
+    const sc = _kmScene(id);
+    kmReveal({
+      img: s.photo || s.gourmet || (area ? "images/konron/area_" + area.id + ".webp" : ""),
+      fallback: area ? "images/konron/area_" + area.id + ".webp" : "",
+      kicker: _kmTourKicker(area, s), name: s.name, badges: badges,
+      line: (first && sc && sc.look) ? sc.look : s.line,
+      route: route ? { from: (KONRON_SPOTS[prev] || {}).name || "", ic: route.ic, tx: route.tx } : null,
+      // 初訪問は大写しのあとにスポット固有の会話が続くので、吹き出しは再訪だけ（同じ人の声を二度出さない）
+      bubble: (first && sc) ? null : kmTourBubble(id, first), first: first
+    });
+  }
+  setTimeout(() => {
+    const p = document.getElementById("km-panel");
+    if (p) { try { p.scrollIntoView({ behavior: "auto", block: "start" }); window.scrollBy(0, -56); } catch (e) {} }
+  }, 60);
+}
+function kmMoveToArea(areaId) {
+  const a = KONRON_AREAS.find(x => x.id === areaId); if (!a) return;
+  if (a.spots.length === 1) { kmMoveTo(a.spots[0]); return; }
+  const changed = _kmArea !== areaId || !!_kmSpot;
+  _kmArea = areaId; _kmSpot = null;
+  _kmRenderPanel();
+  const stage = document.querySelector(".km-stage"); if (stage) _kmMarkSel(stage);
+  if (changed) {
+    const sc = ISLAND_AREA_SCENES[areaId] || {};
+    const g = (function () { const c = kmTourChoice(); if (c === "solo") return null; if (c !== "auto") return c; return null; })();
+    const w = sc.with || {};
+    const pr = (typeof _kmAreaProg === "function") ? _kmAreaProg(a) : { got: 0, total: 0 };
+    const openN = a.spots.filter(id => KONRON_SPOTS[id] && _kmSpotOpen(KONRON_SPOTS[id]) && _kmHiddenQuiet(id)).length;
+    kmReveal({
+      img: "images/konron/area_" + a.id + ".webp", fallback: "images/konron/island_aerial.webp",
+      kicker: `📍 崑崙島 › エリア`, name: a.name,
+      badges: [{ t: `行ける場所 ${openN}` }].concat(pr.total ? [{ t: `📷 ${pr.got} / ${pr.total}`, cls: pr.got === pr.total ? "season" : "" }] : []),
+      line: sc.lead || "",
+      bubble: g && w[g] ? { s: g === "poro" ? "narrator" : g, t: w[g] } : (w.solo ? { s: "mimi", t: w.solo } : null),
+      first: false
+    });
+  }
+  setTimeout(() => {
+    const p = document.getElementById("km-panel");
+    if (p) { try { p.scrollIntoView({ behavior: "auto", block: "start" }); window.scrollBy(0, -56); } catch (e) {} }
+  }, 60);
+}
+
+// ── エリアの拡大地図（実際の島の地図をそのエリアへ寄せ、スポットを点で並べる）──
+//   枠は 16:10。地図画像は 4096:2751。表示域（画像に対する%）の幅W・高さH は常に H = W×画像比÷枠比 を保つ
+//   ＝縦横の縮尺がそろう。位置はすべて % で置く（JSで寸法を測らない）。
+function _kmTourView(area) {
+  const ids = area.spots.filter(id => KONRON_SPOTS[id] && _kmHiddenQuiet(id) && kmSpotPos(id));
+  if (!ids.length) return null;
+  let x0 = 100, x1 = 0, y0 = 100, y1 = 0;
+  ids.forEach(id => { const p = kmSpotPos(id); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); });
+  const K = (4096 / 2751) / (16 / 10);   // H = W × K
+  let W = Math.max(x1 - x0 + 8, 15);
+  if ((y1 - y0 + 10) > W * K) W = (y1 - y0 + 10) / K;
+  W = Math.min(W, 100, 100 / K);
+  const H = W * K;
+  const L = Math.max(0, Math.min(100 - W, (x0 + x1) / 2 - W / 2));
+  const T = Math.max(0, Math.min(100 - H, (y0 + y1) / 2 - H / 2));
+  return { ids, W, H, L, T, K };
+}
+// ★エリアの詳細地図（images/konron/areamap/<id>.webp・data_area_maps.js の KM_AREA_DETAIL）があればそちらを使う。
+//   絵はそのエリアだけを描いた観光地図＝建物の上に点が乗る。無いエリアは島の鳥瞰図を寄せる（下の処理）。
+function _kmTourDetailHtml(area, curId) {
+  const d = (typeof KM_AREA_DETAIL !== "undefined") && KM_AREA_DETAIL[area.id];
+  if (!d || !d.img || !d.pos) return "";
+  const ids = area.spots.filter(id => KONRON_SPOTS[id] && _kmHiddenQuiet(id) && d.pos[id]);
+  if (!ids.length) return "";
+  const here = kmTourHere();
+  const seen = (((state.player || {}).kurashi || {}).spotsSeen) || {};
+  let dots = "";
+  ids.forEach(id => {
+    const s = KONRON_SPOTS[id], p = d.pos[id], c = KM_CATS[s.cat] || KM_CATS.port;
+    const open = _kmSpotOpen(s);
+    const cls = "kma-dot" + (open ? "" : " lock") + (seen[id] ? " seen" : "") + (id === curId ? " cur" : "") + (id === here ? " here" : "") + (p[0] > 70 ? " lft" : "");
+    dots += `<button class="${cls}" data-spot="${id}" style="left:${p[0]}%;top:${p[1]}%;--dc:${c.color}" aria-label="${s.name}">` +
+      `<i>${open ? c.ic : "🔒"}</i>${id === here ? `<span class="kma-here">いまここ</span>` : ""}<em>${s.name}</em></button>`;
+  });
+  return `<div class="kma kma--detail${ids.length <= 8 ? " kma--names" : ""}${ids.length > 12 ? " kma--dense" : ""}" data-area="${area.id}">` +
+    `<img class="kma-full" src="${d.img}" alt="" decoding="async">` +
+    `<div class="kma-dots">${dots}</div>` +
+    `<span class="kma-tag">🗺 ${area.ic} ${area.name}・詳細地図</span><span class="kma-zoom">⤢ 広げる</span>` +
+    `<span class="kma-compass">▲N</span></div>`;
+}
+function kmTourAreaMapHtml(area, curId) {
+  try {
+    const detail = _kmTourDetailHtml(area, curId); if (detail) return detail;
+    const v = _kmTourView(area); if (!v) return "";
+    const z = 100 / v.W;
+    const here = kmTourHere();
+    const seen = (((state.player || {}).kurashi || {}).spotsSeen) || {};
+    let dots = "";
+    v.ids.forEach(id => {
+      const s = KONRON_SPOTS[id], p = kmSpotPos(id), c = KM_CATS[s.cat] || KM_CATS.port;
+      const open = _kmSpotOpen(s);
+      const lx = (p.x - v.L) / v.W * 100, ly = (p.y - v.T) / v.H * 100;
+      const cls = "kma-dot" + (open ? "" : " lock") + (seen[id] ? " seen" : "") + (id === curId ? " cur" : "") + (id === here ? " here" : "") + (lx > 70 ? " lft" : "");
+      dots += `<button class="${cls}" data-spot="${id}" style="left:${lx.toFixed(2)}%;top:${ly.toFixed(2)}%;--dc:${c.color}" aria-label="${s.name}">` +
+        `<i>${open ? c.ic : "🔒"}</i>${id === here ? `<span class="kma-here">いまここ</span>` : ""}<em>${s.name}</em></button>`;
+    });
+    // 画像の高さ＝枠の高さ × z ÷ K（枠の縦%で置ける）
+    return `<div class="kma${v.ids.length <= 8 ? " kma--names" : ""}" data-area="${area.id}">` +
+      `<img class="kma-map" src="images/konron/island_map.webp?v=20260727a" alt="" decoding="async" ` +
+        `style="width:${(z * 100).toFixed(2)}%;left:${(-v.L * z).toFixed(2)}%;top:${(-v.T * z / v.K).toFixed(2)}%">` +
+      `<div class="kma-dots">${dots}</div>` +
+      `<span class="kma-tag">🗺 ${area.ic} ${area.name}・詳しい地図</span>` +
+      `<span class="kma-compass">▲N</span></div>`;
+  } catch (e) { return ""; }
+}
+function kmTourBindAreaMap(panel) {
+  panel.querySelectorAll(".kma-dot").forEach(d => {
+    d.onclick = (ev) => { ev.stopPropagation(); kmMoveTo(d.getAttribute("data-spot")); };
+  });
+  // 地図の地面をタップ＝全画面で広げる（詳細地図のあるエリアだけ）
+  panel.querySelectorAll(".kma--detail").forEach(box => {
+    box.onclick = () => kmTourMapZoom(box.getAttribute("data-area"));
+  });
+}
+// ── 詳細地図を全画面で（縦いっぱいに広げ、横へ指で動かす。地名はすべて出す）──
+function kmTourMapZoom(areaId) {
+  const area = KONRON_AREAS.find(a => a.id === areaId);
+  const d = (typeof KM_AREA_DETAIL !== "undefined") && KM_AREA_DETAIL[areaId];
+  if (!area || !d) return;
+  document.querySelectorAll(".kmz").forEach(x => x.remove());
+  const here = kmTourHere();
+  const seen = (((state.player || {}).kurashi || {}).spotsSeen) || {};
+  let dots = "";
+  area.spots.forEach(id => {
+    const s = KONRON_SPOTS[id], p = d.pos[id]; if (!s || !p || !_kmHiddenQuiet(id)) return;
+    const c = KM_CATS[s.cat] || KM_CATS.port, open = _kmSpotOpen(s);
+    dots += `<button class="kma-dot${open ? "" : " lock"}${seen[id] ? " seen" : ""}${id === here ? " here" : ""}${p[0] > 80 ? " lft" : ""}" data-spot="${id}" style="left:${p[0]}%;top:${p[1]}%;--dc:${c.color}">` +
+      `<i>${open ? c.ic : "🔒"}</i>${id === here ? `<span class="kma-here">いまここ</span>` : ""}<em>${s.name}</em></button>`;
+  });
+  const ov = document.createElement("div");
+  ov.className = "kmz";
+  ov.innerHTML = `<div class="kmz-scroll"><div class="kmz-map"><img src="${d.img}" alt="" decoding="async"><div class="kma-dots">${dots}</div></div></div>` +
+    `<div class="kmz-bar"><b>${area.ic} ${area.name}</b><small>点をタップでその場所へ・横に動かせます</small><button class="kmz-x">✕ 閉じる</button></div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.querySelector(".kmz-x").onclick = close;
+  ov.querySelectorAll(".kma-dot").forEach(b => { b.onclick = () => { close(); kmMoveTo(b.getAttribute("data-spot")); }; });
+  // いまいる場所（無ければ真ん中）が見えるように横を合わせる
+  requestAnimationFrame(() => {
+    const sc = ov.querySelector(".kmz-scroll"), p = here && d.pos[here];
+    const fx = p ? p[0] / 100 : 0.5;
+    sc.scrollLeft = Math.max(0, sc.scrollWidth * fx - sc.clientWidth / 2);
+  });
+}
+
+// ── となりの景色へ（近い順に3か所・同じエリアを優先せず、地図の距離で）──
+function kmTourNearbyHtml(id) {
+  try {
+    const p = kmSpotPos(id); if (!p) return "";
+    const cand = Object.keys(KONRON_SPOTS).filter(k => k !== id && KM_SPOT_POS[k] && _kmHiddenQuiet(k) &&
+      _kmSpotOpen(KONRON_SPOTS[k]) && KONRON_SPOTS[k].cat !== "okuchi" && KONRON_SPOTS[k].photo);
+    cand.sort((a, b) => kmTourDist(id, a) - kmTourDist(id, b));
+    // 近すぎる同じ並びばかりにならないよう、まだ行っていない所を1つは混ぜる
+    const seen = (((state.player || {}).kurashi || {}).spotsSeen) || {};
+    let pick = cand.slice(0, 3);
+    if (pick.every(k => seen[k])) { const nw = cand.find(k => !seen[k]); if (nw) pick = pick.slice(0, 2).concat([nw]); }
+    if (!pick.length) return "";
+    let h = `<div class="kmn"><div class="kmn-h">👣 となりの景色へ</div><div class="kmn-row">`;
+    pick.forEach(k => {
+      const s = KONRON_SPOTS[k], r = kmTourRoute(id, k) || { ic: "", tx: "" };
+      h += `<button class="kmn-card" data-spot="${k}" style="background-image:url('${s.photo}')">` +
+        (seen[k] ? "" : `<span class="kmn-new">未踏</span>`) +
+        `<span class="kmn-nm">${s.name}</span><span class="kmn-rt">${r.ic} ${r.tx}</span></button>`;
+    });
+    return h + `</div></div>`;
+  } catch (e) { return ""; }
+}
+function kmTourBindNearby(panel) {
+  panel.querySelectorAll(".kmn-card").forEach(c => { c.onclick = () => kmMoveTo(c.getAttribute("data-spot")); });
+}
+
+// ── 島全図：いまここ＋今日の足あと ───────────────────────────
+function kmTourDrawIsland(stage) {
+  try {
+    stage.querySelectorAll(".km-trail, .km-herepin").forEach(x => x.remove());
+    const trail = kmTourTrail().filter(id => kmSpotPos(id));
+    if (trail.length >= 2) {
+      const pts = trail.map(id => { const p = kmSpotPos(id); return p.x + "," + p.y; }).join(" ");
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "km-trail"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none");
+      svg.innerHTML = `<polyline points="${pts}" vector-effect="non-scaling-stroke"></polyline>` +
+        trail.slice(0, -1).map(id => { const p = kmSpotPos(id); return `<circle cx="${p.x}" cy="${p.y}" r="0.55"></circle>`; }).join("");
+      stage.appendChild(svg);
+    }
+    const here = kmTourHere();
+    const p = here && kmSpotPos(here);
+    if (p && KONRON_SPOTS[here]) {
+      const pin = document.createElement("div");
+      pin.className = "km-herepin";
+      pin.style.left = p.x + "%"; pin.style.top = p.y + "%";
+      pin.innerHTML = `<i></i><span>いまここ</span>`;
+      stage.appendChild(pin);
+    }
+  } catch (e) {}
+}
+
+// ── 現在地バー（おでかけの画面の上に貼りつく・タップでその場所の詳細へ）──
+function kmTourUpdateHereBar() {
+  try {
+    const bar = document.getElementById("kmh-bar"); if (!bar) return;
+    const here = kmTourHere(), s = here && KONRON_SPOTS[here];
+    if (!s) { bar.style.display = "none"; return; }
+    const a = _kmAreaOf(here);
+    const trail = kmTourTrail();
+    bar.style.display = "";
+    bar.innerHTML = `<span class="kmh-pin">📍</span><span class="kmh-tx"><small>いまここ</small><b>${a ? a.name + " › " : ""}${s.name}</b></span>` +
+      (trail.length > 1 ? `<span class="kmh-steps">今日 ${trail.length}か所</span>` : "") + `<span class="kmh-go">▸</span>`;
+    bar.onclick = () => kmMoveTo(here, { quiet: true });
+  } catch (e) {}
+}
+
+// ── 今日いっしょに歩く人（おでかけの画面のチップ）──
+function kmTourPartyStrip() {
+  const wrap = el("div", "kmp");
+  const draw = () => {
+    const cur = kmTourChoice();
+    const avail = kmTourPartyAvailable();
+    let h = `<div class="kmp-h">🧳 今日いっしょに歩く人</div><div class="kmp-row">`;
+    const chip = (k, label, sub) => `<button class="kmp-chip${cur === k ? " on" : ""}" data-c="${k}" style="--pc:${KM_TOUR_COLOR[k] || "#9aa"}"><b>${label}</b><small>${sub}</small></button>`;
+    h += chip("auto", "おまかせ", "場所ごとの案内役");
+    h += chip("solo", "ひとり", "自分の足音で");
+    avail.forEach(k => {
+      const sub = { sake: "竜と土地の匂い", mizu: "物と人の流れ", sumika: "暮らしと段取り", makura: "画になる角度", celestia: "高いところから", poro: "いつもの相棒" }[k];
+      h += chip(k, KM_TOUR_NAME[k], sub);
+    });
+    wrap.innerHTML = h + `</div>`;
+    wrap.querySelectorAll(".kmp-chip").forEach(b => {
+      b.onclick = () => {
+        kmTourSetChoice(b.getAttribute("data-c")); draw();
+        if (typeof _kmToast === "function") {
+          const c = b.getAttribute("data-c");
+          _kmToast(c === "auto" ? "行く先々の案内役が、ついてきてくれる" : c === "solo" ? "今日は、ひとりで歩く" : KM_TOUR_NAME[c] + "と、島をめぐる");
+        }
+      };
+    });
+  };
+  draw();
+  return wrap;
+}
+
+// ── 既存画面への結線（ui_konron_map.js の関数を外側から包む＝本体の流れは変えない）──
+(function () {
+  if (typeof renderKonronMap !== "function") return;
+  const _orig = renderKonronMap;
+  renderKonronMap = function () {
+    _orig.apply(this, arguments);
+    if (state.ui.screen !== "konron_map") return;
+    try {
+      const app = document.querySelector(".kt-page");
+      const stage = document.querySelector(".km-stage");
+      // 現在地バー（ヒーローの直後）と同行者のチップ（地図の見出しの前）
+      const hero = app && app.querySelector(".kt-hero");
+      if (hero) {
+        const bar = el("button", "kmh-bar"); bar.id = "kmh-bar";
+        hero.insertAdjacentElement("afterend", bar);
+        kmTourUpdateHereBar();
+      }
+      const mapmod = app && app.querySelector(".kt-mapmod");
+      if (mapmod) {
+        mapmod.insertAdjacentElement("beforebegin", kmTourPartyStrip());
+      }
+      if (stage) kmTourDrawIsland(stage);
+    } catch (e) {}
+  };
+})();

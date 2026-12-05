@@ -311,6 +311,7 @@ function renderKonronMap() {
         `<small>${_pmDone2 ? "撮影ずみ！ また明日、別の一枚。" : (_pmArea ? _pmArea.ic + " " + _pmArea.name + "エリア ・ 見に行くと達成" : "見に行くと達成")}</small></span>` +
         `<span class="km-pm-go">${_pmDone2 ? "" : "▸"}</span>`;
       strip.onclick = () => {
+        if (typeof kmMoveTo === "function") { kmMoveTo(_pmId); return; }
         _kmArea = _pmArea ? _pmArea.id : null; _kmSpot = _pmId; _kmRenderPanel();
         const p = document.getElementById("km-panel");
         if (p) { try { p.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} }
@@ -346,7 +347,8 @@ function renderKonronMap() {
     const pin = el("button", "km-areapin", `<span class="km-areapin-dot">${a.ic}</span><span class="km-areapin-lbl">${a.name}</span>`);
     pin.style.left = a.mx + "%"; pin.style.top = a.my + "%"; pin.style.setProperty("--pc", a.color);
     pin.setAttribute("data-area", a.id);
-    pin.onclick = () => { _kmArea = a.id; _kmSpot = (a.spots.length === 1) ? a.spots[0] : null; _kmRenderPanel(); _kmMarkSel(stage); };
+    // ★場所を変えたら、まずその場所の絵を大きく（island_tour.js の大写し）。無ければ従来どおり。
+    pin.onclick = () => { if (typeof kmMoveToArea === "function") { kmMoveToArea(a.id); return; } _kmArea = a.id; _kmSpot = (a.spots.length === 1) ? a.spots[0] : null; _kmRenderPanel(); _kmMarkSel(stage); };
     stage.appendChild(pin);
   });
   mapmod.appendChild(stage);
@@ -394,6 +396,7 @@ function kmGotoSpot(id) {
     renderKonronMap();
     if (state.ui.screen !== "konron_map") return false;
     const a = _kmAreaOf(id);
+    if (typeof kmMoveTo === "function") { kmMoveTo(id); return true; }   // ★大写し→詳細（island_tour.js）
     _kmArea = a ? a.id : null; _kmSpot = id; _kmRenderPanel();
     const destination = document.getElementById("km-panel");
     const foldedMap = destination && destination.closest("details");
@@ -925,9 +928,12 @@ const KM_SCOUT_HINT = {
 const KM_GUIDE = { port: "sake", okuchi: "sake", food: "mizu", shop: "mizu", civic: "sumika", stay: "sumika",
   race: "makura", oshi: "makura", view: "celestia", onsen: "poro" };
 function _kmArrivalScript(id, s, cat) {
+  // ★スポットごとに書き分けた会話（data_island_scenes.js）を優先。無いスポットだけ下の汎用台本。
+  if (typeof kmTourArrivalScript === "function") { const own = kmTourArrivalScript(id, s); if (own) return own; }
   const nm = s.name;
   let g = KM_GUIDE[cat] || null;
-  if (typeof islandDiscoveryCompanion === "function") { const selected=islandDiscoveryCompanion();if(selected!==null)g=selected==='solo'?null:selected; }
+  if (typeof kmTourCompanion === "function") g = kmTourCompanion(cat);
+  else if (typeof islandDiscoveryCompanion === "function") { const selected=islandDiscoveryCompanion();if(selected!==null)g=selected==='solo'?null:selected; }
   const met = k => { try { return typeof advisorMet === "function" && advisorMet(k); } catch (e) { return false; } };
   const hasPoro = (typeof poroFound === "function") && poroFound();
   if (g === "poro" && !hasPoro) g = null;
@@ -1131,10 +1137,11 @@ function _kmRenderPanel() {
         //   達成通知は撮影側の toast に一本化（ここではバナーを出さない＝二重告知を避ける）。
         if (_stampNew) { if (typeof saveGame === "function") saveGame(); }
         // ★初訪問＝到着ミニVN（ガイドとの掛け合い・スポット写真を背景に）。パネル描画後に少し遅らせて再生。
-        if (_stampNew) { const _aid = _kmSpot, _as = s; setTimeout(() => _kmPlayArrival(_aid, _as, _as.cat), 420); }
+        //   ★大写しが開いていれば、閉じてから会話を始める（重ねない）。
+        if (_stampNew) { const _aid = _kmSpot, _as = s; setTimeout(() => (typeof kmAfterReveal === "function" ? kmAfterReveal(() => _kmPlayArrival(_aid, _as, _as.cat), 250) : _kmPlayArrival(_aid, _as, _as.cat)), 0); }
         // ♨️ ミズの湯けむり回は「初訪問」に限定しない。初回にミズが未登場だと永久に見られなく
         //   なるため、2回目以降の入湯でも取りこぼしを拾う（内部で一度きりガード済み）。
-        else if (_kmSpot === "uroko") { const _us = s; setTimeout(() => _kmMaybeOnsenDeadheat("uroko", _us), 420); }
+        else if (_kmSpot === "uroko") { const _us = s; setTimeout(() => (typeof kmAfterReveal === "function" ? kmAfterReveal(() => _kmMaybeOnsenDeadheat("uroko", _us), 250) : _kmMaybeOnsenDeadheat("uroko", _us)), 0); }
         // ★K1 初訪問の実地稽古（高所エリア＝ジム／civic＝ボランティア／読み物あり＝読書会）
         if (_stampNew && typeof FieldStats !== "undefined") {
           const _ar = _kmAreaOf(_kmSpot);
@@ -1213,12 +1220,17 @@ function _kmRenderPanel() {
       } else {
         body += `<div class="km-card-photo">🏞️ 撮影スポット（眺めて楽しむ名所）</div>`;
       }
+      // ★島の地図の上で、いまどこにいるか（エリアの詳しい地図・いまここの印）＋となりの景色へ（island_tour.js）
+      if (area && typeof kmTourAreaMapHtml === "function") body += `<div class="km-sec-h km-where-h">🗺 このあたりの地図</div>` + kmTourAreaMapHtml(area, _kmSpot);
+      if (typeof kmTourNearbyHtml === "function") body += kmTourNearbyHtml(_kmSpot);
     }
     panel.innerHTML = body;
     const lifeHost = panel.querySelector(".km-life-host");
     if (lifeHost && typeof appendIslandLifePlace === "function") appendIslandLifePlace(lifeHost, _kmSpot);
     const discoveryHost = panel.querySelector(".km-discovery-host");
     if (discoveryHost && typeof appendIslandDiscoveryPlace === "function") appendIslandDiscoveryPlace(discoveryHost, _kmSpot);
+    if (typeof kmTourBindAreaMap === "function") kmTourBindAreaMap(panel);
+    if (typeof kmTourBindNearby === "function") kmTourBindNearby(panel);
     const bk = panel.querySelector(".km-areaback");
     if (bk) bk.onclick = () => { _kmSpot = null; _kmRenderPanel(); };
     const ser = panel.querySelector("button.km-serial");
@@ -1272,7 +1284,8 @@ function _kmRenderPanel() {
       // H5: エリア進捗（写真スポットのスタンプ数）＋制覇の証
       const _apr = _kmAreaProg(area);
       const _acomp = _apr.total > 0 && _apr.got === _apr.total;
-      let body = _kmZoomBanner(area) + `<div class="km-area-head"><span class="km-card-ic">${area.ic}</span><b>${area.name}</b>` +
+      const _amap = (typeof kmTourAreaMapHtml === "function") ? kmTourAreaMapHtml(area, null) : "";
+      let body = (_amap || _kmZoomBanner(area)) + `<div class="km-area-head"><span class="km-card-ic">${area.ic}</span><b>${area.name}</b>` +
         (_apr.total > 0
           ? `<small class="km-area-prog${_acomp ? " comp" : ""}">${_acomp ? "🏆 制覇の証" : "📷 " + _apr.got + "/" + _apr.total}</small>`
           : `<small>タップでスポットへ</small>`) +
@@ -1290,8 +1303,9 @@ function _kmRenderPanel() {
       });
       body += `</div>`;
       panel.innerHTML = body;
+      if (typeof kmTourBindAreaMap === "function") kmTourBindAreaMap(panel);
       panel.querySelectorAll(".km-chip").forEach(ch => {
-        ch.onclick = () => { _kmSpot = ch.getAttribute("data-spot"); _kmRenderPanel(); };
+        ch.onclick = () => { if (typeof kmMoveTo === "function") { kmMoveTo(ch.getAttribute("data-spot")); return; } _kmSpot = ch.getAttribute("data-spot"); _kmRenderPanel(); };
       });
       return;
     }
