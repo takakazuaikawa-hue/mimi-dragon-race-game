@@ -2707,12 +2707,22 @@ function rpgDrawBattle(cv, t) {
   }
   // ── ステージ（シェイク適用）
   ctx.save(); ctx.translate(shx, shy);
+  // ★2026-12-07 背景の作り直し：箱庭の一枚絵（床まで描いてある）の上では、白いタイルの台を描かない。
+  //   代わりに、立ち位置が分かる程度の淡い光の輪と、細い金の縁だけを置く（キャラの足元を絵の床になじませる）。
+  if (_btlBg) {
+    ctx.save();
+    const rg0 = ctx.createRadialGradient(L.pcx, L.pcy, 6, L.pcx, L.pcy, L.pw * 0.9); rg0.addColorStop(0, "rgba(255,240,205,0.20)"); rg0.addColorStop(1, "rgba(255,240,205,0)");
+    poly([L.top, L.right, L.bot, L.left], rg0);
+    ctx.setLineDash([6, 6]); ctx.strokeStyle = "rgba(255,226,160,0.38)"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(L.left[0], L.left[1]); ctx.lineTo(L.top[0], L.top[1]); ctx.lineTo(L.right[0], L.right[1]); ctx.lineTo(L.bot[0], L.bot[1]); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+    ctx.restore();
+  } else {
   const dp = 16; poly([L.left, L.bot, [L.bot[0], L.bot[1] + dp], [L.left[0], L.left[1] + dp]], rgb(A, 0.45)); poly([L.bot, L.right, [L.right[0], L.right[1] + dp], [L.bot[0], L.bot[1] + dp]], rgb(A, 0.34));
   let pg = ctx.createLinearGradient(0, L.pcy - L.pdh, 0, L.pcy + L.pdh); pg.addColorStop(0, sunset ? "rgb(206,176,158)" : "rgb(200,196,186)"); pg.addColorStop(1, sunset ? "rgb(232,206,184)" : "rgb(228,222,210)"); poly([L.top, L.right, L.bot, L.left], pg);
   let wg = ctx.createRadialGradient(L.pcx - L.pw * 0.3, L.pcy + L.pdh * 0.4, 6, L.pcx - L.pw * 0.3, L.pcy + L.pdh * 0.4, L.pw); wg.addColorStop(0, sunset ? "rgba(255,196,140,0.4)" : "rgba(255,226,180,0.3)"); wg.addColorStop(1, "rgba(255,226,180,0)"); poly([L.top, L.right, L.bot, L.left], wg);
   for (let i = 1; i < 6; i++) { const f = i / 6; ctx.strokeStyle = "rgba(150,138,120,0.34)"; ctx.lineWidth = 1; const p1 = lerp(L.top, L.left, f), p2 = lerp(L.right, L.bot, f); ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke(); const q1 = lerp(L.top, L.right, f), q2 = lerp(L.left, L.bot, f); ctx.beginPath(); ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.stroke(); }
   ctx.strokeStyle = rgba(A, 1.2, 0.85); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L.left[0], L.left[1]); ctx.lineTo(L.top[0], L.top[1]); ctx.lineTo(L.right[0], L.right[1]); ctx.stroke();
   let spg = ctx.createRadialGradient(L.pcx, L.pcy, 8, L.pcx, L.pcy, L.pw * 0.95); spg.addColorStop(0, "rgba(255,248,224,0.16)"); spg.addColorStop(1, "rgba(255,248,224,0)"); poly([L.top, L.right, L.bot, L.left], spg);
+  }
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   b.enemies.forEach((e, i) => {
     const s = L.slots[i] || L.slots[L.slots.length - 1], alive = e.alive, off = enemyOff(i), ex = s.x + off[0];
@@ -2907,7 +2917,7 @@ const _rpgBtlBgCache = {};
 function rpgBattleBg(fi) {
   const slug = RPG_BTL_SLUG[fi] || "tower";
   let img = _rpgBtlBgCache[slug];
-  if (!img) { img = _rpgBtlBgCache[slug] = new Image(); img.decoding = "async"; img.src = "images/rpg/btl/" + slug + ".webp?v=20260728a"; }
+  if (!img) { img = _rpgBtlBgCache[slug] = new Image(); img.decoding = "async"; img.src = "images/rpg/btl/" + slug + ".webp?v=20261207hd"; }
   return (img.complete && img.naturalWidth) ? img : null;
 }
 // DOM描画用（ショップ等）：同じ RPG_ENEMY_IMG 台帳を引く。未登録は手続きスプライトにフォールバック。

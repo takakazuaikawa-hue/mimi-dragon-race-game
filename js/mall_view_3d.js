@@ -26,7 +26,7 @@
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 
   // ── テクスチャ台帳 ─────────────────────────────────────────────
-  var TEX_V = "20260728b";   // ceil追加時にバンプ（旧URLの404が挟まらないように）                       // キャッシュ撃破
+  var TEX_V = "20261207hd";   // ceil追加時にバンプ（旧URLの404が挟まらないように）                       // キャッシュ撃破
   var TEX_DIR = "images/rpg/tex/";
   // RPG_FLOORS の並び（1F..屋上）。タワー層など範囲外は "tower" を共用。
   var TEX_SLUG = ["beach", "pool", "gourmet", "sea", "luxe", "depart", "fes", "sunset"];
@@ -277,6 +277,13 @@
     warmFoes(fi);                                                   // 予兆に間に合わせる先読み
     var texW = texOf(fi, "wall"), texF = texOf(fi, "floor"), texC = texOf(fi, "ceil");
     var lit = !!texW;                       // テクスチャが載っている時は塗り/線を控えめに
+    // ★2026-12-07 背景の作り直し：奥を「黒」ではなくフロアの光の色の霞で包む（明るいモールが洞窟に見えていた）。
+    //   昼のフロア＝暖かい明るい霞、夜のフロア＝深い色。テクスチャが無い時は従来の黒のまま。
+    var HAZE = { beach: [255, 236, 205], pool: [214, 238, 250], gourmet: [70, 34, 22], sea: [18, 70, 104], luxe: [255, 226, 236],
+                 depart: [74, 48, 84], fes: [86, 32, 58], sunset: [255, 168, 140], tower: [22, 26, 58] };
+    var hz = lit ? (HAZE[TEX_SLUG[fi] || "tower"] || [2, 3, 6]) : [2, 3, 6];
+    var hzLight = lit && (hz[0] + hz[1] + hz[2]) > 450;   // 明るい霞のフロア
+    var hzc = "rgba(" + hz[0] + "," + hz[1] + "," + hz[2] + ",";
 
     // ── 背景＝黒い部屋。床/天井をうっすらグラデ、消失点に微かな発光。
     ctx.clearRect(0, 0, W, H);
@@ -290,13 +297,14 @@
     sky.addColorStop(0.47, "#070910");
     sky.addColorStop(1, "rgba(" + (ac[0] * 0.10 | 0) + "," + (ac[1] * 0.12 | 0) + "," + (ac[2] * 0.16 | 0) + ",1)");
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    if (lit) { ctx.fillStyle = hzc + "1)"; ctx.fillRect(0, 0, W, H); }   // 横道の奥も霞の色に（黒い穴に見せない）
 
     // ── 床/天井テクスチャ（焼き込み済みを1枚貼るだけ）＋奥ほど暗く落とすフォグ
     if (texF) { ctx.save(); ctx.globalAlpha = 0.92; ctx.drawImage(bakedPlane(W, H, cx, cy, texF, "f" + fi, true), 0, 0); ctx.restore(); }
     if (texC) { ctx.save(); ctx.globalAlpha = 0.72; ctx.drawImage(bakedPlane(W, H, cx, cy, texC, "c" + fi, false), 0, 0); ctx.restore(); }
     if (texF || texC) {                                   // 消失点へ向かって暗くする（奥行き感）
       var fog = ctx.createRadialGradient(cx, cy, H * 0.02, cx, cy, H * 0.72);
-      fog.addColorStop(0, "rgba(2,3,6,0.88)"); fog.addColorStop(1, "rgba(2,3,6,0)");
+      fog.addColorStop(0, hzc + (hzLight ? "0.62)" : "0.86)")); fog.addColorStop(1, hzc + "0)");
       ctx.fillStyle = fog; ctx.fillRect(0, 0, W, H);
     }
 
@@ -314,7 +322,7 @@
       if (texW) {
         ctx.drawImage(texW, 0, 0, texW.width, texW.height, fo.l, fo.t, fo.r - fo.l, fo.b - fo.t);
         fillQuad(ctx, [[fo.l, fo.t], [fo.r, fo.t], [fo.r, fo.b], [fo.l, fo.b]],
-          "rgba(2,3,6," + (1 - Math.pow(0.72, stop)).toFixed(3) + ")");
+          hzc + ((1 - Math.pow(0.72, stop)) * (hzLight ? 0.7 : 1)).toFixed(3) + ")");
       } else {
         fillQuad(ctx, [[fo.l, fo.t], [fo.r, fo.t], [fo.r, fo.b], [fo.l, fo.b]],
           "rgb(" + (ac[0] * k | 0) + "," + (ac[1] * k | 0) + "," + (ac[2] * k | 0) + ")");
@@ -346,20 +354,20 @@
       if (isWall(scene.cell(dd, -1))) {
         if (texW) {
           texSideWall(ctx, texW, nO, fO, -1, dd, W, H, cx, cy);
-          fillQuad(ctx, [[nO.l, nO.t], [fO.l, fO.t], [fO.l, fO.b], [nO.l, nO.b]], "rgba(2,3,6," + fogA + ")");
+          fillQuad(ctx, [[nO.l, nO.t], [fO.l, fO.t], [fO.l, fO.b], [nO.l, nO.b]], hzc + (hzLight ? (fogA * 0.7).toFixed(3) : fogA) + ")");
         } else {
           fillQuad(ctx, [[nO.l, nO.t], [fO.l, fO.t], [fO.l, fO.b], [nO.l, nO.b]], wallCol);
         }
-        neon(ctx, [[[nO.l, nO.t], [fO.l, fO.t]], [[fO.l, fO.b], [nO.l, nO.b]], [[fO.l, fO.t], [fO.l, fO.b]]], bright + ((lit ? 0.55 : 0.78) * Math.pow(0.86, dd)).toFixed(3) + ")", lineW, blur);
+        neon(ctx, [[[nO.l, nO.t], [fO.l, fO.t]], [[fO.l, fO.b], [nO.l, nO.b]], [[fO.l, fO.t], [fO.l, fO.b]]], bright + ((lit ? 0.14 : 0.78) * Math.pow(0.86, dd)).toFixed(3) + ")", lineW, blur);
       }
       if (isWall(scene.cell(dd, 1))) {
         if (texW) {
           texSideWall(ctx, texW, nO, fO, 1, dd, W, H, cx, cy);
-          fillQuad(ctx, [[nO.r, nO.t], [fO.r, fO.t], [fO.r, fO.b], [nO.r, nO.b]], "rgba(2,3,6," + fogA + ")");
+          fillQuad(ctx, [[nO.r, nO.t], [fO.r, fO.t], [fO.r, fO.b], [nO.r, nO.b]], hzc + (hzLight ? (fogA * 0.7).toFixed(3) : fogA) + ")");
         } else {
           fillQuad(ctx, [[nO.r, nO.t], [fO.r, fO.t], [fO.r, fO.b], [nO.r, nO.b]], wallCol);
         }
-        neon(ctx, [[[nO.r, nO.t], [fO.r, fO.t]], [[fO.r, fO.b], [nO.r, nO.b]], [[fO.r, fO.t], [fO.r, fO.b]]], bright + ((lit ? 0.55 : 0.78) * Math.pow(0.86, dd)).toFixed(3) + ")", lineW, blur);
+        neon(ctx, [[[nO.r, nO.t], [fO.r, fO.t]], [[fO.r, fO.b], [nO.r, nO.b]], [[fO.r, fO.t], [fO.r, fO.b]]], bright + ((lit ? 0.14 : 0.78) * Math.pow(0.86, dd)).toFixed(3) + ")", lineW, blur);
       }
     }
 
@@ -368,7 +376,28 @@
     if (!cv._noIcons && scene.ahead) {
       for (var ai = 0; ai < scene.ahead.length; ai++) {
         var it = scene.ahead[ai], ic = icons[it.kind];
-        if (it.kind === "wall") { if (it.closed) ic = "🚧"; else break; }
+        if (it.kind === "wall") {
+          if (!it.closed) break;
+          // ★通行止め＝宙に浮かぶ「×」ではなく、床に立つ金の支柱と赤いロープ（2026-12-07）
+          var bo = opening(W, H, cx, cy, it.d), bw = bo.r - bo.l, bh = bo.b - bo.t;
+          var py = bo.b, ph = bh * 0.36, pw = Math.max(2, bw * 0.035);
+          var xs = [bo.l + bw * 0.16, bo.l + bw * 0.5, bo.r - bw * 0.16];
+          ctx.save();
+          ctx.strokeStyle = "rgba(170,24,40,0.95)"; ctx.lineWidth = Math.max(2, bw * 0.03); ctx.lineCap = "round";
+          for (var ri = 0; ri < 2; ri++) {           // ロープ（たるみ）
+            ctx.beginPath(); ctx.moveTo(xs[ri], py - ph * 0.82);
+            ctx.quadraticCurveTo((xs[ri] + xs[ri + 1]) / 2, py - ph * 0.45, xs[ri + 1], py - ph * 0.82); ctx.stroke();
+          }
+          for (var pi = 0; pi < 3; pi++) {           // 支柱（金）＋台座＋玉
+            var gx = xs[pi];
+            var gg = ctx.createLinearGradient(gx - pw, 0, gx + pw, 0); gg.addColorStop(0, "#8a5a16"); gg.addColorStop(0.5, "#ffe7a0"); gg.addColorStop(1, "#8a5a16");
+            ctx.fillStyle = gg; ctx.fillRect(gx - pw / 2, py - ph, pw, ph);
+            ctx.beginPath(); ctx.ellipse ? ctx.ellipse(gx, py, pw * 2.2, pw * 0.7, 0, 0, 7) : ctx.arc(gx, py, pw * 2, 0, 7); ctx.fill();
+            ctx.beginPath(); ctx.arc(gx, py - ph, pw * 0.9, 0, 7); ctx.fill();
+          }
+          ctx.restore();
+          break;
+        }
         if (!ic) continue;
         var io = opening(W, H, cx, cy, it.d), bob = Math.sin((t || 0) / 1000 * 2.2) * (io.b - io.t) * 0.03;
         ctx.save(); ctx.shadowColor = bright + "1)"; ctx.shadowBlur = 24 * u;
@@ -383,8 +412,16 @@
 
     // ── ビネット（縁を締めて没入）
     var vg = ctx.createRadialGradient(cx, cy, H * 0.30, cx, cy, H * 0.95);
-    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.64)");
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, lit ? "rgba(20,12,6,0.42)" : "rgba(0,0,0,0.64)");
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    // ★奥の光のにじみ（消失点に柔らかい光を足す＝ジオラマの空気感）。テクスチャが載っている時だけ。
+    if (lit) {
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      var bl = ctx.createRadialGradient(cx, cy, 2, cx, cy, H * 0.42);
+      bl.addColorStop(0, hzLight ? "rgba(255,240,210,0.30)" : "rgba(255,190,120,0.18)"); bl.addColorStop(1, "rgba(255,220,180,0)");
+      ctx.fillStyle = bl; ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
 
     // ── ミミの手（最前面＝ビネットの上。プレイヤー自身なので暗く沈めない）
     if (!cv._noIcons) drawMimiFg(ctx, W, H, (typeof t === "number" ? t : 0));
