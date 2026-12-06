@@ -344,7 +344,9 @@ function mexFinish(how) {
     (outfit ? `<div class="mex-outfit">${_mexE("👗")} <b>${outfit.name}</b> を持ち帰った！</div>` : "") +
     (best.gold || best.steps ? `<div class="mex-best">${_mexE("🏅")} 自己ベスト更新！${best.gold ? " 獲得ゴールド" : ""}${best.steps ? " 最短クリア" : ""}</div>` : "") +
     (ex.loot.length ? `<div class="mex-lootlist">${ex.loot.slice(0, 8).map(l => `<span>${_mexE(l)}</span>`).join("")}</div>` : "") +
-    `<div class="mex-mimi">${how === "clear" ? "「ふぅ……戦利品、両手いっぱい！」" : "「……また来よう。ワゴンは逃げない」"}</div>`;
+    `<div class="mex-mimi">${how === "clear" ? "「ふぅ……戦利品、両手いっぱい！」" : "「……また来よう。ワゴンは逃げない」"}</div>` +
+    // ★結果の締め：次に取りに行ける品を名指し（大冒険の売り場から・表示だけ）
+    (() => { const f = (typeof rpgNextFindText === "function") ? rpgNextFindText(null) : ""; return f ? `<div class="mex-find">${f}</div>` : ""; })();
   const row = el("div", "mex-picks");
   const again = el("button", "mex-pick", `<span class="mp-ic">${(typeof rpgGi === "function" && rpgGi("zap")) || "🛗"}</span><b>もう一度</b><small>エクスプレスに乗る</small>`);
   again.onclick = () => { document.querySelectorAll(".navpop-ov").forEach(e => e.remove()); rpgStartExpress(); };

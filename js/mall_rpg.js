@@ -134,6 +134,26 @@ function rpgRunLedger(reason) {
   if (tkD > 0) rows.push({ ic: "🎟️", label: "おたから券", val: `+${tkD}枚` });
   return rows;
 }
+// ★結果の締め（批評2026-12-06「次に取りに行ける品を名指しして終える」）：
+//   今回いちばん上まで来た階の「ひとつ上」の売り場から、まだ持っていない品（服を優先）を一つ名指しする。
+//   上の売り場が全部そろっていれば今の階→ほかの階の順。全部そろっていて未制覇なら屋上の目玉の衣装。表示だけ。
+function rpgNextFindText(maxFi) {
+  try {
+    const topI = RPG_FLOORS.length - 1, d = rpgData();
+    if (maxFi == null) maxFi = Math.min(topI, (d.records && d.records.floor) || 0);
+    const order = [Math.min(topI, maxFi + 1), maxFi];
+    for (let i = 0; i <= topI; i++) if (order.indexOf(i) < 0) order.push(i);
+    for (let n = 0; n < order.length; n++) {
+      const fi = order[n], left = rpgShopFor(fi).filter(it => !rpgOwned(it.id));
+      if (!left.length) continue;
+      const it = left.find(x => x.cat === "wear") || left[0];
+      const fl = fi === topI ? "屋上" : (fi + 1) + "F";
+      return `${rpgGi("bag")}${fl}の「${rpgShopName(fi)}」には、まだ見ぬ<b>「${rpgEsc(it.n)}」</b>がある`;
+    }
+    if (!d.cleared) return `${rpgGi("gift")}屋上のボスを倒すと、<b>本日の目玉の衣装</b>から1着えらべる`;
+  } catch (e) {}
+  return "";
+}
 // 持ち帰った品（品名）：このランで買った売り場の品＋手に入れた衣装。結果の一枚目に出す。
 function rpgRunHaul() {
   const s = RPG.snap || {}, out = [];
@@ -151,7 +171,8 @@ function rpgFinishRun(reason) {
   // ★M2：無事に帰る（制覇・自主撤退）ならワゴンは自動精算＝持ち帰る。気絶(lost)は rpgAfterLose で没収済み。
   if (reason !== "lost" && (RPG.wagon || 0) > 0) { const got = rpgCashOut(); if (got > 0) rpgLog(`💰 帰り道でワゴンを精算＝🪙+${got.toLocaleString("ja-JP")}冒険G。`, "win"); }
   rpgEndRun(true);
-  RPG.summary = { reason: reason, rows: rpgRunLedger(reason), haul: rpgRunHaul(), next: rpgNextGoalText(), cleared: !!rpgData().cleared };
+  RPG.summary = { reason: reason, rows: rpgRunLedger(reason), haul: rpgRunHaul(), next: rpgNextGoalText(), cleared: !!rpgData().cleared,
+    find: rpgNextFindText(RPG.tower ? null : (RPG._maxFi != null ? RPG._maxFi : RPG.fi)) };
   if (typeof recordIslandLifeEvent === "function") recordIslandLifeEvent({ type: "mall_return" });
   RPG.mode = "summary"; RPG.battle = null; RPG.busy = false;
   rpgSfx(reason === "lost" ? "nav" : "unlock");
@@ -302,7 +323,64 @@ function rpgGiStyle() {
     ".scm-badge .rgi,.scm-cardchip .rgi{width:1.1em;height:1.1em;vertical-align:-0.2em}",
     ".scm-cardchip .gi-goldcoin,.scm-hcoins .gi-goldcoin{width:1.05em;height:1.05em;margin-right:2px}",
     ".scm-lockmsg .rgi,.scm-btn .rgi,.scm-fit-acq .rgi,.scm-backtown .rgi{width:1.1em;height:1.1em;margin-right:4px;vertical-align:-0.2em}",
-    ".navpop-ic .rgi{width:1em;height:1em}"
+    ".navpop-ic .rgi{width:1em;height:1em}",
+    // ── 2026-12-07 モール直し2 ──
+    // 試着室の見比べ（左＝いまの服／右＝選んだ服の配色シルエット）
+    ".scm-fit-cmpwrap{position:relative}",
+    ".scm-cmp{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:start;gap:2px}",
+    ".scm-cmp-col{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}",
+    ".scm-cmp-k{font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#9a8c7e;padding:2px 9px;border-radius:999px;background:#efe8df}",
+    ".scm-cmp-col.next .scm-cmp-k{background:var(--scm-org,#f08a24);color:#fff}",
+    ".scm-cmp-img{position:relative;width:100%;height:236px;display:flex;align-items:flex-end;justify-content:center;margin-top:4px}",
+    ".scm-cmp-img img{max-height:100%;max-width:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 6px 10px rgba(0,0,0,.14))}",
+    ".scm-cmp-img.sil img{filter:brightness(0) opacity(.74)}",
+    ".scm-cmp-paint{display:none}",
+    "@supports ((mask-image:url(x.png)) or (-webkit-mask-image:url(x.png))){.scm-cmp-paint{display:block;position:absolute;inset:0;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center bottom;mask-position:center bottom;opacity:.94}}",
+    ".scm-cmp-q{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:34px;font-weight:900;color:rgba(255,255,255,.82);text-shadow:0 1px 4px rgba(0,0,0,.35)}",
+    ".scm-cmp-vs{align-self:center;margin-top:-30px;display:flex;justify-content:center;color:#c9b8a6}.scm-cmp-vs .rgi{width:18px;height:18px}",
+    ".scm-cmp-nm{margin-top:4px;font-size:12.5px;font-weight:800;color:#3a332d;line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".scm-cmp-sw{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:3px;min-height:34px}",
+    ".scm-cmp-sw .scm-sw-chips{display:inline-flex;gap:3px}",
+    ".scm-cmp-sw .scm-sw-chips i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.18);box-shadow:inset 0 -2px 3px rgba(0,0,0,.12)}",
+    ".scm-cmp-sw small{font-size:11px;color:#6a635c;line-height:1.35}",
+    ".scm-cmp-m{margin:8px 2px 2px;padding:7px 11px;border-radius:12px;background:#fff;border:1px solid #f0e2d2;font-size:12.5px;color:#8a5a3c;line-height:1.5}",
+    ".scm-cmp-m b{color:#d0702a;margin-right:2px}",
+    // 戦闘：必殺技の札が出た時（has-ult）だけ、技札を横並びの低い札に・案内を一行に詰める＝下の4札が常に画面内
+    ".rpg-bt-panel.has-ult .rpg-deck{min-height:0;gap:6px}",
+    ".rpg-bt-panel.has-ult .rpg-act.ult.full{min-height:46px;padding:5px 10px}",
+    ".rpg-bt-panel.has-ult .rpg-act.ult.full .act-ic{font-size:22px}",
+    ".rpg-bt-panel.has-ult .rpg-act.ult.full .act-n{white-space:nowrap;flex:none}",
+    ".rpg-bt-panel.has-ult .rpg-act.ult.full .act-sub{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:10px}",
+    ".rpg-bt-panel.has-ult .rpg-deck-skills{gap:6px}",
+    ".rpg-bt-panel.has-ult .rpg-deck-skills .rpg-act{min-height:0;height:56px;padding:4px 5px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;justify-items:start;column-gap:5px;row-gap:1px}",
+    ".rpg-bt-panel.has-ult .rpg-deck-skills .rpg-act .act-ic{grid-row:1/3;font-size:15px}",
+    ".rpg-bt-panel.has-ult .rpg-deck-skills .rpg-act .act-n{font-size:12px;line-height:1.15;white-space:nowrap}",
+    ".rpg-bt-panel.has-ult .rpg-deck-skills .rpg-act .act-sub{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}",
+    ".rpg-bt-panel.has-ult .rpg-nomanual,.rpg-bt-panel.has-ult .rpg-autobtn{min-height:0;padding:5px 9px;font-size:12px;margin:0 0 6px}",
+    ".rpg-bt-panel.has-ult .rpg-blog.fixed1{margin:2px 0 4px;min-height:0;height:30px;padding:4px 10px}",
+    // 敵が2体以上（敵の札の行がある）時は、自分の行も低い画面と同じ一行づめ（HP/MP/SP を横一列）
+    ".rpg-bt-panel.has-ult.tight .rpg-me{flex-wrap:nowrap;gap:5px 6px;padding:5px 9px;margin-bottom:4px}",
+    ".rpg-bt-panel.has-ult.tight .rpg-me .me-name{flex:0 0 auto;font-size:12px}",
+    ".rpg-bt-panel.has-ult.tight .rpg-me .me-stat{flex:1 1 0;min-width:0;font-size:11px;display:flex;align-items:center;gap:3px}",
+    ".rpg-bt-panel.has-ult.tight .rpg-me .me-stat .me-bar{flex:1 1 20px;width:auto;min-width:16px}",
+    ".rpg-bt-panel.has-ult.tight .rpg-me .me-stat b{font-size:11.5px;flex:none}",
+    ".rpg-bt-panel.has-ult.tight .rpg-me .me-stat.hp{flex:1.7 1 0}",
+    // 冒険の入口の財布：冒険G（線の硬貨）と島コイン（金貨）を並べて字を添える
+    ".scmr-wallet{flex-wrap:wrap;gap:4px 10px}.scmr-wallet>span{display:inline-flex;align-items:center;white-space:nowrap}",
+    ".scmr-wallet .gi-goldcoin{width:1.15em;height:1.15em;margin-right:3px}",
+    ".scmr-wallet small{margin-left:2px}",
+    ".scmr-gbtn small .rgi,.scmr-cost .rgi,.scmr-cta-tx small .rgi{width:1em;height:1em;margin-right:1px;vertical-align:-0.16em}",
+    ".scmr-cost .rgi-gold,.scmr-gbtn .rgi-gold{color:#e0a326}",
+    // はじめの一周：目標の札と、下の文脈帯の案内
+    ".rpg-chip.goal.tour{background:linear-gradient(135deg,rgba(38,150,140,.9),rgba(30,110,120,.9));border-color:rgba(140,240,220,.7);color:#eafffb;white-space:nowrap}",
+    ".rpg-chip.goal.tour .rgi{width:1.05em;height:1.05em;margin-right:3px;vertical-align:-0.18em}",
+    ".rpg-ctx-idle.tour{color:#eafffb;background:rgba(30,110,120,.55);border:1px solid rgba(140,240,220,.55);border-radius:12px;font-weight:700;font-size:12.5px;line-height:1.35}",
+    ".rpg-ctx-idle.tour .rgi{width:1.15em;height:1.15em;margin-right:4px;vertical-align:-0.2em;color:#9ff5e4}",
+    // 結果の締め：次に取りに行ける品
+    ".rpg-sum-find{margin:8px 0 10px;padding:10px 12px;border-radius:14px;background:rgba(255,214,140,.12);border:1px solid rgba(255,206,120,.45);color:#ffe8c2;font-size:13px;line-height:1.55;text-align:center}",
+    ".rpg-sum-find b{color:#ffd27a;white-space:nowrap}.rpg-sum-find .rgi{width:1.1em;height:1.1em;margin-right:5px;vertical-align:-0.2em;color:#ffd27a}",
+    ".mex-find{margin:6px 0 8px;padding:8px 10px;border-radius:12px;background:#fff7ea;border:1px solid #f3d9b0;color:#8a5a3c;font-size:12.5px;line-height:1.5;text-align:center}",
+    ".mex-find b{color:#d0702a;white-space:nowrap}.mex-find .rgi{width:1.05em;height:1.05em;margin-right:4px;vertical-align:-0.18em}"
   ].join("");
   (document.head || document.body).appendChild(s);
 }
@@ -536,6 +614,7 @@ function rpgStartRun() {
   const sg = rpgUpLv("gold") * 50; if (sg) { rpgData().gold += sg; rpgLog(`👛 やりくり上手で +${sg}G で出発！`, "good"); }   // 👛やりくり上手（自分磨き）
   rpgLog("🏝️ リゾート探検へ！ ▲で進む・↰↱で向き（▶でオートにも切替）", "good");
   if (RPG.goal && RPG.goal.desc) rpgLog(`🎯 ${RPG.goal.desc}`, "good");   // ★批評2026-12-06：何をすれば加算されるかを最初の一行に
+  rpgTourInit();   // ★はじめの一周（1Fの最初の十数歩を「目印の店→一戦→買い物→階段」に導く・案内だけ）
   rpgFx.floorCard(RPG_FLOORS[0].name, rpgGoalCardSub(RPG_FLOORS[0]), RPG_FLOORS[0].accent);
   rpgMaybeShowTutorial();
   renderMallRpg();
@@ -545,7 +624,97 @@ function rpgMaybeShowTutorial() {
   const d = rpgData();
   if (d.tutSeen) return;
   d.tutSeen = true; rpgSave();
-  setTimeout(() => rpgFx.tutorial("💡 ▲で進むと、ときどき客や魔物に遭遇＝勝つと🎯目標が1つ進む（任意）。🛍️「ビーチ雑貨店」は店の前で入れる。🛗階段で次の階へ！"), 2500);
+  setTimeout(() => rpgFx.tutorial(RPG && RPG._tour
+    ? "💡 はじめの一周：① 突き当たりの🛍️「ビーチ雑貨店」→ ② 通路で一戦 → ③ 店で1品 → ④ 🛗階段。上の🎯札が次の行き先を出すよ"
+    : "💡 ▲で進むと、ときどき客や魔物に遭遇＝勝つと🎯目標が1つ進む（任意）。🛍️「ビーチ雑貨店」は店の前で入れる。🛗階段で次の階へ！"), 2500);
+}
+// =========================================================================
+// ★はじめの一周（批評2026-12-06「冒険の初回を、説明ではなく短い遊びに」）
+//   1F の入口から東の突き当たり（＝ビーチ雑貨店の店先）まで6歩、そこから南へ6歩で階段。
+//   この十数歩に「① 目印の店 → ② 一戦 → ③ 買い物 → ④ 階段」が順に来るよう、目標の札と案内の文だけで導く。
+//   迷路・遭遇率・報酬・値段は一切変えない（遭遇は従来どおりの確率。一戦は「階段へ歩く途中で来る」と案内する）。
+//   出るのは：1F・通常ラン・まだ2Fへ上ったことが無い・一周を終えていない時だけ。階段に着いたら終わり（以後は出ない）。
+//   段は順不同で済んでよい（先に一戦が来ても、先に買っても数える）。札は「まだの段のうち最初のもの」を出す。
+// =========================================================================
+const RPG_TOUR_STEPS = [
+  { k: "shop",   lb: "目印の店へ" },
+  { k: "fight",  lb: "通路で一戦" },
+  { k: "buy",    lb: "店で1品" },
+  { k: "stairs", lb: "階段へ" },
+];
+function rpgTourInit() {
+  if (!RPG) return;
+  RPG._tour = null;
+  const d = rpgData(), rec = d.records || {};
+  if (RPG.tower || RPG.daily || RPG.express || RPG.fi !== 0 || d.tour1Done || d.cleared || (rec.floor || 0) >= 1) return;
+  // 目印＝入口から最初の向き（東）へまっすぐ歩いた突き当たり（閉鎖があればその手前）
+  let x = RPG.px, y = RPG.py; const f = RPG_DV[RPG.dir];
+  while (!rpgIsWall(rpgCell(x + f[0], y + f[1]))) { x += f[0]; y += f[1]; }
+  RPG._tour = { shop: false, fight: false, buy: false, stairs: false, lm: [x, y, RPG.dir] };
+  const s0 = rpgShopFor(0); if (rpgShopOwnedN(s0) >= s0.length) RPG._tour.buy = true;   // 1F の品を全部持っている時は買い物の段を飛ばす
+  rpgLog(`🎯 はじめの一周：まずは東の突き当たり「${rpgShopName(0)}」へ（▲でまっすぐ）`, "good");
+}
+function rpgTourOn() { return !!(RPG && RPG._tour && !RPG._tour.stairs && RPG.fi === 0 && !RPG.tower); }
+function rpgTourCur() { const t = RPG._tour; for (let i = 0; i < RPG_TOUR_STEPS.length; i++) if (!t[RPG_TOUR_STEPS[i].k]) return i; return -1; }
+function rpgTourDone() { const t = RPG._tour; return RPG_TOUR_STEPS.filter(s => t[s.k]).length; }
+// 段を一つ終えた（同じ段は一度だけ）。次の段の案内をログに一行。
+function rpgTourMark(k) {
+  if (!rpgTourOn() || RPG._tour[k]) return;
+  RPG._tour[k] = true;
+  if (k === "stairs") {
+    const d = rpgData(); d.tour1Done = true; rpgSave();
+    rpgLog("🎯 はじめの一周 おしまい！ ここから先は自分の道で。", "win");
+    return;
+  }
+  const i = rpgTourCur();
+  const nx = { shop: `🛍️ ここが「${rpgShopName(0)}」の店先。`, fight: "⚔️ 一戦おつかれさま！", buy: "🛍️ お買い上げ！" }[k] || "";
+  const go = i < 0 ? "" : ({ fight: "階段へ歩くと客・魔物が来る＝一戦。", buy: "壁の前で店に入って1品（島コイン）。", stairs: "🛗階段へ。" }[RPG_TOUR_STEPS[i].k] || "");
+  rpgLog(nx + (go ? " つぎ：" + go : ""), "good");
+}
+// いまの位置→(gx,gy) の最短の一歩目の向きと歩数（BFS・壁と閉鎖を避ける）。届かなければ null。
+function rpgPathFirst(gx, gy) {
+  const sx = RPG.px, sy = RPG.py; if (sx === gx && sy === gy) return { dist: 0, dir: -1 };
+  const prev = {}, q = [[sx, sy]]; prev[sx + "," + sy] = null;
+  while (q.length) {
+    const c = q.shift();
+    if (c[0] === gx && c[1] === gy) {
+      let k = gx + "," + gy, dist = 0, first = null;
+      while (prev[k]) { first = prev[k]; k = first.from; dist++; }
+      return { dist: dist, dir: first ? first.dir : -1 };
+    }
+    for (let dd = 0; dd < 4; dd++) {
+      const nx = c[0] + RPG_DV[dd][0], ny = c[1] + RPG_DV[dd][1], nk = nx + "," + ny;
+      if (nk in prev || rpgIsWall(rpgCell(nx, ny))) continue;
+      prev[nk] = { from: c[0] + "," + c[1], dir: dd }; q.push([nx, ny]);
+    }
+  }
+  return null;
+}
+// 向きの言い方（いまの向きから見て）
+function rpgTurnWord(dir) {
+  const r = (dir - RPG.dir + 4) % 4;
+  return r === 0 ? "▲でまっすぐ" : r === 1 ? "右を向いて▲" : r === 3 ? "左を向いて▲" : "うしろを向いて▲";
+}
+function rpgTourStairsXY() { for (let y = 0; y < RPG.h; y++) for (let x = 0; x < RPG.w; x++) if (RPG.map[y][x] === "U") return [x, y]; return null; }
+// 案内の一文（下の文脈帯に出す）。html を返す。
+function rpgTourLine() {
+  const t = RPG._tour, i = rpgTourCur(); if (i < 0) return "";
+  const k = RPG_TOUR_STEPS[i].k;
+  const toStairs = () => { const u = rpgTourStairsXY(); const p = u && rpgPathFirst(u[0], u[1]); return p && p.dist > 0 ? `${rpgTurnWord(p.dir)} 階段まで${p.dist}歩` : ""; };
+  if (k === "shop") {
+    const p = rpgPathFirst(t.lm[0], t.lm[1]);
+    if (p && p.dist > 0) return `${rpgGi("bag")}突き当たりが「${rpgShopName(0)}」：${rpgTurnWord(p.dir)} あと${p.dist}歩`;
+    const r = (t.lm[2] - RPG.dir + 4) % 4;
+    return `${rpgGi("bag")}${r === 1 ? "右を向く" : r === 3 ? "左を向く" : "うしろを向く"}と「${rpgShopName(0)}」の店先`;
+  }
+  if (k === "fight") return `${rpgGi("swords")}階段へ歩くと客・魔物が来る＝一戦：${toStairs()}`;
+  if (k === "buy") return `${rpgGi("bag")}壁の前に立つと「${rpgShopName(0)}に入る」→ 1品えらぼう（島コイン）`;
+  return `${rpgGi("next", "rgi-up")}${toStairs() || "階段へ"}`;
+}
+// 目標の札（HUD）：一周のあいだは「はじめの一周 n/4・いまの段」を出す
+function rpgTourChipH() {
+  const i = rpgTourCur(); if (i < 0) return "";
+  return `${rpgGi("target")}${rpgTourDone() + 1}/4 ${RPG_TOUR_STEPS[i].lb}`;
 }
 // 🗓️ デイリーラン：合言葉（既定＝今日の日付）で“床の変形＋通路閉鎖”が端末をまたいで同一になる固定ダンジョン。
 // 入口は競合中のハブを避け、URL ?daily=YYYYMMDD（値なし＝今日）と window.rpgStartDaily(seed) から起動。
@@ -838,7 +1007,7 @@ function rpgForward(sign) {
   if (!RPG || RPG.mode !== "explore" || RPG.busy) return;
   const f = RPG_DV[RPG.dir];
   const nx = RPG.px + f[0] * sign, ny = RPG.py + f[1] * sign;
-  if (rpgIsWall(rpgCell(nx, ny))) { rpgLog("🧱 壁だ。", ""); renderMallRpg(); return; }
+  if (rpgIsWall(rpgCell(nx, ny))) { rpgLog(rpgTourOn() ? `🧱 壁だ。ここも「${rpgShopName(RPG.fi)}」の店先。` : "🧱 壁だ。", ""); renderMallRpg(); return; }
   RPG.px = nx; RPG.py = ny; RPG.steps++;
   if (typeof FieldStats !== "undefined") FieldStats.bump("mallSteps");   // ★K1 ジムの実地（歩き回る）
   RPG.explored[nx + "," + ny] = 1;
@@ -848,6 +1017,7 @@ function rpgForward(sign) {
   if (here === "T") { rpgTreasure(nx, ny); return; }
   if (here === "U") {   // 階段＝自動で上らない。オートは一旦停止して「上る？残る？」を選ばせる
     rpgFloorClear();    // 🏁 踏破（初回のみ報酬：ゴールド＋🔕お香）
+    rpgTourMark("stairs");
     if (RPG.auto) { RPG.auto = false; if (RPG._autoT) { clearTimeout(RPG._autoT); RPG._autoT = null; } }
     rpgLog("🛗 階段に着いた。『上の階へ』で上れる（残ってお買い物・ミッションもOK）", "good"); rpgSfx("nav"); renderMallRpg(); return;
   }
@@ -1068,6 +1238,7 @@ function rpgEncounter(kind) {
   RPG.battle = { enemies, target: 0, extra: false, acts: 1, combo: 0, gauge: 0, guard: false, log: [], boss: !!boss, nushi: !!nushi, phase: "cmd", sub: null, rare: rare, introT0: (typeof performance !== "undefined" ? performance.now() : Date.now()),
     pstatus: { stun: 0, defdown: 0, dazzle: 0, seal: 0 } };
   RPG.mode = "battle"; RPG.busy = false;
+  if (rpgTourOn() && !RPG._tour.fight) RPG._tour._fightPending = true;   // ★はじめの一周：戦いが終わって探索に戻ったら「一戦」済み
   rpgComputeIntents();               // 敵の行動予告（読み合い）
   rpgBLog(boss ? `🎡 ${enemies[0].ref.n} が立ちはだかった！` : (nushi ? `👑 フロアの主「${enemies[0].ref.n}」が現れた！` : (rare ? `✨ おたからチャンス！ ${enemies.map(e => e.ref.n).join("・")}（ごほうび倍）` : `🎫 ${enemies.map(e => e.ref.n).join("・")} に囲まれた！`)));
   rpgSfx(rare ? "win" : "alert");
@@ -1641,6 +1812,7 @@ function rpgBuyGoods(id) {
   if (RPG) { RPG._shopMsg = save > 0 ? `お買い上げ♪ ${fmtCoins(save)}もお得でしたわね、ミミ様！` : "お買い上げ、ありがとうございますっ♪ お似合いですわ"; rpgLog(`🛍️ ${it.ic} ${it.n} を ${fmtCoins(price)} で買った！${save > 0 ? `（−${fmtCoins(save)}）` : ""}`, "good"); }
   rpgSfx("coin"); rpgFx.banner(it.ic + " おかいあげ！" + (save > 0 ? ` −${fmtCoins(save)}` : ""), "victory");
   if (typeof updateHeader === "function") updateHeader();   // 財布ヘッダ更新（通常モールの buyOutfit と同じ作法）
+  if (RPG && RPG.fi === 0) rpgTourMark("buy");             // ★はじめの一周
   rpgShopFloorReward(RPG ? RPG.fi : 0);                  // 🎀 そのフロアの品を全部そろえたら一度きりのごほうび
   rpgGrandCompCheck();                                   // 👑 全品コンプ（実数=rpgShopTotalOwned().t）で記念衣装＋最上位称号
   rpgSave(); renderMallRpg();
@@ -2006,6 +2178,8 @@ function rpgRenderShop(app) {
 function rpgRenderExplore(app) {
   const d = rpgData();
   rpgGoalSync();   // gold/踏破型のミッション進捗を反映
+  if (rpgTourOn() && RPG._tour._fightPending) { RPG._tour._fightPending = false; rpgTourMark("fight"); }   // ★はじめの一周
+  const _tourOn = rpgTourOn();
   const wrap = el("div", "rpg-explore");
 
   // 上段HUD：いる場所＋🎯目標＋？ヘルプ／バイタル（C6解消＝ラン中でもルールを確認できる恒常？）
@@ -2018,7 +2192,8 @@ function rpgRenderExplore(app) {
   head.innerHTML =
     `<div class="rh-top">` +
       `<span class="rpg-chip win">${rpgGi(RPG.tower ? "star" : "store")}${rpgFloorMeta(RPG.fi).name}</span>` +
-      (RPG.goal ? `<span class="rpg-chip goal${RPG.goal.done ? " done" : ""}"${RPG.goal.desc ? ` title="${rpgEsc(RPG.goal.desc)}"` : ""}>${RPG.goal.done ? rpgGi("check") + rpgEsc(RPG.goal.label) : rpgGoalChipH(RPG.goal)}</span>` : "") +
+      (_tourOn ? `<span class="rpg-chip goal tour" title="はじめの一周：目印の店→一戦→買い物→階段（任意の目標「${rpgEsc(RPG.goal ? RPG.goal.label : "")}」も進む）">${rpgTourChipH()}</span>` :
+      (RPG.goal ? `<span class="rpg-chip goal${RPG.goal.done ? " done" : ""}"${RPG.goal.desc ? ` title="${rpgEsc(RPG.goal.desc)}"` : ""}>${RPG.goal.done ? rpgGi("check") + rpgEsc(RPG.goal.label) : rpgGoalChipH(RPG.goal)}</span>` : "")) +
       `<button class="rpg-chip rpg-runhelp" title="あそびかた">？</button>` +
     `</div>` +
     `<div class="rh-vit">` +
@@ -2052,6 +2227,7 @@ function rpgRenderExplore(app) {
   const onStairs = rpgCell(RPG.px, RPG.py) === "U";
   const facingShop = !onStairs && rpgIsWall(rpgAhead(1, 0));
   const shopArr = rpgShopFor(RPG.fi), shopLeft = shopArr.length - rpgShopOwnedN(shopArr);
+  if (facingShop && _tourOn && !RPG._tour.shop) rpgTourMark("shop");   // ★はじめの一周：店先（壁の前）に立った
   if (facingShop) {
     const hint = el("div", "rpg-shop-hint" + (shopLeft > 0 ? " has" : ""), `${rpgGi("bag")}目の前に「${rpgShopName(RPG.fi)}」${shopLeft > 0 ? `（未入手 ${shopLeft}品）` : "（コンプ済み）"}`);
     stage.appendChild(hint);
@@ -2073,7 +2249,8 @@ function rpgRenderExplore(app) {
     const up = el("button", "rpg-movebtn wide stairs", rpgGi("next", "rgi-up") + (last ? "上の階へ（ここが最上階）" : "この階段で上の階へ"));
     up.disabled = last; up.onclick = () => { if (RPG && RPG._autoT) { clearTimeout(RPG._autoT); RPG._autoT = null; RPG.auto = false; } rpgGoUp(); };
     ctx.appendChild(up);
-  } else if (facingShop) {
+  } else if (facingShop && !(_tourOn && RPG._tour.shop && RPG._tour.buy)) {
+    // ★はじめの一周で「買い物」を済ませた後は、店先でも次の行き先（階段）を下の帯に出す（店は絵をタップすれば入れる）
     const enter = el("button", "rpg-movebtn wide shopenter" + (shopLeft > 0 ? " has" : ""), rpgGi("bag") + (shopLeft > 0 ? `${rpgShopName(RPG.fi)}に入る（未入手 ${shopLeft}品）` : `${rpgShopName(RPG.fi)}に入る（コンプ済み）`));
     enter.onclick = () => rpgOpenShop();
     ctx.appendChild(enter);
@@ -2081,6 +2258,8 @@ function rpgRenderExplore(app) {
     const cb = el("button", "rpg-movebtn wide calm", `${rpgGi("moon")}静けさのお香をたく ×${d.items.calm}（${RPG_CALM_STEPS}歩 エンカ無し）`);
     cb.onclick = () => rpgUseCalm();
     ctx.appendChild(cb);
+  } else if (_tourOn && rpgTourLine()) {
+    ctx.appendChild(el("div", "rpg-ctx-idle tour", rpgTourLine()));   // ★はじめの一周：次の行き先と向き・歩数
   } else {
     ctx.appendChild(el("div", "rpg-ctx-idle", (RPG.calm || 0) > 0 ? `${rpgGi("moon")}静けさのお香 効果中（あと ${RPG.calm}歩）` : `${rpgGi("search")}通路を進んでお店や階段をさがそう`));
   }
@@ -2816,7 +2995,9 @@ function rpgRenderBattle(app) {
   rpgStartBattleRaf(cv);
 
   // ===== コマンドパネル（下部固定・親指ゾーン） =====
-  const panel = el("div", "rpg-bt-panel");
+  // ★必殺技の札が出る時は has-ult：375×812 で下の4札（にげる/まもる/ためる/道具）が押し出されないよう、技札と案内を詰める（表示だけ）。
+  const _hasUlt = b.phase === "cmd" && (b.gauge || 0) >= 100;
+  const panel = el("div", "rpg-bt-panel" + (_hasUlt ? " has-ult" + (rpgAliveEnemies().length >= 2 ? " tight" : "") : ""));   // tight＝敵の札が並ぶ時は自分の行も一行に
   // 敵：1行サマリ（省略表示で崩れない）＋アイコンのみのチップ（複数時のみ）。名前はサマリだけに置き重なりを排除
   const foes = el("div", "rpg-foes");
   const aliveList = rpgAliveEnemies();
@@ -3059,6 +3240,7 @@ function rpgRenderSummary(app) {
     (sm.rows || []).map((r, i) => `<div class="rpg-led-row rpg-rev ${r.cls || ""}" style="animation-delay:${(0.15 + i * 0.1).toFixed(2)}s"><span>${rpgEmo(r.ic)}${r.label}</span><b>${r.val}</b></div>`).join("");
   app.appendChild(box);
   app.appendChild(el("div", "rpg-sum-next", rpgEmo(sm.next || "")));
+  if (sm.find) app.appendChild(el("div", "rpg-sum-find", sm.find));   // ★次に取りに行ける品を名指しして終える
   const cont = el("button", "rpg-start rpg-next", "← 入口へ");
   cont.onclick = () => { RPG = null; renderMallRpg(); };
   app.appendChild(cont);

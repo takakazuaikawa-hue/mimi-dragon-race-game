@@ -637,11 +637,11 @@
       const first = !rec, record = !!rec && size > (rec.max || 0);
       if (!rec) d.fish[f.id] = { n: 1, max: Math.round(size * 10) / 10, first: { sp: sp, k: n.k, w: n.w, day: IslandPlay.dayKey() } };
       else { rec.n = (rec.n || 0) + 1; if (record) rec.max = Math.round(size * 10) / 10; }
-      IslandPlay.save();
       const comp = companionAt(sp);
       if (first) {
         try { if (typeof IslandPlay.kiko === "function") IslandPlay.kiko("fish", { fish: f.nm, spot: spotName(sp), size: cm(size), rare: f.r - 1, with: comp || null, src: spotImg(sp) }); } catch (e) {}
       }
+      IslandPlay.save();   // 紀行の材料を積んでから保存（先に保存すると、閉じた時に材料が消えることがあった）
       // 跳ねる → 回る → カードへ
       const card = () => { if (alive && game.isConnected) { fxl.querySelectorAll(".ipfishing-jump").forEach(x => x.remove()); showCard(f, size, n, d, first, record, comp); } };
       if (reduce) { card(); return; }

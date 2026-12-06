@@ -44,7 +44,10 @@ function rpgRenderHub2(app) {
       `<div class="scmr-bar"><span class="scmr-bk">${_hubE("❤️")}HP</span><span class="scmr-bt"><i style="width:${hpPct}%"></i></span><span class="scmr-bv">${d.hp}/${d.maxhp}</span></div>` +
       `<div class="scmr-bar mp"><span class="scmr-bk">${_hubE("💧")}MP</span><span class="scmr-bt"><i style="width:${mpPct}%"></i></span><span class="scmr-bv">${d.mp}/${d.maxmp}</span></div>` +
     `</div>` +
-    `<div class="scmr-wallet"><span title="冒険G（冒険の財布・島コインとは別）">${_hubE("🪙")}<b>${d.gold}</b><small>冒険G</small></span><span title="おたから券（ガチャ1回ぶん）">${_hubE("🎟️")}<b>${d.tickets || 0}</b><small>券</small></span><span title="みがき（成長ポイント）">${_hubE("✨")}<b>${d.rep || 0}</b><small>みがき</small></span></div>`;
+    // ★財布の書き分け（冒険の中と同じ）：冒険G＝線の硬貨／島コイン＝giCoin。どちらも字を添える。
+    `<div class="scmr-wallet"><span class="w-g" title="冒険G（冒険の財布・島コインとは別）">${(typeof rpgGCoin === "function") ? rpgGCoin() : _hubE("🪙")}<b>${d.gold}</b><small>冒険G</small></span>` +
+    `<span class="w-i" title="島コイン（レースで稼ぐお金・冒険の中の売り場で使う）">${(typeof rpgICoin === "function") ? rpgICoin() : ""}<b>${(typeof fmtCoins === "function") ? fmtCoins(state.player.coins || 0) : (state.player.coins || 0)}</b><small>島コイン</small></span>` +
+    `<span title="おたから券（ガチャ1回ぶん）">${_hubE("🎟️")}<b>${d.tickets || 0}</b><small>券</small></span><span title="みがき（成長ポイント）">${_hubE("✨")}<b>${d.rep || 0}</b><small>みがき</small></span></div>`;
   scm.appendChild(stat);
 
   // ── つぎの目標 ──
@@ -87,7 +90,7 @@ function rpgRenderHub2(app) {
     // 記録があれば実績を出す（P2-9）＝「また潜る理由」を入口で見せる
     const _mc = rec.mexClears || 0, _mg = rec.mexGold || 0;
     const _sub = _mc
-      ? `制覇 ${_mc}回・自己ベスト ${_hubE("🪙")}${_mg.toLocaleString("ja-JP")}${rec.mexBestSteps ? `・最短${rec.mexBestSteps}フロア` : ""}`
+      ? `制覇 ${_mc}回・自己ベスト ${_hubE("🪙")}${_mg.toLocaleString("ja-JP")}冒険G${rec.mexBestSteps ? `・最短${rec.mexBestSteps}フロア` : ""}`
       : "6フロア・3つの扉から選ぶ短い冒険。店長を倒して「買い物術」を重ねる";
     ex.innerHTML = `<span class="scmr-cta-k">${_hubG("zap", "", "🛗")}</span><span class="scmr-cta-tx"><b>エクスプレス</b>` +
       `<small>${_sub}</small></span><span class="scmr-cta-go">▶</span>`;
@@ -109,7 +112,7 @@ function rpgRenderHub2(app) {
   g1.innerHTML = `<b>${_hubE("🎟️")}1回</b><small>チケット×1</small>`;
   g1.disabled = (d.tickets || 0) < 1; g1.onclick = () => rpgGachaPull(1);
   const g10 = el("button", "scmr-gbtn gold" + ((d.gold || 0) >= 280 ? "" : " off"));
-  g10.innerHTML = `<b>${_hubE("💎")}10連</b><small>280G・SR以上確定</small>`;
+  g10.innerHTML = `<b>${_hubE("💎")}10連</b><small>${_hubE("🪙")}280冒険G<br>SR以上確定</small>`;
   g10.disabled = (d.gold || 0) < 280; g10.onclick = () => rpgGachaPull(10);
   gg.appendChild(g1); gg.appendChild(g10);
   gacha.appendChild(gg);
@@ -147,7 +150,7 @@ function rpgRenderHub2(app) {
   const prep = el("details", "scmr-acc");
   let ph = `<summary>${_hubE("🧰")}おでかけ準備</summary><div class="scmr-shopgrid">`;
   [["potion", "🧪 回復薬", "HP+40", 20], ["ether", "🔵 マナ水", "MP+20", 30]].forEach(([k, n, ds, price]) => {
-    ph += `<button class="scmr-shopbtn${d.gold >= price ? "" : " off"}" data-buy="${k}"${d.gold < price ? " disabled" : ""}><b>${_hubE(n)}</b><small>${ds}</small><span class="scmr-cost">${price}G</span></button>`;
+    ph += `<button class="scmr-shopbtn${d.gold >= price ? "" : " off"}" data-buy="${k}"${d.gold < price ? " disabled" : ""}><b>${_hubE(n)}</b><small>${ds}</small><span class="scmr-cost">${_hubE("🪙")}${price}冒険G</span></button>`;
   });
   ph += `</div>`;
   prep.innerHTML = ph;

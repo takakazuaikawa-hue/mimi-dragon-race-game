@@ -311,7 +311,7 @@
       const it = popQ.shift(); if (!it) { popBusy = false; return; }
       try { ceremony(it, () => setTimeout(run, 120)); } catch (e) { setTimeout(run, 120); }
     };
-    try { if (typeof kmAfterReveal === "function") { setTimeout(() => kmAfterReveal(run, 250), 0); return; } } catch (e) {}
+    try { if (typeof kmAfterTalk === "function") { setTimeout(() => kmAfterTalk(run, 250), 0); return; } if (typeof kmAfterReveal === "function") { setTimeout(() => kmAfterReveal(run, 250), 0); return; } } catch (e) {}
     setTimeout(run, 250);
   }
   function ceremony(it, done) {

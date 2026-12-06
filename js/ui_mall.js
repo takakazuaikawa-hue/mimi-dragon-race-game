@@ -86,6 +86,41 @@ const SCM_SWATCH = {
   kigurumi:      { c: ["#f4f0ec", "#f2a7b8", "#6b5a50"], f: "ふわふわの着ぐるみ", m: "うさぎになれるんですか！？" },
   jirai:         { c: ["#f2b6c8", "#1d1b20", "#ffffff"], f: "フリル＋リボン", m: "かわいいのに、ちょっと危うい…" }
 };
+// 見比べの対象になる「未購入・通常販売・見本あり」の服なら見本を返す（それ以外は null）。
+function _scmSwatchOf(o) {
+  try {
+    if (!o || outfitOwned(o) || _scmGated(o) || !o.acquire || o.acquire.price == null) return null;
+    return SCM_SWATCH[o.id] || null;
+  } catch (e) { return null; }
+}
+// ★試着室の見比べ（批評2026-12-06「買う前に悩める売り場に」）：未購入の服を選んだら、
+//   左＝いま着ている服の立ち絵／右＝選んだ服のシルエットを配色見本で塗ったもの＋生地の一言、下にミミの短評。
+//   全身絵は買うまで伏せたまま（塗りは型抜きの帯だけ）。購入・着替えの流れ・値段・解放条件は触らない。表示だけ。
+function _scmCompareHtml(sel, wornId, expr) {
+  const s = _scmSwatchOf(sel); if (!s) return "";
+  const worn = outfitById(wornId);
+  const wSrc = outfitImg(wornId, expr), wFb = outfitImg(wornId, "smile");
+  const sSrc = outfitImg(sel.id, "smile");
+  const ws = worn && SCM_SWATCH[worn.id];
+  const chips = c => `<span class="scm-sw-chips">${c.map(x => `<i style="background:${x}"></i>`).join("")}</span>`;
+  const paint = `linear-gradient(180deg,#3b3632 0 21%,${s.c[0]} 21% 56%,${s.c[1]} 56% 80%,${s.c[2]} 80% 100%)`;
+  return `<div class="scm-cmp">` +
+    `<div class="scm-cmp-col now"><span class="scm-cmp-k">いま着ている</span>` +
+      `<div class="scm-cmp-img"><img alt="" src="${wSrc}" onerror="this.onerror=null;this.src='${wFb}'"></div>` +
+      `<b class="scm-cmp-nm">${worn ? worn.name : ""}</b>` +
+      (ws ? `<div class="scm-cmp-sw">${chips(ws.c)}</div>` : `<div class="scm-cmp-sw"><small>着なれた一着</small></div>`) +
+    `</div>` +
+    `<div class="scm-cmp-vs">${_scmGi("refresh", "⇄")}</div>` +
+    `<div class="scm-cmp-col next"><span class="scm-cmp-k">試着してみる</span>` +
+      `<div class="scm-cmp-img sil"><img alt="" src="${sSrc}">` +
+        `<span class="scm-cmp-paint" style="background:${paint};-webkit-mask-image:url('${sSrc}');mask-image:url('${sSrc}')"></span>` +
+        `<span class="scm-cmp-q">？</span></div>` +
+      `<b class="scm-cmp-nm">${_scmName(sel)}</b>` +
+      `<div class="scm-cmp-sw">${chips(s.c)}<small>${s.f}</small></div>` +
+    `</div>` +
+  `</div>` +
+  `<div class="scm-cmp-m"><b>ミミ</b>「${s.m}」</div>`;
+}
 function _scmSwatchHtml(o) {
   try {
     if (!o || outfitOwned(o) || _scmGated(o) || !o.acquire || o.acquire.price == null) return "";
@@ -311,13 +346,21 @@ function _scmFitting() {
   sec.appendChild(_scmSecTitle("試着室", "FITTING ROOM"));
   const card = el("div", "scm-fit-card");
   const stage = el("div", "scm-fit-stage");
-  const img = el("div", "scm-fit-img" + (owned ? "" : " silhouette"));
-  const _src = outfitImg(sel.id, state.ui.mallExpr), _fb = outfitImg(sel.id, "smile");
-  img.innerHTML =
-    `<img alt="${_scmName(sel)}" src="${_src}" onerror="this.onerror=null;this.src='${_fb}'">` +
-    (isWorn ? `<span class="scm-badge worn">着用中</span>` : (owned ? `<span class="scm-badge owned">所持</span>` : `<span class="scm-badge lock">${_scmGi("lock", "🔒")}</span>`)) +
-    (owned ? "" : `<span class="scm-silq">？</span>`);
-  stage.appendChild(img);
+  // 未購入の通常販売品は「いまの服 ⇄ 選んだ服」の見比べ（表情は左のいまの服に効く）。それ以外は従来の大きな一枚。
+  const _cmpH = (!owned && !isWorn) ? _scmCompareHtml(sel, worn, state.ui.mallExpr) : "";
+  if (_cmpH) {
+    const cmp = el("div", "scm-fit-cmpwrap");
+    cmp.innerHTML = _cmpH;
+    stage.appendChild(cmp);
+  } else {
+    const img = el("div", "scm-fit-img" + (owned ? "" : " silhouette"));
+    const _src = outfitImg(sel.id, state.ui.mallExpr), _fb = outfitImg(sel.id, "smile");
+    img.innerHTML =
+      `<img alt="${_scmName(sel)}" src="${_src}" onerror="this.onerror=null;this.src='${_fb}'">` +
+      (isWorn ? `<span class="scm-badge worn">着用中</span>` : (owned ? `<span class="scm-badge owned">所持</span>` : `<span class="scm-badge lock">${_scmGi("lock", "🔒")}</span>`)) +
+      (owned ? "" : `<span class="scm-silq">？</span>`);
+    stage.appendChild(img);
+  }
   const seg = el("div", "scm-expr");
   // 表情えらび：絵文字の顔ではなく、ミミ本人の顔（いま着ている衣装の立ち絵から切り出し）を並べる。
   const _exN = { default: "ふつう", smile: "にっこり", happy: "わくわく", panic: "あせり" };
@@ -339,7 +382,7 @@ function _scmFitting() {
   else if (sel.acquire.travel) acq = owned ? "旅の証（獲得済み）" : _scmE("📔 旅ノートで<b>全エリア制覇</b>すると手に入る");   // ★T3
   else if (sel.acquire.epilogue) acq = owned ? "決戦の装束（授かった）" : _scmE("⚔️ 終章、島のみんなから<b>贈られる</b>一着");   // 竜帝の戴冠衣＝買えない
   else acq = "";
-  info.innerHTML = `<div class="scm-fit-nm">${_scmName(sel)}</div><div class="scm-fit-fl">${_scmFlavor(sel)}</div>${_scmSwatchHtml(sel)}<div class="scm-fit-acq">${acq}</div>`;
+  info.innerHTML = `<div class="scm-fit-nm">${_scmName(sel)}</div><div class="scm-fit-fl">${_scmFlavor(sel)}</div>${_cmpH ? "" : _scmSwatchHtml(sel)}<div class="scm-fit-acq">${acq}</div>`;
   // ★衣装ミッション＋ご褒美CG：達成していれば開けてから、ミッション列を差し込む（持っている衣装だけ）
   try {
     if (typeof costumeMissionCheck === "function") costumeMissionCheck(sel.id);

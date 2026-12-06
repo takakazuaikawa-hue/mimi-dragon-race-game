@@ -269,6 +269,18 @@ function kmReveal(opt) {
   requestAnimationFrame(() => ov.classList.add("kmr--in"));
   return _kmRevealP;
 }
+// 大写しが閉じ、到着の会話（Dialogue）も終わってから fn。手渡し・予兆・空の幕・判の演出は、これで会話のあとに並ぶ。
+function kmAfterTalk(fn, delay) {
+  kmAfterReveal(() => {
+    let n = 0;
+    const tick = () => {
+      const talking = !!document.querySelector(".dlg-overlay:not(.hidden)");
+      if (talking && n++ < 400) { setTimeout(tick, 300); return; }
+      setTimeout(fn, delay == null ? 250 : delay);
+    };
+    setTimeout(tick, 350);   // 到着の会話が始まる（大写しが閉じて0.25秒後）のを待ってから見張る
+  }, 0);
+}
 // 大写しが開いていれば、閉じてから fn（到着の会話を重ねないため）
 function kmAfterReveal(fn, delay) {
   const run = () => setTimeout(fn, delay == null ? 200 : delay);
@@ -289,7 +301,8 @@ function kmMoveTo(id, opt) {
   _kmArea = area ? area.id : null; _kmSpot = id;
   const open = _kmSpotOpen(s);
   let prev = null, first = false;
-  if (open) {
+  // 「いまここ」の帯から戻るだけ（quiet）は、着いた扱いにしない（訪問回数・お題・足あとを増やさない）
+  if (open && !opt.quiet) {
     first = kmTourVisits(id) === 0;
     prev = _kmTourRecord(id);
   }
@@ -297,7 +310,6 @@ function kmMoveTo(id, opt) {
   const stage = document.querySelector(".km-stage");
   if (stage) { _kmMarkSel(stage); kmTourDrawIsland(stage); }
   kmTourUpdateHereBar();
-  if (open) { try { kmTourPlayArrive(id, s, { first: first, prev: prev, companion: kmTourCompanion(s.cat) }); } catch (e) {} }
   if (open && !opt.quiet) {
     const route = (prev && prev !== id) ? kmTourRoute(prev, id) : null;
     const badges = [];
@@ -314,6 +326,8 @@ function kmMoveTo(id, opt) {
       // 初訪問は大写しのあとにスポット固有の会話が続くので、吹き出しは再訪だけ（同じ人の声を二度出さない）
       bubble: (first && sc) ? null : kmTourBubble(id, first), first: first
     });
+    // ★島あそび・予兆は、大写しを作った「あと」に呼ぶ（先に呼ぶと「大写しが閉じるまで待つ」が効かず、会話の順番が逆になる）
+    try { kmTourPlayArrive(id, s, { first: first, prev: prev, companion: kmTourCompanion(s.cat) }); } catch (e) {}
   }
   setTimeout(() => {
     const p = document.getElementById("km-panel");
@@ -659,7 +673,7 @@ const KM_PLAY_GATE = {
   photoquiz: { spot: "ohzuba", rumor: "大翼通りの掲示板に、ふしぎな写真が貼られているらしい",
     scene: [["narrator", "大通りの魔導掲示板に、島の写真が何枚も貼られている。下に札が一枚。"], ["narrator", "『この景色は、どこでしょう？ 毎日五問。当てた人は、島の通。』"],
             ["mimi", "写真の場所あて……！ 歩いたところなら、わかるかも。やってみたいです！", "smile"]], gift: "この景色はどこ？" },
-  diary:     { trail: 3, rumor: "たくさん歩いた日の帰り道に、いいことがあるらしい",
+  diary:     { trail: 3, rec: true, rumor: "たくさん歩いた日の帰り道に、いいことがあるらしい",
     scene: [["narrator", "よく歩いた一日の帰り道。雑貨屋の軒先に、竜の箔押しの帳面がひとつ置いてあった。"], ["narrator", "「今日のこと、書いときな。明日の自分が読みたがるよ」と、店のおばあさん。"],
             ["mimi", "日記帳……！ 今日歩いたところ、ぜんぶ書きたいです！", "happy"]], gift: "旅の日記" },
   residents: { self: true, rumor: "島の人に話しかけてみると、何かが始まるかもしれない" },
@@ -680,7 +694,8 @@ function kmPlayUnlocked(id) {
   return !!_kmPlayOpenSet()[id];
 }
 // 到着の仕掛け（spot / arrive）を動かしてよいか＝self は最初から（最初の出来事そのものが発見になるため）
-function kmPlayActive(id) { const g = KM_PLAY_GATE[id]; return !g || g.self || kmPlayUnlocked(id); }
+// rec＝手渡される前から記録だけはしておく（旅の日記：もらった日の足あとが最初から書かれるように）
+function kmPlayActive(id) { const g = KM_PLAY_GATE[id]; return !g || g.self || g.rec || kmPlayUnlocked(id); }
 function kmPlayGateHint(id) { return (KM_PLAY_GATE[id] || {}).rumor || "島のどこかで、始まるらしい"; }
 // 着いた時：手渡しの場面（大写しと到着の会話のあとに、続けて流れる）
 function _kmPlayGateArrive(spotId) {
@@ -694,7 +709,7 @@ function _kmPlayGateArrive(spotId) {
       open[d.id] = 1; changed = true;
       const lines = (g.scene || []).map(r => { const o = { s: r[0], t: r[1] }; if (r[0] === "mimi") o.e = r[2] || "smile"; return o; });
       const s = KONRON_SPOTS[spotId]; if (lines.length && s && s.photo) lines[0].bg = s.photo;
-      kmAfterReveal(() => {
+      kmAfterTalk(() => {
         const done = () => kmPlayGiftReveal(d, g);
         if (lines.length && window.Dialogue && Dialogue.play) Dialogue.play(lines).then(done, done); else done();
       }, 400);
@@ -817,7 +832,7 @@ function _kmStoryOmenArrive(spotId) {
     const s = KONRON_SPOTS[spotId] || {};
     const lines = p.def.lines.map(r => { const o = { s: r[0], t: r[1] }; if (r[0] === "mimi") o.e = r[2] || "smile"; return o; });
     if (lines.length && s.photo) lines[0].bg = s.photo;
-    kmAfterReveal(() => {
+    kmAfterTalk(() => {
       const done = () => kmStoryOpenReveal(p.ch);
       if (window.Dialogue && Dialogue.play) Dialogue.play(lines).then(done, done); else done();
     }, 300);
