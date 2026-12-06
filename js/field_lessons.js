@@ -135,6 +135,7 @@ function _fieldCutin(e, bloom) {
   try {
     var sk = (typeof ACTIVE_SKILLS !== "undefined") ? ACTIVE_SKILLS.find(function (x) { return x.id === e.skill; }) : null;
     var ic = sk ? sk.icon : "✨", nm = sk ? sk.name : "習い事";
+    // 先頭の絵文字は _showUnlockToast（progression.js）が線アイコンの紋に直す＝ここは文字のまま渡す。
     var head = bloom ? ("🌸 " + nm + " が開花！") : (ic + " 実地の稽古：" + nm + " が上達！");
     if (typeof _showUnlockToast === "function") _showUnlockToast(head + "\n" + (e.line || ""));
     if (window.Sfx) Sfx.play(bloom ? "win" : "unlock");

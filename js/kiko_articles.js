@@ -103,9 +103,9 @@ var KIKO_CUTS = [
     take: function (m) { return _kikoFind(m, "bigwin"); },
     headline: function (d, c) {
       return _kikoPick([
-        "💥 " + d.mult + "倍。手が、まだ震えてる",
-        "💥 " + d.mult + "倍。窓口のお姉さんに、二度見されました",
-        "💥 " + d.mult + "倍。うさぎは、驚くと固まります"
+        d.mult + "倍。手が、まだ震えてる",
+        d.mult + "倍。窓口のお姉さんに、二度見されました",
+        d.mult + "倍。うさぎは、驚くと固まります"
       ], "bw" + c.seq);
     },
     paras: function (d, c) {
@@ -132,7 +132,7 @@ var KIKO_CUTS = [
   {
     id: "broke", tag: "すっからかん",
     take: function (m) { return _kikoFind(m, "broke"); },
-    headline: function (d) { return (d.n || 1) >= 2 ? ("🙏 すっからかん、" + d.n + "回め。もう慣れてきました") : "🙏 すっからかんに、なりました"; },
+    headline: function (d) { return (d.n || 1) >= 2 ? ("すっからかん、" + d.n + "回め。もう慣れてきました") : "すっからかんに、なりました"; },
     paras: function (d) {
       var n = d.n || 1;
       return [
@@ -155,7 +155,7 @@ var KIKO_CUTS = [
   {
     id: "rankup", tag: "暮らしの記録",
     take: function (m) { return _kikoFind(m, "rankup"); },
-    headline: function (d) { return (d.wins || 0) === 0 ? "🏅 勝っていないのに、上のクラスへ" : "🏅 上のクラスに、行けることになりました"; },
+    headline: function (d) { return (d.wins || 0) === 0 ? "勝っていないのに、上のクラスへ" : "上のクラスに、行けることになりました"; },
     paras: function (d) {
       return [
         (d.wins || 0) === 0
@@ -170,7 +170,7 @@ var KIKO_CUTS = [
   {
     id: "outfit", tag: "おかいもの",
     take: function (m) { return _kikoFind(m, "outfit"); },
-    headline: function (d) { return "👗 " + (d.name || "新しい服") + "を、買ってしまいました"; },
+    headline: function (d) { return (d.name || "新しい服") + "を、買ってしまいました"; },
     paras: function (d) {
       return [
         (d.name || "新しい服") + "。買いました。" + _kikoCoins(d.price || 0) + "。値札を三回見て、財布を二回見て、店員さんの顔を一回見て、買いました。",
@@ -183,7 +183,7 @@ var KIKO_CUTS = [
   {
     id: "slump", tag: "しみじみ",
     take: function (m) { var x = _kikoFind(m, "lose3"); return (x && (x.d.run || 0) >= 5) ? x : null; },
-    headline: function (d) { return "🌙 " + d.run + "つづき。それでも、明日ゲートは開く"; },
+    headline: function (d) { return d.run + "つづき。それでも、明日ゲートは開く"; },
     paras: function (d) {
       return [
         d.run + "連敗です。ここまで来ると、もう天気の話をするみたいな顔で書けます。",
@@ -198,9 +198,9 @@ var KIKO_CUTS = [
     take: function (m) { return _kikoFind(m, "lose3"); },
     headline: function (d, c) {
       return _kikoPick([
-        "📉 " + d.run + "連敗。ちゃんと書きます",
-        "📉 " + d.run + "連敗。外れ券で、しおりが作れます",
-        "📉 " + d.run + "連敗。竜は悪くありません"
+        d.run + "連敗。ちゃんと書きます",
+        d.run + "連敗。外れ券で、しおりが作れます",
+        d.run + "連敗。竜は悪くありません"
       ], "ls" + c.seq);
     },
     paras: function (d, c) {
@@ -230,9 +230,9 @@ var KIKO_CUTS = [
     //   敗戦記と同じ作法＝記事の通し番号で決める（開き直しても変わらない）。書くのは確定済みの事実（レース名・竜・倍率・払い戻し）だけ。
     headline: function (d, c) {
       return _kikoPick([
-        "🏆 " + d.dragon + "だけ、線がまっすぐだった",
-        "🏆 " + d.dragon + "が勝って、わたしの声が裏返りました",
-        "🏆 " + d.dragon + "に、ごはんをおごってもらった日"
+        d.dragon + "だけ、線がまっすぐだった",
+        d.dragon + "が勝って、わたしの声が裏返りました",
+        d.dragon + "に、ごはんをおごってもらった日"
       ], "wn" + c.seq);
     },
     paras: function (d, c) {
@@ -258,7 +258,7 @@ var KIKO_CUTS = [
   {
     id: "meal", tag: "たべある記",
     take: function (m) { return _kikoFind(m, "newMeal"); },
-    headline: function (d) { return (d.ic || "🍜") + " " + d.name + "に、出会ってしまった"; },
+    headline: function (d) { return d.name + "に、出会ってしまった"; },
     paras: function (d) {
       var lead = d.where ? (d.where + "で、" + d.name + "。") : ("島で、" + d.name + "。");
       var out = [
@@ -275,7 +275,7 @@ var KIKO_CUTS = [
   {
     id: "view", tag: "フォト日記",
     take: function (m) { var x = _kikoFind(m, "photo"); return (x && (x.d.stars || 0) >= 3) ? x : null; },
-    headline: function (d) { return "📷 " + d.spot + "で、いちばんの一枚が撮れた"; },
+    headline: function (d) { return d.spot + "で、いちばんの一枚が撮れた"; },
     paras: function (d) {
       return [
         d.spot + "。☆3、出ました。自分で言うのもなんですが、これは、いい。",
@@ -293,9 +293,9 @@ var KIKO_CUTS = [
     take: function (m) { return _kikoFind(m, "ip_meguri"); },
     headline: function (d, c) {
       return _kikoPick([
-        "✨ " + d.spot + "で、" + (d.title || "今日だけの景色") + "に会いました",
-        "✨ たまたま、" + d.spot + "にいてよかった日",
-        "✨ " + (d.title || "見たことのない景色") + "。——" + d.spot + "にて"
+        d.spot + "で、" + (d.title || "今日だけの景色") + "に会いました",
+        "たまたま、" + d.spot + "にいてよかった日",
+        (d.title || "見たことのない景色") + "。——" + d.spot + "にて"
       ], "ipm" + c.seq);
     },
     paras: function (d, c) {
@@ -317,11 +317,11 @@ var KIKO_CUTS = [
     id: "ip_resident", tag: "島のひと",
     take: function (m) { return _kikoFind(m, "ip_resident"); },
     headline: function (d, c) {
-      if (d.gift) return "👋 " + d.name + "さんから、「" + d.gift + "」をもらいました";
+      if (d.gift) return d.name + "さんから、「" + d.gift + "」をもらいました";
       return _kikoPick([
-        "👋 " + d.spot + "の" + (d.role || "") + "、" + d.name + "さんのこと",
-        "👋 " + d.spot + "で、知り合いがひとり増えました",
-        "👋 「" + (d.topic || "こんにちは") + "」——" + d.name + "さんの話"
+        d.spot + "の" + (d.role || "") + "、" + d.name + "さんのこと",
+        d.spot + "で、知り合いがひとり増えました",
+        "「" + (d.topic || "こんにちは") + "」——" + d.name + "さんの話"
       ], "ipr" + c.seq);
     },
     paras: function (d, c) {
@@ -347,11 +347,11 @@ var KIKO_CUTS = [
     id: "ip_fish", tag: "釣り日誌",
     take: function (m) { return _kikoFind(m, "ip_fish"); },
     headline: function (d, c) {
-      if ((d.rare || 0) >= 2) return "🐟 まぼろしの" + d.fish + "、釣れました（" + d.spot + "）";
+      if ((d.rare || 0) >= 2) return "まぼろしの" + d.fish + "、釣れました（" + d.spot + "）";
       return _kikoPick([
-        "🐟 " + d.spot + "で、" + d.fish + "を釣りました",
-        "🐟 " + d.fish + (d.size ? "、" + d.size : "") + "。わたしの釣果です",
-        "🐟 浮きが沈んだ、その一瞬の話"
+        d.spot + "で、" + d.fish + "を釣りました",
+        d.fish + (d.size ? "、" + d.size : "") + "。わたしの釣果です",
+        "浮きが沈んだ、その一瞬の話"
       ], "ipf" + c.seq);
     },
     paras: function (d, c) {
@@ -375,9 +375,9 @@ var KIKO_CUTS = [
     take: function (m) { return _kikoFind(m, "ip_omiyage"); },
     headline: function (d, c) {
       return _kikoPick([
-        "🎁 " + d.spot + "で、" + d.item + "を連れて帰りました",
-        "🎁 今日のおみやげ：" + d.item,
-        "🎁 棚に、" + d.item + "が増えました"
+        d.spot + "で、" + d.item + "を連れて帰りました",
+        "今日のおみやげ：" + d.item,
+        "棚に、" + d.item + "が増えました"
       ], "ipo" + c.seq);
     },
     paras: function (d, c) {
@@ -397,7 +397,7 @@ var KIKO_CUTS = [
   {
     id: "ip_shiori", tag: "旅のしおり",
     take: function (m) { return _kikoFind(m, "ip_shiori"); },
-    headline: function (d, c) { return (d.streak || 0) >= 3 ? ("📜 しおりの判、" + d.streak + "日つづけて三つそろいました") : "📜 今日のお題、三つぜんぶ！"; },
+    headline: function (d, c) { return (d.streak || 0) >= 3 ? ("しおりの判、" + d.streak + "日つづけて三つそろいました") : "今日のお題、三つぜんぶ！"; },
     paras: function (d, c) {
       var t = (d.tasks || []).slice(0, 3);
       return [
@@ -412,7 +412,7 @@ var KIKO_CUTS = [
   {
     id: "ip_quiz", tag: "地図読み",
     take: function (m) { return _kikoFind(m, "ip_quiz"); },
-    headline: function (d) { return "📍 「この景色はどこ？」、五問ぜんぶ当てました"; },
+    headline: function (d) { return "「この景色はどこ？」、五問ぜんぶ当てました"; },
     paras: function (d, c) {
       var sp = (d.spots || []).slice(0, 5);
       return [
@@ -429,9 +429,9 @@ var KIKO_CUTS = [
     take: function (m) { return _kikoFind(m, "ip_tourday"); },
     headline: function (d, c) {
       return _kikoPick([
-        "🗺 " + (d.first || "") + "から" + (d.last || "") + "まで、島をめぐった一日",
-        "🗺 今日は" + ((d.places || []).length || 5) + "か所。足がぱんぱんです",
-        "🗺 " + (d.first || "朝") + "で始まった、長い寄り道"
+        (d.first || "") + "から" + (d.last || "") + "まで、島をめぐった一日",
+        "今日は" + ((d.places || []).length || 5) + "か所。足がぱんぱんです",
+        (d.first || "朝") + "で始まった、長い寄り道"
       ], "ipt" + c.seq);
     },
     paras: function (d, c) {
@@ -451,7 +451,7 @@ var KIKO_CUTS = [
   {
     id: "walk", tag: "島さんぽ",
     take: function (m) { return _kikoFind(m, "photo"); },
-    headline: function (d) { return "🏝️ " + d.spot + "まで、歩いてきました"; },
+    headline: function (d) { return d.spot + "まで、歩いてきました"; },
     paras: function (d) {
       return [
         "とくに用事もなく、" + d.spot + "まで。☆" + (d.stars || 1) + "の一枚を置いておきます。",
@@ -467,10 +467,10 @@ var KIKO_CUTS = [
     take: function () { return { t: "daily", d: {} }; },
     headline: function (d, c) {
       return _kikoPick([
-        "🐰 ここまで" + c.races + "戦。今日は、平常運転",
-        "🐰 なんにもなかった日のことを書きます",
-        "🐰 " + c.races + "戦めの、朝ごはんの話",
-        "🐰 とくに書くことがない、という記事"
+        "ここまで" + c.races + "戦。今日は、平常運転",
+        "なんにもなかった日のことを書きます",
+        c.races + "戦めの、朝ごはんの話",
+        "とくに書くことがない、という記事"
       ], "d" + c.seq);
     },
     paras: function (d, c) {
@@ -493,7 +493,7 @@ var KIKO_CUTS = [
 // ── 物語回の中身（フラグごと）。★ここに書く人物は、そのフラグ時点で必ず登場済み ──
 var KIKO_STORY_ARTS = {
   debt: {
-    h: "🧾 借金が、300万あるそうです",
+    h: "借金が、300万あるそうです",
     p: [
       "初レースのあと、師匠に呼ばれました。ほめられるのかなと思って行ったら、帳面を見せられました。船賃、宿代、装備の立て替え。合計、300万。",
       "さんびゃくまん。……声に出したら、桁が口に入りきりませんでした。わたしは着いた日から、大借金のうさぎだったんです。知らないうちに。",
@@ -501,7 +501,7 @@ var KIKO_STORY_ARTS = {
     ]
   },
   assets: {
-    h: "🏦 わたしに、値段がついていたらしい",
+    h: "わたしに、値段がついていたらしい",
     p: [
       "村への借り、ぜんぶ返し終わりました。……その報告のつもりで行ったら、まったく別の話をされました。",
       "「あなた、もう値がついてるのよ」。暮らしも、評判も、走った記録も、ぜんぶ足したものを『資産』と呼ぶんだそうです。わたしが積んできたものが、勝手に数字になっていました。",
@@ -509,7 +509,7 @@ var KIKO_STORY_ARTS = {
     ]
   },
   repay: {
-    h: "🍶 297万、返しに行きました",
+    h: "297万、返しに行きました",
     p: [
       "師匠に立て替えてもらっていた297万。資産が300万を超えたので、返しに行きました。封筒まで用意して。",
       "受け取ってもらえませんでした。「帳場はとっくに黒字だ。お前の走りが島に客を呼んだ、その分でな」って。……ずるいです、そういうの。",
@@ -517,7 +517,7 @@ var KIKO_STORY_ARTS = {
     ]
   },
   poro: {
-    h: "🐲 相棒ができました。泣き虫です",
+    h: "相棒ができました。泣き虫です",
     p: [
       "竜と暮らすことになりました。よく泣きます。というか、ほとんど泣いています。",
       "言葉は話しません。かわりに、しっぽで膝を叩いたり、鼻先で背中を押したりして、言いたいことを全部伝えてきます。……こっちのほうが伝わるので、困ります。",
@@ -525,7 +525,7 @@ var KIKO_STORY_ARTS = {
     ]
   },
   phone: {
-    h: "📱 配信用のスマホが、手元に来ました",
+    h: "配信用のスマホが、手元に来ました",
     p: [
       "自分の端末を手にしました。これからは、島で誰かを呼ぶ声も、竜の名前も、わたしが選んで届けられます。",
       "画面の向こうに人がいるのが、まだ信じられません。わたしのぱほぱほを聞きたい人が、この島の外にもいるらしい。……ほんとうに？",
@@ -533,7 +533,7 @@ var KIKO_STORY_ARTS = {
     ]
   },
   scout: {
-    h: "🌋 竜を、探しに行けるようになりました",
+    h: "竜を、探しに行けるようになりました",
     p: [
       "レース場の外へ、竜を探しに行っていいと言われました。……いいんですか、そんなことして。",
       "竜は喋りません。でも、耳の向き、しっぽの高さ、こちらを見る間の長さ。ぜんぶが返事です。読み違えると、すっと消えます。",
@@ -541,7 +541,7 @@ var KIKO_STORY_ARTS = {
     ]
   },
   _def: {
-    h: "📖 島で、なにかが動いた日",
+    h: "島で、なにかが動いた日",
     p: [
       "うまく言葉にできない日のことも、書き残しておきます。",
       "たぶん、あとから振り返ったときに「あの日だったな」と思う類の一日でした。",
@@ -549,6 +549,44 @@ var KIKO_STORY_ARTS = {
     ]
   }
 };
+
+// ── 記事の「切り口の札」＝見出しの頭に付けていた絵文字の代わり（2026-12-06・見た目だけ）──
+//   ic＝js/ui_icons.js の gi() の名前、c＝章印の色、t＝札の地の色。札の名前は記事の tag（切り口ごとに決まっている）。
+//   ★保存済みの古い記事は見出しの頭に絵文字が付いたまま＝kikoArtHead() が表示のときだけ外す（データは書き換えない）。
+var KIKO_CUT_SEAL = {
+  bigwin:      { ic: "zap",        c: "#e0553a", t: "#fdeee9" },
+  broke:       { ic: "wallet",     c: "#7c8796", t: "#eef1f4" },
+  story:       { ic: "scroll",     c: "#8a63c4", t: "#f2ecfa" },
+  rankup:      { ic: "award",      c: "#c48a1e", t: "#fbf2de" },
+  outfit:      { ic: "shirt",      c: "#d0588a", t: "#fcebf2" },
+  slump:       { ic: "moon",       c: "#5a64b0", t: "#eceefa" },
+  lose:        { ic: "chart",      c: "#6b7f99", t: "#edf1f6" },
+  win:         { ic: "trophy",     c: "#d4952a", t: "#fdf3df" },
+  meal:        { ic: "soup",       c: "#e07a2e", t: "#fdf0e4" },
+  view:        { ic: "camera",     c: "#2f9c8f", t: "#e5f5f2" },
+  ip_meguri:   { ic: "sparkles",   c: "#c9900f", t: "#fcf4dc" },
+  ip_resident: { ic: "hand",       c: "#4d9a5b", t: "#e9f5eb" },
+  ip_fish:     { ic: "fish",       c: "#2f86c4", t: "#e5f1fa" },
+  ip_omiyage:  { ic: "gift",       c: "#d4566a", t: "#fcebee" },
+  ip_shiori:   { ic: "bookmark",   c: "#c8493a", t: "#fbeae7" },
+  ip_quiz:     { ic: "pin",        c: "#c2602e", t: "#fbeee6" },
+  ip_tourday:  { ic: "map",        c: "#3f8f7a", t: "#e6f4ef" },
+  walk:        { ic: "footprints", c: "#5f9a3c", t: "#ecf5e5" },
+  daily:       { ic: "sun",        c: "#d08a2c", t: "#fcf1e0" },
+  oracle:      { ic: "ticket",     c: "#7a55c8", t: "#f0eafb" },
+  _def:        { ic: "notebook",   c: "#2fa89a", t: "#e5f5f2" }
+};
+// 表示用の見出し：{ text: 頭の絵文字を外した見出し, label: 札の名前, ic, c, t }
+function kikoArtHead(art) {
+  art = art || {};
+  var text = String(art.headline || "").replace(/^(?:\p{Extended_Pictographic}|️|‍)+\s*/u, "");
+  var key = art.oracleDragonId ? "oracle" : (art.cut || "");
+  var sl = KIKO_CUT_SEAL[key] || KIKO_CUT_SEAL._def;
+  var cut = null;
+  for (var i = 0; i < KIKO_CUTS.length; i++) if (KIKO_CUTS[i].id === art.cut) { cut = KIKO_CUTS[i]; break; }
+  var label = art.oracleDragonId ? "予言の券" : (art.tag || (cut && cut.tag) || "記事");
+  return { text: text, label: label, ic: sl.ic, c: sl.c, t: sl.t };
+}
 
 // =========================================================================
 // 生成本体：ホーム到着時に1本まで
@@ -590,7 +628,7 @@ function kikoMaybeWrite() {
       ? ReadingJournal.oracleAccount(d.oracleTicket) : "";
     var art = {
       id: "ka" + seq, cut: picked.cut.id, tag: picked.cut.tag, race: races,
-      headline: oracleAccount ? "🎫 " + d.dragon + "。予言を聞いて買った券" : String(picked.cut.headline(d, ctx) || ""),
+      headline: oracleAccount ? d.dragon + "。予言を聞いて買った券" : String(picked.cut.headline(d, ctx) || ""),
       paras: oracleAccount ? [d.race + "。私の券のこと、買ったときから書いておきます。", oracleAccount,
         d.type + "の的中、" + d.odds + "倍。窓口で受け取ったのは" + _kikoCoins(d.payout) + "でした。"] :
         (picked.cut.paras(d, ctx) || []).map(function (x) { return String(x || ""); }).filter(Boolean),

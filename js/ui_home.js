@@ -640,7 +640,9 @@ function renderHome() {
   const ddTitle = el("button", null, gi("home") + "タイトルへ"); ddTitle.onclick = () => renderTitle();
   // ⛶ 全画面（Android Chrome等＝ステータスバーごと隠せる。iOS Safariは非対応のため非表示）
   if (document.documentElement.requestFullscreen) {
-    const ddFs = el("button", null, "<span class=\"hl-dd-glyph\">⛶</span>全画面 切り替え");
+    // 図像＝四隅の鉤（ui_icons.js に未収録のため、同じ線の作りでここに置く）
+    const _giExpand = '<svg class="gi gi-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
+    const ddFs = el("button", null, _giExpand + "全画面 切り替え");
     ddFs.onclick = () => {
       try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {}
       sysDd.classList.add("hidden");
@@ -1008,7 +1010,7 @@ function renderHome() {
         const k = met[Math.floor(Math.random() * met.length)];
         let t = ((typeof storyVoiceLine === "function") && storyVoiceLine(k, "race")) || (STORY_CAST[k] || {}).gives || "";
         if (t.length > 34) t = t.slice(0, 33) + "…";
-        _addCm(castSymbolSafe(k) + castNameSafe(k).split("・")[0], castColorSafe(k), t);
+        _addCm(((typeof _castGi === "function") ? _castGi(castSymbolSafe(k)) : castSymbolSafe(k)) + castNameSafe(k).split("・")[0], castColorSafe(k), t);
         return;
       }
     } catch (e) {}
@@ -1078,7 +1080,7 @@ function renderHome() {
   function _joinCm(vip) {
     if (vip) {
       const vnm = _VIPS[Math.floor(Math.random() * _VIPS.length)];
-      _addCm(vnm, "#ffd34d", " が入場しました！", "join vipjoin");
+      _addCm((typeof mmGiLead === "function") ? mmGiLead(vnm) : vnm, "#ffd34d", " が入場しました！", "join vipjoin");   // 頭の記号は線の図像に
       if (!_reduce) {
         const r = stage.getBoundingClientRect();
         if (r.width) for (let i = 0; i < 5; i++) ((d) => setTimeout(() => {
@@ -1088,7 +1090,7 @@ function renderHome() {
       return;
     }
     const nm = _CMN[Math.floor(Math.random() * _CMN.length)];
-    _addCm("🌟" + nm, "#b9a0ff", " が遊びにきた！", "join");
+    _addCm(gi("star") + nm, "#b9a0ff", " が遊びにきた！", "join");
   }
   if (broadcast) window._hlTimers.push(setInterval(() => {   // ★入場通知は配信モードのみ
     if (_hlOff()) return;
@@ -1106,7 +1108,7 @@ function renderHome() {
     const g = pool[Math.floor(Math.random() * pool.length)];
     const nm = _CMN[Math.floor(Math.random() * _CMN.length)];
     const rare = g.e === "💎";
-    _addCm("🎁" + nm, "#ffcf6e", ` が ${g.n}${g.e} を投げた！`, "gift");
+    _addCm(gi("gift") + nm, "#ffcf6e", ` が ${g.n}${g.e} を投げた！`, "gift");   // 品物の絵（g.e）は品物としてそのまま
     if (!_reduce) {
       const r = stage.getBoundingClientRect();
       const n = rare ? 12 : 5 + Math.floor(Math.random() * 4);
@@ -1186,14 +1188,14 @@ function renderHome() {
   const _YOU_THX = ["コメントありがとっ！", "わっ、うれしい！", "読んだよ〜！ありがとう♪", "えへへ、がんばるねっ"];
   let _qrT = 0;
   function _youSay(t) {
-    _addCm("✨あなた", "#ffd34d", " " + t, "you");
+    _addCm(gi("sparkles") + "あなた", "#ffd34d", " " + t, "you");
     qr.classList.add("hidden");
     try {   // ③ ミッション「コメント1回」を達成記録し、ピン表示を即時更新
       if (state.player.dailyM && !state.player.dailyM.cmt) {
         state.player.dailyM.cmt = 1;
         if (typeof saveGame === "function") saveGame();
         const mp = document.querySelector(".hl-missions");
-        if (mp) mp.textContent = "📋 " + _dailyMissionText();
+        if (mp) mp.innerHTML = gi("notebook") + " " + ((typeof mmGiText === "function") ? mmGiText(_dailyMissionText()) : _dailyMissionText());
       }
     } catch (e) {}
     if (Math.random() < 0.55) {

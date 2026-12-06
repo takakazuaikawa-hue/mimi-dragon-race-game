@@ -35,14 +35,48 @@ function _kikoIconCss() {
       "background:linear-gradient(160deg,#fff4f7,#fde3ea);color:#d84e77;box-shadow:inset 0 0 0 1px #f6d3dd}" +
     ".kiko-chip.locked .kc-ic{background:#f4efeb;color:#a99c93;box-shadow:inset 0 0 0 1px #e6dcd4}" +
     ".kiko-chip .kc-n .gi{width:1em;height:1em;vertical-align:-.12em}" +
-    ".kcm-av{color:#d06a8a}.kcm-av .gi{width:15px;height:15px;vertical-align:0}" +
+    ".kcm-av{color:#fff;background:var(--av,#d06a8a);box-shadow:inset 0 0 0 2px rgba(255,255,255,.3),0 1px 2px rgba(60,40,40,.12)}.kcm-av .gi{width:14px;height:14px;vertical-align:0}" +
     ".kiko-post-k .gi,.kiko-cmt-h .gi,.ktw-pin .gi,.ks-next-gain .gi{width:1.1em;height:1.1em;margin-right:3px;vertical-align:-.2em}" +
     ".kiko-score{display:flex;align-items:center;gap:8px}.kiko-score .gi{flex:none;width:18px;height:18px}" +
     ".yt-av{color:#fff}.yt-av .gi{width:22px;height:22px;vertical-align:0}.yt-av.grey{color:#8a8a8a}" +
     ".yt-title .gi{width:1em;height:1em;margin-right:5px;vertical-align:-.14em}" +
     ".ks-need-ic{display:inline-flex;margin-right:5px;opacity:.9}.ks-need-ic .gi{width:1.05em;height:1.05em}" +
-    ".mm-ic .gi{vertical-align:-.15em}";
+    ".mm-ic .gi{vertical-align:-.15em}" +
+    // 記事の切り口の札（見出しの頭の絵文字の代わり）＝色の章印＋札の名前
+    ".kiko-art-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px}" +
+    ".kiko-art-hd .kiko-post-k{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".kk-seal{flex:none;display:inline-flex;align-items:center;gap:5px;padding:2px 10px 2px 2px;border-radius:999px;" +
+      "background:var(--kt,#eef5f4);color:var(--kc,#2fa89a);font-size:11px;font-weight:900;letter-spacing:.05em;line-height:1;" +
+      "box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--kc,#2fa89a) 26%,transparent)}" +
+    ".kk-seal i{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;" +
+      "background:var(--kc,#2fa89a);color:#fff;font-style:normal;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28)}" +
+    ".kk-seal i .gi{width:12px;height:12px;vertical-align:0}" +
+    ".kiko-art.fold .kk-seal{transform:scale(.94);transform-origin:right center}" +
+    ".kiko-sec .gi{width:1.15em;height:1.15em;margin-right:4px;vertical-align:-.2em}";
   document.head.appendChild(st);
+}
+
+// 記事の切り口の札（色の章印＋札の名前）。label は記事の tag＝こちらで決めた固定の語。
+function _kikoSeal(h) {
+  if (!h) return "";
+  return `<span class="kk-seal" style="--kc:${h.c};--kt:${h.t}"><i>${gi(h.ic)}</i><b>${h.label}</b></span>`;
+}
+
+// 読者コメントのアバター＝アカウントごとの色の丸＋線のアイコン（2026-12-06・絵文字から置き換え）。
+//   知らないアカウントは記号（c.ic）を線のアイコンに引き直し、紀行の桃色で出す。
+const _KIKO_AV = {
+  "@aya_no_hibi":   { ic: "comment",  c: "#3aa597" },
+  "@usamimi_fc":    { ic: "heart",    c: "#e0709a" },
+  "@shima_gohan":   { ic: "meal",     c: "#e08a3a" },
+  "@oshi_dragon":   { ic: "flame",    c: "#d8544a" },
+  "@shima_weather": { ic: "cloudsun", c: "#4a9ad4" },
+  "@dragon_news":   { ic: "scroll",   c: "#5d6b86" },
+  "@rival_yosou":   { ic: "dragon",   c: "#4f8f5e" }
+};
+function _kikoAvatar(c) {
+  const a = _KIKO_AV[c && c.h];
+  const icon = a ? gi(a.ic) : _emo2gi(c && c.ic, "user");
+  return `<span class="kcm-av" style="--av:${a ? a.c : "#d06a8a"}">${icon}</span>`;
 }
 
 // ── カテゴリ（チップ）＝既存コレクション画面への入口。stat は開けるときだけ数える。──
@@ -105,7 +139,7 @@ function _kikoTodaysPost() {
   // 食べたもの（MEALS.react＝実食コメントがそのままブログ向きのテンション）
   try {
     MEALS.forEach(m => { if (mealUnlocked(m)) posts.push({
-      tag: "たべある記", title: `${m.icon || m.ic || "🍜"} ${m.name}、たべた！`,
+      tag: "たべある記", ic: "soup", c: "#e07a2e", t: "#fdf0e4", title: `${m.name}、たべた！`,
       body: (m.react || "") + (m.note ? `　${m.note}` : "")
     }); });
   } catch (e) {}
@@ -117,13 +151,13 @@ function _kikoTodaysPost() {
       const lore = (typeof DRAGON_LORE !== "undefined") && DRAGON_LORE[id];
       const d = (typeof DRAGONS !== "undefined") && DRAGONS.find(x => x.id === id);
       if (lv >= 1 && lore && lore[0] && d) posts.push({
-        tag: "竜のはなし", title: `🐲 ${d.name}の取材メモ`, body: lore[0]
+        tag: "竜のはなし", ic: "dragon", c: "#4d9a5b", t: "#e9f5eb", title: `${d.name}の取材メモ`, body: lore[0]
       });
     });
   } catch (e) {}
   if (!posts.length) {
     const p = state.player;
-    return { tag: "ごあいさつ", title: "🐰 連載、はじめました！",
+    return { tag: "ごあいさつ", ic: "hand", c: "#d0588a", t: "#fcebf2", title: "連載、はじめました！",
       body: `崑崙島でドラゴンレースと暮らしはじめたミミです！ ここまで${p.completedRaces || 0}戦。おいしいもの、はやい竜、ぜんぶ書いていきます。よろしくね！` };
   }
   return posts[((day % posts.length) + posts.length) % posts.length];
@@ -136,9 +170,10 @@ function _kikoArtCard(art, opts) {
   opts = opts || {};
   const card = el("div", "kiko-art" + (art.rare ? " rare" : "") + (opts.fold ? " fold" : ""));
   const kicker = opts.kicker || (art.rare ? gi("crown") + "殿堂入りの記事" : gi("notebook") + "最新記事");
+  const _kh = (typeof kikoArtHead === "function") ? kikoArtHead(art) : null;
   let html =
-    `<div class="kiko-post-k">${kicker}</div>` +
-    `<div class="kiko-art-t">${art.headline}</div>`;
+    `<div class="kiko-art-hd"><div class="kiko-post-k">${kicker}</div>${_kikoSeal(_kh)}</div>` +
+    `<div class="kiko-art-t">${_kh ? _kh.text : art.headline}</div>`;
   if (art.photo) html += `<div class="kiko-art-ph"><img src="${art.photo}" alt="" decoding="async" onerror="this.closest('.kiko-art-ph').remove()"></div>`;
   html += `<div class="kiko-art-b">` + art.paras.map(p => `<p>${p}</p>`).join("") + `</div>`;
   html += `<div class="kiko-post-tags">#${art.tag} #崑崙島 #ドラゴンレース` + (art.fans ? `<span class="kiko-art-fans">この記事で 読者 +${art.fans}人</span>` : "") + `</div>`;
@@ -147,7 +182,7 @@ function _kikoArtCard(art, opts) {
     if (cs.length) {
       html += `<div class="kiko-cmt-h">${gi("comment")}読者から</div>`;
       cs.forEach(c => {
-        html += `<div class="kiko-cmt"><span class="kcm-av">${_emo2gi(c.ic, "user")}</span><div class="kcm-b">` +
+        html += `<div class="kiko-cmt">${_kikoAvatar(c)}<div class="kcm-b">` +
           `<div class="kcm-h"><b>${c.n}</b><span>${c.h}</span></div>` +
           `<div class="kcm-t">${c.t}</div><div class="kcm-f">★ ${c.fav}</div></div></div>`;
       });
@@ -466,9 +501,9 @@ function renderKikoEpisode(id, opts) {
     const cs = kikoSerialComments(ep);
     if (cs.length) {
       const box = el("div", "ke-cmts");
-      let h = `<div class="kiko-cmt-h">読者から</div>`;
+      let h = `<div class="kiko-cmt-h">${gi("comment")}読者から</div>`;
       cs.forEach(c => {
-        h += `<div class="kiko-cmt"><span class="kcm-av">${_emo2gi(c.ic, "user")}</span><div class="kcm-b">` +
+        h += `<div class="kiko-cmt">${_kikoAvatar(c)}<div class="kcm-b">` +
           `<div class="kcm-h"><b>${c.n}</b><span>${c.h}</span></div><div class="kcm-t">${c.t}</div><div class="kcm-f">★ ${c.fav}</div></div></div>`;
       });
       box.innerHTML = h;
@@ -551,7 +586,7 @@ function renderKiko() {
     const post = _kikoTodaysPost();
     const art = el("div", "kiko-post");
     art.innerHTML =
-      `<div class="kiko-post-k">${gi("notebook")}今日の更新</div>` +
+      `<div class="kiko-art-hd"><div class="kiko-post-k">${gi("notebook")}今日の更新</div>${_kikoSeal({ ic: post.ic || "notebook", c: post.c || "#2fa89a", t: post.t || "#e5f5f2", label: post.tag })}</div>` +
       `<div class="kiko-post-t">${post.title}</div>` +
       `<div class="kiko-post-b">${post.body}</div>` +
       `<div class="kiko-post-tags">#${post.tag} #崑崙島 #ドラゴンレース</div>`;
@@ -559,7 +594,7 @@ function renderKiko() {
   }
   // 💥 殿堂＝大穴を当てた日の記事だけが残る（通算5本の回転から外れる・収集）
   if (p.kikoHof && p.kikoHof.length) {
-    app.appendChild(el("div", "kiko-sec", "殿堂入り"));
+    { const hs = el("div", "kiko-sec"); hs.innerHTML = gi("crown") + "殿堂入り"; app.appendChild(hs); }
     p.kikoHof.forEach((a, i) => app.appendChild(_kikoArtCard(a, { fold: i > 0, comments: i === 0 })));
   }
   // 開いた＝既読（ホームの紀行タブのドットが消える）

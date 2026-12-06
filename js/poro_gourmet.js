@@ -33,13 +33,56 @@ const PG_REWARDS = [
   { id: "title", rank: "SS", ic: "🏅", name: "称号「グルメの友」" },
   { id: "gallery", rank: "Poro", ic: "🖼️", name: "ポロの表情アルバム（全6枚）", img: ["poro", "poro_happy", "poro_eat", "poro_sleepy", "poro_surprise", "poro_cry"] }
 ];
+// ── 記号は gi() の線アイコン（js/ui_icons.js）。見た目はこのファイルで一度だけ差し込む（style.css は触らない）──
+function _pgxGi(n, cls) { return (typeof gi === "function") ? gi(n, cls) : ""; }
+// ごほうびの印：絵があればポロの顔の小窓、称号は金のランク章、未解放は錠前
+function pgRewIc(r, got) {
+  if (!got) return `<span class="pg-rew-ic pgx-th lock">${_pgxGi("lock")}</span>`;
+  if (r.img) return `<span class="pg-rew-ic pgx-th"><img src="images/cast/stand/${r.img[0]}.webp" alt="" decoding="async"></span>`;
+  return `<span class="pg-rew-ic pgx-th rank">${(typeof giRank === "function") ? giRank() : _pgxGi("award")}</span>`;
+}
+(function () {
+  try {
+    if (typeof document === "undefined" || document.getElementById("gi-poro-gourmet")) return;
+    const st = document.createElement("style"); st.id = "gi-poro-gourmet";
+    st.textContent =
+      ".pgx-h2{display:flex;align-items:center;gap:10px}" +
+      ".pgx-seal{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:none;border-radius:50%;color:#ffd877;background:radial-gradient(circle at 35% 30%,rgba(255,216,119,.28),rgba(255,216,119,.05));border:1px solid rgba(255,216,119,.45)}" +
+      ".pgx-seal .gi{width:19px;height:19px;vertical-align:0}" +
+      ".pg-best{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}" +
+      ".pg-best .pgx-k{display:inline-flex;align-items:center;gap:5px;font-weight:800;color:#ffe6a8}" +
+      ".pg-best .pgx-k .gi{width:16px;height:16px;color:#ffd24a;vertical-align:0}" +
+      ".pg-best .pgx-s{display:inline-flex;align-items:baseline;gap:4px;color:#aebcc3;font-size:11.5px}" +
+      ".pg-hud .pg-combo,.pg-hud .pg-time{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}" +
+      ".pg-hud .gi{width:15px;height:15px;vertical-align:0}" +
+      ".pg-hud .pg-combo{visibility:hidden;padding:2px 9px 2px 7px;border-radius:999px;background:rgba(255,120,40,.22);border:1px solid rgba(255,170,80,.5);font-weight:800}" +
+      ".pg-hud .pg-combo.on{visibility:visible}.pg-hud .pg-combo .gi{color:#ff9a4a}" +
+      ".pg-hud .pg-time{padding:2px 9px 2px 7px;border-radius:999px;background:rgba(0,0,0,.35)}" +
+      ".pg-startbtn{display:inline-flex;align-items:center;gap:8px}.pg-startbtn .gi{width:18px;height:18px;fill:currentColor}" +
+      ".pg-ctrl .pg-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px}.pg-ctrl .pg-btn .gi{width:19px;height:19px;vertical-align:0}" +
+      ".pgx-sec{display:flex;align-items:center;gap:7px}.pgx-sec .gi{width:17px;height:17px;color:#e6cd86;vertical-align:0}" +
+      ".pg-rew-ic.pgx-th{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;flex:none;border-radius:50%;overflow:hidden;font-size:inherit;background:radial-gradient(circle at 40% 30%,rgba(255,230,168,.25),rgba(255,230,168,.05));border:1.5px solid rgba(230,205,134,.6)}" +
+      ".pg-rew-ic.pgx-th img{width:100%;height:100%;object-fit:cover;object-position:50% 80%;transform:scale(1.25);transform-origin:50% 80%}" +
+      ".pg-rew-ic.pgx-th.rank .gi{width:24px;height:24px;vertical-align:0}" +
+      ".pg-rew-ic.pgx-th.lock{color:rgba(255,255,255,.45);background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.25)}.pg-rew-ic.pgx-th.lock .gi{width:17px;height:17px;vertical-align:0}" +
+      ".pg-rew-rk{display:inline-flex;align-items:center;gap:3px}.pg-rew-rk .gi{width:12px;height:12px;vertical-align:0}" +
+      ".pg-result .navpop-t{display:flex;align-items:center;justify-content:center;gap:7px}" +
+      ".pg-res-rew{display:flex;flex-direction:column;align-items:center;gap:6px}" +
+      ".pg-res-rew .pgx-rh{display:inline-flex;align-items:center;gap:5px;font-weight:800}.pg-res-rew .pgx-rh .gi{width:16px;height:16px;vertical-align:0}" +
+      ".pg-res-rew .pgx-rl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px}" +
+      ".pg-res-rew .pgx-ri{display:inline-flex;align-items:center;gap:6px;font-size:12px}.pg-res-rew .pgx-ri .pg-rew-ic.pgx-th{width:30px;height:30px}.pg-res-rew .pgx-ri .pg-rew-ic.pgx-th.rank .gi{width:18px;height:18px}" +
+      ".pg-result .navpop-go{display:inline-flex;align-items:center;justify-content:center;gap:6px}.pg-result .navpop-go .gi{width:16px;height:16px;vertical-align:0}";
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+})();
+
 function pgShowReward(r) {
   if (r.id === "title") {
     if (typeof showTitleSwitcher === "function") showTitleSwitcher();
     return;
   }
   if (!r.img || typeof showInfoPopup !== "function") return;
-  showInfoPopup(r.ic + " " + r.name,
+  showInfoPopup(_pgxGi(r.img.length > 1 ? "palette" : "heart") + " " + r.name,
     `<div class="pg-rew-view${r.img.length > 1 ? " multi" : ""}">` +
     r.img.map(n => `<img src="images/cast/stand/${n}.webp" alt="" decoding="async">`).join("") + `</div>`);
 }
@@ -77,15 +120,93 @@ function pgOk(i) { return i && i.complete && i.naturalWidth > 0; }
 
 // ── 食材・障害の定義 ──
 // ★sprite があればそれを、無ければ ic（絵文字）を描く。得点は据え置き。
+// ★ic（絵文字）は記録として残すが、もう描かない。絵の無い品と、絵が読み込めない一瞬は
+//   shape＝pgPaint の手描きの図像（同じ線の太さ・同じ縁取り・同じ大きさ）で描く。
 const PG_GOOD = [
-  { ic: "🍇", sp: "food_fruit",    pt: 120, purple: true },   // 紫の果実＝ボーナス
-  { ic: "🌰", sp: "food_nut",      pt: 60 },
-  { ic: "🍠", sp: "food_root",     pt: 60 },
-  { ic: "🍡", sp: "food_poro_bun", pt: 80 },
-  { ic: "🍩", sp: "food_sweet",    pt: 80 }
+  { ic: "🍇", sp: "food_fruit",    shape: "grape", pt: 120, purple: true },   // 紫の果実＝ボーナス
+  { ic: "🌰", sp: "food_nut",      shape: "nut",   pt: 60 },
+  { ic: "🍠", sp: "food_root",     shape: "root",  pt: 60 },
+  { ic: "🍡", sp: "food_poro_bun", shape: "dango", pt: 80 },
+  { ic: "🍩", sp: "food_sweet",    shape: "donut", pt: 80 }
 ];
-const PG_BAD = [{ ic: "🌶️" }, { ic: "🍃" }, { ic: "🍽️" }];   // 辛い実/苦い葉/空の皿＝減速
-const PG_OBST = [{ ic: "🔔" }, { ic: "🎈" }];                  // 発走ベル/大きな風船＝障害（跳んで避ける）
+const PG_BAD = [{ ic: "🌶️", shape: "chili" }, { ic: "🍃", shape: "leaf" }, { ic: "🍽️", shape: "plate" }];   // 辛い実/苦い葉/空の皿＝減速
+const PG_OBST = [{ ic: "🔔", shape: "bell" }, { ic: "🎈", shape: "balloon" }];                  // 発走ベル/大きな風船＝障害（跳んで避ける）
+
+// ── 図像（絵の無い品の描き方）。中心 (x,y)・高さおよそ s。すべて同じ縁取り（濃い線＋下の影）でそろえる。──
+function pgPaint(ctx, shape, x, y, s) {
+  const k = s / 30;
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(k, k);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2;
+  const edge = "#1d1420";
+  const fillStroke = (fill) => { ctx.fillStyle = fill; ctx.fill(); ctx.shadowColor = "transparent"; ctx.strokeStyle = edge; ctx.lineWidth = 2.2; ctx.stroke(); ctx.shadowColor = "rgba(0,0,0,.45)"; };
+  const shine = (px, py, r) => { ctx.save(); ctx.shadowColor = "transparent"; ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(px, py, r, r * 0.6, -0.6, 0, 6.284); ctx.fill(); ctx.restore(); };
+  switch (shape) {
+    case "chili":   // 辛い実：赤く反った実＋緑のへた
+      ctx.beginPath(); ctx.moveTo(-9, -8); ctx.quadraticCurveTo(10, -10, 12, 2); ctx.quadraticCurveTo(12, 12, -1, 14);
+      ctx.quadraticCurveTo(7, 6, 3, -1); ctx.quadraticCurveTo(-3, -3, -9, -2); ctx.closePath(); fillStroke("#e2392b");
+      shine(4, -5, 3);
+      ctx.beginPath(); ctx.moveTo(-12, -9); ctx.quadraticCurveTo(-9, -12, -6, -10); ctx.lineTo(-8, -3); ctx.quadraticCurveTo(-12, -4, -12, -9); fillStroke("#4f9a3a");
+      ctx.shadowColor = "transparent"; ctx.strokeStyle = "#4f9a3a"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-10, -11); ctx.quadraticCurveTo(-11, -15, -7, -16); ctx.stroke();
+      break;
+    case "leaf":    // 苦い葉：くすんだ深緑の葉＋葉脈
+      ctx.rotate(-0.5);
+      ctx.beginPath(); ctx.moveTo(-13, 0); ctx.quadraticCurveTo(0, -13, 13, 0); ctx.quadraticCurveTo(0, 13, -13, 0); ctx.closePath(); fillStroke("#5f7a3a");
+      ctx.shadowColor = "transparent"; ctx.strokeStyle = "rgba(220,235,170,.75)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(10, 0); ctx.moveTo(-4, 0); ctx.lineTo(1, -5); ctx.moveTo(-4, 0); ctx.lineTo(1, 5); ctx.moveTo(3, 0); ctx.lineTo(7, -4); ctx.moveTo(3, 0); ctx.lineTo(7, 4); ctx.stroke();
+      break;
+    case "plate":   // 空の皿：白い皿（中は空っぽ）
+      ctx.beginPath(); ctx.ellipse(0, 4, 15, 8, 0, 0, 6.284); fillStroke("#eef1f5");
+      ctx.shadowColor = "transparent"; ctx.strokeStyle = "rgba(120,140,170,.7)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(0, 3, 9, 4.6, 0, 0, 6.284); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.beginPath(); ctx.ellipse(-6, 0, 3, 1.4, -0.2, 0, 6.284); ctx.fill();
+      break;
+    case "bell":    // 発走ベル：金の鐘＋舌
+      ctx.beginPath(); ctx.moveTo(-3, -13); ctx.quadraticCurveTo(0, -16, 3, -13); ctx.quadraticCurveTo(10, -10, 10, 1); ctx.quadraticCurveTo(10, 6, 14, 8);
+      ctx.lineTo(-14, 8); ctx.quadraticCurveTo(-10, 6, -10, 1); ctx.quadraticCurveTo(-10, -10, -3, -13); ctx.closePath(); fillStroke("#f2c14e");
+      shine(-4, -6, 3.2);
+      ctx.beginPath(); ctx.arc(0, 11.5, 3.4, 0, 6.284); fillStroke("#b07a1e");
+      break;
+    case "balloon": // 大きな風船：赤い風船＋結び目＋ひも
+      ctx.save(); ctx.shadowColor = "transparent"; ctx.strokeStyle = "rgba(240,230,210,.85)"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(0, 9); ctx.quadraticCurveTo(4, 13, 0, 17); ctx.stroke(); ctx.restore();
+      ctx.beginPath(); ctx.ellipse(0, -4, 10, 12.5, 0, 0, 6.284); fillStroke("#e8475f");
+      ctx.beginPath(); ctx.moveTo(-2.5, 10.5); ctx.lineTo(2.5, 10.5); ctx.lineTo(0, 7.5); ctx.closePath(); fillStroke("#c23149");
+      shine(-4, -9, 3.4);
+      break;
+    case "grape":   // 紫の果実：房
+      [[-6, -4], [0, -5], [6, -4], [-3, 2], [3, 2], [0, 8]].forEach(p => { ctx.beginPath(); ctx.arc(p[0], p[1], 5, 0, 6.284); fillStroke("#8e5bd0"); });
+      [[-7, -6], [-1, -7], [5, -6]].forEach(p => shine(p[0], p[1], 1.6));
+      ctx.beginPath(); ctx.moveTo(0, -9); ctx.quadraticCurveTo(5, -15, 10, -12); ctx.quadraticCurveTo(5, -9, 0, -9); fillStroke("#5aa043");
+      break;
+    case "nut":     // 木の実：栗色のしずく形
+      ctx.beginPath(); ctx.moveTo(0, -12); ctx.quadraticCurveTo(12, -2, 10, 6); ctx.quadraticCurveTo(8, 12, 0, 12); ctx.quadraticCurveTo(-8, 12, -10, 6); ctx.quadraticCurveTo(-12, -2, 0, -12); fillStroke("#9a5a2c");
+      ctx.beginPath(); ctx.ellipse(0, 8, 9, 4, 0, 0, 3.142); fillStroke("#d8b27a");
+      shine(-4, -3, 2.6);
+      break;
+    case "root":    // 根菜：赤紫の芋
+      ctx.rotate(-0.35);
+      ctx.beginPath(); ctx.ellipse(0, 0, 14, 7.5, 0, 0, 6.284); fillStroke("#b5476f");
+      ctx.shadowColor = "transparent"; ctx.strokeStyle = "rgba(255,210,220,.45)"; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(-5, -4); ctx.lineTo(-3, 3); ctx.moveTo(3, -5); ctx.lineTo(5, 2); ctx.stroke();
+      shine(-5, -3, 2.6);
+      break;
+    case "dango":   // 串だんご
+      ctx.save(); ctx.shadowColor = "transparent"; ctx.strokeStyle = "#c79a5a"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(0, 15); ctx.stroke(); ctx.restore();
+      [["#f7a8c0", -8], ["#fff6e6", 0], ["#9fd47a", 8]].forEach(d => { ctx.beginPath(); ctx.arc(0, d[1], 5.4, 0, 6.284); fillStroke(d[0]); });
+      break;
+    case "donut":   // ドーナツ
+      ctx.beginPath(); ctx.arc(0, 0, 12, 0, 6.284); ctx.arc(0, 0, 4.2, 0, 6.284, true); fillStroke("#d9944a");
+      ctx.beginPath(); ctx.arc(0, -0.5, 10.5, 0, 6.284); ctx.arc(0, -0.5, 5.4, 0, 6.284, true); ctx.fillStyle = "#f59ac0"; ctx.shadowColor = "transparent"; ctx.fill();
+      ctx.fillStyle = "#fff"; [[-6, -5], [5, -6], [7, 3], [-7, 4], [0, 8]].forEach(p => ctx.fillRect(p[0], p[1], 2, 1.2));
+      break;
+    default:        // ポロの絵が読み込めない一瞬の代わり：丸い影だけ（顔の絵文字は出さない）
+      ctx.beginPath(); ctx.ellipse(0, 0, 14, 12, 0, 0, 6.284); fillStroke("#7cc9a2");
+      ctx.fillStyle = edge; ctx.beginPath(); ctx.arc(5, -3, 1.8, 0, 6.284); ctx.fill();
+  }
+  ctx.restore();
+}
 
 // ── セッション状態 ──
 let PG = null;
@@ -121,44 +242,45 @@ function renderPoroGourmet() {
     if (typeof renderHome === "function") renderHome();
     // ★このロック案内が出る＝未解放＝ポロ未発見のこともある。相棒の名前は伏せる（命名オチ・R4）。
     const _pgFound = (typeof poroFound === "function") && poroFound();
-    if (typeof showInfoPopup === "function") showInfoPopup(_pgFound ? "🏃 ポロのグルメレース" : "🏃 ？？？のミニゲーム",
-      `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ開いていません</b><small>本編をクリア（エンディングを観る）すると解放されます。</small></div></div>`);
+    if (typeof showInfoPopup === "function") showInfoPopup(_pgxGi("paw") + (_pgFound ? " ポロのグルメレース" : " ？？？のミニゲーム"),
+      `<div class="mm-row"><span class="mm-ic">${_pgxGi("lock")}</span><div><b>まだ開いていません</b><small>本編をクリア（エンディングを観る）すると解放されます。</small></div></div>`);
     return;
   }
   pgStopLoop();
   state.ui.screen = "poro_gourmet";
   const app = beginScreen();
   const d = pgData();
-  app.appendChild(el("h2", null, "🏃 ポロのグルメレース"));
+  app.appendChild(el("h2", "pgx-h2", `<span class="pgx-seal">${_pgxGi("paw")}</span>ポロのグルメレース`));
   app.appendChild(el("div", "as-hint2", "ポロの好物を集めて走る、息抜きの一走り。"));
 
   // ベスト記録
   app.appendChild(el("div", "pg-best",
-    `🏆 ベスト <b>${d.best.toLocaleString("ja-JP")}</b>（${d.bestRank}）　最大コンボ <b>${d.bestCombo}</b>　プレイ <b>${d.plays}</b>回`));
+    `<span class="pgx-k">${_pgxGi("trophy")}ベスト <b>${d.best.toLocaleString("ja-JP")}</b>（${d.bestRank}）</span>` +
+    `<span class="pgx-s">最大コンボ <b>${d.bestCombo}</b></span><span class="pgx-s">プレイ <b>${d.plays}</b>回</span>`));
 
   // キャンバス＋HUD
   const stage = el("div", "pg-stage");
   stage.innerHTML =
     `<canvas class="pg-canvas" width="${PG_W}" height="${PG_H}"></canvas>` +
-    `<div class="pg-hud"><span class="pg-score">0</span><span class="pg-combo"></span><span class="pg-time">⏱ 30.0</span></div>` +
+    `<div class="pg-hud"><span class="pg-score">0</span><span class="pg-combo">${_pgxGi("flame")}<span class="pgx-n">0</span>コンボ</span><span class="pg-time">${_pgxGi("clock")}<span class="pgx-n">30.0</span></span></div>` +
     `<div class="pg-dashwrap"><span>泣きダッシュ</span><div class="pg-dashbar"><i></i></div></div>` +
-    `<div class="pg-startveil"><button class="pg-startbtn">▶ スタート</button><div class="pg-howto">タップ／Space＝ジャンプ（長押しでふんわり）<br>ゲージ満タンで 泣きダッシュ（加速＆無敵）</div></div>`;
+    `<div class="pg-startveil"><button class="pg-startbtn">${_pgxGi("play")}スタート</button><div class="pg-howto">タップ／Space＝ジャンプ（長押しでふんわり）<br>ゲージ満タンで 泣きダッシュ（加速＆無敵）</div></div>`;
   app.appendChild(stage);
 
   // 操作ボタン（モバイル）
   const ctrl = el("div", "pg-ctrl");
-  const jumpB = el("button", "pg-btn pg-jump", "⬆ ジャンプ");
-  const dashB = el("button", "pg-btn pg-dash", "😢 泣きダッシュ");
+  const jumpB = el("button", "pg-btn pg-jump", `${_pgxGi("stairs")}ジャンプ`);
+  const dashB = el("button", "pg-btn pg-dash", `${_pgxGi("droplet")}泣きダッシュ`);
   ctrl.appendChild(jumpB); ctrl.appendChild(dashB);
   app.appendChild(ctrl);
 
   // ごほうび一覧
   const rew = el("div", "pg-rewards");
-  rew.innerHTML = `<div class="stable-sec">🎁 ごほうび</div>`;
+  rew.innerHTML = `<div class="stable-sec pgx-sec">${_pgxGi("gift")}ごほうび</div>`;
   PG_REWARDS.forEach(r => {
     const got = d.rewards[r.id];
     const row = el(got ? "button" : "div", "pg-rew" + (got ? " got" : ""),
-      `<span class="pg-rew-ic">${got ? r.ic : "🔒"}</span><span class="pg-rew-nm">${r.name}</span><span class="pg-rew-rk">${got ? (r.id === "title" ? "付ける ▶" : "見る ▶") : r.rank + "で解放"}</span>`);
+      `${pgRewIc(r, got)}<span class="pg-rew-nm">${r.name}</span><span class="pg-rew-rk">${got ? (r.id === "title" ? "付ける" : "見る") + _pgxGi("next") : r.rank + "で解放"}</span>`);
     if (got) row.onclick = () => pgShowReward(r);
     rew.appendChild(row);
   });
@@ -425,7 +547,9 @@ function pgDraw(ctx, stage) {
       const bob = Math.sin((PG.runT + it.x * 6) / 240) * 3;
       pgDrawImg(ctx, sp, it.x, it.y + 18 + bob, 34);
     } else {
-      ctx.font = "28px serif"; ctx.textAlign = "center"; ctx.fillText(it.def.ic, it.x, it.y + 10);
+      // 絵の無い品（苦手な品・障害）と、絵の読み込み前＝そろえた図像。好物と同じく少し揺らす（判定は it.y のまま）
+      const bob = it.kind === "obst" ? 0 : Math.sin((PG.runT + it.x * 6) / 240) * 2;
+      pgPaint(ctx, it.def.shape, it.x, it.y + (it.kind === "obst" ? 6 : 1) + bob, it.kind === "obst" ? 38 : 34);
     }
   }
 
@@ -444,8 +568,7 @@ function pgDraw(ctx, stage) {
     pgDrawImg(ctx, spr, 0, 0, 58);
     ctx.restore();
   } else {
-    ctx.font = "34px serif"; ctx.textAlign = "center";
-    ctx.fillText(st === "stumble" ? "😵" : "🥹", PG_PX, py + 12);
+    pgPaint(ctx, "poro", PG_PX, py + 4, 34);
   }
   ctx.restore();
 
@@ -473,8 +596,13 @@ function pgDraw(ctx, stage) {
   const sc = stage.querySelector(".pg-score"), cb = stage.querySelector(".pg-combo"), tm = stage.querySelector(".pg-time"), db = stage.querySelector(".pg-dashbar i");
   if (PG) {
     if (sc) sc.textContent = PG.score.toLocaleString("ja-JP");
-    if (cb) cb.textContent = PG.combo >= 3 ? "🔥" + PG.combo + "コンボ" : "";
-    if (tm) tm.textContent = "⏱ " + (PG.time / 1000).toFixed(1);
+    // コンボ／残り時間：記号は固定の線アイコン、数字だけを書き換える（毎フレーム innerHTML を作り直さない）
+    if (cb) {
+      const on = PG.combo >= 3;
+      if (cb.classList.contains("on") !== on) cb.classList.toggle("on", on);
+      const n = cb.querySelector(".pgx-n"); if (n && on) n.textContent = PG.combo;
+    }
+    if (tm) { const n = tm.querySelector(".pgx-n"); if (n) n.textContent = (PG.time / 1000).toFixed(1); }
     if (db) db.style.width = PG.dash + "%";
   }
 }
@@ -494,13 +622,13 @@ function pgShowResult(stage) {
   const ov = el("div", "navpop-ov");
   const box = el("div", "navpop pg-result");
   box.innerHTML =
-    `<div class="navpop-t">🏁 リザルト</div>` +
+    `<div class="navpop-t">${_pgxGi("flag")}リザルト</div>` +
     `<div class="pg-res-rank">ランク <b>${rank}</b>${isBest ? ' <span class="pg-res-best">★自己ベスト!</span>' : ''}</div>` +
     `<div class="pg-res-score">${PG.score.toLocaleString("ja-JP")} <small>点</small></div>` +
     `<div class="pg-res-stats">最大コンボ ${PG.bestCombo}　／　ミミへ届けた食材 ${PG.delivered}</div>` +
-    (newly.length ? `<div class="pg-res-rew">🎁 ${newly.map(r => r.ic + r.name).join("　")}</div>` : "");
+    (newly.length ? `<div class="pg-res-rew"><span class="pgx-rh">${_pgxGi("gift")}ごほうび解放</span><div class="pgx-rl">${newly.map(r => `<span class="pgx-ri">${pgRewIc(r, true)}${r.name}</span>`).join("")}</div></div>` : "");
   const btns = el("div", "navpop-btns");
-  const again = el("button", "navpop-go", "🔁 もう一度");
+  const again = el("button", "navpop-go", `${_pgxGi("refresh")}もう一度`);
   again.onclick = () => { ov.remove(); renderPoroGourmet(); setTimeout(() => { const v = document.querySelector(".pg-startveil"); if (v) v.style.display = "none"; const c = document.querySelector(".pg-canvas"); if (c) pgStart(c.getContext("2d"), document.querySelector(".pg-stage")); }, 30); };
   const done = el("button", "navpop-cancel", "とじる");
   done.onclick = () => { ov.remove(); renderPoroGourmet(); };

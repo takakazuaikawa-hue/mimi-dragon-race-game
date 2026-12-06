@@ -212,7 +212,7 @@ function lifeGrantCutIn(list, done) {
       ov.className = "lg-cut";
       ov.innerHTML =
         '<div class="lg-card">' +
-          '<div class="lg-kicker">🌱 ' + g.at + '</div>' +
+          '<div class="lg-kicker">' + ((typeof gi === "function") ? gi("sprout") : "") + ' ' + g.at + '</div>' +
           '<div class="lg-node">' + g.node + '</div>' +
           '<div class="lg-note">タップで閉じる</div>' +
         "</div>";

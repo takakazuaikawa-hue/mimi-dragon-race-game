@@ -70,14 +70,14 @@ function pgAnswer(spotId, dayKey) {
 // 何が出るかは教えない（余白3割）。エリア別テーブル＋「見知らぬお姉さん」は門番（第4話後）経由。
 var PG_CHANCE_PCT = 12;
 var PG_SIGHTINGS = {
-  falls:   [{ id: "wyvern",  ic: "🐉", name: "翼竜の影",       cap: "滝しぶきの向こうを、翼竜が一度だけよぎった。" }],
-  cliff:   [{ id: "wyvern",  ic: "🐉", name: "崖の翼竜",       cap: "風に乗る翼竜。崖の上、ほんの一瞬。" }],
-  sanctum: [{ id: "spirit",  ic: "✨", name: "精霊の光",       cap: "竜舎の奥、光の粒がふわりと舞った。" }],
-  onsen:   [{ id: "spirit",  ic: "✨", name: "湯けむりの精霊", cap: "湯けむりに、小さな光がまぎれていた。" }],
-  beach:   [{ id: "seadragon", ic: "🌊", name: "波間の海竜",   cap: "白波の奥で、なにか大きな影がうねった。" }],
-  _any:    [{ id: "childdragon", ic: "🐲", name: "はぐれ子竜", cap: "物陰から、子竜がちょこんと顔を出した。" }],
+  falls:   [{ id: "wyvern",  ic: "🐉", g: "dragon", name: "翼竜の影",       cap: "滝しぶきの向こうを、翼竜が一度だけよぎった。" }],
+  cliff:   [{ id: "wyvern",  ic: "🐉", g: "dragon", name: "崖の翼竜",       cap: "風に乗る翼竜。崖の上、ほんの一瞬。" }],
+  sanctum: [{ id: "spirit",  ic: "✨", g: "sparkles", name: "精霊の光",       cap: "竜舎の奥、光の粒がふわりと舞った。" }],
+  onsen:   [{ id: "spirit",  ic: "✨", g: "sparkles", name: "湯けむりの精霊", cap: "湯けむりに、小さな光がまぎれていた。" }],
+  beach:   [{ id: "seadragon", ic: "🌊", g: "waves", name: "波間の海竜",   cap: "白波の奥で、なにか大きな影がうねった。" }],
+  _any:    [{ id: "childdragon", ic: "🐲", g: "dragon", name: "はぐれ子竜", cap: "物陰から、子竜がちょこんと顔を出した。" }],
   // 門番：第4話後（セレスティア＝謎のお姉さん）にだけ出る幻。
-  _story:  { id: "lady", ic: "🌙", name: "見知らぬお姉さん", cap: "ファインダーの隅に、星を映した瞳のひとが立っていた。", gate: "celestia" }
+  _story:  { id: "lady", ic: "🌙", g: "moon", name: "見知らぬお姉さん", cap: "ファインダーの隅に、星を映した瞳のひとが立っていた。", gate: "celestia" }
 };
 // 決定的にチャンスの有無と“何が出るか”を返す（画面なしでNode検証可能）。storyOk=門番の可否。
 function pgRollChance(spotId, dayKey, areaId, storyOk) {
@@ -200,7 +200,7 @@ function pgOpen(spotId, onDone) {
     ov.innerHTML =
       '<div class="pg-bd"></div>' +
       '<div class="pg-card">' +
-        '<div class="pg-h"><b>' + _pgGi("camera") + ' ' + spot.name + '</b><button class="pg-x" aria-label="やめる">✕</button></div>' +
+        '<div class="pg-h"><b>' + _pgGi("camera") + ' ' + spot.name + '</b><button class="pg-x" aria-label="やめる">' + (_pgGi("close") || "✕") + '</button></div>' +
         '<div class="pg-step">① どの構図で撮る？' + (inSeason ? '<span class="pg-season">' + _pgGi("star") + ' いまが見頃</span>' : '') + '</div>' +
         '<div class="pg-hint"><span class="pg-hint-who">' + guide + '</span>「' + hint.line + '」</div>' +
         (shootTx && shootTx !== "—" ? '<div class="pg-shoot">' + _pgGi("camera") + ' 撮れるもの：' + shootTx + '</div>' : '') +
@@ -227,7 +227,7 @@ function pgOpen(spotId, onDone) {
     ov.innerHTML =
       '<div class="pg-bd"></div>' +
       '<div class="pg-card">' +
-        '<div class="pg-h"><b>' + _pgGi("camera") + ' ' + spot.name + '</b><button class="pg-x" aria-label="やめる">✕</button></div>' +
+        '<div class="pg-h"><b>' + _pgGi("camera") + ' ' + spot.name + '</b><button class="pg-x" aria-label="やめる">' + (_pgGi("close") || "✕") + '</button></div>' +
         '<div class="pg-step">② シャッター！ 輪が重なった瞬間にタップ</div>' +
         '<div class="pg-view"><span class="pg-view-crop"><img src="' + src + '" alt="" style="transform:' + crop + '"></span>' +
           // ★T2 シャッターチャンス：何が出るかは言わない（！ だけ横切る＝撮ってからのお楽しみ）
@@ -288,7 +288,7 @@ function pgOpen(spotId, onDone) {
           (_pgRun.composeOk ? ' ・構図◎' : ' ・構図…') +
           (seasonBumped ? ' ・見頃で昇格' + _pgGi("star") : '') + '</div>' +
         // ★T2 幻の一枚：撮れた時だけ現れる（撮れなかった時は何も言わない＝存在を明かさない）
-        (_pgRun.rareGot ? '<div class="pg-rare">' + (_pgGi("sparkles") || _pgRun.rareGot.ic) + ' 幻の一枚「' + _pgRun.rareGot.name + '」！<small>' + _pgRun.rareGot.cap + '</small></div>' : '') +
+        (_pgRun.rareGot ? '<div class="pg-rare">' + (_pgGi(_pgRun.rareGot.g || "sparkles") || _pgRun.rareGot.ic) + ' 幻の一枚「' + _pgRun.rareGot.name + '」！<small>' + _pgRun.rareGot.cap + '</small></div>' : '') +
         (masterpiece ? '<div class="pg-mp-note">' + _pgGi("megaphone") + ' Pyogramが沸いてる。載せてみる？</div>' : '') +
         '<div class="pg-result-bar">' +
           (masterpiece ? '<button class="pg-btn pg-btn--sns" data-act="sns">' + _pgGi("megaphone") + ' SNSに載せる</button>' : '') +

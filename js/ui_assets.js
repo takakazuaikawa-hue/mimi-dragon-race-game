@@ -689,7 +689,7 @@ function renderLifeTree() {
 
   const respec = el("button", "lt-respec", "↺ いつでも無料で振り直す");
   respec.onclick = () => {
-    showNavConfirm("↺", "振り直す",
+    showNavConfirm(gi("refresh"), "振り直す",
       "解放をすべて解除して、選び直しますか？<br><small>資産・コインはそのまま。ノードはいつでも取り直せます。</small>",
       () => { respecLifeTree(); renderLifeTree(); }, "振り直す");
   };

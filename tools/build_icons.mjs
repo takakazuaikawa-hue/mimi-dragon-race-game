@@ -17,7 +17,7 @@ const NAMES = {
   bell: "bell", search: "search", settings: "settings", leaf: "leaf", sprout: "sprout", hand: "hand", paw: "paw-print", shell: "shell",
   waves: "waves-horizontal", umbrella: "umbrella", ticket: "ticket", target: "target", zap: "zap", shield: "shield", swords: "swords", package: "package",
   cart: "shopping-cart", tag: "tag", palette: "palette", shirt: "shirt", film: "film", mail: "mail", play: "play", pause: "pause",
-  refresh: "refresh-cw", plus: "plus", hourglass: "hourglass", crown: "crown", gem: "gem", lightbulb: "lightbulb", party: "party-popper", cloud: "cloud", cloudsun: "cloud-sun", walk: "person-standing", snow: "snowflake", turnl: "rotate-ccw", turnr: "rotate-cw", door: "door-open", doorshut: "door-closed", potion: "flask-conical", stairs: "arrow-up-from-line", music: "music", alert: "triangle-alert", feather: "feather"
+  refresh: "refresh-cw", plus: "plus", hourglass: "hourglass", crown: "crown", gem: "gem", lightbulb: "lightbulb", party: "party-popper", cloud: "cloud", cloudsun: "cloud-sun", walk: "person-standing", snow: "snowflake", turnl: "rotate-ccw", turnr: "rotate-cw", door: "door-open", doorshut: "door-closed", potion: "flask-conical", stairs: "arrow-up-from-line", music: "music", alert: "triangle-alert", feather: "feather", gamepad: "gamepad-2", tower: "castle", expand: "maximize"
 };
 const out = {};
 for (const [k, v] of Object.entries(NAMES)) {

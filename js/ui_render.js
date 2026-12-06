@@ -32,12 +32,64 @@ let _giUid = 0;
 function _giUniq(svg) { const n = ++_giUid; return String(svg).replace(/gi-(cg|rg)/g, "gi-$1-u" + n); }
 function giCoinU(cls) { return (typeof giCoin === "function") ? _giUniq(giCoin(cls)) : ""; }
 function giRankU(cls) { return (typeof giRank === "function") ? _giUniq(giRank(cls)) : ""; }
+// 説明の窓の中のミミの一言の印＝🐰ではなくミミ本人の顔（いまの衣装の立ち絵から切り出し）。切り出せない時は人の図像。
+function _mimiFaceIc() {
+  const st = (typeof mimiAvatarStyle === "function") ? mimiAvatarStyle("smile") : "";
+  return st ? `<span class="mm-mimi-face" style="${st.replace(/"/g, "&quot;")}"></span>` : gi("user");
+}
+// 顧問の記号（castSymbolSafe の絵文字）→ 線の図像。ui_story.js の _emo2gi（対応表の正本）を借りる。無ければそのまま。
+function _castGi(sym, cls) { return (typeof _emo2gi === "function") ? _emo2gi(sym, "help", cls) : (sym || ""); }
+// ★この受け持ち（共通ヘッダー・確認窓・トースト・鑑賞モード・会話の章印）の図像の見た目。style.css には書かない（同時作業の衝突を避ける）。
+(function () {
+  try {
+    if (typeof document === "undefined" || document.getElementById("gi-render")) return;
+    const st = document.createElement("style"); st.id = "gi-render";
+    st.textContent =
+      // 左上のロゴ＝金の円章に線の竜
+      "#header .hd-crest.hd-crest-gi{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;font-size:0;border-radius:50%;" +
+        "color:#3a2208;background:radial-gradient(circle at 35% 30%,#fff1bd 0,#f2c14e 48%,#b07a22 100%);" +
+        "box-shadow:inset 0 0 0 1.5px rgba(122,78,18,.85),inset 0 0 0 3px rgba(255,240,190,.45),0 1px 4px rgba(0,0,0,.55);filter:none}" +
+      "#header .hd-crest.hd-crest-gi .gi{width:19px;height:19px;vertical-align:0;stroke-width:2.1}" +
+      "@media (max-width:520px){#header .hd-crest.hd-crest-gi{width:24px;height:24px}#header .hd-crest.hd-crest-gi .gi{width:16px;height:16px}}" +
+      // 確認窓の大きな紋
+      ".navpop-ic>.gi{width:.9em;height:.9em;color:var(--gold-bright,#f5d27a);vertical-align:0}" +
+      ".navpop-warn{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;color:#ff8a78;" +
+        "background:radial-gradient(circle,rgba(255,96,72,.22),rgba(255,96,72,.06) 70%);box-shadow:inset 0 0 0 1.5px rgba(255,138,120,.55)}" +
+      ".navpop-warn .gi{width:34px;height:34px;vertical-align:0;stroke-width:2.1}" +
+      // トースト（共通・解放）の頭の紋
+      ".share-toast{width:max-content;max-width:min(92vw,420px);box-sizing:border-box}" +
+      ".unlock-toast{width:max-content;box-sizing:border-box}" +
+      ".unlock-toast.ut-has-ic{display:flex;align-items:center;gap:8px;text-align:left;border-radius:16px}" +
+      ".share-toast .st-ic,.unlock-toast .ut-ic{display:inline-flex;align-items:center;justify-content:center;margin-right:6px;vertical-align:-.15em}" +
+      ".unlock-toast .ut-ic{flex:none;margin-right:0}" +
+      ".share-toast .st-ic .gi:not(.gi-goldcoin){color:#ffd870}" +
+      ".unlock-toast .ut-ic .gi:not(.gi-goldcoin):not(.gi-rankbadge){width:1.3em;height:1.3em;color:#ffcf6e;vertical-align:0}" +
+      ".unlock-toast .ut-ic .gi-goldcoin,.unlock-toast .ut-ic .gi-rankbadge{width:1.35em;height:1.35em;vertical-align:0}" +
+      // 鑑賞モードの表情＝ミミの顔
+      ".mv-expr.face{width:40px;height:36px}" +
+      ".mv-expr-face{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;font-size:12px;font-weight:800;color:#3a2410;background:#f6e3d3;" +
+        "box-shadow:0 0 0 1.5px rgba(255,255,255,.9),0 1px 3px rgba(0,0,0,.35)}" +
+      ".mv-expr.face:not(.on) .mv-expr-face{filter:saturate(.75);opacity:.78}" +
+      ".mv-x .gi,.mv-done .gi{vertical-align:-.18em}" +
+      // 物語の一枚絵が無い時の章印（大きな面）
+      ".sv-sym .st-seal{font-size:40px;opacity:1}" +
+      ".cel-head .gi,.sg-kicker .gi{vertical-align:-.18em}" +
+      ".mm-mimi-face{display:inline-block;width:24px;height:24px;border-radius:50%;vertical-align:middle;box-shadow:0 0 0 1.5px rgba(255,255,255,.85),0 1px 3px rgba(0,0,0,.35)}" +
+      ".topback-btn .gi{width:1.1em;height:1.1em;vertical-align:-.2em}" +
+      // 会話（VN）で絵の無い話者の代わりの章印（名前札は名前だけ＝記号は出ていない）
+      ".dlg-standee-sym .st-seal{font-size:.48em;color:color-mix(in srgb,var(--cg,#caa24a) 70%,#fff);background:rgba(10,8,6,.55)}";
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+})();
 // ★共通ヘッダーの🪙🏅（index.html に直書きの絵文字）を、ゲーム独自の金貨・ランク章へ一度だけ差し替える（2026-12-06・表示のみ）。
 function _hdIconsOnce() {
   if (_hdIconsOnce.done || typeof giCoin !== "function") return;
   const c = document.querySelector("#header .hd-coin .hd-pill-ic"), r = document.querySelector("#header .hd-rank .hd-pill-ic");
   if (!c || !r) return;
   c.innerHTML = giCoinU(); r.innerHTML = giRankU();
+  // 左上のロゴの🐲 → 竜の紋（金の円章に線の竜）。大きさと色は下の gi-render で整える。
+  const crest = document.querySelector("#header .hd-crest");
+  if (crest && typeof gi === "function") { crest.innerHTML = gi("dragon"); crest.classList.add("hd-crest-gi"); crest.setAttribute("aria-hidden", "true"); }
   _hdIconsOnce.done = true;
 }
 
@@ -136,7 +188,7 @@ function beginScreen() {
   const BACK_TGT = {
     home: { l: "← ホーム", f: renderHome }, assets: { l: "← 暮らし", f: renderAssets }, story: { l: "← 物語", f: renderStory },
     konron_map: { l: "← おでかけ", f: (typeof renderKonronMap === "function" ? renderKonronMap : renderHome) },
-    kiko: { l: "← 📖 紀行", f: (typeof renderKiko === "function" ? renderKiko : renderHome) }
+    kiko: { l: "← " + gi("book") + " 紀行", f: (typeof renderKiko === "function" ? renderKiko : renderHome) }
   };
   let bt = BACK_TGT[TOP_BACK[screen]];
   // ★紀行のカテゴリから来た時は、上部stickyの戻り先を「← 📖 紀行」へ差し替える（ユーザー指摘：
@@ -324,8 +376,8 @@ function showTitleSwitcher() {
       };
       return b;
     };
-    list.appendChild(mkRow(null, "🚫 称号なし"));
-    earned.forEach(s => list.appendChild(mkRow(s.id, `${s.icon} ${s.title}`)));
+    list.appendChild(mkRow(null, gi("close") + " 称号なし"));
+    earned.forEach(s => list.appendChild(mkRow(s.id, `${(typeof mmGi === "function") ? mmGi(s.icon) : s.icon} ${s.title}`)));
     box.appendChild(list);
     const btns = el("div", "navpop-btns");
     const cancel = el("button", "navpop-cancel", "閉じる"); cancel.onclick = close;
@@ -453,7 +505,7 @@ function buyPhoneAndGoLive() {
   var _finish = function () {
     if (window._phoneBuying !== sale || state.player !== buyer || buyer.flags !== sale.flags || getStoryFlag("phoneBought")) return;
     if (afford !== ((buyer.coins || 0) >= cost)) {
-      if (typeof showInfoPopup === "function") showInfoPopup("📱 スマホの相談", "所持金が変わりました。いまの条件で、もう一度マクラに相談できます。");
+      if (typeof showInfoPopup === "function") showInfoPopup(gi("phone") + " スマホの相談", "所持金が変わりました。いまの条件で、もう一度マクラに相談できます。");
       return;
     }
     if (afford) buyer.coins -= cost;
@@ -461,8 +513,8 @@ function buyPhoneAndGoLive() {
     if (typeof saveGame === "function") saveGame();
     try { if (window.Sfx) Sfx.play("legendary"); } catch (e) {}
     if (typeof renderHome === "function") renderHome();
-    if (typeof showInfoPopup === "function") showInfoPopup("📱 配信、はじめました！",
-      `<div class="mm-row"><span class="mm-ic">📱</span><div><b>配信デビュー！</b><small>ミミはスマホを手に入れ、配信を開始。ホームが“放送中”になり、👁視聴者・💬コメント・💗フォロワー・📱SNS が解禁されました。</small></div></div>`,
+    if (typeof showInfoPopup === "function") showInfoPopup(gi("phone") + " 配信、はじめました！",
+      `<div class="mm-row"><span class="mm-ic">${gi("phone")}</span><div><b>配信デビュー！</b><small>ミミはスマホを手に入れ、配信を開始。ホームが“放送中”になり、${gi("eye")}視聴者・${gi("comment")}コメント・${gi("heart")}フォロワー・${gi("phone")}SNS が解禁されました。</small></div></div>`,
       function () {
         // ★G10（NARRATIVE_DESIGN）：機能列挙の代読でなく、マクラの実演ツアー＝説明より先に
         //   1回さわらせる（do-then-explain）。VN後にSNSタイムラインへ直行。表示専用。
@@ -493,7 +545,7 @@ function buyPhoneAndGoLive() {
     try {
       return Dialogue.play(script, { force: true }).then(_finish, function () {
         if (window._phoneBuying === sale && state.player === buyer && typeof showInfoPopup === "function")
-          showInfoPopup("📱 スマホの相談", "相談を中断しました。もう一度マクラに会いに行けます。");
+          showInfoPopup(gi("phone") + " スマホの相談", "相談を中断しました。もう一度マクラに会いに行けます。");
       }).finally(release);
     } catch (err) { release(); throw err; }
   }
@@ -659,7 +711,7 @@ function showMoneyMap() {
     <div class="mm-row"><span class="mm-ic">${gi("unlock")}</span><div><b>解放は「これまでの最高額」で判定</b><small>お話やお店が開く条件だけは、<u>これまでに届いた一番高い資産</u>で見ます。だから資産を使っても、読めた話が読めなくなることはありません。</small></div></div>` : ""}
     <div class="mm-row"><span class="mm-ic">${giRankU()}</span><div><b>ランク</b><small>出走と勝利で昇格。新しいレースが解放される。</small></div></div>
     <div class="mm-row"><span class="mm-ic">${gi("hand")}</span><div><b>救済</b><small>コインが0でも大丈夫。暮らしレベル1で <b>${fmtCoins(r1)}</b> から始まり、暮らしと名声が育つほど増えます。借金ではありません。</small></div></div>
-    ${_mallOpen ? `<div class="mm-row"><span class="mm-ic">${gi("bag")}</span><div><b>モールの持ちもの</b><small>お買い物ダンジョンの中だけで使う <b>🪙G</b>・<b>🎟️チケット</b>・<b>✨評判</b>。<u>衣装の購入はコイン</u>で、Gでは買えません。</small></div></div>` : ""}
+    ${_mallOpen ? `<div class="mm-row"><span class="mm-ic">${gi("bag")}</span><div><b>モールの持ちもの</b><small>お買い物ダンジョンの中だけで使う <b>${gi("coin")}G</b>・<b>${gi("ticket")}チケット</b>・<b>${gi("sparkles")}評判</b>。<u>衣装の購入はコイン</u>で、Gでは買えません。</small></div></div>` : ""}
     ${_bcOn ? `<div class="mm-row"><span class="mm-ic">${gi("eye")}</span><div><b>視聴者・いいね</b><small>配信のにぎわい（飾り）。勝負には影響しない。</small></div></div>` : ""}`);
 }
 
@@ -680,7 +732,7 @@ function showNavConfirm(icon, title, desc, onGo, goLabel) {
 }
 // データのリセット（取り返しがつかない操作＝ブラウザ標準の confirm ではなくゲーム内の確認で、失うものを明記）
 function confirmResetGame() {
-  showNavConfirm("⚠️", "データをリセット",
+  showNavConfirm(`<span class="navpop-warn">${gi("alert")}</span>`, "データをリセット",
     "すべての進行・コイン・衣装・図鑑の記録が消えて、最初からになります。<br><b>元には戻せません。</b>",
     () => { resetGame(); updateHeader(); renderHome(); }, "リセットする");
 }
@@ -875,7 +927,7 @@ function playShinganCutin() {
       `<div class="sg-flash"></div><div class="sg-rays"></div>` +
       `<div class="sg-meteors"><i></i><i></i><i></i></div>` +
       `<div class="sg-eye-wrap"><div class="sg-eye"><div class="sg-iris"><div class="sg-pupil"></div></div></div><div class="sg-ring"></div></div>` +
-      `<div class="sg-text"><div class="sg-kicker">☄️ 生命淘汰の神眼</div><div class="sg-title">開 眼</div>` +
+      `<div class="sg-text"><div class="sg-kicker">${_castGi("☄")} 生命淘汰の神眼</div><div class="sg-title">開 眼</div>` +
         `<div class="sg-sub">竜の「生き残る順番」が、視える——</div></div>` +
       `<div class="sg-skip">タップでスキップ</div>`;
     const close = () => {
@@ -981,14 +1033,14 @@ function celestiaSectionEl() {
     box.classList.add("revealed");
     const warn = `……ほらね、もう知れ渡っちゃった。<b>${nm}</b> の札に人が群がって、単勝も複勝も最低の <b>1.1倍</b>。それでも、教わった1頭の1.1倍は確実だよ。──1着を知ることと、大きく勝つことは、違うでしょ？`;
     box.innerHTML =
-      `<div class="cel-head">${sym} ${revealed ? "セレスティアの神眼" : "あのお姉さんの“予想”"}</div>` +
+      `<div class="cel-head">${_castGi(sym)} ${revealed ? "セレスティアの神眼" : "あのお姉さんの“予想”"}</div>` +
       `<div class="cel-reveal">この一戦、生き残る一頭は <b>${nm}</b>。</div>` +
       `<div class="cel-warn">${warn}</div>`;
   } else {
     // 段階開示：まず小さな「聞いてみる」→押すと“代償”と本当の 聞く/やめる を出す。
     const renderClosed = () => {
       box.classList.remove("cel-open");
-      box.innerHTML = `<div class="cel-head">${sym} ${who}に1着を聞く</div>`;
+      box.innerHTML = `<div class="cel-head">${_castGi(sym)} ${who}に1着を聞く</div>`;
       const ask = el("button", "cel-ask", gi("sparkles") + " 聞いてみる");
       ask.onclick = renderOpen;
       box.appendChild(ask);
@@ -998,7 +1050,7 @@ function celestiaSectionEl() {
       // ★D6：神眼1.1倍の“説明”はこの台詞1本＋絶滅メーターヘルプの2箇所だけに集約（声表準拠）。
       const catchTx = "答えは、教えてあげられるよ。つまらなくなるのは、あなたのほうだけどね。……教えた竜には札が殺到して、単勝も複勝も最低の1.1倍。──それでも、聞く？";
       box.innerHTML =
-        `<div class="cel-head">${sym} ${who}に1着を聞く</div>` +
+        `<div class="cel-head">${_castGi(sym)} ${who}に1着を聞く</div>` +
         `<div class="cel-warn">${catchTx}</div>`;
       const row = el("div", "cel-choice");
       const yes = el("button", "cel-ask", "聞く（1.1倍は確実）");
@@ -1033,7 +1085,7 @@ function showStoryArt(ch) {
   //   本文を読むのは全画面リーダー（story_reveal.js）と記事ページの役目。
   //   ここには絵と、その場面の一行だけを置き、読み直しはボタンから渡す。
   ov.innerHTML =
-    `<div class="sv-art">${typeof photoOr === "function" ? photoOr("images/story/" + ch.id + ".jpg", `<span class="sv-sym">${cast ? cast.symbol : "🐲"}</span>`) : ""}</div>` +
+    `<div class="sv-art">${typeof photoOr === "function" ? photoOr("images/story/" + ch.id + ".jpg", `<span class="sv-sym"><span class="st-seal">${_castGi(cast ? cast.symbol : "🐲")}</span></span>`) : ""}</div>` +
     `<div class="sv-textbox">` +
       `<div class="sv-title">${ch.title || ""}${cast ? ` <span class="sv-cast">— ${cast.name}</span>` : ""}</div>` +
       (ch.scene ? `<div class="sv-scene">${ch.scene}</div>` : "") +
@@ -1240,7 +1292,7 @@ function renderSettings() {
   if (devModeOn() || state.ui.debug) {
   app.appendChild(el("div", "as-sec", "デバッグ"));
   const dbgRow = el("div", "set-row",
-    `<span class="set-ic">🛠</span><span class="set-tx"><span class="set-nm">デバッグモード</span><span class="set-sub">開発用ツール（コイン付与など）を表示</span></span>`);
+    `<span class="set-ic">${gi("settings")}</span><span class="set-tx"><span class="set-nm">デバッグモード</span><span class="set-sub">開発用ツール（コイン付与など）を表示</span></span>`);
   const dBtn = el("button", "set-toggle" + (state.ui.debug ? " on" : ""), state.ui.debug ? "ON" : "OFF");
   dBtn.onclick = () => {
     state.ui.debug = !state.ui.debug;
@@ -1496,7 +1548,8 @@ function showMimiViewer() {
   if (!owned.length) return;
   let idx = Math.max(0, owned.findIndex(o => o.id === currentOutfitId()));
   let expr = "default";
-  const EXPRS = [["default", "🙂"], ["smile", "😊"], ["happy", "🌟"], ["panic", "💦"]];
+  // 表情えらび：絵文字の顔ではなく、ミミ本人の顔（いま着ている衣装の立ち絵から切り出し＝mimiAvatarStyle）を並べる（モールの試着室と同じ作り）。
+  const EXPRS = [["default", "ふつう"], ["smile", "にっこり"], ["happy", "わくわく"], ["panic", "あせり"]];
 
   // 没入フルスクリーン構成：画像を主役（画面いっぱい）に、操作系は上下バーへ薄く重ねる。
   // ★鑑賞モードはホームより大きく見せるのが目的（小さくしない）。
@@ -1506,7 +1559,7 @@ function showMimiViewer() {
     '<div class="mv-top">' +
       '<span class="mv-mode">' + gi("eye") + ' 鑑賞モード</span>' +
       '<span class="mv-count"></span>' +
-      '<button class="mv-x" aria-label="とじる">✕</button>' +
+      '<button class="mv-x" aria-label="とじる">' + gi("close") + '</button>' +
     '</div>' +
     '<button class="mv-nav mv-prev" aria-label="前の衣装">‹</button>' +
     '<div class="mv-imgwrap"><img class="mv-img" alt="ミミ" decoding="async"></div>' +
@@ -1529,7 +1582,8 @@ function showMimiViewer() {
 
   // 表情トグル（鑑賞用・表示のみ）
   EXPRS.forEach(([k, lb]) => {
-    const b = el("button", "mv-expr" + (k === expr ? " on" : ""), lb);
+    const b = el("button", "mv-expr face" + (k === expr ? " on" : ""), `<span class="mv-expr-face"></span>`);
+    b.dataset.expr = k; b.title = lb; b.setAttribute("aria-label", "表情：" + lb);
     b.onclick = (e) => {
       e.stopPropagation();
       expr = k;
@@ -1601,6 +1655,12 @@ function showMimiViewer() {
     fl.textContent = o.flavor || "";
     cnt.textContent = (idx + 1) + " / " + owned.length;
     dots.querySelectorAll(".mv-dot").forEach((d, i) => d.classList.toggle("on", i === idx));
+    // 表情ボタンの顔＝いま着た衣装の顔に合わせ直す（切り出せない時は表情の名前の頭文字）
+    exprRow.querySelectorAll(".mv-expr").forEach(b => {
+      const f = b.querySelector(".mv-expr-face"); if (!f) return;
+      const st = (typeof mimiAvatarStyle === "function") ? mimiAvatarStyle(b.dataset.expr) : "";
+      if (st) { f.setAttribute("style", st); f.textContent = ""; } else { f.removeAttribute("style"); f.textContent = (b.title || "").slice(0, 1); }
+    });
     if (dir) {
       imgwrap.classList.remove("mv-slide-l", "mv-slide-r");
       void imgwrap.offsetWidth;
@@ -1620,7 +1680,7 @@ function showMimiViewer() {
     shop.onclick = (e) => { e.stopPropagation(); close(); renderMall(); };
     acts.appendChild(shop);
   }
-  const done = el("button", "mv-done", "✓ この姿でホームへ");
+  const done = el("button", "mv-done", gi("check") + " この姿でホームへ");
   done.onclick = (e) => { e.stopPropagation(); close(); };
   acts.appendChild(done);
 
@@ -1939,7 +1999,7 @@ function showCollectionDragonDetail(d) {   // ※poro.js の showDragonDetail(id
   card.appendChild(big);
   const rest = el("div", "dd-rest");
   rest.innerHTML =
-    (notes.length > 1 ? `<div class="dd-notes">${notes.slice(1).map(n => `<div class="dd-note">📝 ${n}</div>`).join("")}</div>` : "") +   // 1行目はカードのテキスト欄
+    (notes.length > 1 ? `<div class="dd-notes">${notes.slice(1).map(n => `<div class="dd-note">${gi("notebook")} ${n}</div>`).join("")}</div>` : "") +   // 1行目はカードのテキスト欄
     `<button class="dd-fav ${entry.favorite ? "on" : ""}">${entry.favorite ? "★ お気に入り" : "☆ お気に入りに追加"}</button>`;
   card.appendChild(rest);
   ov.appendChild(card);
@@ -2707,7 +2767,7 @@ function renderRaceDetail(race) {
       b.dataset.key = a.key;
       b.style.setProperty("--cg", color);
       b.innerHTML =
-        `<span class="adv-mark">${locked ? gi("lock") : sym}</span>` +
+        `<span class="adv-mark">${locked ? gi("lock") : _castGi(sym)}</span>` +
         `<span class="adv-tab-label">${a.label}</span>` +
         `<span class="adv-tab-name">${name}</span>`;
       b.onclick = () => setOpen(state.current._openAdvisor === a.key ? null : a.key);
@@ -2727,7 +2787,7 @@ function renderRaceDetail(race) {
           showInfoPopup(gi("chart") + " 分析予想のつかいかた",
             `<div class="mm-row"><span class="mm-ic">${gi("users")}</span><div><b>賭け画面の相談役</b><small>「分析予想」タブでミズがオッズの妙味・脚質の噛み合わせを読んでくれます。</small></div></div>` +
             `<div class="mm-row"><span class="mm-ic">${gi("search")}</span><div><b>レースのあと</b><small>結果画面に「分析」「次のヒント」タブが増えています。外れたレースほど、次の材料になる。</small></div></div>` +
-            `<div class="mm-row"><span class="mm-ic">🐰</span><div><small>ミミ「カンは卒業……しないけど、カンに根拠がつくって、つよい。」</small></div></div>`);
+            `<div class="mm-row"><span class="mm-ic">${_mimiFaceIc()}</span><div><small>ミミ「カンは卒業……しないけど、カンに根拠がつくって、つよい。」</small></div></div>`);
         }, 350);
       }
     } catch (e) {}
@@ -3772,7 +3832,7 @@ function showBetConfirm() {
       closeBetConfirm();
       // ★G9：空腹UIとキャラの結線＝第1話の「まず食え」をサケの声で再演（門番advisorMet・fail-closed）。
       const sakeLine = (typeof advisorMet === "function" && advisorMet("sake"))
-        ? `<div class="mm-row"><span class="mm-ic">🐲</span><div><b>サケ</b><small>「まず食え。……話は、その後だ。」</small></div></div>` : "";
+        ? `<div class="mm-row"><span class="mm-ic">${_castGi((typeof castSymbolSafe === "function") ? castSymbolSafe("sake") : "🐲")}</span><div><b>サケ</b><small>「まず食え。……話は、その後だ。」</small></div></div>` : "";
       // ★P-9（2026-08-01・ユーザー指摘）：ここは「ホームの🍽ごはんへ」と案内していたが、
       //   🍽ごはんタブはIA再編で廃止済み＝存在しない場所を指していた。しかもボタンが無く、
       //   走れないと言われた側は自力で辿るしかなかった。行き先を文字で書かず、ここから飛ばす。
@@ -4578,8 +4638,8 @@ function drawRecapScreen() {
     if (_ng) {
       const _hint = (typeof goalHintSafe === "function") ? goalHintSafe(_ng) : "";
       _h += `<span class="rng-k">いまの目標</span>` +
-        `<span class="rng-t">${(typeof goalIconSafe === "function") ? goalIconSafe(_ng) : _ng.icon} ${(typeof goalTitleSafe === "function") ? goalTitleSafe(_ng) : _ng.title}</span>` +
-        (_hint ? `<span class="rng-h">${_hint}</span>` : "");
+        `<span class="rng-t">${(typeof goalIconSvg === "function") ? goalIconSvg(_ng) : ((typeof goalIconSafe === "function") ? goalIconSafe(_ng) : _ng.icon)} ${(typeof goalTitleSafe === "function") ? goalTitleSafe(_ng) : _ng.title}</span>` +
+        (_hint ? `<span class="rng-h">${(typeof mmGiText === "function") ? mmGiText(_hint) : _hint}</span>` : "");
     }
     if (_rk) _h += `<span class="rng-r">${giRankU()} ${String(_rk.label).split(" ")[0]}へ　<b>${_rk.short || _rk.sub}</b></span>`;   // 1行に収めるため、ランクの呼び名（地方小杯 など）は一覧のほうに任せる
     if (_h) {
@@ -5190,7 +5250,12 @@ function flashShareToast(msg) {
     toast.className = "share-toast";
     document.body.appendChild(toast);
   }
-  toast.textContent = msg;
+  // ★先頭の記号（🪙・🛠 など）はゲーム独自の金貨／線アイコンに（2026-12-06・表示のみ）。本文は文字のまま。
+  const lead = (typeof mmGiLeadSplit === "function") ? mmGiLeadSplit(msg) : null;
+  if (lead) {
+    toast.innerHTML = `<span class="st-ic">${_giUniq(lead.icon)}</span>`;
+    const tx = document.createElement("span"); tx.textContent = lead.rest; toast.appendChild(tx);
+  } else toast.textContent = msg;
   toast.classList.add("show");
   setTimeout(() => toast.classList.remove("show"), 2200);
 }
@@ -5214,7 +5279,7 @@ function renderAnalysis() {
     app0.appendChild(el("div", "card",
       `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ「分析」はできません</b>` +
       `<small>いまはカンだけが頼りのミミ。<u>第2話</u>を読むと、オッズの読み方・妙味・次のヒントが手に入ります（第1話を読み、3戦走り、モールで普段着を買うと第2話が解禁）。</small></div></div>` +
-      `<div class="mm-row"><span class="mm-ic">🐰</span><div><small>ミミ「ぶ、分析……？　なにそれおいしいの……？　いまはカン！　カンで勝負だよっ！（震え声）」</small></div></div>`));
+      `<div class="mm-row"><span class="mm-ic">${_mimiFaceIc()}</span><div><small>ミミ「ぶ、分析……？　なにそれおいしいの……？　いまはカン！　カンで勝負だよっ！（震え声）」</small></div></div>`));
     const acts = el("div", "actions");
     const bk = el("button", "secondary", "◀ 結果へ戻る"); bk.onclick = () => renderResult();
     acts.appendChild(bk);

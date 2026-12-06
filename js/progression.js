@@ -397,7 +397,15 @@ function _showStoryCutin(ch) {
 
 // toast＝下部にすっと出て消える帯（モーダルではない・タップで即消し）。
 function _showUnlockToast(text) {
-  const t = el("div", "unlock-toast", text);
+  const t = el("div", "unlock-toast");
+  // ★先頭の絵文字（「🌱 くらしツリーが…」）は線アイコンの紋に（2026-12-06・表示のみ）。本文は文字のまま入れる（外の文字を HTML にしない）。
+  const lead = (typeof mmGiLeadSplit === "function") ? mmGiLeadSplit(text) : null;
+  if (lead) {
+    t.classList.add("ut-has-ic");
+    const ic = el("span", "ut-ic", lead.icon);
+    const tx = document.createElement("span"); tx.className = "ut-tx"; tx.textContent = lead.rest;
+    t.appendChild(ic); t.appendChild(tx);
+  } else t.textContent = String(text == null ? "" : text);
   t.onclick = function () { t.remove(); };
   document.body.appendChild(t);
   setTimeout(function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 400); }, 4200);

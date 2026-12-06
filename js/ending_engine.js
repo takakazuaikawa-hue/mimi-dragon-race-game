@@ -35,12 +35,25 @@
   }
 
   // ── ブロック → HTML ───────────────────────────────────────────
-  function rowHTML(role, name, color) {
+  // ic＝この画面で決めた記号（絵文字）。線アイコン（js/ui_icons.js）にして役名の前へ（表示のみ・2026-12-06）。
+  function edG(e, fb) { return (typeof _skGi === "function") ? _skGi(e, fb) : (e || ""); }
+  function rowHTML(role, name, color, ic) {
     var dot = color ? '<span class="edr-dot" style="background:' + color + '"></span>' : "";
     var nm = name ? '<span class="edr-row-nm">' + esc(name) + "</span>" : "";
+    var icH = ic ? '<span class="edr-row-ic"' + (color ? ' style="color:' + color + '"' : "") + ">" + edG(ic) + "</span>" : "";
     return '<div class="edr-row">' + dot +
-      '<span class="edr-row-role">' + esc(role) + "</span>" + nm + "</div>";
+      '<span class="edr-row-role">' + icH + esc(role) + "</span>" + nm + "</div>";
   }
+  if (typeof _skGiCss === "function") _skGiCss("gi-ending",
+    ".edr-row-ic{display:inline-flex;margin-right:5px;vertical-align:-.12em}.edr-row-ic .gi{width:1em;height:1em;vertical-align:0}" +
+    ".edr-voice-by .gi{width:1em;height:1em;vertical-align:-.14em;margin-right:2px}" +
+    ".edr-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}.edr-btn .gi{width:16px;height:16px;vertical-align:0}" +
+    ".edr-vol .gi{width:18px;height:18px}" +
+    ".navpop-ic.edr-aud-ic{display:flex;justify-content:center}.navpop-ic.edr-aud-ic .gi{width:44px;height:44px;color:#ffd877}" +
+    ".edr-aud-btns button{min-width:0;padding-left:6px;padding-right:6px;display:inline-flex;align-items:center;justify-content:center;gap:4px}" +
+    ".edr-aud-btns .gi{width:1.05em;height:1.05em;vertical-align:0}");
+  // ボタンに「線アイコン＋文字」を入れる（文字はこの画面の固定の文言）。
+  function edBtn(b, ic, label) { b.innerHTML = (ic ? edG(ic) : "") + (label ? "<span>" + esc(label) + "</span>" : ""); }
 
   function blockHTML(b) {
     switch (b.type) {
@@ -60,7 +73,7 @@
         return '<div class="edr-voice" style="border-color:' + c.color + '">' +
           '<span class="edr-voice-tx">' + esc(b.text) + "</span>" +
           '<span class="edr-voice-by" style="color:' + c.color + '">' +
-          (c.symbol || "") + " " + esc(c.name) + "</span></div>";
+          (c.symbol ? edG(c.symbol, "user") : "") + " " + esc(c.name) + "</span></div>";
       }
       case "cast":
         return castBlockHTML(b.from);
@@ -92,7 +105,7 @@
         for (var i = 0; i < order.length; i++) {
           var s = (typeof STORY_CAST === "object" && STORY_CAST[order[i]]);
           if (!s) continue;
-          out += rowHTML((s.symbol ? s.symbol + " " : "") + s.name, s.tag || "", s.color);
+          out += rowHTML(s.name, s.tag || "", s.color, s.symbol || "");
         }
       } catch (e) {}
     } else if (from === "DRAGONS") {
@@ -105,7 +118,7 @@
           if (dcol[d.id] && dcol[d.id].scouted) {   // ★スカウト済みだけ正体を見せる
             var sub = (d.traits && d.traits.length) ? d.traits.join("・") : "";
             var col = (typeof dragonColor === "function") ? dragonColor(d) : (d.color || null);
-            out += rowHTML("🐉 " + d.name, sub, col);
+            out += rowHTML(d.name, sub, col, "🐉");
           } else lockedN++;
         }
         if (lockedN > 0) out += rowHTML("── まだ見ぬ聖龍", "？？？？？？ ×" + lockedN, "#5a5a66");   // 未スカウトはまとめてマスク
@@ -149,10 +162,10 @@
       var html = "", lockedN = 0;
       for (var i = 0; i < list.length; i++) {
         var o = list[i];
-        if ((typeof outfitOwned === "function") && outfitOwned(o)) html += rowHTML("👗 " + o.name, "", "#ec7fb9");
+        if ((typeof outfitOwned === "function") && outfitOwned(o)) html += rowHTML(o.name, "", "#ec7fb9", "👗");
         else lockedN++;
       }
-      if (html === "") html += rowHTML("👗 ？？？？？？", "まだ集めていない", "#5a5a66");
+      if (html === "") html += rowHTML("？？？？？？", "まだ集めていない", "#5a5a66", "👗");
       if (lockedN > 0) html += rowHTML("── 未入手の晴れ着", "？？？？？？ ×" + lockedN, "#5a5a66");
       return html;
     } catch (e) { return ""; }
@@ -165,9 +178,9 @@
       var total = (typeof LIFE_MILESTONES !== "undefined") ? LIFE_MILESTONES.length : 0;
       var cap = 14, html = "";
       if (!got.length) {
-        html += rowHTML("🌱 ？？？？？？", "まだ暮らしを育てていない", "#5a5a66");
+        html += rowHTML("？？？？？？", "まだ暮らしを育てていない", "#5a5a66", "🌱");
       } else {
-        for (var i = 0; i < Math.min(got.length, cap); i++) html += rowHTML("🌱 " + got[i], "", "#6ac06a");
+        for (var i = 0; i < Math.min(got.length, cap); i++) html += rowHTML(got[i], "", "#6ac06a", "🌱");
         if (got.length > cap) html += rowHTML("ほか " + (got.length - cap) + " 品", "手に入れた", "#6ac06a");
       }
       var locked = Math.max(0, total - got.length);
@@ -286,7 +299,7 @@
       // 🔊 音量ボタン生成（操作バー用・グローバルの音量パネルを開く）。
       function makeVolBtn() {
         var b = document.createElement("button");
-        b.className = "edr-btn edr-vol"; b.textContent = "🔊"; b.title = "音量";
+        b.className = "edr-btn edr-vol"; edBtn(b, "🔊", ""); b.title = "音量"; b.setAttribute("aria-label", "音量");
         b.onclick = function () { if (typeof showVolumePanel === "function") showVolumePanel(); };
         return b;
       }
@@ -295,7 +308,7 @@
       bar.className = "edr-bar";
       var skip = document.createElement("button");
       skip.className = "edr-btn edr-skip";
-      skip.textContent = "スキップ ✕";
+      edBtn(skip, "", "スキップ"); skip.insertAdjacentHTML("beforeend", edG("✕"));
       skip.onclick = function () { finish(); };
       bar.appendChild(skip);
       bar.appendChild(makeVolBtn());                 // 🔊 エンディング中も音量調整（表示専用）
@@ -316,10 +329,10 @@
         }
         bar.innerHTML = "";
         var again = document.createElement("button");
-        again.className = "edr-btn"; again.textContent = "🔁 もう一度";
+        again.className = "edr-btn"; edBtn(again, "🔁", "もう一度");
         again.onclick = function () { close(); playRoll(); };
         var done = document.createElement("button");
-        done.className = "edr-btn edr-done"; done.textContent = "🏠 とじる";
+        done.className = "edr-btn edr-done"; edBtn(done, "🏠", "とじる");
         done.onclick = function () { close(); };
         bar.appendChild(again); bar.appendChild(done); bar.appendChild(makeVolBtn());
         scroll.style.animationPlayState = "paused";
@@ -353,12 +366,12 @@
       var ov = document.createElement("div"); ov.className = "navpop-ov";
       var box = document.createElement("div"); box.className = "navpop";
       box.innerHTML =
-        '<div class="navpop-ic">🔊</div>' +
+        '<div class="navpop-ic edr-aud-ic">' + edG("🔊") + '</div>' +
         '<div class="navpop-t">音声を出しますか？</div>' +
         '<div class="navpop-d">エンディングは音楽つきがおすすめです。<br>スタッフロールに曲が流れます。</div>';
-      var btns = document.createElement("div"); btns.className = "navpop-btns";
-      var yes = document.createElement("button"); yes.className = "navpop-go"; yes.textContent = "🔊 音ありで観る";
-      var no = document.createElement("button"); no.className = "navpop-cancel"; no.textContent = "🔇 音なしで観る";
+      var btns = document.createElement("div"); btns.className = "navpop-btns edr-aud-btns";
+      var yes = document.createElement("button"); yes.className = "navpop-go"; edBtn(yes, "🔊", "音ありで観る");
+      var no = document.createElement("button"); no.className = "navpop-cancel"; edBtn(no, "🔇", "音なしで観る");
       function done(on) {
         _endAudioOn = on;
         try {

@@ -110,6 +110,31 @@ function islandEvolveScenes(limit) {
     .slice(0, limit || 3);
 }
 
+// 分野の線アイコン（データの ic 絵文字は残し、描く時だけ置き換える／表示のみ・2026-12-06）。
+//   島の経済の「島の区画」（ui_economy.js の _ECO_ZONE_GI）があればそれに合わせる＝同じ分野は同じ紋。
+const ISLAND_CAT_GI = { infra: "landmark", commerce: "store", race: "flag", dragon: "dragon", public: "droplet", industry: "settings" };
+function _islCatGiName(cat) {
+  return (typeof _ECO_ZONE_GI !== "undefined" && _ECO_ZONE_GI[cat.id]) || ISLAND_CAT_GI[cat.id] || "sparkles";
+}
+function _islCatGi(cat, cls) { return typeof gi === "function" ? gi(_islCatGiName(cat), cls) : cat.ic; }
+const _islG = (e, fb) => (typeof _skGi === "function" ? _skGi(e, fb) : e);
+if (typeof _skGiCss === "function") _skGiCss("gi-island",
+  "h2 .isl-h2-seal{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin-right:8px;border-radius:50%;vertical-align:middle;" +
+    "color:#ffd877;background:radial-gradient(circle at 35% 30%,rgba(255,216,119,.28),rgba(255,216,119,.05));border:1px solid rgba(255,216,119,.45)}" +
+  "h2 .isl-h2-seal .gi{width:18px;height:18px;vertical-align:0}" +
+  ".isl-fac-ic{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:none;border-radius:11px;font-size:16px;color:var(--ic,#ffd877);" +
+    "background:linear-gradient(160deg,color-mix(in srgb,var(--ic,#ffd877) 26%,transparent),color-mix(in srgb,var(--ic,#ffd877) 6%,transparent));" +
+    "border:1px solid color-mix(in srgb,var(--ic,#ffd877) 55%,transparent)}" +
+  ".isl-fac-ic .gi{width:20px;height:20px;vertical-align:0}" +
+  ".isl-fac.maxed .isl-fac-ic{box-shadow:0 0 12px -3px var(--ic,#ffd877)}" +
+  ".isl-tier{display:flex;align-items:center;gap:6px}.isl-tier .gi{width:18px;height:18px;color:#9fe0a0}" +
+  ".isl-meter .gi{width:1.15em;height:1.15em;vertical-align:-.22em;color:#ffb07a}" +
+  ".isl-fac-next.done .gi{width:1.1em;height:1.1em;vertical-align:-.2em}" +
+  ".isl-fac-buy-cost,.isl-fac-buy-doom{display:inline-flex;align-items:center;gap:2px}" +
+  ".isl-fac-buy-doom .gi{width:12px;height:12px}" +
+  ".isl-done-t{display:flex;align-items:center;justify-content:center;gap:7px}" +
+  ".isl-done-t .isl-fac-ic{width:30px;height:30px}.isl-done-t .isl-fac-ic .gi{width:17px;height:17px}" +
+  ".isl-done-doom .gi{width:1.1em;height:1.1em;vertical-align:-.2em}");
 // 施設を1Lv育てる＝コスト消費＋メーター押し戻し＋発展度更新。節目なら完成カットイン、通常なら軽トースト。
 function islandInvest(cat) {
   try {
@@ -117,8 +142,8 @@ function islandInvest(cat) {
     if (lv >= cat.maxLv) return false;
     const cost = islandNextCost(cat);
     if ((state.player.coins || 0) < cost) {
-      if (typeof showInfoPopup === "function") showInfoPopup("🏗 富が足りない…",
-        `<div class="mm-row"><span class="mm-ic">💸</span><div><b>${cost.toLocaleString("ja-JP")} コイン 必要（所持 ${(state.player.coins || 0).toLocaleString("ja-JP")}）</b>` +
+      if (typeof showInfoPopup === "function") showInfoPopup(_islG("🏗") + " 富が足りない…",
+        `<div class="mm-row"><span class="mm-ic">${_islG("💸")}</span><div><b>${cost.toLocaleString("ja-JP")} コイン 必要（所持 ${(state.player.coins || 0).toLocaleString("ja-JP")}）</b>` +
         `<small>レースで稼いで、また島に注ごう。少しずつでいい——あなたの一勝が、島を延ばす。</small></div></div>`);
       return false;
     }
@@ -135,7 +160,7 @@ function islandInvest(cat) {
     if (typeof saveGame === "function") try { saveGame(); } catch (e) {}
     if (ms) _islandMilestoneCutin(cat, ms, pushed);
     else {
-      if (typeof _showUnlockToast === "function") _showUnlockToast(`🏗 ${cat.name}を整備（Lv${newLv}）　☄️ 絶滅 −${pushed}`);
+      if (typeof _showUnlockToast === "function") _showUnlockToast(`${cat.ic} ${cat.name}を整備（Lv${newLv}）　絶滅 −${pushed}`);
       if (state.ui.screen === "island_build") renderIslandBuild();
     }
     return true;
@@ -147,9 +172,9 @@ function _islandMilestoneCutin(cat, ms, pushed) {
     const ov = el("div", "navpop-ov");
     const box = el("div", "navpop isl-done");
     box.innerHTML =
-      `<div class="isl-done-t">${cat.ic} 「${ms.name}」が叶った！</div>` +
+      `<div class="isl-done-t" style="--ic:${cat.color}"><span class="isl-fac-ic">${_islCatGi(cat)}</span>「${ms.name}」が叶った！</div>` +
       `<div class="isl-done-say"><b>${ms.react[0]}</b>「${ms.react[1]}」</div>` +
-      (pushed > 0 ? `<div class="isl-done-doom">☄️ 絶滅メーターを <b>${pushed}</b> 押し戻した</div>` : "");
+      (pushed > 0 ? `<div class="isl-done-doom">${_islG("☄")} 絶滅メーターを <b>${pushed}</b> 押し戻した</div>` : "");
     const btn = el("button", "navpop-go", "島が、また育った");
     btn.onclick = function () { ov.remove(); if (state.ui.screen === "island_build" && typeof renderIslandBuild === "function") renderIslandBuild(); };
     box.appendChild(btn);
@@ -172,7 +197,10 @@ function islandRadarSVG(size) {
   let d = "";
   ISLAND_CATS.forEach(function (cat, i) { const p = pt(i, R * Math.max(0.04, islandCatProgress(cat.id))); d += (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1) + " "; });
   g += `<path d="${d}Z" fill="rgba(255,206,110,.22)" stroke="#ffd34d" stroke-width="1.5"/>`;
-  ISLAND_CATS.forEach(function (cat, i) { const p = pt(i, R + size * 0.075); g += `<text x="${p[0].toFixed(1)}" y="${(p[1] + 4).toFixed(1)}" text-anchor="middle" font-size="${size * 0.09}">${cat.ic}</text>`; });
+  ISLAND_CATS.forEach(function (cat, i) { const p = pt(i, R + size * 0.075); const s = size * 0.115;
+    g += typeof gi === "function"
+      ? gi(_islCatGiName(cat)).replace("<svg ", `<svg x="${(p[0] - s / 2).toFixed(1)}" y="${(p[1] - s / 2).toFixed(1)}" width="${s.toFixed(1)}" height="${s.toFixed(1)}" style="color:${cat.color}" `)
+      : `<text x="${p[0].toFixed(1)}" y="${(p[1] + 4).toFixed(1)}" text-anchor="middle" font-size="${size * 0.09}">${cat.ic}</text>`; });
   return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
 }
 
@@ -180,7 +208,7 @@ function islandRadarSVG(size) {
 function renderIslandBuild() {
   state.ui.screen = "island_build";
   const app = beginScreen();
-  app.appendChild(el("h2", null, "🏗 島づくり"));
+  app.appendChild(el("h2", null, `<span class="isl-h2-seal">${_islG("🏗")}</span>島づくり`));
   app.appendChild(el("div", "as-hint2", "富を島に注ぐ。育てるほど、島が変わる。"));
   if (typeof appendIslandCareOffer === "function") appendIslandCareOffer(app);
 
@@ -189,9 +217,9 @@ function renderIslandBuild() {
   const meterPct = (typeof epilogueProgress === "function") ? epilogueProgress() : null;
   head.innerHTML =
     `<div class="isl-radar">${islandRadarSVG(132)}</div>` +
-    `<div class="isl-head-id"><div class="isl-tier">${["🌱", "🌿", "🌳", "🏝️"][tier]} ${ISLAND_TIER_NAME[tier]}</div>` +
+    `<div class="isl-head-id"><div class="isl-tier">${typeof gi === "function" ? gi(["sprout", "leaf", "trees", "sunrise"][tier] || "sprout") : ["🌱", "🌿", "🌳", "🏝️"][tier]} ${ISLAND_TIER_NAME[tier]}</div>` +
     `<div class="isl-dev">新しい建設の発展度 <b>${islandDevTotal()}</b> / ${islandDevMax()}</div>` +
-    (meterPct != null ? `<div class="isl-meter">☄️ 島の余命 <b>${meterPct}%</b><span class="isl-meter-bar"><i style="width:${meterPct}%"></i></span></div>` : "") +
+    (meterPct != null ? `<div class="isl-meter">${_islG("☄")} 島の余命 <b>${meterPct}%</b><span class="isl-meter-bar"><i style="width:${meterPct}%"></i></span></div>` : "") +
     `<div class="isl-hint">小さな手入れは現地で。新しい施設は、下の建設計画から選べます。</div></div>`;
   app.appendChild(head);
 
@@ -209,16 +237,16 @@ function renderIslandBuild() {
     let pips = "";
     for (let i = 1; i <= cat.maxLv; i++) pips += `<span class="isl-pip${i <= lv ? " on" : ""}${cat.milestones[i] ? " ms" : ""}"></span>`;
     card.innerHTML =
-      `<div class="isl-fac-top"><span class="isl-fac-ic">${cat.ic}</span>` +
+      `<div class="isl-fac-top"><span class="isl-fac-ic">${_islCatGi(cat)}</span>` +
         `<span class="isl-fac-id"><b>${cat.name}</b><small>${curMs ? curMs.name : (lv > 0 ? "整備中" : cat.id === "public" && typeof IslandCare !== "undefined" && IslandCare.paid(state.player) ? "既存の配水設備を手入れ済み" : "新しい建設はこれから")}</small></span>` +
         `<span class="isl-fac-lv">${maxed ? "極" : "Lv" + lv}<small>/${cat.maxLv}</small></span></div>` +
       `<div class="isl-fac-bar">${pips}</div>` +
-      (nm ? `<div class="isl-fac-next">次の見どころ：<b>Lv${nm.lv} ${nm.name}</b></div>` : (maxed ? `<div class="isl-fac-next done">🏆 この分野は極まった</div>` : "")) +
+      (nm ? `<div class="isl-fac-next">次の見どころ：<b>Lv${nm.lv} ${nm.name}</b></div>` : (maxed ? `<div class="isl-fac-next done">${_islG("🏆")} この分野は極まった</div>` : "")) +
       (maxed ? "" :
         `<button class="isl-fac-buy${afford ? "" : " short"}">` +
           `<span class="isl-fac-buy-lv">Lv${lv}→${lv + 1}${cat.milestones[lv + 1] ? " ★" : ""}</span>` +
-          `<span class="isl-fac-buy-cost">🪙${nextCost.toLocaleString("ja-JP")}</span>` +
-          `<span class="isl-fac-buy-doom">☄️−${cat.milestones[lv + 1] ? cat.milestones[lv + 1].doom : ISLAND_GEN_DOOM}</span>` +
+          `<span class="isl-fac-buy-cost">${_islG("🪙")}${nextCost.toLocaleString("ja-JP")}</span>` +
+          `<span class="isl-fac-buy-doom">${_islG("☄")}−${cat.milestones[lv + 1] ? cat.milestones[lv + 1].doom : ISLAND_GEN_DOOM}</span>` +
         `</button>`);
     if (typeof appendIslandDiscoveryInvestment === "function") appendIslandDiscoveryInvestment(card, cat.id);
     if (!maxed) { const b = card.querySelector(".isl-fac-buy"); if (b) b.onclick = function () { islandInvest(cat); }; }

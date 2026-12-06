@@ -99,6 +99,9 @@ function playerBroke() {
   try { return (((state.player && state.player.coins) || 0) <= 0) || hungerStuck(); } catch (e) { return false; }
 }
 function _hToast(msg) { try { if (typeof _showUnlockToast === "function") _showUnlockToast(msg); } catch (e) {} }
+// 記号は gi() の線アイコン（js/ui_icons.js）。お知らせ（_hToast）は先頭の絵文字を _showUnlockToast が紋に直すので、文字のまま渡す。
+function _hGi(n) { return (typeof gi === "function") ? gi(n) : ""; }
+function _hCoin() { return (typeof giCoin === "function") ? giCoin() : _hGi("coin"); }
 
 // ── 値札に怯むミミの一言（章別の暮らしアーク＝HUNGER_ECONOMY_DESIGN §5・テキストの声） ──
 // 段位1=どん底の哀愁コメディ／2=庶民の背伸び／3以上=いい暮らしのうっかり。追加はここに1行。
@@ -127,8 +130,8 @@ function lessonFee() { return hungerBaseUnit() * 2; }
 function tryPayLesson(skillName) {
   const fee = lessonFee();
   if ((state.player.coins || 0) < fee) {
-    if (typeof showInfoPopup === "function") showInfoPopup("🎫 月謝が足りない…",
-      `<div class="mm-row"><span class="mm-ic">💸</span><div><b>${fee.toLocaleString("ja-JP")} コイン 必要（所持 ${(state.player.coins || 0).toLocaleString("ja-JP")}）</b>` +
+    if (typeof showInfoPopup === "function") showInfoPopup(_hGi("ticket") + " 月謝が足りない…",
+      `<div class="mm-row"><span class="mm-ic">${_hCoin()}</span><div><b>${fee.toLocaleString("ja-JP")} コイン 必要（所持 ${(state.player.coins || 0).toLocaleString("ja-JP")}）</b>` +
       `<small>${_hBrokeLine()}　レースで稼いでから、また通おう。</small></div></div>`);
     return false;
   }
@@ -152,8 +155,8 @@ function lifeNodeBought(node) { try { return !!(state.lifeTree && state.lifeTree
       if (node && !bought[node.nodeId] && typeof lifeNodeState === "function" && lifeNodeState(node) === "ready") {
         const price = lifeNodePrice(node);
         if ((state.player.coins || 0) < price) {
-          if (typeof showInfoPopup === "function") showInfoPopup("🌳 暮らしにもお金がかかる",
-            `<div class="mm-row"><span class="mm-ic">💸</span><div><b>${price.toLocaleString("ja-JP")} コイン 必要（所持 ${(state.player.coins || 0).toLocaleString("ja-JP")}）</b>` +
+          if (typeof showInfoPopup === "function") showInfoPopup(_hGi("trees") + " 暮らしにもお金がかかる",
+            `<div class="mm-row"><span class="mm-ic">${_hCoin()}</span><div><b>${price.toLocaleString("ja-JP")} コイン 必要（所持 ${(state.player.coins || 0).toLocaleString("ja-JP")}）</b>` +
             `<small>${_hBrokeLine()}　レースで稼いでから、また育てよう。</small></div></div>`);
           return { ok: false, broke: true };
         }
@@ -200,10 +203,10 @@ function lifeNodeBought(node) { try { return !!(state.lifeTree && state.lifeTree
         } else {
           const price = mealPrice(m);
           if ((state.player.coins || 0) < price) {
-            if (typeof showInfoPopup === "function") showInfoPopup("🍽 持ち合わせが足りない…",
-              `<div class="mm-row"><span class="mm-ic">💸</span><div><b>${price.toLocaleString("ja-JP")} コイン 必要（所持 ${(state.player.coins || 0).toLocaleString("ja-JP")}）</b>` +
+            if (typeof showInfoPopup === "function") showInfoPopup(_hGi("meal") + " 持ち合わせが足りない…",
+              `<div class="mm-row"><span class="mm-ic">${_hCoin()}</span><div><b>${price.toLocaleString("ja-JP")} コイン 必要（所持 ${(state.player.coins || 0).toLocaleString("ja-JP")}）</b>` +
               `<small>${_hBrokeLine()}</small></div></div>` +
-              `<div class="mm-row"><span class="mm-ic">💡</span><div><small>レースで稼ぐか、安い自宅ごはんから。ハズレた日は1品「店のおごり」が出ます。</small></div></div>`);
+              `<div class="mm-row"><span class="mm-ic">${_hGi("lightbulb")}</span><div><small>レースで稼ぐか、安い自宅ごはんから。ハズレた日は1品「店のおごり」が出ます。</small></div></div>`);
             return false;   // 食べない＝収集も満腹も進まない
           }
           state.player.coins -= price;

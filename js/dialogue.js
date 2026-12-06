@@ -409,7 +409,7 @@
       raceTalkButton = document.createElement("button");
       raceTalkButton.type = "button";
       raceTalkButton.className = "dlg-wait-pill";
-      raceTalkButton.textContent = "💬 レース後の話を聞く ▸";
+      raceTalkButton.innerHTML = (typeof gi === "function" ? gi("comment") + " " : "") + "レース後の話を聞く ▸";
       raceTalkButton.onclick = function () {
         if (state.ui.screen !== "result" && state.ui.screen !== "home") return;
         const now = Date.now(), queued = [];
@@ -562,12 +562,17 @@
   //   （実機報告：温泉を見たあとモールへ移ると、しばらくミズの温泉すがたのままだった）。
   //   読み込み中は隠し、読めてから出す。前の絵を出しっぱなしにするより、一瞬なにも
   //   居ないほうが正しい（別人が喋っているように見えるのを防ぐ）。
+  // 絵の無い話者の代わりの記号＝章印（線の図像の丸い印・ui_story.js の _emo2gi / .st-seal）。無ければ絵文字のまま。
+  function paintSym(symEl, sym) {
+    if (typeof _emo2gi === "function") symEl.innerHTML = '<span class="st-seal">' + _emo2gi(sym || "💬", "user") + '</span>';
+    else symEl.textContent = sym || "💬";
+  }
   function loadInto(sl, list, sym) {
     var i = 0, img = sl.img, symEl = sl.sym;
     var token = (sl.token = (sl.token || 0) + 1);   // 途中で次の差し替えが始まったら古い方は捨てる
     function tryNext() {
       if (token !== sl.token) return;
-      if (i >= list.length) { img.style.display = "none"; img.style.visibility = ""; symEl.textContent = sym || "💬"; symEl.style.display = ""; sl.wrap.classList.remove("sil"); return; }
+      if (i >= list.length) { img.style.display = "none"; img.style.visibility = ""; paintSym(symEl, sym); symEl.style.display = ""; sl.wrap.classList.remove("sil"); return; }
       // ★エントリは 文字列 or {src, sil:true}。sil＝シルエット表示（例: 伏線お姉さん＝celestia を暗く落として正体を隠す）
       var entry = list[i], src = (typeof entry === "object" && entry) ? entry.src : entry, sil = !!(entry && entry.sil);
       img.style.display = ""; symEl.style.display = "none";

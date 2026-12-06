@@ -49,7 +49,7 @@ const KURASHI_ECON_ARTICLES = {
 
 // 島づくりの6分野を、色の帯と紋で並べた小さな区域図（2026-12-06・docs/CHEAP_DESIGN_AUDIT_20261206.md 上位9）。
 //   各区域＝分野の色・紋・名前・発展Lvの目盛り（8つ）。表示専用（投資の数値・計算には触れない）。locked は名前だけ淡く。
-const _ECO_ZONE_GI = { infra: "landmark", commerce: "store", race: "flag", dragon: "paw", public: "droplet", industry: "settings" };
+const _ECO_ZONE_GI = { infra: "landmark", commerce: "store", race: "flag", dragon: "dragon", public: "droplet", industry: "settings" };
 function _ecoZoneMap(locked) {
   if (typeof ISLAND_CATS === "undefined") return "";
   return `<span class="eco-zones${locked ? " locked" : ""}">` + ISLAND_CATS.map(function (c) {

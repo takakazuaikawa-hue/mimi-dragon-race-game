@@ -180,6 +180,7 @@ function goalIconSafe(g) {
 //   js/ui_icons.js の線アイコンに置き換えて描く（データの記号はそのまま＝文章の中では今までどおり使える）。
 //   対応の無い記号は、そのまま文字で返す（壊すより出す）。
 var MM_GI_OF = {
+  "💪": "zap", "🍳": "meal", "🍵": "leaf", "🎮": "gamepad", "🗼": "tower", "⛶": "expand",
   "📖": "book", "🏁": "flag", "🎯": "target", "🏆": "trophy", "🍙": "meal", "🍽": "meal", "🍚": "meal",
   "🍜": "soup", "🍢": "food", "🛍": "bag", "📊": "chart", "👗": "shirt", "✨": "sparkles", "🏠": "home",
   "🏡": "home", "🏘": "users", "🐲": "dragon", "🐉": "dragon", "🌱": "sprout", "🛏": "bed", "📣": "megaphone",
@@ -192,7 +193,11 @@ var MM_GI_OF = {
   "⚔": "swords", "🎉": "party", "📋": "notebook", "🔥": "flame", "👁": "eye", "🎁": "gift", "⚙": "settings",
   "🚗": "compass", "🍶": "flag", "💧": "droplet", "🌴": "sun", "🏕": "tent", "🏪": "store", "🏙": "landmark",
   "🌆": "sunset", "🌃": "moon", "🏟": "flag", "⛲": "droplet", "🏭": "settings", "✅": "check", "🔁": "refresh",
-  "🍴": "meal", "🥢": "meal", "👃": "wind", "🐾": "paw", "🔊": "volume", "🔇": "mute", "🪙": "@coin", "🏅": "@rank"
+  "🍴": "meal", "🥢": "meal", "👃": "wind", "🐾": "paw", "🔊": "volume", "🔇": "mute", "🪙": "@coin", "🏅": "@rank",
+  // 第2段（2026-12-06）：ui_icons.js に増えた図像の分
+  "⚠": "alert", "🛠": "settings", "🌸": "leaf", "🈵": "meal", "🎵": "music", "🎶": "music", "❄": "snow", "🧪": "potion",
+  "🚪": "door", "🚶": "walk", "☁": "cloud", "⛅": "cloudsun", "🌤": "cloudsun", "🪶": "feather", "🎟": "ticket",
+  "🍖": "food", "🚫": "close", "📝": "notebook", "🔔": "bell", "🆕": "bell", "🏃": "race", "💎": "gem", "⭐": "star", "🌟": "star", "📈": "chart"
 };
 function mmGi(e, cls) {
   if (!e) return "";
@@ -223,6 +228,16 @@ function mmGiLead(s, cls) {
   var k = m[1].replace(/️/g, "");
   if (!MM_GI_OF[k]) return s;
   return mmGi(k, cls) + " " + s.slice(m[0].length);
+}
+// 文の先頭の記号を切り分ける（知らせの帯・トースト用）。対応のある記号なら { icon: SVG, rest: 残りの文（文字のまま） }、無ければ null。
+//   ★rest は HTML にしないで textContent で入れること（呼ぶ側の約束）。
+function mmGiLeadSplit(s, cls) {
+  s = String(s == null ? "" : s);
+  var m = s.match(/^(\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDFFF]|[☀-➿⬀-⯿])️?\s*/);
+  if (!m || !MM_GI_OF[m[1]]) return null;
+  var ic = mmGi(m[1], cls);
+  if (!ic || ic === m[1]) return null;
+  return { icon: ic, rest: s.slice(m[0].length) };
 }
 // ゲームが書いた案内文（目標のヒントなど）の中の記号を、すべて線アイコンに。★外から来た文字（名前・投稿）には使わない。
 function mmGiText(s, cls) {

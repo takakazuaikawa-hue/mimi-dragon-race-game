@@ -319,11 +319,35 @@ function renderShinganRace() {
   if (typeof showInfoPopup === "function") showInfoPopup("最後の一面", "<p>決戦の画面を読み込めませんでした。ページを読み込み直してください。進行と準備の記録は残っています。</p>");
 }
 
+// 竜ごとの線アイコン（データの ic 絵文字は残し、描く時だけ置き換える／表示のみ・2026-12-06）。
+//   goka＝火・raiou＝雷・souten＝雲・yomi＝波・phenix＝羽根（不死鳥）・fugaku＝岩峰・glaze＝氷・poro＝しずく。
+const SG_DRAGON_GI = { goka: "flame", raiou: "zap", souten: "cloud", yomi: "waves", phenix: "feather", fugaku: "mountain", glaze: "snow", poro: "droplet" };
+function _sgDGi(id, cls) {
+  const d = SHINGAN_ROSTER.find(x => x.id === id);
+  if (typeof gi !== "function" || !SG_DRAGON_GI[id]) return d ? d.ic : "";
+  return `<span class="sg-dgi sg-dgi--${id}">${gi(SG_DRAGON_GI[id], cls)}</span>`;
+}
+const _sgG = (e, fb) => (typeof _skGi === "function" ? _skGi(e, fb) : e);
+if (typeof _skGiCss === "function") _skGiCss("gi-shingan",
+  ".sg-dgi{display:inline-flex;align-items:center;justify-content:center;width:1.55em;height:1.55em;border-radius:50%;color:#f4ecff;" +
+    "background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.22),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.28);vertical-align:-.4em}" +
+  ".sg-dgi .gi{width:.95em;height:.95em;vertical-align:0}" +
+  ".sg-dgi--goka{color:#ff9a6a;border-color:rgba(255,154,106,.55)}.sg-dgi--raiou{color:#ffe36a;border-color:rgba(255,227,106,.55)}" +
+  ".sg-dgi--souten{color:#cfe6ff;border-color:rgba(207,230,255,.55)}.sg-dgi--yomi{color:#7ec8ff;border-color:rgba(126,200,255,.55)}" +
+  ".sg-dgi--phenix{color:#ffb070;border-color:rgba(255,176,112,.55)}.sg-dgi--fugaku{color:#d8c6a2;border-color:rgba(216,198,162,.55)}" +
+  ".sg-dgi--glaze{color:#bff4ff;border-color:rgba(191,244,255,.55)}.sg-dgi--poro{color:#8fd8ff;border-color:rgba(143,216,255,.55)}" +
+  ".sg-d-ic .sg-dgi{width:100%;height:100%;font-size:20px;border:none;background:none}.sg-d-ic>.gi{width:22px;height:22px;color:#7a6c94}" +
+  ".sg-title .gi{width:.95em;height:.95em;vertical-align:-.12em;margin-right:4px}" +
+  ".sg-cleared .gi,.sg-need .gi{width:1.2em;height:1.2em;vertical-align:-.25em;margin-right:3px;color:var(--gold-bright,#ffd877)}" +
+  ".sg-d-tx small .gi{width:1em;height:1em;vertical-align:-.15em}.sg-d-tx small .sg-dgi{width:1.4em;height:1.4em;vertical-align:-.4em}" +
+  ".sg-run{display:flex;align-items:center;justify-content:center;gap:7px}.sg-run .gi{width:18px;height:18px}" +
+  ".sg-pred-h .gi{width:1.1em;height:1.1em;vertical-align:-.2em;margin-right:3px}" +
+  ".sg-bet-d i{display:inline-flex}.sg-row .ic{display:inline-flex}");
 // 旧保存の計算・検証用。正式の入口から能力調整パズルへは進まない。
 function renderShinganLegacyStudy() {
   if (!shinganUnlocked()) {
-    if (typeof showInfoPopup === "function") showInfoPopup("☄️ ？？？",
-      `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>まだ視えない</b><small>第5話を読み、総資産10億（または絶滅メーターを押し切る）に届いた者だけが、この舞台に立てる。</small></div></div>`);
+    if (typeof showInfoPopup === "function") showInfoPopup(_sgG("☄") + " ？？？",
+      `<div class="mm-row"><span class="mm-ic">${_sgG("🔒")}</span><div><b>まだ視えない</b><small>第5話を読み、総資産10億（または絶滅メーターを押し切る）に届いた者だけが、この舞台に立てる。</small></div></div>`);
     if (state.ui.screen !== "home") renderHome();
     return;
   }
@@ -337,17 +361,17 @@ function renderShinganLegacyStudy() {
   const head = el("div", "sg-head");
   head.innerHTML =
     `<div class="late-vista late-vista--arena"><img src="images/story/late/arena_before_dawn.webp" alt="夜明けを待つ聖龍レース場" onerror="this.remove()"><span>終章 ─ 最後の舞台</span></div>` +
-    `<div class="sg-title">☄️ 神眼レース</div>` +
+    `<div class="sg-title">${_sgG("👁")}神眼レース</div>` +
     `<div class="sg-sub">決着の視える眼に、決着の無い結末を。</div>` +
     `<div class="sg-rule">スカウトしてきた<b>最高クラスの七頭</b>と、<b>相棒のポロ</b>。竜舎で説得して鍛え上げろ。<br>` +
     `徹夜の赤い目で、ミミはレース結果を<b>ある程度予想できる</b>。<br>` +
     `<b>セレスティアが当てられない組み合わせ</b>になったら、勝負を挑め。</div>`;
   app.appendChild(head);
-  if (sg.cleared) app.appendChild(el("div", "sg-cleared", "👁️‍🗨️ 神眼は破られた — クリア済み（何度でも予想できます）"));
+  if (sg.cleared) app.appendChild(el("div", "sg-cleared", _sgG("👁") + "神眼は破られた — クリア済み（何度でも予想できます）"));
 
   // ── 8頭：スカウト状態と訓練 ──
   const allIn = shinganAllScouted();
-  if (!allIn) app.appendChild(el("div", "sg-need", "🐲 出走には<b>8頭全員のスカウト</b>が必要です。足りない竜は各ロケーションで心を通わせてこよう。"));
+  if (!allIn) app.appendChild(el("div", "sg-need", _sgG("🐲") + "出走には<b>8頭全員のスカウト</b>が必要です。足りない竜は各ロケーションで心を通わせてこよう。"));
   const list = el("div", "sg-list");
   SHINGAN_ROSTER.forEach(d => {
     const ok = shinganScouted(d.id);
@@ -355,11 +379,11 @@ function renderShinganLegacyStudy() {
     const ab = shinganAb(d.id);
     let h =
       `<button class="sg-card-h">` +
-      `<span class="sg-d-ic">${ok ? `<img class="sg-dragon-portrait" src="images/dragons/${d.id}.png" alt="" onerror="this.replaceWith(document.createTextNode('${d.ic}'))">` : "❔"}</span>` +
+      `<span class="sg-d-ic">${ok ? `<img class="sg-dragon-portrait" src="images/dragons/${d.id}.png" alt="" onerror="this.outerHTML=this.dataset.fb" data-fb="${_sgDGi(d.id).replace(/"/g, "&quot;")}">` : _sgG("❔")}</span>` +
       `<span class="sg-d-tx"><b>${ok ? _sgName(d.id) : "？？？"}</b>` +
       `<small>${ok ? `${d.q} — ${d.qd}`
-        : (d.id === "poro" ? "🔒 まだ出会っていない相棒（島のどこかで泣いている）"
-                           : `🔒 この竜のスカウトが必要（${d.ic} ${d.locName}）`)}</small></span>` +
+        : (d.id === "poro" ? _sgG("🔒") + " まだ出会っていない相棒（島のどこかで泣いている）"
+                           : `${_sgG("🔒")} この竜のスカウトが必要（${_sgDGi(d.id)} ${d.locName}）`)}</small></span>` +
       `<span class="sg-d-ch">${ok ? (_sgOpen === d.id ? "▾" : "▸") : "▶"}</span></button>`;
     if (ok && _sgOpen === d.id) {
       h += `<div class="sg-train">` + SHINGAN_ABL.map((nm, k) =>
@@ -391,7 +415,7 @@ function renderShinganLegacyStudy() {
   app.appendChild(list);
 
   // ── 予想する ──
-  const runBtn = el("button", "sg-run" + (allIn ? "" : " off"), allIn ? "🔮 予想する（何度でも）" : "🔒 8頭そろったら予想できる");
+  const runBtn = el("button", "sg-run" + (allIn ? "" : " off"), allIn ? _sgG("🔮") + " 予想する（何度でも）" : _sgG("🔒") + " 8頭そろったら予想できる");
   runBtn.onclick = allIn ? () => {
     _sgLast = shinganRun(null);
     _sgChoice = null;                     // 予想し直したら挑戦の選択はリセット
@@ -404,12 +428,12 @@ function renderShinganLegacyStudy() {
     // ── ミミの予想（3つの買い方）＝タップで勝負を挑む ──
     const pr = _sgPredict(_sgLast);
     const box = el("div", "sg-pred");
-    box.appendChild(el("div", "sg-pred-h", "🔮 ミミの予想 <small>——挑む買い方を選ぶ</small>"));
+    box.appendChild(el("div", "sg-pred-h", _sgG("🔮") + "ミミの予想 <small>——挑む買い方を選ぶ</small>"));
     SG_BETS.forEach(b => {
       const arr = pr[b.k];
       const btn = el("button", "sg-bet" + (_sgChoice === b.k ? " on" : ""),
         `<span class="sg-bet-n">${b.nm}</span>` +
-        `<span class="sg-bet-d">${arr.map(r => `<i>${r.ic}</i>${r.name}`).join("")}</span>` +
+        `<span class="sg-bet-d">${arr.map(r => `<i>${_sgDGi(r.id)}</i>${r.name}`).join("")}</span>` +
         `<span class="sg-bet-s">${b.sub(arr.length)}</span>`);
       btn.onclick = () => _sgChallenge(b.k);
       box.appendChild(btn);
@@ -420,7 +444,7 @@ function renderShinganLegacyStudy() {
     const res = el("div", "sg-res");
     res.innerHTML = `<div class="sg-res-h">走らせてみた結果</div>` +
       _sgLast.rows.map(r =>
-        `<div class="sg-row${r.pos <= 3 ? " top3" : ""}"><span class="p">${r.pos}着</span><span class="ic">${r.ic}</span>` +
+        `<div class="sg-row${r.pos <= 3 ? " top3" : ""}"><span class="p">${r.pos}着</span><span class="ic">${_sgDGi(r.id)}</span>` +
         `<span class="n">${r.name}</span><span class="t">${_sgFmt(r.time)}</span>` +
         `<span class="g">${r.pos === 1 ? "—" : "+" + r.gap.toFixed(2)}</span></div>`).join("");
     app.appendChild(res);

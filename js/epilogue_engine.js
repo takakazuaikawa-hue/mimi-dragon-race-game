@@ -133,15 +133,25 @@ function epilogueDialReaction() {
 // 絶滅メーターの説明（HUDの「？」からいつでも／初表示時に一度だけ自動で開く）
 // =========================================================================
 // ★最後の段落で必ず「演出専用＝実レースの着順・オッズ・配当には一切影響しない」と明言する（[[race-math-immutable]]）。
+// 終章の記号＝線アイコン（scout_stalk.js の _skGi を共用／表示のみ・2026-12-06）。台詞の中の絵文字はそのまま。
+const _epG = (e, fb, cls) => (typeof _skGi === "function" ? _skGi(e, fb, cls) : e);
+if (typeof _skGiCss === "function") _skGiCss("gi-finale",
+  ".mm-row small .gi,.mm-row small .gi-rankbadge{width:1.05em;height:1.05em;vertical-align:-.18em;margin-right:1px}" +
+  ".fin-ic .fin-emb{display:inline-flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;color:#ffe2a0;" +
+    "background:radial-gradient(circle at 35% 30%,rgba(255,214,140,.32),rgba(40,22,8,.35) 70%);border:1.5px solid rgba(255,214,140,.7);" +
+    "box-shadow:0 0 22px -4px rgba(255,190,100,.75),inset 0 0 12px rgba(255,214,140,.2)}" +
+  ".fin-ic .fin-emb .gi{width:30px;height:30px;vertical-align:0;filter:none}.fin-ic .fin-emb .gi-rankbadge{width:34px;height:34px}" +
+  ".fin-show .fin-ic{font-size:inherit;line-height:1}" +
+  ".fin-card.finale .fin-emb{width:66px;height:66px;color:#fff1c4;border-color:#ffe49a}.fin-card.finale .fin-emb .gi{width:34px;height:34px}");
 function showEpilogueMeterHelp() {
   if (typeof showInfoPopup !== "function") return;
-  showInfoPopup("☄️ 絶滅メーターって？",
+  showInfoPopup(_epG("☄") + " 絶滅メーターって？",
     `<div class="mm-flow">▼ 1.0倍（淘汰）　…　1.05倍（いま）　…　1.1倍（安全）▲</div>` +
-    `<div class="mm-row"><span class="mm-ic">🎯</span><div><b>これは「綱引き」です</b><small>終章のあいだ、淘汰（絶滅）の圧と、あなたの積み上げが綱を引き合います。基準は<u>真ん中＝単勝1.05倍</u>。これまで手に入れた装いの節目も、最初に押し戻す力になります。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">☄️</span><div><b>淘汰（1.0倍へ）</b><small>レースを走るたび、淘汰の圧が少しずつ <u>1.0倍（絶滅）側</u> へ進みます。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">🛡️</span><div><b>開催に臨む備え</b><small>🏠暮らしの向上・👗装い・🏅的中が備えを支えます。竜との友情は、いつ築いたものも八頭の取材へ。契約だけで島の経済が救われたとはしません。装いは所持3着ごとに3、最大12で、終章以前の服も同じように数えます。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">⚔️</span><div><b>八頭の取材を、本番の開催へ</b><small>第5話を読み、ポロを含む八頭の取材がそろえば公示へ進めます。以前に得たメーター完了・到達最高資産10億の資格も残ります。どの入口でも、予言の外の読みと当日の収支を成立させるまで島の救済は確定しません。1.0倍側に振り切れても<u>仕切り直し（ゲームオーバーなし）</u>です。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">📌</span><div><b>これは演出メーターです</b><small>このゲージは物語の演出専用。<u>実際のレースの着順・オッズ・配当には一切影響しません</u>。安心して綱を引いてください。</small></div></div>`);
+    `<div class="mm-row"><span class="mm-ic">${_epG("🎯")}</span><div><b>これは「綱引き」です</b><small>終章のあいだ、淘汰（絶滅）の圧と、あなたの積み上げが綱を引き合います。基準は<u>真ん中＝単勝1.05倍</u>。これまで手に入れた装いの節目も、最初に押し戻す力になります。</small></div></div>` +
+    `<div class="mm-row"><span class="mm-ic">${_epG("☄")}</span><div><b>淘汰（1.0倍へ）</b><small>レースを走るたび、淘汰の圧が少しずつ <u>1.0倍（絶滅）側</u> へ進みます。</small></div></div>` +
+    `<div class="mm-row"><span class="mm-ic">${_epG("🛡")}</span><div><b>開催に臨む備え</b><small>${_epG("🏠")}暮らしの向上・${_epG("👗")}装い・${_epG("🏅")}的中が備えを支えます。竜との友情は、いつ築いたものも八頭の取材へ。契約だけで島の経済が救われたとはしません。装いは所持3着ごとに3、最大12で、終章以前の服も同じように数えます。</small></div></div>` +
+    `<div class="mm-row"><span class="mm-ic">${_epG("⚔")}</span><div><b>八頭の取材を、本番の開催へ</b><small>第5話を読み、ポロを含む八頭の取材がそろえば公示へ進めます。以前に得たメーター完了・到達最高資産10億の資格も残ります。どの入口でも、予言の外の読みと当日の収支を成立させるまで島の救済は確定しません。1.0倍側に振り切れても<u>仕切り直し（ゲームオーバーなし）</u>です。</small></div></div>` +
+    `<div class="mm-row"><span class="mm-ic">${_epG("📌")}</span><div><b>これは演出メーターです</b><small>このゲージは物語の演出専用。<u>実際のレースの着順・オッズ・配当には一切影響しません</u>。安心して綱を引いてください。</small></div></div>`);
 }
 // 初めてメーターが表示された時に一度だけ自動で開く（"表示時にしっかり説明"）。既読＝storyFlag "epMeterHelpSeen"。
 // VN（.dlg-overlay）や別ポップアップ（.navpop-ov）が出ている間は被せず、次回の表示時に回す。
@@ -219,8 +229,8 @@ function epPushAmount(n) {
 // ソフト失敗（絶滅に振り切れた）：詰まらせない。真ん中やや上へ戻して仕切り直し。
 function onDoomReached() {
   const e = epData(); e.cycle += 1; e.meter = Math.round(EP_CONST.RANGE * 0.65);
-  if (typeof showInfoPopup === "function") showInfoPopup("☄️ 淘汰は終わらない",
-    `<div class="mm-row"><span class="mm-ic">🌌</span><div><b>「……まだ、終わらないわ」</b><small>淘汰の圧はぶり返した。それでも、灯りはまだ消えていない。押し戻し続けよう。</small></div></div>`);
+  if (typeof showInfoPopup === "function") showInfoPopup(_epG("☄") + " 淘汰は終わらない",
+    `<div class="mm-row"><span class="mm-ic">${_epG("🌌")}</span><div><b>「……まだ、終わらないわ」</b><small>淘汰の圧はぶり返した。それでも、灯りはまだ消えていない。押し戻し続けよう。</small></div></div>`);
 }
 // =========================================================================
 // ⚔️ 竜帝の戴冠衣＝最終決戦の装束（ユーザー指定・2026-07-31）
@@ -277,11 +287,11 @@ function maybeGrantDragonRobe(onDone) {
         state.player.outfitsWon.push(EP_ROBE_ID);
       }
       epSave();
-      if (typeof showInfoPopup === "function") showInfoPopup("⚔️ 竜帝の戴冠衣を授かった",
+      if (typeof showInfoPopup === "function") showInfoPopup(_epG("⚔") + " 竜帝の戴冠衣を授かった",
         `<div class="ep-robe-reveal"><img src="images/cast/mimi/mimi_dragonrobe_default.webp" alt="島のみんなから託された竜帝の戴冠衣" onerror="this.remove()"><span>島から、あなたへ。</span></div>` +
-        `<div class="mm-row"><span class="mm-ic">👗</span><div><b>竜帝の戴冠衣</b>` +
+        `<div class="mm-row"><span class="mm-ic">${_epG("👗")}</span><div><b>竜帝の戴冠衣</b>` +
           `<small>聖龍の翼と宝玉をまとう、最上位の正装。島じゅうの職人が一枚ずつ持ち寄って仕立てた、決戦の装束。</small></div></div>` +
-        `<div class="mm-row"><span class="mm-ic">🛍️</span><div><b>着替えはモールから</b><small>「特別」の棚に並びます。最後の一戦は、この一着で。</small></div></div>` +
+        `<div class="mm-row"><span class="mm-ic">${_epG("🛍")}</span><div><b>着替えはモールから</b><small>「特別」の棚に並びます。最後の一戦は、この一着で。</small></div></div>` +
         `<div class="mm-note">※ 衣装は立ち絵が変わるだけです。レースの着順・オッズ・配当は変わりません（表示専用）。</div>`,
         typeof onDone === "function" ? () => { if (state.player === recipient) onDone(); } : undefined);
       const reveal = document.querySelector(".ep-robe-reveal");
@@ -303,8 +313,8 @@ function onFinalReady() {
       : "島の経済から編集部の取材便に乗り、竜に会いに行こう。";
     next = "最後の予想紙まで、会っておきたい竜はあと" + missing.length + "頭。" + lead;
   }
-  showInfoPopup("☄️ 開催への備え",
-    `<div class="mm-row"><span class="mm-ic">☄️</span><div><b>本番で、明日をつなぐ</b><small>積み上げた備えを、開催へ持ち込もう。島の経済を支えられるかは、未知の予想と当日の帳簿で確かめる。${next}</small></div></div>`);
+  showInfoPopup(_epG("☄") + " 開催への備え",
+    `<div class="mm-row"><span class="mm-ic">${_epG("☄")}</span><div><b>本番で、明日をつなぐ</b><small>積み上げた備えを、開催へ持ち込もう。島の経済を支えられるかは、未知の予想と当日の帳簿で確かめる。${next}</small></div></div>`);
 }
 // 最終バトルレース完走＝終章クリア→ED解放。
 function epilogueClear() {
@@ -332,8 +342,8 @@ function markGameCleared() {
     // ポロを見つけていればグルメレースも解放（仕様§7・表示専用ミニゲーム）。
     if (typeof poroFound === "function" && poroFound()) {
       setStoryFlag("poroGourmetRaceUnlocked", true);
-      if (typeof showInfoPopup === "function") showInfoPopup("🏃 ポロのグルメレース 解放！",
-        `<div class="mm-row"><span class="mm-ic">🥹</span><div><b>クリアおめでとう！</b><small>おまけに「ポロのグルメレース」が遊べるようになりました。設定のおまけ欄から、いつでもどうぞ。</small></div></div>`);
+      if (typeof showInfoPopup === "function") showInfoPopup(_epG("🏃") + " ポロのグルメレース 解放！",
+        `<div class="mm-row"><span class="mm-ic">${_epG("🥹")}</span><div><b>クリアおめでとう！</b><small>おまけに「ポロのグルメレース」が遊べるようになりました。設定のおまけ欄から、いつでもどうぞ。</small></div></div>`);
     }
     if (typeof saveGame === "function") saveGame();
     return true;
@@ -396,7 +406,7 @@ function finalShowcaseBeats() {
   const worn = typeof OUTFITS !== "undefined" && typeof currentOutfitId === "function" && OUTFITS.find(o => o.id === currentOutfitId());
   if (worn) beats.push({ ic: "👗", k: "今日の装い", v: worn.name, c: "島の夜明けを、この姿で迎えた。",
     art: typeof outfitImg === "function" ? outfitImg(worn.id, "default") : null, cutout: true });
-  if (typeof poroFound === "function" && poroFound()) beats.push({ ic: "🐉", k: "相棒と歩いた島", v: "ポロ", c: "島で出会った、わたしの相棒。", art: "images/cast/stand/poro.webp", cutout: true });
+  if (typeof poroFound === "function" && poroFound()) beats.push({ ic: "🐉", gi: "droplet", k: "相棒と歩いた島", v: "ポロ", c: "島で出会った、わたしの相棒。", art: "images/cast/stand/poro.webp", cutout: true });
   const vlv = p.villageLevel || (p.village && p.village.level) || 1;
   // ★旧称「村レベル」→称号で見せる（LIVING_RANKS）。数字より「どんな暮らしか」が伝わる。
   const _vrk = (typeof LIVING_RANKS !== "undefined") ? LIVING_RANKS[vlv-1] : null;
@@ -444,7 +454,9 @@ function playFinalShowcase() {
       for (const field of ["ic", "k", "v", "c"]) {
         const line = document.createElement("div");
         line.className = "fin-" + field;
-        line.textContent = b[field];
+        // 記号だけは線アイコンの紋に（ic はこのファイルで決めた固定の記号＝外の文字は混ざらない）。値と文は文字のまま。
+        if (field === "ic" && typeof gi === "function") line.innerHTML = '<span class="fin-emb">' + (b.gi ? gi(b.gi) : _epG(b.ic)) + '</span>';
+        else line.textContent = b[field];
         card.appendChild(line);
       }
       void card.offsetWidth; card.classList.add("in");

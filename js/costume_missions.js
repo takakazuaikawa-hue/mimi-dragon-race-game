@@ -29,7 +29,7 @@ var COSTUME_MISSIONS = [
   //   ステップは**実在する id しか書かない**（spotsSeen＝ui_konron_map のスポットid／
   //   MEALS の id／scoutedRoster()／player.wins）。存在しないキーを書くと永久に未達成になる。
   {
-    outfit: "sukanpin", icon: "🥖", name: "素寒貧ミミ",
+    outfit: "sukanpin", icon: "🥖", gi: "food", name: "素寒貧ミミ",
     cg: "images/cg/cg_sukanpin.webp",
     kicker: "はじまりの記録",
     steps: [
@@ -40,7 +40,7 @@ var COSTUME_MISSIONS = [
     line: "なんにも無かった日のこと、忘れないでおきますね。"
   },
   {
-    outfit: "leonmall", icon: "👗", name: "モールでお買い物",
+    outfit: "leonmall", icon: "👗", gi: "bag", name: "モールでお買い物",
     cg: "images/cg/cg_leonmall.webp",
     kicker: "おでかけの記録",
     steps: [
@@ -51,7 +51,7 @@ var COSTUME_MISSIONS = [
     line: "買いすぎた。……でも、後悔はしてないですっ。"
   },
   {
-    outfit: "swimsuitCHEAP", icon: "🏖", name: "お手頃水着",
+    outfit: "swimsuitCHEAP", icon: "🏖", gi: "waves", name: "お手頃水着",
     cg: "images/cg/cg_swimsuitCHEAP.webp",
     kicker: "夏の記録",
     steps: [
@@ -62,7 +62,7 @@ var COSTUME_MISSIONS = [
     line: "海、しょっぱい。……でも、すきっ。"
   },
   {
-    outfit: "tarzan", icon: "🌿", name: "野生児ターザン",
+    outfit: "tarzan", icon: "🌿", gi: "leaf", name: "野生児ターザン",
     cg: "images/cg/cg_tarzan.webp",
     kicker: "奥地の記録",
     steps: [
@@ -73,7 +73,7 @@ var COSTUME_MISSIONS = [
     line: "奥は、こわい。こわいけど……見たいんです。"
   },
   {
-    outfit: "newspaper", icon: "📰", name: "予想新聞ドレス",
+    outfit: "newspaper", icon: "📰", gi: "scroll", name: "予想新聞ドレス",
     cg: "images/cg/cg_newspaper.webp",
     kicker: "予想家の記録",
     steps: [
@@ -84,7 +84,7 @@ var COSTUME_MISSIONS = [
     line: "読めた日の新聞は、捨てられないんですよ。"
   },
   {
-    outfit: "taipei", icon: "🏮", name: "台北チャイナドレス",
+    outfit: "taipei", icon: "🏮", gi: "moon", name: "台北チャイナドレス",
     cg: "images/cg/cg_taipei.webp",
     kicker: "夜市の記録",
     steps: [
@@ -95,7 +95,7 @@ var COSTUME_MISSIONS = [
     line: "夜のお店は、灯りがごちそうですね。"
   },
   {
-    outfit: "darapike", icon: "🛋", name: "もこもこルームウェア",
+    outfit: "darapike", icon: "🛋", gi: "home", name: "もこもこルームウェア",
     cg: "images/cg/cg_darapike.webp",
     kicker: "おうちの記録",
     steps: [
@@ -106,7 +106,7 @@ var COSTUME_MISSIONS = [
     line: "今日はもう、どこにも行きません。"
   },
   {
-    outfit: "dragonrobe", icon: "🐉", name: "竜帝の戴冠衣",
+    outfit: "dragonrobe", icon: "🐉", gi: "crown", name: "竜帝の戴冠衣",
     cg: "images/cg/cg_dragonrobe.webp",
     kicker: "たどりついた記録",
     steps: [
@@ -143,7 +143,8 @@ function costumeMissionCheck(outfitId) {
     cg[outfitId] = 1;
     if (typeof saveGame === "function") saveGame();
     if (typeof showLifeCutin === "function") {
-      showLifeCutin({ branch: "attire", icon: m.icon || "👗", title: "ご褒美の一枚絵「" + m.name + "」" });
+      // icon は showLifeCutin が線アイコンに直す（mmGi）。対応のある記号＝👗（装い）を渡す。
+      showLifeCutin({ branch: "attire", icon: "👗", title: "ご褒美の一枚絵「" + m.name + "」" });
     }
   } catch (e) {}
   return true;
@@ -162,13 +163,35 @@ function costumeMissionHtml(outfitId) {
   var got = costumeCgGot(outfitId);
   var rows = m.steps.map(function (s) {
     var ok = false; try { ok = !!s.done(); } catch (e) {}
-    return '<div class="cm-step' + (ok ? " ok" : "") + '"><span>' + (ok ? "✓" : "・") + '</span>' + s.t + '</div>';
+    return '<div class="cm-step' + (ok ? " ok" : "") + '"><span class="cmx-ck">' + (ok ? _cmGi("check") : "") + '</span>' + s.t + '</div>';
   }).join("");
+  var nOk = 0; m.steps.forEach(function (s) { try { if (s.done()) nOk++; } catch (e) {} });
   return '<div class="cm-box' + (got ? " got" : "") + '">' +
-    '<div class="cm-h">' + (m.icon || "👗") + ' ' + m.kicker + '</div>' + rows +
-    (got ? '<button class="cm-open" data-cg="' + m.outfit + '">🖼 ご褒美の一枚絵を見る</button>' : "") +
+    '<div class="cm-h"><span class="cmx-seal">' + (_cmGi(m.gi || "shirt") || m.icon) + '</span><span class="cmx-k">' + m.kicker + '</span>' +
+      '<span class="cmx-n">' + (got ? _cmGi("award") + "達成" : nOk + " / " + m.steps.length) + '</span></div>' + rows +
+    (got ? '<button class="cm-open" data-cg="' + m.outfit + '">' + _cmGi("palette") + 'ご褒美の一枚絵を見る</button>' : "") +
     '</div>';
 }
+// 記号は gi() の線アイコン（js/ui_icons.js）。見た目はここで一度だけ差し込む（style.css は触らない）。
+function _cmGi(n) { return (typeof gi === "function" && n) ? gi(n) : ""; }
+(function () {
+  try {
+    if (typeof document === "undefined" || document.getElementById("gi-costume-missions")) return;
+    var st = document.createElement("style"); st.id = "gi-costume-missions";
+    st.textContent =
+      ".cm-h{display:flex;align-items:center;gap:7px;padding-bottom:6px;margin-bottom:6px;border-bottom:1px dashed #e6d3a8}" +
+      ".cmx-seal{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;border-radius:50%;color:#a8741a;background:#f6e6bf;border:1px solid #e0c27a}" +
+      ".cmx-seal .gi{width:14px;height:14px;vertical-align:0}" +
+      ".cmx-k{flex:1;min-width:0}" +
+      ".cmx-n{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;color:#b79a5e;font-variant-numeric:tabular-nums}.cmx-n .gi{width:13px;height:13px;vertical-align:0}" +
+      ".cm-box.got .cmx-n{color:#2f9e5e}.cm-box.got .cmx-seal{color:#fff;background:linear-gradient(135deg,#e8b64f,#d9a441);border-color:#c28a2a}" +
+      ".cm-step{display:flex;align-items:center;gap:7px}" +
+      ".cm-step span.cmx-ck{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;flex:none;border-radius:50%;border:1.5px solid #d8c69c;background:#fff}" +
+      ".cm-step.ok span.cmx-ck{color:#fff;background:#2f9e5e;border-color:#2f9e5e}.cmx-ck .gi{width:10px;height:10px;stroke-width:3;vertical-align:0}" +
+      ".cm-open{display:flex;align-items:center;justify-content:center;gap:7px}.cm-open .gi{width:16px;height:16px;vertical-align:0}";
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+})();
 // ご褒美CGのビューア（タップで閉じる・表示専用）
 function costumeCgOpen(outfitId) {
   var m = costumeMissionOf(outfitId); if (!m || !costumeCgGot(outfitId)) return;

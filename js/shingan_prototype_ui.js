@@ -161,7 +161,7 @@
     if (close) close.onclick = () => dialog.close();
   }
   function renderPreparation() {
-    const v = view(), symbols = { harbor: "⚓", market: "灯", scout: "竜" }, labels = { harbor: "港", market: "市場", scout: "取材" };
+    const v = view(), symbols = { harbor: "港", market: "灯", scout: "竜" }, labels = { harbor: "港", market: "市場", scout: "取材" };
     const done = Object.values(game.prepared).filter(Boolean).length;
     app.innerHTML = '<section class="island-view"><img src="images/story/late/island_pressure.webp" alt="星空の下で灯りを守る島" style="filter:brightness(' + (1 + done * .05) + ')">' +
       '<div class="island-title"><h2>この島で、迎えよう。</h2><p>港に人を、市場に灯りを。<br>竜たちを知る記録も、最後の紙面の力になる。</p></div>' +
