@@ -63,6 +63,7 @@ function renderAssets() {
   const level = Math.max(0, Math.min(a.unlockedLifeStages || 0, 5));
   const st = lifeTreeStats();
   const app = beginScreen();
+  app.classList.add("lv-page");   // 暮らしの画面群＝ランプの灯る木の部屋（2026-12-08）
   // ★2026-12-08：紙面（lr-page・クリーム地）はやめ、ほかの暮らしの画面と同じ暗い金にそろえた（画面ごとに地の色が変わるのを解消）。
   //   紙面に戻すなら次の行を生かす： app.classList.add("lr-page");
   const _h2 = el("h2", null, `暮らしと資産 <button class="info-q" title="お金のしくみ">？</button>`);
@@ -378,6 +379,7 @@ function renderActiveSkills() {
   if (!state.player.activeSkills) state.player.activeSkills = {};
   const as = state.player.activeSkills;
   const app = beginScreen();
+  app.classList.add("lv-page");   // 暮らしの画面群＝ランプの灯る木の部屋（2026-12-08）
   app.appendChild(el("h2", null, "習い事（アクティブスキル）"));
 
   // ── 師範ボード（章連動・表示のみ）：誰に何を教わるかが物語と繋がる ──
@@ -539,6 +541,7 @@ function renderLifeTree() {
   recomputeAssets(state);
   const st = lifeTreeStats();
   const app = beginScreen();   // 上部に「← 暮らし」が付く
+  app.classList.add("lv-page");   // 暮らしの画面群＝ランプの灯る木の部屋（2026-12-08）
   app.appendChild(el("h2", null, "くらしスキルツリー"));
   app.appendChild(el("div", "as-hint2", `解放 <b>${st.unlockedCount}</b>/${st.totalNodes} ／ いま取れる <b>${st.readyCount}</b>　<span class="as-hint">レースで稼いだコインで、ひとつずつ暮らしを買っていく</span>`));
 
@@ -710,6 +713,7 @@ function renderLifeCollection() {
   const a = state.assets;
   const level = Math.max(0, Math.min(a.unlockedLifeStages || 0, 5));
   const app = beginScreen();   // 上部に「← 暮らし」
+  app.classList.add("lv-page");   // 暮らしの画面群＝ランプの灯る木の部屋（2026-12-08）
   app.appendChild(el("h2", null, "生活資産コレクション"));
   const owned = LIFE_ASSETS.filter(it => isLifeAssetUnlocked(state, it, level)).length;
   app.appendChild(el("div", "as-hint2", `所持 <b>${owned} / ${LIFE_ASSETS.length}</b>　<span class="as-hint">${gi("cart")}＝コインで購入可／Lv＝資産段階で自動解放</span>`));
