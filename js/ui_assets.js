@@ -63,7 +63,8 @@ function renderAssets() {
   const level = Math.max(0, Math.min(a.unlockedLifeStages || 0, 5));
   const st = lifeTreeStats();
   const app = beginScreen();
-  app.classList.add("lr-page");   // J-URBAN風の紙質感はこの画面だけに限定（他画面のas-entry/as-breakは不変）。
+  // ★2026-12-08：紙面（lr-page・クリーム地）はやめ、ほかの暮らしの画面と同じ暗い金にそろえた（画面ごとに地の色が変わるのを解消）。
+  //   紙面に戻すなら次の行を生かす： app.classList.add("lr-page");
   const _h2 = el("h2", null, `暮らしと資産 <button class="info-q" title="お金のしくみ">？</button>`);
   _h2.querySelector(".info-q").onclick = () => showMoneyMap();
   app.appendChild(_h2);
