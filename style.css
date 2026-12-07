@@ -11128,3 +11128,27 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 .lt-cutin-ic .gi { width: 64px; height: 64px; padding: 14px; box-sizing: border-box; border-radius: 50%; vertical-align: middle;
   color: #fff8e0; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--bc,#e6b24a) 70%, #fff), var(--bc,#e6b24a) 70%, color-mix(in srgb, var(--bc,#e6b24a) 60%, #000));
   box-shadow: 0 0 0 3px rgba(255,255,255,.55), 0 6px 18px rgba(0,0,0,.45); }
+
+/* ══ モールの冒険：文字の段（2026-12-08・ここが決め所。上の個別指定より後に置いて勝たせる） ══
+   ユーザー「文字読みにくいね」。9〜11pxの補足が多く、実写調の明るい絵の上では地に溶けていた。
+   段：補足 11.5px（下限）／札・ラベル 12.5px／本文・案内 13.5px／押す所の名前 13px以上。
+   絵の上に重なる文字は、暗いすりガラスの帯＋白文字＋影で地から切り離す。 */
+.rh-g b { font-size: 12px; }
+.rh-g small { font-size: 11px; opacity: .9; }
+.rh-p { font-size: 12px; }
+.rh-p small, .rpg-runhead2 .rh-p small { font-size: 11px; opacity: .9; }
+.hd-pill-k { font-size: 10.5px; }   /* 上の帯の「ランク」など：全画面共通の札 */
+.rpg-runhead2 .rh-top .rpg-chip { font-size: 12.5px; }
+.rpg-me .me-stat i { font-size: 11.5px; color: #cdbfe6; }
+.rpg-act .act-sub, .rpg-deck-skills .rpg-act .act-sub { font-size: 11px; color: rgba(255,255,255,.9); }
+.rpg-deck-sub.chips .rpg-chip .act-n, .rpg-deck-sub .rpg-act .act-n { font-size: 12.5px; }
+.rpg-deck-sub.chips .rpg-chip .chip-badge { font-size: 11px; }
+.rpg-logline { font-size: 13.5px; }
+.rpg-log.ov .rpg-logline { font-size: 13px; color: #fff; background: rgba(10,8,18,.78); padding: 4px 10px; border-radius: 8px;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); text-shadow: 0 1px 2px rgba(0,0,0,.6); box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+.rpg-log.ov .rpg-logline.good { color: #c8ffd6; }
+.rpg-log.ov .rpg-logline.bad { color: #ffc4d0; }
+.rpg-shop-hint { font-size: 13.5px; color: #fff; background: rgba(12,8,20,.86); border: 1px solid rgba(255,200,120,.65);
+  animation: none; text-shadow: 0 1px 2px rgba(0,0,0,.6); box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+.rpg-shop-hint .gi { color: #ffc978; }
+@media (max-width: 380px) { .rh-p { font-size: 11.5px; } }

@@ -264,6 +264,137 @@
     window.MALL3D_FPS = Math.round((gate.n * 1000 / gate.acc) * 10) / 10;   // 目安の記録のみ
   }
 
+  // ── 実写調の一枚絵（2026-12-08）────────────────────────────────
+  //   箱に壁・床・天井を貼る方式は「模型の箱」に見えた（ユーザー：安っぽい／実写のような美しさが欲しい）。
+  //   場所の形（まっすぐ／左右の横道／十字／行き止まりの店先／階段）ごとに一枚絵を持ち、
+  //   進む＝消失点へ寄るドリー、曲がる＝横へのパン、で切り替える。光の筋・舞うほこり・にじみ・色調はプログラムで足す。
+  //   一枚絵がそろっていない階は従来の描き方のまま（壊さない）。
+  var PH_V = "20261208a", PH_DIR = "images/rpg/view/";
+  var PH_SETS = { beach: 1, pool: 1, gourmet: 1, sea: 1, luxe: 1, depart: 1, fes: 1, sunset: 1, tower: 1 };                     // 一枚絵がそろった階
+  var phCache = {};
+  var PH_GRADE = { beach: [255, 214, 160], pool: [190, 230, 255], gourmet: [255, 150, 90], sea: [90, 190, 255], luxe: [255, 200, 220],
+                   depart: [200, 160, 255], fes: [255, 140, 120], sunset: [255, 150, 120], tower: [130, 150, 255] };
+  function phImg(slug, shape) {
+    if (!TEX_OK || !PH_SETS[slug]) return null;
+    var key = slug + "_" + shape, e = phCache[key];
+    if (e === undefined) {
+      e = phCache[key] = { img: null, ok: false };
+      var im = new Image(); im.decoding = "async";
+      im.onload = function () { if (im.naturalWidth > 0) { e.img = im; e.ok = true; } };
+      im.onerror = function () { e.ok = false; e.img = null; };
+      im.src = PH_DIR + key + ".webp?v=" + PH_V;
+    }
+    return e.ok ? e.img : null;
+  }
+  function phWarm(slug) { (slug === "sunset" ? ["long", "left", "right", "both", "dead"] : ["long", "left", "right", "both", "dead", "stairs"]).forEach(function (s) { phImg(slug, s); }); }
+  function phShape(scene) {
+    var c = scene.cell;
+    if (scene.ahead) for (var i = 0; i < scene.ahead.length; i++) { var a = scene.ahead[i]; if (a.kind === "stairs" && a.d <= 2) return "stairs"; }
+    if (isWall(c(1, 0))) return "dead";
+    var L = !isWall(c(0, -1)) || !isWall(c(1, -1)), R = !isWall(c(0, 1)) || !isWall(c(1, 1));
+    return L && R ? "both" : (L ? "left" : (R ? "right" : "long"));
+  }
+  var ph = { key: null, img: null, prev: null, t0: 0, kind: "", sign: 1, x: null, y: null, dir: null };
+  var phMotes = null, phBloom = null;
+  function phNow() { return (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now(); }
+  function phDraw(ctx, img, W, H, cx, cy, sc, ox, oy, alpha) {
+    if (!img || alpha <= 0) return;
+    var s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * 1.12 * sc;
+    var w = img.naturalWidth * s, h = img.naturalHeight * s;
+    ctx.save(); ctx.globalAlpha = Math.min(1, alpha);
+    ctx.drawImage(img, cx - w / 2 + ox, cy - h * 0.5 + oy, w, h);
+    ctx.restore();
+  }
+  // 戻り値：一枚絵で描いたら true（呼び手は箱の幾何を描かない）
+  function photoStage(ctx, cv, W, H, cx, cy, fi, scene, t, u) {
+    var slug = TEX_SLUG[fi] || "tower";
+    if (!PH_SETS[slug] || !TEX_OK) return false;
+    phWarm(slug);
+    var shape = phShape(scene); if (slug === "sunset" && shape === "stairs") shape = "long";   // 屋上に上り階段は無い
+    var img = phImg(slug, shape);
+    if (!img) {                                   // 読み込み中：前の絵があればそれを、無ければ暗い霞（箱の描き方に落とさない）
+      if (ph.img && ph.slug === slug) return drawStill();
+      var hzl = PH_GRADE[slug] || [40, 40, 60];
+      ctx.fillStyle = "#06070c"; ctx.fillRect(0, 0, W, H);
+      var lg0 = ctx.createRadialGradient(cx, cy, 2, cx, cy, H * 0.6);
+      lg0.addColorStop(0, "rgba(" + hzl[0] + "," + hzl[1] + "," + hzl[2] + ",0.35)"); lg0.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = lg0; ctx.fillRect(0, 0, W, H);
+      ph.key = null; ph.prev = null; ph.kind = "fade"; ph.t0 = phNow(); ph.slug = slug;
+      return true;
+    }
+    var R = (typeof RPG !== "undefined" && RPG) ? RPG : {};
+    var key = slug + ":" + shape + ":" + R.px + "," + R.py + "," + R.dir, now = phNow();
+    if (key !== ph.key) {
+      if (ph.key && ph.slug === slug) {
+        ph.prev = ph.img;
+        if (R.dir !== ph.dir) { ph.kind = "turn"; ph.sign = (((R.dir - ph.dir) + 4) % 4 === 1) ? 1 : -1; }
+        else if (R.px !== ph.x || R.py !== ph.y) { ph.kind = "step"; }
+        else { ph.kind = "fade"; }
+        ph.t0 = now;
+      } else { ph.prev = null; ph.kind = "fade"; ph.t0 = now; }
+      ph.key = key; ph.img = img; ph.slug = slug; ph.x = R.px; ph.y = R.py; ph.dir = R.dir;
+    }
+    return drawStill();
+
+    function drawStill() {
+      var tt = (typeof t === "number" ? t : now) / 1000;
+      var br = 1 + 0.006 * Math.sin(tt / 1.9), sx = Math.sin(tt / 2.7) * W * 0.004, sy = Math.sin(tt / 3.3) * H * 0.003;
+      var dur = ph.kind === "turn" ? 520 : 480, p = Math.min(1, (now - ph.t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+      if (p < 1 && ph.prev && ph.kind === "step") {
+        // ドリー：今の絵が消失点へ迫りながら抜け、次の絵が奥から寄ってくる（＋流れのにじみ）
+        phDraw(ctx, ph.prev, W, H, cx, cy, br * (1 + 0.5 * e), sx, sy, 1 - e);
+        phDraw(ctx, ph.prev, W, H, cx, cy, br * (1 + 0.62 * e), sx, sy, (1 - e) * 0.35);
+        phDraw(ctx, ph.img, W, H, cx, cy, br * (0.9 + 0.1 * e), sx, sy, Math.min(1, e * 1.25));
+      } else if (p < 1 && ph.prev && ph.kind === "turn") {
+        // パン：首を振るように横へ流す
+        var off = W * 1.08 * e * ph.sign;
+        phDraw(ctx, ph.prev, W, H, cx, cy, br * 1.03, sx - off, sy, 1 - e * 0.4);
+        phDraw(ctx, ph.img, W, H, cx, cy, br * 1.03, sx + W * 1.08 * ph.sign - off, sy, 0.6 + e * 0.4);
+      } else {
+        phDraw(ctx, ph.img, W, H, cx, cy, br, sx, sy, ph.kind === "fade" && ph.prev ? 1 : Math.min(1, 0.15 + e));
+        if (p < 1 && ph.kind === "fade" && ph.prev) phDraw(ctx, ph.prev, W, H, cx, cy, br, sx, sy, 1 - e);
+      }
+      if (p < 1) { var wb = Math.sin(p * Math.PI) * H * 0.008; ctx.drawImage(cv, 0, 0, W, H, 0, wb, W, H); }   // 歩きの上下
+
+      var gr = PH_GRADE[slug] || [255, 220, 180];
+      // 色調：フロアの光の色をうっすら（ソフトライト）
+      ctx.save(); ctx.globalCompositeOperation = "soft-light"; ctx.globalAlpha = 0.22;
+      ctx.fillStyle = "rgb(" + gr[0] + "," + gr[1] + "," + gr[2] + ")"; ctx.fillRect(0, 0, W, H); ctx.restore();
+      // 光の筋：上から斜めに差し込む3本（ゆっくり揺れる）
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      for (var b = 0; b < 3; b++) {
+        var x0 = W * (0.58 + b * 0.16) + Math.sin(tt * 0.35 + b * 2.1) * W * 0.03, wd = W * (0.05 + b * 0.025);
+        var a = 0.055 + 0.03 * Math.sin(tt * 0.6 + b * 1.7);
+        var lg = ctx.createLinearGradient(x0, 0, x0 - W * 0.32, H);
+        lg.addColorStop(0, "rgba(" + gr[0] + "," + gr[1] + "," + gr[2] + "," + a.toFixed(3) + ")");
+        lg.addColorStop(0.75, "rgba(" + gr[0] + "," + gr[1] + "," + gr[2] + ",0)");
+        ctx.fillStyle = lg; ctx.beginPath();
+        ctx.moveTo(x0 - wd * 0.3, -2); ctx.lineTo(x0 + wd * 0.3, -2); ctx.lineTo(x0 - W * 0.32 + wd * 1.6, H); ctx.lineTo(x0 - W * 0.32 - wd * 1.6, H); ctx.closePath(); ctx.fill();
+      }
+      // 舞うほこり／光の粒（手前は大きくぼかす）
+      if (!phMotes) { phMotes = []; for (var m = 0; m < 46; m++) phMotes.push({ x: Math.random(), y: Math.random(), z: Math.random(), s: Math.random() * 6.28, v: 0.004 + Math.random() * 0.012 }); }
+      for (var k = 0; k < phMotes.length; k++) {
+        var q = phMotes[k], mx = ((q.x + Math.sin(tt * 0.3 + q.s) * 0.02 + tt * q.v * 0.3) % 1) * W, my = ((q.y - tt * q.v + 10) % 1) * H;
+        var rr = (0.6 + q.z * q.z * 5.5) * u, al = (0.10 + 0.25 * (0.5 + 0.5 * Math.sin(tt * 1.3 + q.s))) * (q.z > 0.85 ? 0.35 : 1);
+        var mg = ctx.createRadialGradient(mx, my, 0, mx, my, rr * 2.2);
+        mg.addColorStop(0, "rgba(255,246,225," + al.toFixed(3) + ")"); mg.addColorStop(1, "rgba(255,246,225,0)");
+        ctx.fillStyle = mg; ctx.fillRect(mx - rr * 2.2, my - rr * 2.2, rr * 4.4, rr * 4.4);
+      }
+      ctx.restore();
+      // にじみ（明るい所をやわらかく広げる＝実写レンズの光）
+      try {
+        if (!phBloom) phBloom = document.createElement("canvas");
+        var bw = Math.max(16, W / 10 | 0), bh = Math.max(16, H / 10 | 0);
+        if (phBloom.width !== bw || phBloom.height !== bh) { phBloom.width = bw; phBloom.height = bh; }
+        var bx = phBloom.getContext("2d"); bx.imageSmoothingEnabled = true; bx.drawImage(cv, 0, 0, bw, bh);
+        ctx.save(); ctx.globalCompositeOperation = "screen"; ctx.globalAlpha = 0.20; ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(phBloom, 0, 0, W, H); ctx.restore();
+      } catch (e2) {}
+      return true;
+    }
+  }
+
   function drawDungeon3D(cv, scene, t) {
     fit(cv);
     fpsGate(typeof t === "number" ? t : 0);
@@ -285,6 +416,8 @@
     var hzLight = lit && (hz[0] + hz[1] + hz[2]) > 450;   // 明るい霞のフロア
     var hzc = "rgba(" + hz[0] + "," + hz[1] + "," + hz[2] + ",";
 
+    var photo = photoStage(ctx, cv, W, H, cx, cy, fi, scene, t, u);
+    if (!photo) {
     // ── 背景＝黒い部屋。床/天井をうっすらグラデ、消失点に微かな発光。
     ctx.clearRect(0, 0, W, H);
     var sky = ctx.createLinearGradient(0, 0, 0, H);
@@ -371,11 +504,26 @@
       }
     }
 
+    }   // if (!photo)
+
     // ── 前方アイコン（宝箱/階段/出口/ボス）＝ビルボード（発光付き）
     var icons = { treasure: "📦", stairs: "🛗", boss: "🎡", exit: "🚪", wall: null, floor: null };
     if (!cv._noIcons && scene.ahead) {
       for (var ai = 0; ai < scene.ahead.length; ai++) {
         var it = scene.ahead[ai], ic = icons[it.kind];
+        if (photo && it.kind === "stairs") break;        // 一枚絵に階段が描いてある
+        if (photo && ic) {                                // 床に落ちる光だまり（絵の中に置かれている感じ）
+          var fo2 = opening(W, H, cx, cy, it.d), fw2 = fo2.r - fo2.l;
+          ctx.save(); ctx.globalCompositeOperation = "lighter";
+          var pg = ctx.createRadialGradient(cx, fo2.b, 1, cx, fo2.b, fw2 * 0.34);
+          pg.addColorStop(0, "rgba(255,226,150,0.55)"); pg.addColorStop(1, "rgba(255,226,150,0)");
+          ctx.fillStyle = pg; ctx.save(); ctx.translate(cx, fo2.b); ctx.scale(1, 0.32); ctx.translate(-cx, -fo2.b);
+          ctx.fillRect(cx - fw2 * 0.4, fo2.b - fw2 * 0.4, fw2 * 0.8, fw2 * 0.8); ctx.restore();
+          var cg = ctx.createLinearGradient(0, fo2.t, 0, fo2.b);
+          cg.addColorStop(0, "rgba(255,230,160,0)"); cg.addColorStop(1, "rgba(255,230,160,0.22)");
+          ctx.fillStyle = cg; ctx.fillRect(cx - fw2 * 0.09, fo2.t, fw2 * 0.18, fo2.b - fo2.t);
+          ctx.restore();
+        }
         if (it.kind === "wall") {
           if (!it.closed) break;
           // ★通行止め＝宙に浮かぶ「×」ではなく、床に立つ金の支柱と赤いロープ（2026-12-07）
@@ -412,10 +560,10 @@
 
     // ── ビネット（縁を締めて没入）
     var vg = ctx.createRadialGradient(cx, cy, H * 0.30, cx, cy, H * 0.95);
-    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, lit ? "rgba(20,12,6,0.42)" : "rgba(0,0,0,0.64)");
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, photo ? "rgba(10,6,4,0.34)" : (lit ? "rgba(20,12,6,0.42)" : "rgba(0,0,0,0.64)"));
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
     // ★奥の光のにじみ（消失点に柔らかい光を足す＝ジオラマの空気感）。テクスチャが載っている時だけ。
-    if (lit) {
+    if (lit && !photo) {
       ctx.save(); ctx.globalCompositeOperation = "lighter";
       var bl = ctx.createRadialGradient(cx, cy, 2, cx, cy, H * 0.42);
       bl.addColorStop(0, hzLight ? "rgba(255,240,210,0.30)" : "rgba(255,190,120,0.18)"); bl.addColorStop(1, "rgba(255,220,180,0)");

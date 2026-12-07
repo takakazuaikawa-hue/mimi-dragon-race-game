@@ -2676,6 +2676,7 @@ function rpgDrawBattle(cv, t) {
   // ★G1c 戦闘の舞台：フロア別の生成一枚絵があればそれを敷く。無ければ従来の手続き背景のまま。
   //   舞台（アイソメの床）とキャラの描画はこの下でそのまま走る＝数値も挙動も一切変えない。
   const _btlBg = rpgBattleBg(RPG.fi);
+  const _btlK = _btlBg ? 1.35 : 1;   // ★2026-12-08 実写の舞台は奥行きが深いぶん、キャラを大きく（埋もれない）
   if (_btlBg) {
     const iw = _btlBg.naturalWidth, ih = _btlBg.naturalHeight;
     const sc2 = Math.max(W / iw, H / ih);                 // cover（画の中身を切らずに埋める）
@@ -2746,7 +2747,7 @@ function rpgDrawBattle(cv, t) {
       if (art) {
         // ★磨き：fit-height配置ではキャンバスが160pxまで縮む（.rpg-bt-arena min-height:160）。
         //   84px固定だと高さの半分を敵が占めて構図が壊れた（ユーザー指摘）→ 高さ連動・従来値は上限。
-        const sz = Math.min(b.boss ? 104 : 84, H * (b.boss ? 0.55 : 0.42)) * (0.5 + 0.5 * intro);
+        const sz = Math.min(b.boss ? 104 : 84, H * (b.boss ? 0.55 : 0.42)) * _btlK * (0.5 + 0.5 * intro);
         const gy = s.y + off[1] - 2 + bob * 0.5 - 18 * (1 - intro);   // 足元をスロットに置く
         ctx.drawImage(art, ex - sz / 2, gy - sz, sz, sz);
       } else if (tourist) {
@@ -2780,7 +2781,7 @@ function rpgDrawBattle(cv, t) {
       // 敵の意図：攻撃＝赤い剣の紋／搦め手＝紫の状態の紋（図像が無い時は従来の絵文字）
       if (e.intent && b.phase === "cmd") {
         // 紋は敵の頭の上（絵の高さ＝上の描画と同じ式）に浮かべ、顔に重ねない
-        const it = e.intent, iy = s.y - Math.max(62, Math.min(b.boss ? 104 : 84, H * (b.boss ? 0.55 : 0.42)) + 8) + Math.sin(ph * 3 + i) * 2;
+        const it = e.intent, iy = s.y - Math.max(62, Math.min(b.boss ? 104 : 84, H * (b.boss ? 0.55 : 0.42)) * _btlK + 8) + Math.sin(ph * 3 + i) * 2;
         const ok = it.sp ? rpgCanvasGi(ctx, RPG_STATUS_GI[it.status] || "sparkles", ex, iy, 11, "rgba(128,64,196,.92)", "#ffffff")
                          : rpgCanvasGi(ctx, "swords", ex, iy, 11, "rgba(206,48,72,.92)", "#ffffff");
         if (!ok) { const ic = it.sp ? (RPG_STATUS[it.status] ? RPG_STATUS[it.status].ic : "✨") : "⚔️"; ctx.font = "17px serif"; ctx.fillText(ic, ex, iy); }
@@ -2795,7 +2796,7 @@ function rpgDrawBattle(cv, t) {
   // ★ミミの絵をデフォルメのミニキャラ（正方512・この画角向けに描き起こし）へ差し替え。
   //   以前は等身の高いVN立ち絵で、チビの敵とも斜め見下ろしの舞台とも合っていなかった（ユーザー指摘）。
   //   寸法は敵（min(84, H*0.42)）と同じ土俵に置き、主役ぶん少しだけ大きく。足元は従来どおり myy+8。
-  if (mart) { const mh = Math.min(104, H * 0.52), mw = mh * (mart.naturalWidth / mart.naturalHeight); ctx.drawImage(mart, mx - mw / 2, myy - mh + 8 + Math.sin(ph * 1.6) * 3, mw, mh); }
+  if (mart) { const mh = Math.min(104, H * 0.52) * _btlK, mw = mh * (mart.naturalWidth / mart.naturalHeight); ctx.drawImage(mart, mx - mw / 2, myy - mh + 8 + Math.sin(ph * 1.6) * 3, mw, mh); }
   else { ctx.font = "60px serif"; ctx.fillText("🐰", mx, mbobY); }
   ctx.fillStyle = "rgba(255,95,162,0.92)"; rpgRRect(ctx, mx - 22, myy + 1, 44, 18, 9); ctx.fill();
   ctx.fillStyle = "#fff"; ctx.font = "bold 12px sans-serif"; ctx.textBaseline = "middle"; ctx.fillText("ミミ", mx, myy + 10);
@@ -2815,7 +2816,21 @@ function rpgDrawBattle(cv, t) {
     for (let a = 0; a < 7; a++) { const ang = -Math.PI / 2 + (a - 3) * 0.42, ex = bx + Math.cos(ang) * s * 1.5, ey = by - s * 2.2 + Math.sin(ang) * s; poly([[bx, by - s * 2.2], [ex - s * 0.16, ey], [ex + s * 0.16, ey + s * 0.1]], rgb([40, 120, 80], k * (0.8 + a * 0.03))); }
     ctx.fillStyle = rgb([54, 140, 92], k); ctx.beginPath(); ctx.arc(bx, by - s * 2.2, s * 0.26, 0, 7); ctx.fill();
   };
-  palm(W * 0.045, H + 6, 26, 0.74); palm(W * 0.965, H + 8, 28, 0.7);
+  if (!_btlBg) { palm(W * 0.045, H + 6, 26, 0.74); palm(W * 0.965, H + 8, 28, 0.7); }   // 実写調の舞台では手描きのヤシを重ねない
+  // ★2026-12-08 実写調の舞台：キャラも同じ光の中に置く（色調を全体にかけ、光の粒を舞わせる）＝背景から浮かない
+  if (_btlBg) {
+    const GR = { beach: [255, 214, 160], pool: [190, 230, 255], gourmet: [255, 150, 90], sea: [90, 190, 255], luxe: [255, 200, 220], depart: [200, 160, 255], fes: [255, 140, 120], sunset: [255, 150, 120], tower: [130, 150, 255] }[RPG_BTL_SLUG[RPG.fi] || "tower"] || [255, 220, 180];
+    ctx.save(); ctx.globalCompositeOperation = "soft-light"; ctx.globalAlpha = 0.26; ctx.fillStyle = `rgb(${GR[0]},${GR[1]},${GR[2]})`; ctx.fillRect(0, 0, W, H); ctx.restore();
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    for (let k = 0; k < 28; k++) {
+      const sd = (k * 0.6180339) % 1, sd2 = (k * 0.381966 + 0.13) % 1, z = (k * 0.7548777) % 1;
+      const qx = ((sd + Math.sin(ph * 0.3 + k) * 0.02 + ph * 0.004 * (1 + z)) % 1) * W, qy = ((sd2 - ph * (0.006 + z * 0.01) + 10) % 1) * H;
+      const rr = 0.8 + z * z * 4.2, al = 0.10 + 0.22 * (0.5 + 0.5 * Math.sin(ph * 1.3 + k));
+      const mg = ctx.createRadialGradient(qx, qy, 0, qx, qy, rr * 2.2); mg.addColorStop(0, `rgba(255,246,225,${al.toFixed(3)})`); mg.addColorStop(1, "rgba(255,246,225,0)");
+      ctx.fillStyle = mg; ctx.fillRect(qx - rr * 2.2, qy - rr * 2.2, rr * 4.4, rr * 4.4);
+    }
+    ctx.restore();
+  }
   // ── HD-2D風ブルーム（明部を加算でにじませて発光感）
   if ("filter" in ctx) { try { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.16; ctx.filter = "blur(5px) brightness(1.32)"; ctx.drawImage(cv, 0, 0); ctx.restore(); } catch (e) {} ctx.filter = "none"; ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
   // ── UI（固定・最小限：手番はターン切替の一瞬演出で示す）
@@ -2917,7 +2932,7 @@ const _rpgBtlBgCache = {};
 function rpgBattleBg(fi) {
   const slug = RPG_BTL_SLUG[fi] || "tower";
   let img = _rpgBtlBgCache[slug];
-  if (!img) { img = _rpgBtlBgCache[slug] = new Image(); img.decoding = "async"; img.src = "images/rpg/btl/" + slug + ".webp?v=20261207hd"; }
+  if (!img) { img = _rpgBtlBgCache[slug] = new Image(); img.decoding = "async"; img.src = "images/rpg/btl/" + slug + ".webp?v=20261208a"; }
   return (img.complete && img.naturalWidth) ? img : null;
 }
 // DOM描画用（ショップ等）：同じ RPG_ENEMY_IMG 台帳を引く。未登録は手続きスプライトにフォールバック。
