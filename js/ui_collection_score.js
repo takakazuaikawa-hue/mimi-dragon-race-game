@@ -42,7 +42,9 @@ function _csRow(ic, name, got, total, g9, col) {
 function collectionScoreParts() {
   var dexTot = (typeof _gDexTotal === "function") ? _gDexTotal() : 8;
   var rows = [];
-  rows.push(["📖", "竜の図鑑", (typeof collectionSeenCount === "function") ? collectionSeenCount() : 0, dexTot, "book", "#57b1dd"]);
+  // ★分母（_gDexTotal）はポロを除くので、分子もポロを除く（全部見ると「52 / 51」になっていた）。表示のみ。
+  var _dexSeen = 0; try { var _col = state.player.collection || {}; for (var _k in _col) if (_k !== "poro" && _col[_k] && _col[_k].seen) _dexSeen++; } catch (e) {}
+  rows.push(["📖", "竜の図鑑", Math.min(_dexSeen, dexTot), dexTot, "book", "#57b1dd"]);
   var outGot = 0, outTot = 0;
   try { if (typeof OUTFITS !== "undefined") { outTot = OUTFITS.length; outGot = OUTFITS.filter(function (o) { return (typeof outfitOwned === "function") && outfitOwned(o); }).length; } } catch (e) {}
   rows.push(["👗", "晴れ着（衣装）", outGot, outTot, "shirt", "#ec7fb9"]);

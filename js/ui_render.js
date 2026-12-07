@@ -131,7 +131,7 @@ function beginScreen() {
   const screen = state.ui.screen;
   if (window.Dialogue?.refreshRaceTalk) Dialogue.refreshRaceTalk();
   const prev = _prevScreen;
-  app.classList.remove("nav-fwd", "nav-back", "nav-same", "nav-racestart", "kt-page", "lr-page", "lv-page", "hl-clip", "kiko-page", "ke-page", "yt-page", "kw-page");   // 観光(.kt-page)/暮らし(.lr-page)/紀行(.kiko-page)/メディア(.yt-page)のテーマ・ホームのはみ出しクリップ(hl-clip)を他画面へ漏らさない
+  app.classList.remove("nav-fwd", "nav-back", "nav-same", "nav-racestart", "kt-page", "lr-page", "lv-page", "ml-page", "hl-clip", "kiko-page", "ke-page", "yt-page", "kw-page");   // 観光(.kt-page)/暮らし(.lr-page)/紀行(.kiko-page)/メディア(.yt-page)のテーマ・ホームのはみ出しクリップ(hl-clip)を他画面へ漏らさない
   // ★kw-page（島歩き）を足した理由（2026-08-01・ユーザー報告「島の一枚絵が消えた」）：
   //   scene_konron.js が #app に付けたきり、誰も外していなかった。.kw-page は #app を
   //   display:flex／column にするので、島の観光ページ(.kt-page)へ戻ると **ヒーローの一枚絵が潰れる**。
@@ -1939,14 +1939,15 @@ function _tcgCardEl(d, no, entry, big, lore) {
   if (!seen) {    // 未発見＝竜のシルエット（誰かはわからない。枠でレア度だけ見える）
     card.innerHTML = `<div class="tcg-face">` +
       `<div class="tcg-top"><span class="tcg-name">？？？</span></div>` +
-      `<div class="tcg-art"><canvas width="126" height="88" data-w="126" data-h="88" data-sil="1"></canvas><span class="tcg-q">？</span></div>` +
+      `<div class="tcg-art"><canvas width="172" height="120" data-w="172" data-h="120" data-sil="1"></canvas><span class="tcg-q">？</span></div>` +
       `<div class="tcg-band"><span class="tcg-class">${rar.label}</span><span class="tcg-no">${num}</span></div>` +
       `<div class="tcg-foot"><span>未発見</span></div></div>`;
     return card;
   }
   const rc = (entry && entry.records) || {};
-  const aw = big ? 252 : 126, ah = big ? 176 : 88;
-  const traits = (d.traits || []).slice(0, 3).map(t => `<i>${t}</i>`).join("");
+  const aw = big ? 252 : 172, ah = big ? 176 : 120;   // ★2026-12-08：小さいカードも絵を大きく（一覧は2列）
+  // ★脚質（逃げ・差し…）は帯に出すので、特徴の札からは同じ語を除く（「逃げ」が二度並んでいた）。一覧は2つまで。
+  const traits = (d.traits || []).filter(t => t !== STYLE_LABEL[d.style]).slice(0, big ? 3 : 2).map(t => `<i>${t}</i>`).join("");
   card.innerHTML =
     `<div class="tcg-face">` +
       `<div class="tcg-top"><span class="tcg-name">${d.name}</span></div>` +

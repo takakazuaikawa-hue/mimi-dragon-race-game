@@ -307,6 +307,7 @@ function renderMeals() {
   const _arrived = state.ui.screen !== "meals";   // ほかの画面から来た（段タブの切替や、食べたあとの描き直しではない）
   state.ui.screen = "meals";
   const app = beginScreen();
+  app.classList.add("ml-page");   // 食事＝夜の屋台通り（提灯の灯り・2026-12-08）
   app.appendChild(el("h2", "gi-h2", `<span class="gi-h2-seal">${gi("meal")}</span>食事 ― みみの食べ歩き <img class="news-men news-men--h2" src="images/kurashi/men_gurume.webp" alt="グルメ面" onerror="this.remove()">`));
   const _mealHero = el("div", "meal-hero");   // 中身は段が確定してから入れる（下）
   app.appendChild(_mealHero);
@@ -351,7 +352,9 @@ function renderMeals() {
   const MEAL_HERO = { track: "hero_track", home: "hero_home", gourman: "hero_gourman", shinbo: "hero_shinbo" };
   const _heroFile = MEAL_HERO[_mealTab] || MEAL_HERO.track;
   // ?v は絵の版。差し替えたら進める（index.html の ?v= は画像には効かない）。
-  _mealHero.innerHTML = `<img src="images/meals/${_heroFile}.webp?v=2" alt="" decoding="async" onerror="this.closest('.meal-hero').remove()">`;
+  _mealHero.innerHTML = `<img src="images/meals/${_heroFile}.webp?v=2" alt="" decoding="async" onerror="this.closest('.meal-hero').remove()">` +
+    // ★提灯の揺らぐ灯りと、立ちのぼる湯気（CSS の層・表示のみ）
+    `<span class="meal-hero-glow" aria-hidden="true"></span><span class="meal-steam" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
   // 段タブ（アイコン＋進捗・完成は✓・未開放は🔒終章）
   const tabs = el("div", "meal-tabs");
   tiers.forEach(t => {
@@ -361,7 +364,7 @@ function renderMeals() {
     const tab = el("button", "meal-tab" + (t.id === _mealTab ? " on" : "") + (done ? " done" : "") + (locked ? " locked" : ""));
     tab.innerHTML = locked
       ? `<span class="meal-tab-ic">${gi("lock")}</span><span class="meal-tab-p">${t.id === "shinbo" ? "終章" : "100万"}</span>`
-      : `<span class="meal-tab-ic">${gi(_MEAL_TIER_GI[t.id] || "meal")}</span><span class="meal-tab-p">${done ? gi("check") : ""}${st.got}/${st.total}</span>`;
+      : `<span class="meal-tab-ic">${gi(_MEAL_TIER_GI[t.id] || "meal")}</span><span class="meal-tab-n">${({ track: "屋台めし", home: "家ごはん", gourman: "グルマン", shinbo: "しんぼ" })[t.id] || ""}</span><span class="meal-tab-p">${done ? gi("check") : ""}${st.got}/${st.total}</span>`;
     tab.onclick = locked ? (() => _lockMsg(t.id)) : () => { _mealTab = t.id; renderMeals(); };
     tabs.appendChild(tab);
   });

@@ -77,10 +77,12 @@ function renderAssets() {
   // いまのお部屋ヒーロー（J-URBAN=室内を主役に）。部屋tier=assetLevelOf(総資産)＝ホームと同じ基準（ui_home.js:185）。
   const _roomT = (typeof roomLevel === "function") ? roomLevel() : 0;
   const _hr = (new Date()).getHours(); const _dn = (_hr >= 6 && _hr < 18) ? "day" : "night";
-  const hero = el("div", "card lr-room");
+  const hero = el("div", "card lr-room lr-" + _dn);   // lr-day / lr-night＝光の演出の出し分け（CSS）
   hero.style.backgroundImage = `url('images/homebg/myroom_t${_roomT}_${_dn}.webp')`;
   hero.innerHTML =
-    `<span class="lr-room-seal">${(typeof roomName === "function") ? roomName(_roomT) : "いまのお部屋"}<b>住まい ${_roomT}</b></span>` +
+    // ★2026-12-08：「家の絵が分かりにくい」→ 札を左上の名札に（いまの家・家の名前・何段目か）。光は CSS の層（ランプ／陽ざし）。
+    `<span class="lr-room-light" aria-hidden="true"></span>` +
+    `<span class="lr-room-seal"><small>いまの家</small><b>${(typeof roomName === "function") ? roomName(_roomT) : "いまのお部屋"}</b><i>住まい ${_roomT} ／ 5</i></span>` +
     // ★お部屋のミミは、いま着ている衣装のミニ絵にする。
     //   ここは mimi_loading1_mini.png を直書きしていたため、モールで
     //   着替えても暮らし画面だけ昔の服のままだった（ユーザー指摘）。
@@ -100,6 +102,20 @@ function renderAssets() {
           `<div class="lr-room-total lr-debt">−${fmtCoins((typeof mimiDebtLeft === "function") ? mimiDebtLeft() : 0)}</div>` +
           `<div class="lr-room-p">${(typeof mimiDebtAwaitsWin === "function" && mimiDebtAwaitsWin()) ? "のこりは、1勝して返す" : "名を上げて返す"} ／ サケ立替 297万</div></div>`);
   app.appendChild(hero);
+  // ★家のはしご（2026-12-08）：住まい0〜5を小さな絵で並べ、いまの家と次の家を一目に。表示のみ（引っ越しの値段・条件は下の札のまま）。
+  try {
+    const lad = el("div", "lr-ladder");
+    for (let i = 0; i <= 5; i++) {
+      const st2 = i < _roomT ? "past" : i === _roomT ? "now" : i === _roomT + 1 ? "next" : "far";
+      const c = el("div", "lr-lad " + st2);
+      c.innerHTML = `<span class="lr-lad-img" style="background-image:url('images/homebg/myroom_t${i}_day.webp')"></span>` +
+        `<span class="lr-lad-k">${st2 === "now" ? "いま" : st2 === "next" ? "次" : "住まい" + i}</span>` +
+        `<span class="lr-lad-n">${(typeof roomName === "function") ? roomName(i) : ""}</span>`;
+      lad.appendChild(c);
+    }
+    app.appendChild(lad);
+    setTimeout(() => { try { const n = lad.querySelector(".now"); if (n) lad.scrollLeft = Math.max(0, n.offsetLeft - 12); } catch (e) {} }, 0);
+  } catch (e) {}
   // 旧「暮らしP ◇n」の枠を、資産の内訳（計算式）への入口に置き換え。
   // 残高が出るのに減らない指標を見せるより、「何がいくらで合計いくらか」を開ける方が役に立つ。
   const _roomPEl = hero.querySelector(".lr-room-p");

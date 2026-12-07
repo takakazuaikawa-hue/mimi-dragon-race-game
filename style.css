@@ -11300,3 +11300,126 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 #app.lv-page .lr-sec span { color: #ffd98f; }
 #app.lv-page .as-entry-s, #app.lv-page small { color: #e6d2b2; }
 #app.lv-page .lr-todo-ic { background: rgba(40,24,10,.5); border-color: rgba(255,214,150,.55); color: #ffdc96; }
+
+/* ── 竜図鑑のカード：2列・絵と文字を大きく（2026-12-08） ──
+   ★3列で 7.5〜10px の文字が詰まり、帯と札に同じ脚質が二度並んでいた（JS 側で重複を除去）。
+     一覧は2列にして、絵の窓を 172×120 に、文字は 10.5px 以上に。大きいカード（.big）は不変。 */
+.dex-grid.tcg { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dex-grid.tcg .tcg-card:not(.big) { padding: 5px; border-radius: 12px; }
+.dex-grid.tcg .tcg-card:not(.big) .tcg-face { border-radius: 8px; }
+.dex-grid.tcg .tcg-card:not(.big) .tcg-top { padding: 7px 8px 5px; }
+.dex-grid.tcg .tcg-card:not(.big) .tcg-name { font-size: 13.5px; letter-spacing: 0; }
+.dex-grid.tcg .tcg-card:not(.big) .tcg-art { margin: 0 6px; border-radius: 6px; }
+.dex-grid.tcg .tcg-card:not(.big) .tcg-rar { font-size: 11px; left: 5px; top: 4px; letter-spacing: 0; }
+.dex-grid.tcg .tcg-card:not(.big) .tcg-fav { font-size: 14px; top: 4px; right: 6px; }
+.dex-grid.tcg .tcg-card:not(.big) .tcg-ally { font-size: 10.5px; padding: 1px 7px; right: 5px; bottom: 5px; }
+.dex-grid.tcg .tcg-card:not(.big) .tcg-band { padding: 7px 8px 3px; font-size: 11px; gap: 5px; }
+.dex-grid.tcg .tcg-card:not(.big) .tcg-style { padding: 2px 7px; border-radius: 5px; }
+.dex-grid.tcg .tcg-card:not(.big) .tcg-traits { gap: 4px; padding: 3px 8px 0; }
+.dex-grid.tcg .tcg-card:not(.big) .tcg-traits i { font-size: 10.5px; padding: 1px 6px; border-radius: 4px; }
+.dex-grid.tcg .tcg-card:not(.big) .tcg-foot { padding: 6px 8px 7px; font-size: 10.5px; }
+.dex-grid.tcg .tcg-card:not(.big) .tcg-q { font-size: 34px; }
+/* 光が時々カードの表面を走る（全カード・ゆっくり・カードごとに時間をずらす） */
+.dex-grid.tcg .tcg-card:not(.unseen) .tcg-face::before { content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.22) 48%, rgba(255,255,255,0) 58%);
+  transform: translateX(-120%); animation: tcgSweep 7s ease-in-out infinite; animation-delay: calc(var(--i) * 370ms); }
+@keyframes tcgSweep { 0%, 78% { transform: translateX(-120%); } 92%, 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .dex-grid.tcg .tcg-card .tcg-face::before { animation: none; display: none; } }
+
+/* ── いまの家：部屋全体が見える絵・名札・光の層・家のはしご（2026-12-08） ── */
+.lr-room, .lr-page .lr-room { height: auto; aspect-ratio: 16 / 10.5; background-position: center 55%; border: 1px solid rgba(255,214,150,.35); }
+.lr-room::after { background: linear-gradient(180deg, rgba(20,12,6,.35) 0%, rgba(20,12,6,0) 26%, rgba(20,12,6,0) 55%, rgba(20,12,6,.72) 100%); }
+.lr-room-mimi { height: 72%; bottom: 0; left: 8px; }
+.lr-room-seal { left: 10px; right: auto; top: 10px; text-align: left; padding: 7px 12px 8px; border-radius: 10px; color: #fff3dc;
+  background: rgba(30,18,8,.62); border: 1px solid rgba(255,214,150,.45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 6px 16px -6px rgba(0,0,0,.6); }
+.lr-room-seal small { display: block; font-size: 10px; letter-spacing: .14em; color: #ffd98f; font-weight: 800; }
+.lr-room-seal b { font-size: 16px; color: #fffaf0; letter-spacing: .04em; }
+.lr-room-seal i { display: block; font-style: normal; font-size: 10.5px; color: #e6d2b2; margin-top: 1px; }
+.lr-room-lbl { font-size: 11px; }
+/* 光の層：夜＝左のランプが揺らぐ／昼＝窓からの陽ざしと舞う埃 */
+.lr-room-light { position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: screen; }
+.lr-night .lr-room-light { background: radial-gradient(38% 55% at 14% 52%, rgba(255,170,80,.55), rgba(255,150,60,0) 70%),
+  radial-gradient(60% 50% at 50% 100%, rgba(255,160,80,.18), transparent 70%); animation: lrLamp 3.2s ease-in-out infinite; }
+.lr-day .lr-room-light { background: linear-gradient(115deg, rgba(255,240,200,0) 30%, rgba(255,236,190,.28) 45%, rgba(255,240,200,0) 62%),
+  radial-gradient(40% 50% at 72% 30%, rgba(255,250,225,.25), transparent 70%); animation: lrSun 9s ease-in-out infinite; }
+@keyframes lrLamp { 0%, 100% { opacity: .85; } 18% { opacity: 1; } 36% { opacity: .78; } 52% { opacity: .96; } 70% { opacity: .82; } }
+@keyframes lrSun { 0%, 100% { opacity: .7; transform: translateX(-3%); } 50% { opacity: 1; transform: translateX(3%); } }
+@media (prefers-reduced-motion: reduce) { .lr-room-light { animation: none !important; } }
+/* 家のはしご */
+.lr-ladder { display: flex; gap: 8px; overflow-x: auto; margin: 10px -2px 0; padding: 2px 2px 6px; scrollbar-width: none; scroll-behavior: smooth; }
+.lr-ladder::-webkit-scrollbar { display: none; }
+.lr-lad { flex: 0 0 92px; display: flex; flex-direction: column; gap: 3px; }
+.lr-lad-img { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 8px; background-size: cover; background-position: center 55%;
+  border: 1px solid rgba(255,214,150,.25); box-shadow: 0 4px 10px -6px rgba(0,0,0,.7); }
+.lr-lad-k { font-size: 10.5px; font-weight: 800; color: #d9c4a2; letter-spacing: .04em; }
+.lr-lad-n { font-size: 11px; font-weight: 700; color: #f3e3c6; line-height: 1.3; }
+.lr-lad.now .lr-lad-img { border: 2px solid #ffd98f; box-shadow: 0 0 0 2px rgba(255,217,143,.25), 0 6px 14px -6px rgba(0,0,0,.7); }
+.lr-lad.now .lr-lad-k { color: #ffd98f; }
+.lr-lad.next .lr-lad-k { color: #ffb39e; }
+.lr-lad.next .lr-lad-img { border-style: dashed; border-color: rgba(255,179,158,.7); }
+.lr-lad.far .lr-lad-img { filter: grayscale(.7) brightness(.55); }
+.lr-lad.far .lr-lad-n, .lr-lad.far .lr-lad-k { color: #a8957a; }
+.lr-lad.past .lr-lad-img { filter: saturate(.6) brightness(.8); }
+#app.lv-page .card.lr-room { background-size: cover; background-repeat: no-repeat; background-position: center 55%; }
+
+/* ── 食事：夜の屋台通り（ml-page・2026-12-08） ──
+   提灯の灯る夜。一枚絵には揺らぐ灯りと湯気の層、食べた皿の写真にも湯気。 */
+#app.ml-page { background: radial-gradient(80% 30% at 50% 0%, rgba(255,150,70,.22), transparent 70%),
+  radial-gradient(60% 40% at 0% 60%, rgba(255,120,60,.08), transparent 70%),
+  linear-gradient(180deg, #221a2e 0%, #1a1424 45%, #140f1b 100%) !important; }
+#app.ml-page h2.gi-h2 { font-size: 21px; white-space: nowrap; color: #ffe2b0; }
+#app.ml-page .goals-bar { background: rgba(255,230,190,.08); border: 1px solid rgba(255,190,110,.3); }
+#app.ml-page .goals-bar b { color: #fff1d8; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+.meal-hero { position: relative; }
+.meal-hero-glow { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(30% 40% at 8% 8%, rgba(255,170,80,.5), transparent 70%), radial-gradient(30% 40% at 92% 8%, rgba(255,170,80,.45), transparent 70%);
+  animation: lrLamp 2.6s ease-in-out infinite; }
+.meal-hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 26%; pointer-events: none;
+  background: linear-gradient(180deg, transparent, #1f1829); }
+.meal-steam { position: absolute; left: 38%; bottom: 34%; width: 24%; height: 40%; pointer-events: none; }
+.meal-steam i { position: absolute; bottom: 0; width: 14px; height: 60px; border-radius: 50%; filter: blur(5px);
+  background: radial-gradient(closest-side, rgba(255,255,255,.55), transparent); opacity: 0; animation: mealSteam 3.6s ease-out infinite; }
+.meal-steam i:nth-child(1) { left: 20%; } .meal-steam i:nth-child(2) { left: 45%; animation-delay: .9s; }
+.meal-steam i:nth-child(3) { left: 65%; animation-delay: 1.8s; } .meal-steam i:nth-child(4) { left: 35%; animation-delay: 2.7s; }
+@keyframes mealSteam { 0% { opacity: 0; transform: translateY(10px) scaleX(.6); } 25% { opacity: .7; } 100% { opacity: 0; transform: translateY(-70px) translateX(8px) scaleX(1.5); } }
+/* 段のタブ：名前つき */
+#app.ml-page .meal-tab { background: rgba(255,230,190,.05); border-color: rgba(255,190,110,.22); padding: 9px 2px 8px; }
+#app.ml-page .meal-tab.on { background: linear-gradient(180deg, rgba(255,170,80,.25), rgba(255,170,80,.08)); border-color: #ffc46b; }
+.meal-tab-n { font-size: 11px; font-weight: 800; color: #f1dcc0; }
+.meal-tab.locked .meal-tab-n { color: #9a8a7a; }
+.meal-tab-p { font-size: 10.5px; }
+/* 食べた皿の写真に湯気 */
+.meal-card.got .meal-card-thumb { position: relative; overflow: hidden; }
+.meal-card.got .meal-card-thumb::after { content: ""; position: absolute; left: 30%; bottom: 20%; width: 40%; height: 70%; pointer-events: none;
+  background: radial-gradient(30% 45% at 35% 70%, rgba(255,255,255,.4), transparent 70%), radial-gradient(28% 40% at 65% 60%, rgba(255,255,255,.32), transparent 70%);
+  filter: blur(4px); animation: mealSteam 4.2s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .meal-steam i, .meal-hero-glow, .meal-card.got .meal-card-thumb::after { animation: none; } }
+#app.ml-page .meal-tab-ic { color: #ffc46b; filter: none; opacity: .75; } #app.ml-page .meal-tab.on .meal-tab-ic { opacity: 1; }
+
+/* ── 物語の場面：カメラがゆっくり寄る・光の粒・ガラスの文字枠（2026-12-08・表示のみ） ── */
+.dlg-bg img.on { animation: dlgKen 26s ease-in-out infinite alternate; transform-origin: 50% 40%; }
+@keyframes dlgKen { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.1) translate(-1.5%, -1%); } }
+.dlg-film-shot .dlg-bg img.on { animation: none; }
+.dlg-bg::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: .75;
+  background-image: radial-gradient(1.6px 1.6px at 12% 30%, rgba(255,236,190,.9), transparent), radial-gradient(1.2px 1.2px at 28% 62%, rgba(255,236,190,.8), transparent),
+    radial-gradient(2px 2px at 46% 18%, rgba(255,236,190,.7), transparent), radial-gradient(1.4px 1.4px at 64% 48%, rgba(255,236,190,.85), transparent),
+    radial-gradient(1.8px 1.8px at 82% 26%, rgba(255,236,190,.75), transparent), radial-gradient(1.2px 1.2px at 90% 66%, rgba(255,236,190,.8), transparent),
+    radial-gradient(1.5px 1.5px at 6% 74%, rgba(255,236,190,.7), transparent), radial-gradient(1.3px 1.3px at 56% 80%, rgba(255,236,190,.7), transparent);
+  animation: dlgMotes 14s linear infinite; }
+@keyframes dlgMotes { from { transform: translateY(0); opacity: .35; } 50% { opacity: .8; } to { transform: translateY(-40px); opacity: .35; } }
+.dlg-film-shot .dlg-bg::after { display: none; }
+/* 話している人に、うしろから淡い縁の光 */
+.dlg-standee.active img { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--cg, #e8c98a) 45%, transparent)) drop-shadow(0 10px 18px rgba(0,0,0,.45)); }
+/* 文字枠：場面が透けるガラス＋上に名前の色の細い光 */
+.encounter-mode .dlg-box, .dlg-box { background: linear-gradient(180deg, rgba(12,22,28,.72) 0%, rgba(8,15,20,.9) 100%);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15); backdrop-filter: blur(10px) saturate(1.15);
+  border: 1px solid rgba(232,212,170,.22); border-top: 0; }
+.dlg-box::before { content: ""; position: absolute; left: 14px; right: 14px; top: 0; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--cg, #c6ab74) 20%, var(--cg, #c6ab74) 80%, transparent); box-shadow: 0 0 12px var(--cg, #c6ab74); }
+.dlg-text { text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.dlg-next { animation: dlgNextBob 1.2s ease-in-out infinite; }
+@keyframes dlgNextBob { 0%, 100% { transform: translateY(0); opacity: .75; } 50% { transform: translateY(3px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dlg-bg img.on, .dlg-bg::after, .dlg-next { animation: none; } }
+.dlg-box:focus, .dlg-box:focus-visible { outline: none; }   /* 読み進めのために自動で focus される＝金の枠が常に出ていた */
+/* 進み具合の帯の文字：空に近いと暗い地に暗い字で読めなかった → 明るい字＋影（どの塗りでも読める） */
+.goals-bar b { color: #fff6e2; text-shadow: 0 1px 2px rgba(0,0,0,.85), 0 0 6px rgba(0,0,0,.5); }
