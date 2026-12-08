@@ -11442,3 +11442,10 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 .dx3-cap b { display: block; font-size: 20px; letter-spacing: .06em; }
 .dx3-cap small { display: block; margin-top: 3px; font-size: 12.5px; color: #c9b99c; }
 .dx3-x { margin-top: 16px; padding: 11px 34px; border-radius: 99px; border: 1px solid rgba(255,220,160,.5); background: rgba(255,240,210,.08); color: #fff3dc; font-size: 14px; font-weight: 800; cursor: pointer; }
+/* 竜の詳細：大カードは中身に合わせて伸ばし、絵の枠を押しつぶさない（スマホで竜が欠ける不具合） */
+.tcg-card.big { aspect-ratio: auto; height: auto; }
+.tcg-card.big .tcg-face { height: auto; }
+.tcg-art { flex-shrink: 0; }
+/* 一覧の小カード：細い画面では中身に合わせて伸ばす（下端の欠け防止）。同じ段の高さは grid がそろえる */
+.dex-grid.tcg .tcg-card:not(.big):not(.back) { aspect-ratio: auto; min-height: 0; }
+.dex-grid.tcg .tcg-card:not(.big):not(.back) .tcg-face { height: 100%; }
