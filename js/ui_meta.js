@@ -245,6 +245,7 @@ function renderGoals() {
   const ng = (typeof nextGoal === "function") ? nextGoal() : null;
   if (ng) {
     const step = el("div", "card goals-next");
+    step.appendChild(el("span", "goals-next-rib", "NEXT"));
     step.appendChild(el("small", null, (typeof getStoryFlag === "function" && getStoryFlag("gameCleared")) ? "次の寄り道" : "本編の次の一歩"));
     const h3 = el("h3", null, `<span class="goal-seal goal-seal--next">${_gIc(ng)}</span>`);
     h3.appendChild(document.createTextNode(typeof goalTitleSafe === "function" ? goalTitleSafe(ng) : ng.title));
@@ -269,6 +270,8 @@ function renderGoals() {
     items.forEach(g => {
       const done = (typeof goalDone === "function") ? goalDone(g) : false;
       const isNext = ng && g.id === ng.id;
+      // ★いま挑戦中の札は上の「次の一歩」と同じ中身なので、一覧では出さない（同じ札が二枚並んで見えた）
+      if (isNext && !done) return;
       // ★まだ出会っていないキャラの固有名・章題は伏せる（goals.js の門番／未定義なら伏字側に倒す＝fail-closed）。
       const title = (typeof goalTitleSafe === "function") ? goalTitleSafe(g) : (g.maskTitle || g.title);
       const hint  = (typeof goalHintSafe === "function") ? goalHintSafe(g) : (g.maskHint || g.hint);

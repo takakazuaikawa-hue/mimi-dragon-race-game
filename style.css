@@ -11449,3 +11449,50 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 /* 一覧の小カード：細い画面では中身に合わせて伸ばす（下端の欠け防止）。同じ段の高さは grid がそろえる */
 .dex-grid.tcg .tcg-card:not(.big):not(.back) { aspect-ratio: auto; min-height: 0; }
 .dex-grid.tcg .tcg-card:not(.big):not(.back) .tcg-face { height: 100%; }
+/* ── 上の帯の題：スマホ幅では「ミミのドラゴ…」と切れて安っぽかったので、短い題を最後まで出す（2026-12-09） ── */
+@media (max-width: 480px) {
+  #header h1 { font-size: 0 !important; letter-spacing: 0; overflow: visible; text-overflow: clip; }
+  #header h1 .subtitle { display: none !important; }
+  #header h1::before { content: "ドラゴンレース紀行"; font-size: 13px; letter-spacing: .02em; white-space: nowrap; }
+}
+@media (max-width: 350px) { #header h1::before { content: "竜レース紀行"; } }
+
+/* ── 竜の村：写真の牧場を頭に、レベルは金の紋章（2026-12-09） ── */
+#app.vil-page .card.vil-hero--photo { position: relative; overflow: hidden; min-height: 188px; display: flex; align-items: flex-end;
+  padding: 0; background: #2a1c10 !important; border-color: rgba(255,214,150,.45);
+  box-shadow: 0 14px 30px -16px rgba(0,0,0,.9), inset 0 0 0 1px rgba(255,236,200,.08); }
+.vil-hero-ph { position: absolute; inset: 0; background: url("images/homebg/stable_day.webp") center 62% / cover no-repeat;
+  animation: vilPan 22s ease-in-out infinite alternate; }
+.vil-hero--photo::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(20,12,4,0) 30%, rgba(20,12,4,.55) 62%, rgba(20,12,4,.92) 100%); }
+@keyframes vilPan { from { transform: scale(1.04) translateX(-1.5%); } to { transform: scale(1.1) translateX(1.5%); } }
+@media (prefers-reduced-motion: reduce) { .vil-hero-ph { animation: none; } }
+.vil-hero--photo .vil-hero-top { position: relative; z-index: 1; width: 100%; padding: 14px 14px 13px; align-items: flex-end; }
+.vil-hero--photo .vil-name { font-size: 24px; letter-spacing: .06em; color: #fff3d6; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+.vil-hero--photo .vil-sub { color: #f1dcb4; text-shadow: 0 1px 6px rgba(0,0,0,.9); }
+.vil-hero--photo .vil-lv { width: 66px; height: 66px; min-width: 0; padding: 0; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff0b8 0%, #e7b54e 38%, #9c6a1c 78%, #6b4510 100%);
+  border: 2px solid #ffe7a6; box-shadow: 0 0 0 3px rgba(60,35,5,.55), 0 6px 18px rgba(0,0,0,.6), inset 0 -4px 8px rgba(80,40,0,.45); }
+.vil-hero--photo .vil-lv span { font-size: 9px; color: #4a2c06; letter-spacing: 0; }
+.vil-hero--photo .vil-lv b { font-size: 28px; color: #3b2203; text-shadow: 0 1px 0 rgba(255,240,190,.7); }
+#app.vil-page .vil-stat { background: linear-gradient(180deg, rgba(255,236,200,.14), rgba(255,236,200,.05)); border-color: rgba(255,214,150,.3); }
+#app.vil-page .vil-stat-ic { color: #ffd98f; }
+#app.vil-page .vil-stat-k, #app.vil-page .vil-stat-s { color: #e8cfa4; }
+#app.vil-page .vil-stat-v { color: #fff3d6; font-size: 18px; }
+#app.vil-page .as-sec { color: #ffd98f; }
+
+/* ── 目標：いまの一手は「指令書」として一枚だけ強く（一覧と二重に出していたのをやめた・2026-12-09） ── */
+.goals-next { position: relative; overflow: hidden; padding-top: 18px;
+  background: radial-gradient(120% 90% at 100% 0%, rgba(255,205,110,.22) 0%, rgba(255,205,110,0) 55%),
+              linear-gradient(160deg, #2c2414 0%, #191510 60%, #120f0b 100%) !important;
+  border: 1px solid rgba(255,214,130,.55) !important;
+  box-shadow: 0 16px 30px -18px rgba(0,0,0,.95), inset 0 0 0 1px rgba(255,240,200,.06), 0 0 24px -10px rgba(255,190,80,.5); }
+.goals-next-rib { position: absolute; top: 12px; right: -30px; transform: rotate(35deg); width: 110px; text-align: center;
+  font: 900 10px/1.9 system-ui, sans-serif; letter-spacing: .3em; color: #2a1800;
+  background: linear-gradient(90deg, #f6d98a, #e0a93c); box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.goals-next small { color: #f1c66a; font-weight: 800; letter-spacing: .22em; }
+.goals-next h3 { font-size: 20px; line-height: 1.45; color: #fff4dc; padding-right: 26px; }
+.goals-next .as-hint2 { color: #e2d3b4; }
+.goals-next button.primary { margin-top: 6px; }
+@media (max-width: 480px) { #header h1::before { font-size: 12px; } #header .hd-brand { margin-right: 6px; min-width: 0; } }
+#app.lv-page { min-height: calc(100dvh - 48px); }
