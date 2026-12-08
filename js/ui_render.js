@@ -1850,7 +1850,9 @@ function _dexFitSprite(id, cw, ch, padX, padYTop, padYBottom) {
     if (wpx > availW) { wpx = availW; hpx = wpx / ar; }   // 横長の竜は幅基準に収め直す
     const mul = (typeof RC_SIZE_MUL !== "undefined" && RC_SIZE_MUL[id]) || 1;
     const scale = hpx / ((typeof RC_DSP_H !== "undefined" ? RC_DSP_H : 46) * mul);
-    return { x: padX + wpx, y: ch - padYBottom, scale };
+    // ★2026-12-08：枠の中で上下左右の真ん中に置く。横長の竜は幅で収まるので、足を下端に付けると上が大きく空き、
+    //   縦長の竜は左に寄っていた（ユーザー指摘「カードの竜の位置が変」）。x＝鼻先側の端、y＝足元。
+    return { x: (cw + wpx) / 2, y: padYTop + (availH + hpx) / 2, scale };
   } catch (e) { return null; }
 }
 // ── 竜図鑑＝トレーディングカード（表示のみ・数値非干渉）────────────────────────────────
@@ -1904,7 +1906,7 @@ function _dexPaintSilhouette(cv, d) {
   let h = H - padT - padB, w = h * b.w / b.h;
   if (w > W - padX * 2) { w = W - padX * 2; h = w * b.h / b.w; }
   ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, W, H);
-  ctx.drawImage(src, b.x, b.y, b.w, b.h, (W - w) / 2, H - padB - h, w, h);
+  ctx.drawImage(src, b.x, b.y, b.w, b.h, (W - w) / 2, padT + (H - padT - padB - h) / 2, w, h);   // 真ん中に（上の _dexFitSprite と同じ）
   ctx.globalCompositeOperation = "source-in"; ctx.fillStyle = "rgba(6,5,14,0.94)"; ctx.fillRect(0, 0, W, H);
   ctx.globalCompositeOperation = "source-over";
   return true;
@@ -2001,8 +2003,11 @@ function showCollectionDragonDetail(d) {   // ※poro.js の showDragonDetail(id
   const rest = el("div", "dd-rest");
   rest.innerHTML =
     (notes.length > 1 ? `<div class="dd-notes">${notes.slice(1).map(n => `<div class="dd-note">${gi("notebook")} ${n}</div>`).join("")}</div>` : "") +   // 1行目はカードのテキスト欄
+    // ★立体で見る（2026-12-08）：レースの立体の竜を、指で回して見られる（js/dex_dragon_3d.js・表示のみ）
+    (typeof dexShow3D === "function" ? `<button class="dd-3d">${gi("refresh")} 立体で見る（回せます）</button>` : "") +
     `<button class="dd-fav ${entry.favorite ? "on" : ""}">${entry.favorite ? "★ お気に入り" : "☆ お気に入りに追加"}</button>`;
   card.appendChild(rest);
+  { const b3 = rest.querySelector(".dd-3d"); if (b3) b3.onclick = (e) => { e.stopPropagation(); dexShow3D(d); }; }
   ov.appendChild(card);
   document.body.appendChild(ov);
   _tcgTilt(big);

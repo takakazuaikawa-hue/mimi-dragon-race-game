@@ -11423,3 +11423,22 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 .dlg-box:focus, .dlg-box:focus-visible { outline: none; }   /* 読み進めのために自動で focus される＝金の枠が常に出ていた */
 /* 進み具合の帯の文字：空に近いと暗い地に暗い字で読めなかった → 明るい字＋影（どの塗りでも読める） */
 .goals-bar b { color: #fff6e2; text-shadow: 0 1px 2px rgba(0,0,0,.85), 0 0 6px rgba(0,0,0,.5); }
+/* 竜を窓の真ん中に置いたので、光の放射の中心と床の影も竜に合わせる */
+.dex-grid.tcg .tcg-card:not(.big) .tcg-art::before { background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.075) 0 5deg, transparent 5deg 16deg); }
+.dex-grid.tcg .tcg-card:not(.big) .tcg-art::after { bottom: 16%; left: 18%; right: 18%; }
+
+/* ── 竜図鑑：立体で見る（js/dex_dragon_3d.js・2026-12-08） ── */
+.dd-3d { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; margin: 0 0 8px; padding: 12px; border-radius: 12px; cursor: pointer;
+  font-size: 14px; font-weight: 800; color: #2a1c0c; background: linear-gradient(180deg, #ffe39a, #e2ae4f); border: none; box-shadow: 0 8px 18px -10px rgba(240,180,80,.7); }
+.dd-3d svg, .dd-3d .gi { width: 17px; height: 17px; }
+.dx3-ov { position: fixed; inset: 0; z-index: 9600; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(70% 55% at 50% 42%, #3a3a52 0%, #1a1a28 55%, #0b0b12 100%); animation: snsPop .25s ease both; }
+/* 床の影は立体の側（竜の真下）で描く */
+.dx3-stage { position: relative; width: min(100vw, 470px); height: min(68vh, 560px); touch-action: none; cursor: grab; }
+.dx3-stage:active { cursor: grabbing; }
+.dx3-cv { width: 100%; height: 100%; display: block; }
+.dx3-load { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #e8dcc4; font-size: 14px; }
+.dx3-cap { text-align: center; color: #fff3dc; margin-top: 6px; }
+.dx3-cap b { display: block; font-size: 20px; letter-spacing: .06em; }
+.dx3-cap small { display: block; margin-top: 3px; font-size: 12.5px; color: #c9b99c; }
+.dx3-x { margin-top: 16px; padding: 11px 34px; border-radius: 99px; border: 1px solid rgba(255,220,160,.5); background: rgba(255,240,210,.08); color: #fff3dc; font-size: 14px; font-weight: 800; cursor: pointer; }
