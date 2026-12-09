@@ -742,8 +742,10 @@ function _kmContentHtml(spotId) {
     h += '</div>';
   }
   if (c.meibutsu) {
-    h += '<div class="km-meibutsu"><span class="km-mei-tag">名物</span><div class="km-mei-b"><b>' + c.meibutsu.name + '</b>' +
-      (c.meibutsu.note ? '<small>' + c.meibutsu.note + '</small>' : '') + '</div></div>';
+    // ★名物の写真（images/konron/meibutsu/<スポットid>.webp・2026-12-10）。無い・読めない時は消して文字だけに戻る。
+    h += '<div class="km-meibutsu km-meibutsu--ph"><img class="km-mei-ph" src="images/konron/meibutsu/' + spotId + '.webp?v=1" alt="" loading="lazy" decoding="async" onerror="this.remove()">' +
+      '<div class="km-mei-col"><span class="km-mei-tag">名物</span><div class="km-mei-b"><b>' + c.meibutsu.name + '</b>' +
+      (c.meibutsu.note ? '<small>' + c.meibutsu.note + '</small>' : '') + '</div></div></div>';
   }
   if (c.trivia) h += '<div class="km-trivia">' + kmGi("lightbulb") + ' <span>' + c.trivia + '</span></div>';
   return h + '</div>';

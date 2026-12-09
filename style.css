@@ -11505,3 +11505,12 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 .sb-it .rpg-itart, .scmr-bit .rpg-itart { width: 92%; height: 92%; }
 .rpg-haul-it i { display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; }
 .rpg-itart.rpg-itart--in { display: inline-block; width: 1.7em; height: 1.7em; vertical-align: -.5em; margin-right: 1px; }
+/* ── 島の名物：写真つきの札（images/konron/meibutsu・2026-12-10） ── */
+.km-meibutsu--ph { align-items: stretch; padding: 8px; gap: 11px; }
+.km-mei-ph { flex: none; width: 96px; height: 96px; object-fit: cover; border-radius: 10px;
+  box-shadow: 0 6px 14px -6px rgba(0,0,0,.7), 0 0 0 1px rgba(255,236,200,.25); }
+.km-mei-col { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding-top: 2px; }
+.km-mei-col .km-mei-tag { margin-top: 0; }
+.km-mei-col .km-mei-b b { font-size: 14px; }
+/* 狙う敵の札：描き直した原画（2026-12-10） */
+.foe-chip .fc-art { display:block; width:40px; height:40px; object-fit:contain; filter:drop-shadow(0 2px 3px rgba(0,0,0,.55)); }

@@ -469,28 +469,28 @@ const RPG_KUNLUN = ["kowako", "shisa", "kumonosei"];   // 崑崙島の固有モ�
 //   意匠が確実に一致するものだけ結線し、それ以外は従来の絵文字のまま＝取り違えを作らない。
 //   新しい絵が届いたら1行足すだけ（キー＝RPG_MONSのid／値＝images/rpg/直下の拡張子なしファイル名）。
 const RPG_ENEMY_IMG = {
-  slime:     "en_bagslime",    // マヨイスライム＝袋スライム
-  mannequin: "en_mannequin",   // うごくマネキン
-  escalator: "en_sale_golem",  // 暴走エスカレーター＝機械仕掛けの巨体
-  baku:      "en_cartrat",     // 爆買いツアー客＝カート山盛り
-  madam:     "boss_maison",    // デパ地下マダム
-  boss1:     "boss_donryu",    // 観覧車ゴーレム＝フロアボスの貫禄
-  pricetag:  "en_pricetag",    // 値札ゴースト（P1-6で新設）
-  coupon:    "en_coupon",      // クーポン鳥（同上）
-  maison:    "boss_maison",    // マダム・メゾン（エクスプレス3Fの専用店長・P1-7）
-  // ★G3-3：残り11体を en_cartrat を画風アンカーに生成して納品（512透過・同じ縁取り/セル塗り）。
-  //   これで RPG_MONS 全20種に絵がついた＝戦場・HUD・図鑑・3D回廊の接近シルエットが全部絵になる。
-  selfie:    "en_selfie",      // 自撮り女子＝猫娘＋自撮り棒
-  gourmet:   "en_gourmet",     // 食べ歩き勢＝たぬきと串もの
-  stroller:  "en_stroller",    // ベビーカー隊＝母鴨の猛進
-  oldies:    "en_oldies",      // 団体のおば様＝ふくろう婆とカメラ
-  kid:       "en_kid",         // はぐれっ子＝泣きべそ仔犬と風船
-  luxe:      "en_luxe",        // ハイブランド客＝プードル夫人と紙袋
-  hula:      "en_hula",        // フラ見物客＝海亀のフラ
-  influencer:"en_influencer",  // インフルエンサー＝孔雀とリングライト
-  kowako:    "en_kowako",      // はぐれ子竜
-  shisa:     "en_shisa",       // 門番の石獅子
-  kumonosei: "en_kumonosei"    // 雲の精
+  // ★2026-12-10 全20体を描き直し（質の見本＝竜の原画・512透過）。名前を en2_ にしてスマホの古い絵の残りを避ける。
+  //   旧ファイル（en_* / boss_donryu / boss_maison / en_sale_golem / en_cartrat）は使っていない。
+  slime:     "en2_slime",      // マヨイスライム＝半透明の買い物袋スライム
+  mannequin: "en2_mannequin",  // うごくマネキン＝金のひびの陶器マネキン
+  escalator: "en2_escalator",  // 暴走エスカレーター＝段の大蛇
+  baku:      "en2_baku",       // 爆買いツアー客＝紙袋だらけのあらいぐま
+  madam:     "en2_madam",      // デパ地下マダム＝試食を突きつけるペルシャ猫
+  boss1:     "en2_boss1",      // 観覧車ゴーレム（ボス）
+  pricetag:  "en2_pricetag",   // 値札ゴースト
+  coupon:    "en2_coupon",     // クーポン鳥
+  maison:    "en2_maison",     // マダム・メゾン（ボス）＝鶴の女主人
+  selfie:    "en2_selfie",     // 自撮り女子＝猫娘＋自撮り棒
+  gourmet:   "en2_gourmet",    // 食べ歩き勢＝たぬきと串もの
+  stroller:  "en2_stroller",   // ベビーカー隊＝母鴨の猛進
+  oldies:    "en2_oldies",     // 団体のおば様＝ふくろうとカメラ
+  kid:       "en2_kid",        // はぐれっ子＝泣きべそ仔犬と風船
+  luxe:      "en2_luxe",       // ハイブランド客＝プードル夫人
+  hula:      "en2_hula",       // フラ見物客＝海亀のフラ
+  influencer:"en2_influencer", // インフルエンサー＝孔雀とリングライト
+  kowako:    "en2_kowako",     // はぐれ子竜
+  shisa:     "en2_shisa",      // 門番の石獅子
+  kumonosei: "en2_kumonosei"   // 雲の精
 };
 // 🔊 フロア別の環境音（さざ波／ざわめき／上品なベル）。索引＝フロア番号。
 const RPG_AMB = ["amb_wave", "amb_wave", "amb_crowd", "amb_wave", "amb_chime", "amb_chime", "amb_crowd", "amb_wave"];
@@ -2753,7 +2753,8 @@ function rpgDrawBattle(cv, t) {
       if (art) {
         // ★磨き：fit-height配置ではキャンバスが160pxまで縮む（.rpg-bt-arena min-height:160）。
         //   84px固定だと高さの半分を敵が占めて構図が壊れた（ユーザー指摘）→ 高さ連動・従来値は上限。
-        const sz = Math.min(b.boss ? 104 : 84, H * (b.boss ? 0.55 : 0.42)) * _btlK * (0.5 + 0.5 * intro);
+        // ★2026-12-10 描き直した原画を見せるため 84→108／ボス104→138（紋の位置も同じ式）。
+        const sz = Math.min(b.boss ? 138 : 108, H * (b.boss ? 0.66 : 0.52)) * _btlK * (0.5 + 0.5 * intro);
         const gy = s.y + off[1] - 2 + bob * 0.5 - 18 * (1 - intro);   // 足元をスロットに置く
         ctx.drawImage(art, ex - sz / 2, gy - sz, sz, sz);
       } else if (tourist) {
@@ -2787,7 +2788,7 @@ function rpgDrawBattle(cv, t) {
       // 敵の意図：攻撃＝赤い剣の紋／搦め手＝紫の状態の紋（図像が無い時は従来の絵文字）
       if (e.intent && b.phase === "cmd") {
         // 紋は敵の頭の上（絵の高さ＝上の描画と同じ式）に浮かべ、顔に重ねない
-        const it = e.intent, iy = s.y - Math.max(62, Math.min(b.boss ? 104 : 84, H * (b.boss ? 0.55 : 0.42)) * _btlK + 8) + Math.sin(ph * 3 + i) * 2;
+        const it = e.intent, iy = s.y - Math.max(62, Math.min(b.boss ? 138 : 108, H * (b.boss ? 0.66 : 0.52)) * _btlK + 8) + Math.sin(ph * 3 + i) * 2;
         const ok = it.sp ? rpgCanvasGi(ctx, RPG_STATUS_GI[it.status] || "sparkles", ex, iy, 11, "rgba(128,64,196,.92)", "#ffffff")
                          : rpgCanvasGi(ctx, "swords", ex, iy, 11, "rgba(206,48,72,.92)", "#ffffff");
         if (!ok) { const ic = it.sp ? (RPG_STATUS[it.status] ? RPG_STATUS[it.status].ic : "✨") : "⚔️"; ctx.font = "17px serif"; ctx.fillText(ic, ex, iy); }
@@ -3051,7 +3052,8 @@ function rpgRenderBattle(app) {
       if (!e.alive) return;
       const pct = Math.round(Math.max(0, e.hp) / e.maxhp * 100);
       const c = el("button", "foe-chip" + (b.target === i ? " on" : ""));
-      c.innerHTML = `<span class="fc-ic">${e.ref.ic}</span><span class="fc-hp"><span style="width:${pct}%"></span></span>`;
+      const fcArt = RPG_ENEMY_IMG[e.id] ? `<img class="fc-art" src="images/rpg/${RPG_ENEMY_IMG[e.id]}.webp" alt="" decoding="async" onerror="this.replaceWith(document.createTextNode('${e.ref.ic}'))">` : e.ref.ic;   // ★2026-12-10 狙う敵の札も原画で
+      c.innerHTML = `<span class="fc-ic">${fcArt}</span><span class="fc-hp"><span style="width:${pct}%"></span></span>`;
       c.onclick = () => rpgSelectTarget(i);
       chips.appendChild(c);
     });
