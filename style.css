@@ -11496,3 +11496,12 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 .goals-next button.primary { margin-top: 6px; }
 @media (max-width: 480px) { #header h1::before { font-size: 12px; } #header .hd-brand { margin-right: 6px; min-width: 0; } }
 #app.lv-page { min-height: calc(100dvh - 48px); }
+/* ── モールの売り場の品：絵文字をやめて物撮りの絵に（images/rpg/items・2026-12-09） ── */
+.rpg-itart { display: block; width: 100%; height: 100%; object-fit: contain; }
+.rpg-good .gic { display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; margin: 2px auto 4px; }
+.rpg-good .gic .rpg-itart { filter: drop-shadow(0 5px 6px rgba(60,35,10,.32)); transition: transform .2s ease; }
+.rpg-good.ready:hover .gic .rpg-itart { transform: translateY(-2px) scale(1.04); }
+.rpg-good.owned .gic .rpg-itart { filter: drop-shadow(0 3px 4px rgba(60,35,10,.25)) saturate(.85); }
+.sb-it .rpg-itart, .scmr-bit .rpg-itart { width: 92%; height: 92%; }
+.rpg-haul-it i { display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; }
+.rpg-itart.rpg-itart--in { display: inline-block; width: 1.7em; height: 1.7em; vertical-align: -.5em; margin-right: 1px; }

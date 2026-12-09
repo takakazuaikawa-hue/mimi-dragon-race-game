@@ -140,7 +140,7 @@ function rpgRenderHub2(app) {
   RPG_FLOORS.forEach((f, i) => {
     const arr = rpgShopFor(i), o = rpgShopOwnedN(arr);
     bh += `<div class="scmr-bfloor"><div class="scmr-bfloor-t">${f.name.replace(/ .*/, " ")}<small>${o}/${arr.length}</small></div><div class="scmr-bitems">` +
-      arr.map(it => `<span class="scmr-bit${rpgOwned(it.id) ? " got" : ""}" title="${it.n}">${rpgOwned(it.id) ? it.ic : _hubG("help", "rgi-unk", "❔")}</span>`).join("") + `</div></div>`;
+      arr.map(it => `<span class="scmr-bit${rpgOwned(it.id) ? " got" : ""}" title="${it.n}">${rpgOwned(it.id) ? (typeof rpgItemArt === "function" ? rpgItemArt(it) : it.ic) : _hubG("help", "rgi-unk", "❔")}</span>`).join("") + `</div></div>`;
   });
   bh += `</div>`;
   book.innerHTML = bh;

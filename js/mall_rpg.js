@@ -1758,6 +1758,12 @@ const RPG_SHOP_TOWER = [
   { id: "t_crystal", ic: "🔮", n: "ふしぎな水晶", cat: "decor", price: 170 },
   { id: "t_tea", ic: "🍵", n: "天空のお茶", cat: "food", price: 85 },
 ];
+// 売り場の品の絵（images/rpg/items/<id>.webp・物撮りの透過絵・2026-12-09）。読めない時は今までの絵文字に戻る。
+function rpgItemArt(it, cls) {
+  if (!it) return "";
+  if (!it.id) return it.ic || "";
+  return `<img class="rpg-itart${cls ? " " + cls : ""}" src="images/rpg/items/${it.id}.webp?v=1" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(document.createTextNode('${it.ic || ""}'))">`;
+}
 function rpgShopFor(i) { return (i != null && i >= 0 && i < RPG_SHOPS.length) ? RPG_SHOPS[i] : RPG_SHOP_TOWER; }
 function rpgOwned(id) { const d = rpgData(); return !!(d.shop && d.shop[id]); }
 function rpgShopOwnedN(arr) { let o = 0; arr.forEach(it => { if (rpgOwned(it.id)) o++; }); return o; }
@@ -1808,7 +1814,7 @@ function rpgBuyGoods(id) {
   const save = Math.max(0, it.price - price);           // 値切り/セールで浮いた額（成功体験を明示）
   state.player.coins = coins - price; d.shop = d.shop || {}; d.shop[id] = true;
   rpgLifeMark("purchases");
-  if (RPG) { RPG._bought = RPG._bought || []; RPG._bought.push({ ic: it.ic, n: it.n, note: (RPG_SHOP_CAT[it.cat] || {}).n || "" }); RPG._islandSpent = (RPG._islandSpent || 0) + price; }   // 📦持ち帰った品（表示だけ）
+  if (RPG) { RPG._bought = RPG._bought || []; RPG._bought.push({ id: it.id, ic: it.ic, n: it.n, note: (RPG_SHOP_CAT[it.cat] || {}).n || "" }); RPG._islandSpent = (RPG._islandSpent || 0) + price; }   // 📦持ち帰った品（表示だけ）
   if (RPG) { RPG._shopMsg = save > 0 ? `お買い上げ♪ ${fmtCoins(save)}もお得でしたわね、ミミ様！` : "お買い上げ、ありがとうございますっ♪ お似合いですわ"; rpgLog(`🛍️ ${it.ic} ${it.n} を ${fmtCoins(price)} で買った！${save > 0 ? `（−${fmtCoins(save)}）` : ""}`, "good"); }
   rpgSfx("coin"); rpgFx.banner(it.ic + " おかいあげ！" + (save > 0 ? ` −${fmtCoins(save)}` : ""), "victory");
   if (typeof updateHeader === "function") updateHeader();   // 財布ヘッダ更新（通常モールの buyOutfit と同じ作法）
@@ -2016,7 +2022,7 @@ function rpgRenderHubLegacy(app) {
   RPG_FLOORS.forEach((f, i) => {
     const arr = rpgShopFor(i), o = rpgShopOwnedN(arr);
     bh += `<div class="sb-floor"><div class="sb-floor-t">${f.name.replace(/ .*/, " ")}<small>${o}/${arr.length}</small></div><div class="sb-items">` +
-      arr.map(it => `<span class="sb-it${rpgOwned(it.id) ? " got" : ""}" title="${it.n}">${rpgOwned(it.id) ? it.ic : "❔"}</span>`).join("") + `</div></div>`;
+      arr.map(it => `<span class="sb-it${rpgOwned(it.id) ? " got" : ""}" title="${it.n}">${rpgOwned(it.id) ? rpgItemArt(it) : "❔"}</span>`).join("") + `</div></div>`;
   });
   bh += `</div>`;
   book.innerHTML = bh;
@@ -2141,7 +2147,7 @@ function rpgRenderShop(app) {
     const can = (state.player.coins || 0) >= price, cat = RPG_SHOP_CAT[it.cat] || { ic: "🛍️" };
     const card = el("div", "rpg-good" + (owned ? " owned" : can ? " ready" : " off") + (isDeal ? " deal" : "") + (isRec ? " rec" : ""));
     let inner = (isDeal ? `<span class="deal-tag">${rpgGi("tag") || "🎉"}SALE</span>` : (isRec ? `<span class="rec-tag">${rpgGi("lightbulb") || "💡"}おすすめ</span>` : "")) +
-      `<span class="gic">${it.ic}</span><b>${it.n}</b><span class="gcat">${rpgGi(RPG_SHOP_CAT_GI[it.cat] || "bag") || cat.ic}${cat.n || ""}</span>`;
+      `<span class="gic">${rpgItemArt(it)}</span><b>${it.n}</b><span class="gcat">${rpgGi(RPG_SHOP_CAT_GI[it.cat] || "bag") || cat.ic}${cat.n || ""}</span>`;
     if (owned) inner += `<span class="gprice owned">✓ 購入ずみ</span>`;
     else inner += `<span class="gprice">${rpgICoin()}${fmtCoins(price)}${save > 0 ? ` <s>${fmtCoins(it.price)}</s> <span class="gsave">−${fmtCoins(save)}</span>` : (price > it.price ? ` <span class="gover">+${fmtCoins(price - it.price)}</span>` : "")}</span>`;
     card.innerHTML = inner;
@@ -2161,7 +2167,7 @@ function rpgRenderShop(app) {
   const nextI = fi + 1, hasNext = RPG && (RPG.tower || nextI < RPG_FLOORS.length);
   if (hasNext) {
     const nm = rpgFloorMeta(nextI), na = rpgShopFor(RPG.tower ? -1 : nextI);
-    const peek = na.slice(0, 3).map(x => x.ic + x.n).join("・");
+    const peek = na.slice(0, 3).map(x => rpgItemArt(x, "rpg-itart--in") + x.n).join("・");
     const tz = el("div", "rpg-shop-teaser");
     tz.innerHTML = `${rpgEmo("🔼")}<b>${RPG.tower ? "上の階" : nm.name}</b> のお店には…<br><span class="pk">${peek} などが並んでるみたい！</span>`;
     app.appendChild(tz);
@@ -3257,7 +3263,7 @@ function rpgRenderSummary(app) {
   const haul = sm.haul || [];
   const hb = el("div", "rpg-resbox good rpg-haul");
   hb.innerHTML = `<div class="rpg-ledger-t">${rpgEmo("🎁")}持ち帰った品</div>` + (haul.length
-    ? `<div class="rpg-haul-list">` + haul.map(h => `<span class="rpg-haul-it"><i>${h.ic === "👗" ? rpgEmo(h.ic) : h.ic}</i><b>${h.n}</b>${h.note ? `<small>${h.note}</small>` : ""}</span>`).join("") + `</div>`
+    ? `<div class="rpg-haul-list">` + haul.map(h => `<span class="rpg-haul-it"><i>${h.id ? rpgItemArt(h) : (h.ic === "👗" ? rpgEmo(h.ic) : h.ic)}</i><b>${h.n}</b>${h.note ? `<small>${h.note}</small>` : ""}</span>`).join("") + `</div>`
     : `<div class="rpg-haul-none">今回は品物なし。冒険Gと経験は持ち帰ったよ（売り場の品は島コインで買える）</div>`);
   app.appendChild(hb);
   const box = el("div", "rpg-resbox good rpg-ledger");
