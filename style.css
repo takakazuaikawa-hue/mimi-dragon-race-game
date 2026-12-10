@@ -11519,3 +11519,5 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 .km-viewer--mei .km-viewer-img { width: min(92vw, 440px); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 14px; cursor: zoom-out; }
 .km-viewer--mei .km-viewer-cap b { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .km-viewer--mei .km-mei-tag { display: inline-block; width: auto; flex: none; margin: 0; }
+/* 寄り道の題字絵（ミミたち）。絵がまだ無い事件は出さない（2026-12-10） */
+.id-case-art{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#22383c}

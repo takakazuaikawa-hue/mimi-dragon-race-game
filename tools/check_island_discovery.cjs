@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path");
 const E = require("../js/island_discovery.js");
 const freeze = x => { if (x && typeof x === "object") { Object.values(x).forEach(freeze); Object.freeze(x); } return x; };
-const spots = ["market", "tanada", "uroko", "mistra", "ryusha", "kazami_yagura", "tsubasa_dana", "ryu_mizunomi", "furununo", "shiranami", "ohzuba", "rondo", "tsubo_roji", "kirimina", "mall"];
+const spots = ["market", "tanada", "uroko", "mistra", "ryusha", "kazami_yagura", "tsubasa_dana", "ryu_mizunomi", "furununo", "shiranami", "ohzuba", "rondo", "tsubo_roji", "kirimina", "mall", "neko_tsuji", "ashiyu_dori", "amazake_chaya", "ennichi", "racecourse", "gelato", "mango", "kissaten", "hotel", "makemeshi"];
 const base = freeze({ enabled: true, openSpots: spots, currentSpotId: "market", dragonLevel: 0, coins: 0, race: { time: [1, 2, 3], odds: [2, 3, 4] } });
 const at = (id, extra) => ({ ...base, currentSpotId: id, ...extra });
 const empty = freeze(E.normalize(null));
@@ -24,13 +24,13 @@ assert.deepEqual(E.observe(one, "water_jars", base), one, "rereading farmed obse
 // Collect only by visiting each actual source. No wallet, time, or RNG is used.
 let all = empty;
 for (const spot of spots) for (const o of E.getView(all, at(spot)).observations) all = E.observe(all, o.id, at(spot));
-all = freeze(all);
-assert.equal(all.evidence.length, 13);
-assert.equal(E.getView(all, base).cases.length, 7);
+all = freeze(E.normalize(all));   // 手帳の並びは台帳順にそろえる（訪ねる順で並びが変わっても同じ状態）
+assert.equal(all.evidence.length, 23);
+assert.equal(E.getView(all, base).cases.length, 12);
 // Display order is reproducible, with both later hypothesis positions and both
 // method positions used. Data IDs and the solved findings remain unchanged.
 const positions = [], methodPositions = [];
-const answerIds = { water: ["upstream", "trace"], nest: ["ledge", "wait"], pasture: ["bank", "paths"], history: ["shore", "compare"], trade: ["roundtrip", "labels"], dragon_trace:['wind_flags','distance'],legend_ring:['workshop','repair'] };
+const answerIds = { water: ["upstream", "trace"], nest: ["ledge", "wait"], pasture: ["bank", "paths"], history: ["shore", "compare"], trade: ["roundtrip", "labels"], dragon_trace:['wind_flags','distance'],legend_ring:['workshop','repair'], neko_nap:['warm_step','touch'], fog_bell:['guide','listen'], sweet_mango:['lava','night'], postcard:['pier','angle'], night_guest:['old_dragon','wait'] };
 for (const c of E.getView(all, base).cases) {
   const [hypothesisId, methodId] = answerIds[c.id];
   positions.push(c.hypotheses.findIndex(h => h.id === hypothesisId));
@@ -39,8 +39,8 @@ for (const c of E.getView(all, base).cases) {
   methodPositions.push(v.inspection.methods.findIndex(m => m.id === methodId));
   assert.deepEqual(E.getView(p, base), E.getView(JSON.parse(JSON.stringify(p)), base), "reload shuffled the fieldwork choices");
 }
-assert.deepEqual(positions, [0, 2, 1, 2, 1, 2, 1]);
-assert.deepEqual(methodPositions, [0, 1, 0, 1, 0, 2, 0]);
+assert.deepEqual(positions, [0, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2]);
+assert.deepEqual(methodPositions, [0, 1, 0, 1, 0, 2, 0, 1, 0, 1, 0, 1]);
 assert.ok(positions.slice(1).every(i => i > 0), "a later chain was still solved by first-button choices");
 const water = E.getView(all, base).cases.find(c => c.id === "water");
 assert.deepEqual(E.propose(all, "water", "upstream", ["water_jars", "water_jars"], base), all);
@@ -95,10 +95,10 @@ for (const c of E.getView(all, base).cases) {
     complete = planned;
   }
 }
-assert.equal(foundCount, 7);
-assert.equal(refutedCount, 28);
-assert.equal(incompleteCount, 8);
-assert.equal(E.exportDiscoveries(complete).length, 7);
+assert.equal(foundCount, 12);
+assert.equal(refutedCount, 48);
+assert.equal(incompleteCount, 13);
+assert.equal(E.exportDiscoveries(complete).length, 12);
 
 // The later trade puzzle distinguishes an absolute shortage from goods stuck
 // between arrival and receipt; importing more is a plausible but incomplete
@@ -127,7 +127,7 @@ assert.match(candidate.body, /まだ牧場が建ったわけではない/);
 assert.equal(E.getView(complete, at("ryu_mizunomi", { dragonLevel: 4 })).cases.find(c => c.id === "pasture").finding.kind, "pasture_candidate");
 const built = E.inspect(complete, "pasture", "paths", at("ryu_mizunomi", { dragonLevel: 4 }));
 assert.equal(E.getView(built, base).cases.find(c => c.id === "pasture").finding.kind, "pasture_route");
-assert.equal(E.exportDiscoveries(built).length, 7, "rechecking after construction duplicated a reward");
+assert.equal(E.exportDiscoveries(built).length, 12, "rechecking after construction duplicated a reward");
 assert.match(E.getView(built, base).cases.find(c => c.id === "pasture").finding.body, /新たに建てた記録ではなく/);
 assert.equal(E.getView(E.inspect(built, "pasture", "paths", at("ryu_mizunomi")), base).cases.find(c => c.id === "pasture").finding.kind, "pasture_route");
 
@@ -233,4 +233,4 @@ for(const id of ['dragon_trace','legend_ring'])for(const stage of ['clue','retry
 assert(S.dialogue('legend_ring','found','sumika').some(l=>/ミミ様/.test(l.t)));
 assert(S.dialogue('dragon_trace','found','poro').every(l=>l.s!=='poro'),'Poro must not speak human language');
 assert.doesNotMatch(JSON.stringify(S.cases),/loreLv|scouted|speed.*:/);
-console.log(JSON.stringify({ ok: true, chains: 7, observations: 13, localInspectionBranches: 43, discoveries: foundCount, localRefutations: refutedCount, incompleteMethods: incompleteCount, persistentProposals: 14, guardedCompanions:true,originalCompanyRetained:true,noCurrencyRaceOrConstructionWrites: true, boundedWhitelistExport: true }));
+console.log(JSON.stringify({ ok: true, chains: 12, observations: 23, localInspectionBranches: 43, discoveries: foundCount, localRefutations: refutedCount, incompleteMethods: incompleteCount, persistentProposals: 14, guardedCompanions:true,originalCompanyRetained:true,noCurrencyRaceOrConstructionWrites: true, boundedWhitelistExport: true }));

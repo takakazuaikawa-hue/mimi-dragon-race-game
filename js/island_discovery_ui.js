@@ -19,6 +19,8 @@
   function help() {
     showInfoPopup("景色から、島の裏側へ", "<p>現地で気になるものを調べ、二つの手掛かりを結んで、行き先を予想します。地図でそこへ行き、調べ方を選んで確かめてみてください。</p><p>違っていてもお金や手掛かりは失いません。その場所で見えたことが、考え直す根拠になります。発見した場所と住民の言葉は、手帖に残ります。</p><p>企画書は、何を守りたいかを考える記録です。保存だけで施設が建ったり、輸出益が入ったりすることはありません。</p>");
   }
+  // 入口の札：もう手掛かりを拾った場所の札は出さない
+  const SPOT_OBS={ryu_mizunomi:['trace_toes'],furununo:['ring_rubbing','cloth_marks'],neko_tsuji:['neko_sleep'],ennichi:['bell_ennichi'],gelato:['mango_box'],kissaten:['card_kissaten'],makemeshi:['nabe_empty']};
   const noteButton = (label, cls, action) => { const b = document.createElement("button"); b.className = cls; b.textContent = label; b.onclick = action; return b; };
   // 同行の顔の枠（ひとり＝空の枠に足あと・顧問＝立ち絵の顔・ポロ＝肉球）。記号は gi() の線アイコン
   const _G = n => (typeof gi === 'function' && n) ? gi(n) : '';
@@ -160,7 +162,7 @@
     if (!focusId && noticeHTML) app.insertAdjacentHTML('beforeend',noticeHTML);
     const visible=v.cases;
     const invitations=document.createElement('details');invitations.className='id-invitations';invitations.innerHTML='<summary>別の気になる景色を、探す</summary>';
-    for(const [spot,label] of [['ryu_mizunomi','水際に残る、竜の足跡'],['furununo','古布屋に眠る、道具の写し']])if(context().openSpots.includes(spot))invitations.appendChild(noteButton(label+' ›','id-secondary',()=>go(spot)));if(invitations.querySelector('button'))app.appendChild(invitations);
+    for(const [spot,label] of [['ryu_mizunomi','水際に残る、竜の足跡'],['furununo','古布屋に眠る、道具の写し'],['neko_tsuji','猫たちの、決まった昼寝の段'],['ennichi','霧の夕方に、二度鳴る鐘'],['gelato','ジェラート屋の「東三」の箱'],['kissaten','喫茶店に届く、宛名のない絵はがき'],['makemeshi','負け飯屋台の、空っぽの鍋']])if(!(state.player.islandDiscovery&&(state.player.islandDiscovery.evidence||[]).some(id=>(SPOT_OBS[spot]||[]).includes(id))))if(context().openSpots.includes(spot))invitations.appendChild(noteButton(label+' ›','id-secondary',()=>go(spot)));if(invitations.querySelector('button'))app.appendChild(invitations);
     if (!visible.length) {
       const start=document.createElement('section');start.className='id-first';start.innerHTML='<img src="images/konron/spots/market.webp" alt="湯気の立つ島の市場"><h3>毎日の一杯。その水は、どこから？</h3><p>観光名所の手前にも、よく見ると気になるものがある。</p>';
       start.appendChild(noteButton('市場のそばを、よく見てみる ›','id-primary',()=>go('market')));app.appendChild(start);
@@ -169,7 +171,7 @@
     let encounterShown = false;
     for (const c of visible) {
       const card=document.createElement('section');card.className='id-case';card.dataset.case=c.id;
-      card.innerHTML=`<div class="id-case-title"><small>${c.finding ? '見つけた場所' : 'いま、気になっている'}</small><h3>${esc(c.title)}</h3>${c.finding?'':`<p>${esc(c.question)}</p>`}</div>`;
+      card.innerHTML=(c.art?`<img class="id-case-art" src="${esc(c.art)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:'')+`<div class="id-case-title"><small>${c.finding ? '見つけた場所' : 'いま、気になっている'}</small><h3>${esc(c.title)}</h3>${c.finding?'':`<p>${esc(c.question)}</p>`}</div>`;
       if(focusId===c.id&&noticeHTML)card.insertAdjacentHTML('beforeend',noticeHTML);
       const moment=state.ui._discoveryTalk;if(moment&&moment.caseId===c.id){const text=talkHTML(c.id,moment.stage,moment.companionId,moment.observationId);card.insertAdjacentHTML('beforeend',moment.stage==='clue'?'<details class="id-talk-revisit"><summary>'+esc(stories.companions[moment.companionId]?.short||'ミミ')+'と、現地で話したこと</summary>'+text+'</details>':text);}
       if (c.finding) {

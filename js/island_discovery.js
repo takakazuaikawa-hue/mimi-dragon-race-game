@@ -13,7 +13,9 @@
     market: "霧待ち市場", tanada: "ルミナの棚田", uroko: "ウロコトロ温泉郷", mistra: "ミストラ湾",
     ryusha: "竜舎林", kazami_yagura: "風見の櫓", tsubasa_dana: "翼竜の岩棚", ryu_mizunomi: "竜の水のみ場",
     furununo: "夜市の古布屋", shiranami: "白波の鳥居浜", ohzuba: "大翼通り", rondo: "ロンド元宮",
-    tsubo_roji: "赤土の壺小路", kirimina: "霧港", mall: "崑崙ショッピングモール", hoshiuo:"ホシウオ村"
+    tsubo_roji: "赤土の壺小路", kirimina: "霧港", mall: "崑崙ショッピングモール", hoshiuo:"ホシウオ村",
+    neko_tsuji:"猫の辻", ashiyu_dori:"足湯の小路", amazake_chaya:"甘酒だんご茶屋", ennichi:"縁日・屋台広場", racecourse:"中央聖龍レース場",
+    gelato:"ファイヤマンゴー・ジェラテリア", mango:"ファイヤマンゴー火山果樹園", kissaten:"湾岸レトロ喫茶 みすと", hotel:"夕凪ホテル通り", makemeshi:"負け飯屋台"
   };
   const OBS = [
     { id: "water_jars", spotId: "market", title: "水甕についた、小さな札", body: "同じ朝、離れた屋台の水甕に同じ印がついている。店の人は『飲み水は田の水と分けて、上で手入れしてから運ぶんだ』と札を裏返した。雨の翌日は、交換した日付が細かく書かれている。" },
@@ -205,7 +207,7 @@
       const question = c.id === 'dragon_trace' && evidence.length < 2
         ? s.evidence.includes('trace_toes') ? '爪先の向いた風上には、風見の櫓が見えた。そこから、風と竜の動きを一緒に見られるだろうか。' : '羽の裏と、風の切れ目で止まる影。水のみ場にも、同じ向きで止まる跡があるだろうか。'
         : c.question;
-      return { id: c.id, title: c.title, question, evidence, canPropose: evidence.length >= 2 && hypotheses.length > 0, hypotheses, selected: copy(selected),
+      return { id: c.id, title: c.title, art: c.art || null, question, evidence, canPropose: evidence.length >= 2 && hypotheses.length > 0, hypotheses, selected: copy(selected),
         continuationGate:closedSources.length?{requiredAssets:threshold||null}:null,
         practice:c.practice&&s.toolUse[c.id]&&!s.findings[c.id]?{prompt:c.practice.prompt,choices:copy(c.practice.choices),lastAction:s.toolUse[c.id].lastAction,joined:s.toolUse[c.id].tried.includes(c.practice.success),response:s.toolUse[c.id].lastAction?c.practice.responses[s.toolUse[c.id].lastAction]:null,spotId:c.finding.spotId}:null,
         inspection: h && cx.openSpots.includes(h.spotId) ? { spotId: h.spotId, prompt: h.prompt || "見立てを支えるものと、合わないものを現地で確かめる。", frames: h.frames ? copy(h.frames) : null, methods: copy(rotate(h.methods, order % 2)), available: cx.currentSpotId === h.spotId } : null,
