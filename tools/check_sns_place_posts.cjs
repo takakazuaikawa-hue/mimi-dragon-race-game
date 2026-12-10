@@ -16,6 +16,7 @@ const ctx = vm.createContext({
     current: { order: ["rubel", "poro"], odds: [1.2, 3.5] } },
   assetsPeak: state => state.player.assetsPeak, saveGame: () => {}, _epochDay: () => 20775, goalFollowers: () => 1500,
   el: (tag, cls, html) => new Node(tag, cls, html),
+  _emo2gi: (e) => String(e || ""),   // 本番は ui_story.js にある。この検査では読み込まないので代わりを置く
   document: { body, createElement: tag => new Node(tag), createTextNode: text => Object.assign(new Node("#text"), { textContent: text }) }
 });
 ctx.window = ctx;
@@ -96,7 +97,7 @@ let overlay = body.children.at(-1);
 assert.match(visibleText(overlay), /近所の人/);
 assert.match(visibleText(overlay), /☆3/);
 assert.equal(flatten(overlay).some(n => n.className === "ig-cm-pick"), false);
-assert.equal(flatten(overlay).some(n => n.className === "ig-com" && n.children[0].textContent.includes("近所の人")), true);
+assert.equal(flatten(overlay).some(n => n.className === "ig-com" && visibleText(n.children[0]).includes("近所の人")), true);
 ctx._igMyPostDetail(photo);
 assert.match(visibleText(body.children.at(-1)), /近所の人/);
 const npc = { id: "npc_reply_test", handle: "@island_local", ic: "🌴", text: "こんにちは", replies: [{ choice: "気になるね", back: "また見においで" }] };
