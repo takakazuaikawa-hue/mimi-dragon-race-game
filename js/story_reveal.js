@@ -62,7 +62,7 @@ function srParagraphs(body) {
 
 // 章の絵。webp優先、無ければjpg。読めなければ絵なしで文字だけ（壊れない）。
 function srArtSrc(ch) {
-  return "images/story/" + (ch && ch.id) + ".webp";
+  return "images/story/" + (ch && ch.id) + ".webp?v=20261211";   // ★版を付けて差し替えた絵をすぐ届ける
 }
 
 // ── 全画面の読み物を開く ────────────────────────────────────────────────
