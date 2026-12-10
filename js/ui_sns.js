@@ -582,7 +582,7 @@ function showLetterDetail(l) {
   const close = () => { ov.remove(); if (state.ui.screen === "sns" && typeof renderSns === "function") renderSns(); };
   box.innerHTML =
     `<div class="ig-dm-pop-head">${_igAv("ig-dm-av", l.ic, l.from)}<b>${l.from}</b></div>` +
-    `<div class="ig-dm-bubble">${String(l.body).replace(/</g, "&lt;").replace(/\n/g, "<br>")}</div>`;
+    `<div class="ig-dm-bubble">${String(_snsText(l.body)).replace(/</g, "&lt;").replace(/\n/g, "<br>")}</div>`;
   const btns = el("div", "navpop-btns"); const ok = el("button", "navpop-go", "とじる"); ok.onclick = () => close(); btns.appendChild(ok); box.appendChild(btns);
   ov.appendChild(box); ov.onclick = (e) => { if (e.target === ov) close(); };
   document.body.appendChild(ov);

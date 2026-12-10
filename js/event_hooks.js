@@ -52,7 +52,8 @@ const eventHooks = {
   onOutfit: [],      // ctx { id, outfit, totalOwned }
   onLifeNode: [],    // ctx { node, totalNodes, livingUp }
   onLesson: [],      // ctx { id, skill, level }
-  onScout: []        // ctx { dragonId, totalScouted }
+  onScout: [],       // ctx { dragonId, totalScouted }
+  onSnsPost: []      // ctx { post, totalPosts }（★2026-12-11 ぴょこったーに投稿した時）
 };
 
 // §10 §16 story flags — persisted via player.flags (resides in state.js).

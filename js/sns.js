@@ -130,6 +130,14 @@ var SNS_DAILY = [
     text: "レース場の屋台、今日は焼きとうもろこしの日！ 醤油の焦げる匂い、罪すぎる……🌽" },
   { id: "d_makura", ic: "🎤", name: "実況マクラ", handle: "@makura_live", base: 198,
     text: "さあ今日も竜が駆ける！ 画面の前のキミの声援が、あの子たちの翼になるんだ。いくぞ——！🐉" },
+  // ★2026-12-11 マクラの日替わりを増やす（配信用語と数字→急に素）
+  { id: "d_makura_archive", ic: "🎤", name: "実況マクラ", handle: "@makura_live", base: 176,
+    text: "昨日のアーカイブ、三コーナーだけ再生数が三倍。みんな同じとこで巻き戻してる。……あたしも三回見た。" },
+  { id: "d_makura_throat", ic: "🎤", name: "実況マクラ", handle: "@makura_live", base: 143,
+    text: "本日ののど、七割。なのでいつもの「いくぞ——！」は短めでいきます。……はちみつ、差し入れ歓迎です🍯",
+    replies: [{ choice: "お大事に！", back: "ありがと。叫ぶのは仕事、休むのも仕事。" }, { choice: "短めでも好き", back: "……そういうの、効くから。今日もがんばれる。" }] },
+  { id: "d_makura_mimi", ic: "🎤", name: "実況マクラ", handle: "@makura_live", base: 211,
+    text: function () { var n = (_snsP().sns && _snsP().sns.myPosts || []).length; return n >= 1 ? "うさ耳の新人さん、投稿" + n + "本目まで来た。数字より、写ってるものがちゃんと“その子の目”なのがいい。" : "うさ耳の新人さん、まだ一枚も投稿してない。……最初の一枚、あたし楽しみにしてるからね。"; } },
   { id: "d_sumika", ic: "🏘️", name: "スミカ・ラグナ", handle: "@sumika_village", base: 64,
     text: "ミミ様。今日も村は平和です。みんな、配信のコメントの練習をしているとか……ふふ。" },
   { id: "d_fan2", ic: "🌸", name: "うさ耳ファンクラブ", handle: "@usamimi_fc", base: 188,
@@ -160,7 +168,8 @@ function _snsCastOk(gate) {
   if (gate.charAt(0) === "@") return _snsFlag(gate.slice(1));
   return (typeof advisorMet === "function") ? !!advisorMet(gate) : false;
 }
-var SNS_DAILY_GATE = { d_sake: "sake", d_mizu: "mizu", d_makura: "makura", d_sumika: "sumika", d_celes: "celestia" };
+var SNS_DAILY_GATE = { d_sake: "sake", d_mizu: "mizu", d_makura: "makura", d_sumika: "sumika", d_celes: "celestia",
+  d_makura_archive: "makura", d_makura_throat: "makura", d_makura_mimi: "makura" };
 function _snsDailyOk(po) { return _snsCastOk(SNS_DAILY_GATE[po.id]); }
 
 // =========================================================================
@@ -176,6 +185,19 @@ var SNS_POSTS = [
   { id: "p_followers", ic: "🔥", name: "推し竜ガチ勢", handle: "@oshi_dragon", base: 207,
     text: function () { return `フォロワー${_snsFollowers().toLocaleString()}人突破！？ もう立派な“予想界の星”じゃん。最初から見てる俺、誇らしい。`; },
     unlock: function () { return _snsFollowers() >= 3000; } },
+  // ★2026-12-11 スマホを持ってからの節目（フォロワー1万／3万・自分の投稿の本数）。数値は記録のミラーのまま＝表示だけ。
+  { id: "p_fol10k", ic: "🎤", name: "実況マクラ", handle: "@makura_live", base: 512,
+    text: function () { return `【速報】うさ耳の予想家、フォロワー${_snsFollowers().toLocaleString()}人。……一万って、スタンドの東側が全部埋まる数だよ。ミミちゃん、それが全部キミの客。`; },
+    unlock: function () { var c = _snsFlag("phoneBought") && _snsFollowers() >= 10000; return (typeof unlockDelayDay === "function") ? unlockDelayDay("p_fol10k", c) : c; } },
+  { id: "p_fol30k", ic: "🔥", name: "推し竜ガチ勢", handle: "@oshi_dragon", base: 388,
+    text: function () { return `フォロワー${_snsFollowers().toLocaleString()}人……。最初の配信、コメント俺ひとりだった日を知ってるの、たぶん俺だけ。ちょっと自慢。`; },
+    unlock: function () { var c = _snsFlag("phoneBought") && _snsFollowers() >= 30000; return (typeof unlockDelayDay === "function") ? unlockDelayDay("p_fol30k", c) : c; } },
+  { id: "p_mypost5", ic: "🌸", name: "うさ耳ファンクラブ", handle: "@usamimi_fc", base: 166,
+    text: "ミミちゃんの投稿、5本ぜんぶ見返した。景色・ごはん・竜……写ってないのに、ミミちゃんがどこに立って撮ったか分かるんだよね。それが好き。",
+    unlock: function () { var s = _snsP().sns; var c = !!(s && s.myPosts && s.myPosts.length >= 5); return (typeof unlockDelayDay === "function") ? unlockDelayDay("p_mypost5", c) : c; } },
+  { id: "p_makura_collab", ic: "🎤", name: "実況マクラ", handle: "@makura_live", base: 297,
+    text: "今夜の実況、ゲスト席にうさ耳の予想家が来ます。……先に言っとくと、あたしより的中率高いです。泣いてません。",
+    unlock: function () { var s = _snsP().sns; var c = _snsFlag("phoneBought") && !!(s && s.myPosts && s.myPosts.length >= 3) && _snsRaces() >= 25; return (typeof unlockDelayDay === "function") ? unlockDelayDay("p_makura_collab", c) : c; } },
   { id: "p_scout", ic: "🐲", name: "竜舎だより", handle: "@ryusha_news", base: 144,
     text: "新しい竜が龍舎にやってきた！ ミミのスカウト、目利きがすごいって評判だよ。", unlock: function () { return _snsFlag("dragonScoutUnlocked"); } },
   { id: "p_rich", ic: "💧", name: "ミズ", handle: "@mizu_market", base: 188,
@@ -237,6 +259,7 @@ var SNS_POSTS = [
 //   顧問に紐づく投稿はここに登録し、unlock と AND で判定する（ミミ/島民/モブ/新聞/屋台/竜舎は対象外＝常時OK）。
 var SNS_POST_GATE = {
   p_rank2: "makura", p_makura_legend: "makura",   // 実況マクラ＝第4話
+  p_fol10k: "makura", p_makura_collab: "makura",
   p_rich: "mizu",                                 // ミズ＝第2話
   p_veteran: "sake",                              // サケ＝第1話（最初から会っている）
   p_celestia: "celestia"                          // セレスティア＝第5話（伏線段階では本名も立ち絵も出さない）
@@ -253,6 +276,9 @@ var SNS_POLLS = [
   { id: "poll_mimi", q: "ミミの“ぱほぱほ”、好きな瞬間は？", options: [{ t: "的中したとき", share: 44 }, { t: "外して照れるとき", share: 31 }, { t: "耳ぴょこ", share: 25 }] },
   { id: "poll_time", q: "レースを観るなら何曜が好き？", options: [{ t: "週末の昼", share: 38 }, { t: "夜のナイター", share: 36 }, { t: "平日のすきま", share: 26 }] },
   { id: "poll_lucky", q: "あなたのゲン担ぎは？", options: [{ t: "同じ席で観る", share: 22 }, { t: "推しの色を着る", share: 29 }, { t: "団子を食べる", share: 27 }, { t: "特になし", share: 22 }] },
+  { id: "poll_live", q: "ミミの配信で、次に見たいのは？", options: [{ t: "島の食べ歩き", share: 37 }, { t: "パドック解説", share: 24 }, { t: "ポロの寝顔", share: 29 }, { t: "雑談だけ", share: 10 }] },
+  { id: "poll_clip", q: "レースの切り抜き、どこを見る？", options: [{ t: "スタート", share: 18 }, { t: "三コーナー", share: 41 }, { t: "ゴール前", share: 33 }, { t: "表彰台", share: 8 }] },
+  { id: "poll_cheer", q: "応援旗に書くなら？", options: [{ t: "竜の名前", share: 52 }, { t: "騎手の名前", share: 17 }, { t: "推しの色だけ", share: 21 }, { t: "ひとこと", share: 10 }] },
   { id: "poll_dream", q: "もし1日だけ竜になれたら？", options: [{ t: "空をかけたい", share: 46 }, { t: "レースで勝ちたい", share: 33 }, { t: "ひなたで寝たい", share: 21 }] }
 ];
 
@@ -308,6 +334,17 @@ var FAN_LETTERS = [
   { id: "l_walker", ic: "📷", from: "写真館のばあばより", subject: "あんたの歩いた道",
     body: "ミミちゃんへ。\nうちの店の前を、あんたが何度も通るのを見てたよ。市場も、崖も、温泉も。\n島の人間でも、そんなに歩く子はいない。\nあんたが見てくれた景色はね、みんな、誰かのふるさとなんだ。\nありがとうね。今度、寄っていきな。いちばんいい笑顔を、一枚撮ってあげる。",
     unlock: function () { return Object.keys((((typeof state !== "undefined" && state.player) || {}).kurashi || {}).spotsSeen || {}).length >= 20; } },
+  // ★2026-12-11 マクラからのDM（投稿を見ている人がいる、を具体で返す）。門番＝SNS_LETTER_GATE。
+  { id: "l_makura_first", ic: "🎤", from: "実況マクラ", subject: "最初の一枚、見たよ",
+    body: function () { var s = _snsP().sns; var p = s && s.myPosts && s.myPosts[0]; var cap = p && p.text ? "「" + String(p.text).slice(0, 24) + (String(p.text).length > 24 ? "…" : "") + "」" : "あの一枚";
+      return "ミミちゃんへ。\n最初の投稿、見た。" + cap + "。\n上手いかどうかは、正直まだわかんない。でも、何を見て立ち止まったかは、ちゃんと写ってた。\nそれ、教えてできることじゃないんだよ。\n次の一枚も、ミミちゃんの目で撮って。数字はあたしが見とくから。\n——マクラ"; },
+    unlock: function () { var s = _snsP().sns; var c = !!(s && s.myPosts && s.myPosts.length >= 1); return (typeof unlockDelayDay === "function") ? unlockDelayDay("l_makura_first", c) : c; } },
+  { id: "l_makura_buzz", ic: "🎤", from: "実況マクラ", subject: "伸びてるよ（落ち着いて読んで）",
+    body: "ミミちゃん。\n今、ミミちゃんの投稿がいつもの何倍も回ってる。いわゆる、バズ。\n先に言っとく。伸びた日はコメントも増える。中には、ちくっとするのも混ざる。\n全部読まなくていいよ。読むなら、最初の十件と、いちばん古い常連さんのだけ。\nあと、明日も同じ温度で投稿すること。伸びた次の日にやめる人、多いから。\n——マクラ（今日は喉の調子いい）",
+    unlock: function () { var s = _snsP().sns; var c = !!(s && s.myPosts && typeof myPostBuzzing === "function" && s.myPosts.some(myPostBuzzing)); return (typeof unlockDelayDay === "function") ? unlockDelayDay("l_makura_buzz", c) : c; } },
+  { id: "l_makura_10k", ic: "🎤", from: "実況マクラ", subject: "一万人の、そのひとり目",
+    body: "ミミちゃんへ。\nフォロワー一万、おめでとう。\n数字の話をすると、一万のうち、毎回ちゃんと見てる人はたぶん三百くらい。\nでもね、その三百の中のひとり目は、旗の持ち主のおじさんだよ。フガクの。\nあの人、配信のたびに一番にコメントしてる。名前、覚えててあげて。\n——マクラ",
+    unlock: function () { var c = _snsFlag("phoneBought") && _snsFollowers() >= 10000; return (typeof unlockDelayRace === "function") ? unlockDelayRace("l_makura_10k", c, 1) : c; } },
   // ★BUGFIX（正体バレ）：伏線段階では届かない。第5話で出会ってから届く手紙にする（門番＝SNS_LETTER_GATE）。
   { id: "l_celestia", ic: "🌌", from: "セレスティア", subject: "天井の、その先へ",
     body: "小さな予想家さんへ。\nこの世界にはね、“天井”があるの。価値が届かないものは、淘汰されちゃう。\n——でも、あなたは。そのルールに、まっすぐ抗ってみせたよね。\n面白いなって思った。あなたの物語の結末、最後まで見届けさせてね。",
@@ -315,7 +352,8 @@ var FAN_LETTERS = [
     unlock: function () { var c = (typeof advisorMet === "function") && advisorMet("celestia"); return (typeof unlockDelayRace === "function") ? unlockDelayRace("l_celestia", c, 1) : c; } }
 ];
 // ★手紙の門番（投稿と同じ規約）。値が顧問キーなら差出人名も castNameSafe() で解決する（未登場なら？？？に倒れる）。
-var SNS_LETTER_GATE = { l_sake: "sake", l_mizu: "mizu", l_celestia: "celestia", l_poro: "@poroFound" };
+var SNS_LETTER_GATE = { l_sake: "sake", l_mizu: "mizu", l_celestia: "celestia", l_poro: "@poroFound",
+  l_makura_first: "makura", l_makura_buzz: "makura", l_makura_10k: "makura" };
 
 // =========================================================================
 // 進捗ストア（表示専用メタ）。
@@ -591,7 +629,10 @@ function addMyPost(text, img, ref) {
   if (reply) post.replies = [reply];
   s.myPosts.push(post);
   if (s.myPosts.length > 40) s.myPosts = s.myPosts.slice(-40);   // 上限
+  s.postCount = (s.postCount || 0) + 1;   // ★2026-12-11 通算の投稿数（上限40で切れない）
   _snsSave();
+  // ★2026-12-11 投稿に世界が反応する（event_registry の onSnsPost）。投稿の確定を先に描かせてから鳴らす。
+  try { var _pc = s.postCount; setTimeout(function () { if (typeof runEventHooks === "function") runEventHooks("onSnsPost", { post: post, totalPosts: _pc }); }, 600); } catch (e) {}
   return post;
 }
 // 投稿のリアクション数＝フォロワー連動＋経過日で“じわっと伸びる”（コスメ）。

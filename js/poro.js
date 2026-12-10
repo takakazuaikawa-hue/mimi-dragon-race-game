@@ -183,9 +183,9 @@ function poroSumikaFollowupScript() {
 function poroMakuraFollowupScript() {
   return [
     ["narrator", "ポロの噂は、あっという間に配信者の耳に入っていた。"],
-    ["makura", "出たァ！ 噂の紫の仔竜！ こいつぁバズらせない手はないぜ！？"],
+    ["makura", "出たっ！ 噂の紫の仔竜！ この子、バズらせない手はないよ！？"],
     ["mimi", "……この子はポロです。世界は救いません。ただの、食いしん坊で。", "smile"],
-    ["makura", "そういうとこも込みで、バズるんだよなぁ。人気ってのは、正体よりキャラだぜ？"],
+    ["makura", "そういうとこも込みで、バズるんだよね。人気って、正体よりキャラだから。"],
     ["poro", "……ぽろ？", "default"]
   ];
 }

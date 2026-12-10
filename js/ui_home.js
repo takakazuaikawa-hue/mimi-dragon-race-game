@@ -971,6 +971,18 @@ function renderHome() {
     if (hour >= 5 && hour < 11) out.push("おはよ〜ミミちゃん", "朝から配信えらい！");
     else if (hour >= 22 || hour < 4) out.push("夜更かし配信？", "夜のミミもいいね", "ねむくないの〜？");
     try { const o = outfitById(oid); if (o && o.name) out.push(`その「${o.name}」似合ってる！`, "今日の衣装かわいい〜"); } catch (e) {}
+    // ★2026-12-11 ぴょこったーの投稿を視聴者が拾う（最新の投稿・伸びた投稿・本数）。表示専用。
+    try {
+      const mp = ((p.sns || {}).myPosts || []);
+      if (mp.length) {
+        out.push("こないだの投稿みたよ〜", "ぴょこったーから来ました！");
+        const last = mp[mp.length - 1];
+        if (last && last.text) out.push(`「${String(last.text).slice(0, 12)}」の写真すき`);
+        if (typeof myPostBuzzing === "function" && mp.some(myPostBuzzing)) out.push("バズってた人だ！", "切り抜きから来ました", "あの投稿で知った〜");
+        if (mp.length >= 10) out.push("投稿ぜんぶ見返した", "アーカイブ勢です");
+      }
+      if (typeof advisorMet === "function" && advisorMet("makura")) out.push("マクラの配信から来た！", "実況の人の言ってた子だ");
+    } catch (e) {}
     // ★R2（2026-08-01）：レースだけ繰り返す層に「島に何かある」と気づかせる。
     //   ★数を出さない（「30か所未訪問」は宣告になる）。**具体的な場所や料理の名前**で誘う。
     //     視聴者が勝手に喋っているだけ＝押し付けない（誘導であって指示ではない）。

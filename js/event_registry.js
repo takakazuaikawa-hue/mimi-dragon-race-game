@@ -402,17 +402,17 @@ registerEvent({
     } },
   actions: [
     { type: "dialogue", speaker: "makura",
-      text: "ミミさん、毎朝入ってるあのお金、なんだか知ってます？　半分は印税。紀行の読者が、記録を読みに来てる分。" },
+      text: "ミミちゃん、毎朝入ってるあのお金、なにか知ってる？　半分は印税。紀行の読者が、記録を読みに来てる分。" },
     { type: "dialogue", speaker: "mimi",
       text: "はい、それは聞きました！　……半分？　じゃあ、残りは？" },
     { type: "dialogue", speaker: "makura",
-      text: "インプレッション。配信が“届いた”数のことです。スマホ持った時点で、ミミさんはもう届く側なんですよ。" },
+      text: "インプレッション。配信が“届いた”数のこと。スマホを持った時点で、ミミちゃんはもう届く側なんだよ。" },
     { type: "dialogue", speaker: "mimi", expr: "surprised",
       text: "とど、届いてる……！？　わたし、屋台の湯気しか撮ってないですけど！？" },
     { type: "dialogue", speaker: "makura",
-      text: "それがいいんですよ。読者を増やすのは走りと勝ち星。届く中身を厚くするのは、図鑑と写真と食べ歩き。" },
+      text: "それがいいの。読者を増やすのは走りと勝ち星。届く中身を厚くするのは、図鑑と写真と食べ歩き。" },
     { type: "dialogue", speaker: "makura",
-      text: "どっちも伸びると、掛け算で入りが増える。……ミミさん、両方やってるでしょ。だから増えてるんです。" },
+      text: "どっちも伸びると、掛け算で入りが増える。……ミミちゃん、両方やってるでしょ。だから増えてるんだよ。" },
     { type: "dialogue", speaker: "mimi", expr: "happy",
       text: "食べ歩きが、仕事……！？　わたし、天職を見つけたかもしれません！" },
     { type: "system_message", text: "📡 毎朝の受取に「インプレッション」の行が加わった！（受け取る額は今までと同じ／内訳の呼び名が増えました）" }
@@ -824,7 +824,7 @@ registerEvent({
 registerEvent({
   id: "milestone_meal_25", hook: "onMeal",
   condition: { once: true, test: ctx => ctx && ctx.totalEaten >= 25 && _met("makura") },
-  actions: [{ type: "dialogue", speaker: "makura", text: "25品！？ もうグルメ配信者だろそれ。竜より飯で有名になるぞ！" }]
+  actions: [{ type: "dialogue", speaker: "makura", text: "25品！？ もうグルメ配信じゃん。竜よりごはんで有名になっちゃうよ！" }]
 });
 
 // ── 🏝 出かける ──────────────────────────────────────────────────────
@@ -868,7 +868,7 @@ registerEvent({
 registerEvent({
   id: "milestone_outfit_10", hook: "onOutfit",
   condition: { once: true, test: ctx => ctx && ctx.totalOwned >= 10 && _met("makura") },
-  actions: [{ type: "dialogue", speaker: "makura", text: "衣装10着！ 毎回ちがう画が撮れるって、それだけで強いぜ？" }]
+  actions: [{ type: "dialogue", speaker: "makura", text: "衣装10着！ 毎回ちがう画が撮れるって、それだけで強いよ？" }]
 });
 
 // ── 🌳 くらしツリー ──────────────────────────────────────────────────
@@ -967,9 +967,9 @@ registerEvent({
   condition: { once: true, test: () => _met("makura") && _r4MealCount() >= 15 },
   actions: [
     { type: "dialogue", speaker: "makura",
-      text: () => `島の飯、${_r4MealCount()}品も食ってんの？ ……それ、コンテンツだよ。` },
+      text: () => `島のごはん、${_r4MealCount()}品も食べてるの？ ……それ、もうコンテンツだよ。` },
     { type: "dialogue", speaker: "makura",
-      text: "予想が当たらない日でも、飯の画は伸びる。覚えとけ、それが強さだ。" }
+      text: "予想が当たらない日でも、ごはんの画は伸びる。覚えといて、それって強さだから。" }
   ]
 });
 
@@ -979,9 +979,9 @@ registerEvent({
   condition: { once: true, test: () => _met("makura") && _r4Masterpieces() >= 1 && !!_r4LastSpotName() },
   actions: [
     { type: "dialogue", speaker: "makura",
-      text: "おい、あの★3の写真。……あれ、お前が撮ったのか。" },
+      text: "ねえ、あの★3の写真。……あれ、ミミちゃんが撮ったの？" },
     { type: "dialogue", speaker: "makura",
-      text: "竜を「速い生き物」じゃなく「きれいな生き物」として撮れる奴は、そう多くねぇよ。" }
+      text: "竜を「速い生き物」じゃなく「きれいな生き物」として撮れる人、そう多くないよ。" }
   ]
 });
 
@@ -1093,35 +1093,35 @@ registerEvent({
   id: "x_makura_pace", hook: "afterRaceSelect",
   condition: { once: true, test: () => _met("makura") },
   actions: [{ type: "dialogue", speaker: "makura",
-    text: "毎日おなじ熱量で叫んでたら、俺、三日で潰れる。……抜くとこ抜くのも技術だ。" }]
+    text: "毎日おなじ熱量で叫んでたら、あたし三日で喉つぶれる。……抜くとこ抜くのも、技術なんだよ。" }]
 });
 registerEvent({
   id: "x_makura_picture", hook: "afterRaceSelect",
   condition: { once: true, test: () => _met("makura") },
   actions: [{ type: "dialogue", speaker: "makura",
-    text: "勝った竜より、負けて泣いてる客のほうが画になる時がある。……悪趣味じゃねぇぞ、それが競技だ。" }]
+    text: "勝った竜より、負けて泣いてるお客さんのほうが画になる日がある。……意地悪で言ってないよ。それも競技の顔だから。" }]
 });
 registerEvent({
   id: "x_makura_name", hook: "afterRaceSelect",
   condition: { once: true, test: () => _met("makura") && (((state.player || {}).completedRaces || 0) >= 40) },
   actions: [
     { type: "dialogue", speaker: "makura",
-      text: "お前の名前、実況席で噛まなくなったよ。最初は「よ、予想家ミミさん」だったのにな。" },
+      text: "ミミちゃんの名前、実況席で噛まなくなったよ。最初は「よ、予想家ミミさん」だったのにね。" },
     { type: "dialogue", speaker: "mimi", text: "覚えててくださったんですね……！" },
-    { type: "dialogue", speaker: "makura", text: "仕事だからな。……まあ、それだけでもねぇけど。" }
+    { type: "dialogue", speaker: "makura", text: "仕事だもん。……まあ、それだけでもないけど。" }
   ]
 });
 registerEvent({
   id: "x_makura_long_road", hook: "afterRaceSelect",
   condition: { once: true, test: () => _met("makura") && (((state.player || {}).completedRaces || 0) >= 70) },
   actions: [{ type: "dialogue", speaker: "makura",
-    text: "ここからが長いぞ。伸びが止まったように感じる時期が必ず来る。……そこで辞める奴を、何人も見た。" }]
+    text: "ここからが長いよ。伸びが止まったみたいに感じる時期が、必ず来る。……そこでやめちゃう人を、何人も見てきた。" }]
 });
 registerEvent({
   id: "x_makura_stream", hook: "afterRaceSelect",
   condition: { once: true, test: () => _met("makura") && (typeof getStoryFlag === "function") && getStoryFlag("phoneBought") },
   actions: [{ type: "dialogue", speaker: "makura",
-    text: "配信、始めたんだってな。……見られる側は、外した時が全部残る。それでもやるなら、応援する。" }]
+    text: "配信、始めたんだね。……見られる側は、外した日のぶんも全部残る。それでもやるなら、あたしは全力で応援する。" }]
 });
 
 // ── 🔄 各章の「転」＝予想を裏切る一撃に台詞を当てる ────────────────────
@@ -1154,6 +1154,47 @@ registerEvent({
   ]
 });
 
+// ── 📱 ぴょこったー：投稿したことに、マクラと島が反応する（★2026-12-11）────────────
+//   表示専用。フォロワー・印税・レースの数値には触れない（投稿の本数と、反応の印だけを見る）。
+const _snsMyPosts = () => { try { const s = (state.player || {}).sns; return (s && s.myPosts) || []; } catch (e) { return []; } };
+registerEvent({
+  id: "sns_first_post", hook: "onSnsPost",
+  condition: { once: true, test: ctx => ctx && ctx.totalPosts >= 1 && _met("makura") },
+  actions: [
+    { type: "dialogue", speaker: "makura", text: "はい通知きた！　初投稿、いまタイムラインの一番上。……ミミちゃん、手、震えてない？" },
+    { type: "dialogue", speaker: "mimi", expr: "panic", text: "ふ、震えてます……！　これ、もう島の人に見えてるんですか？" },
+    { type: "dialogue", speaker: "makura", text: "見えてる。最初の三十分で、だいたい常連さんが来る。数字は気にしない、来た人の名前だけ見て。" },
+    { type: "dialogue", speaker: "mimi", expr: "smile", text: "……あ、旗のおじさん。いちばん最初に、ハートくれてます。" }
+  ]
+});
+registerEvent({
+  id: "sns_post_5", hook: "onSnsPost",
+  condition: { once: true, test: ctx => ctx && ctx.totalPosts >= 5 && _met("makura") },
+  actions: [
+    { type: "dialogue", speaker: "mimi", text: "五枚目、載せました。……並べて見ると、わたし、食べものばっかり撮ってますね。" },
+    { type: "dialogue", speaker: "makura", text: "それがミミちゃんのチャンネルの色。迷ったら、自分がいちばん長く見てたものを撮ればいいよ。" }
+  ]
+});
+registerEvent({
+  id: "sns_post_15", hook: "onSnsPost",
+  condition: { once: true, test: ctx => ctx && ctx.totalPosts >= 15 && _met("makura") },
+  actions: [
+    { type: "dialogue", speaker: "makura", text: "投稿十五本。アーカイブって呼べる量になってきた。昔の投稿にも、まだハートが増えてるの知ってる？" },
+    { type: "dialogue", speaker: "mimi", expr: "surprised", text: "えっ、最初の写真にも……！？　あの日のこと、誰かがいま見てくれてるんですね。" },
+    { type: "dialogue", speaker: "makura", text: "そう。残るってのは、こわいだけじゃないんだよ。" }
+  ]
+});
+// 投稿が伸びた（バズの印が付いた）後の最初のレース選択で、マクラが声をかける。
+registerEvent({
+  id: "x_makura_buzz", hook: "afterRaceSelect",
+  condition: { once: true, test: () => _met("makura") && typeof myPostBuzzing === "function" && _snsMyPosts().some(myPostBuzzing) },
+  actions: [
+    { type: "dialogue", speaker: "makura", text: "ミミちゃん、投稿伸びてる！　同じ一枚が、知らない人のとこまで回ってる。いわゆる、バズ。" },
+    { type: "dialogue", speaker: "mimi", expr: "panic", text: "ばず……！？　な、なにか悪いことしましたか、わたし！？" },
+    { type: "dialogue", speaker: "makura", text: "してないしてない。……ただ、明日も同じ温度で投稿してね。伸びた次の日にやめちゃう人、多いから。" }
+  ]
+});
+
 // ★2026-12-11 節目の会話の背景（id → images/bg/<名>.webp）。足す/消すだけで反映。
 //   操作の説明（チュートリアル）とレース直後のひとことには付けない＝画面のボタンを隠さないため。
 var EVENT_BG = {
@@ -1167,5 +1208,6 @@ var EVENT_BG = {
   rival_intro_phenix: "paddock", rival_intro_phenix_mizu: "paddock", rival_intro_raika: "paddock", rival_intro_stella: "paddock", rival_intro_glaze: "paddock",
   x_celes_first_ordinary: "paddock", x_celes_why_watch: "paddock", x_celes_on_crowd: "paddock", x_celes_on_mimi: "paddock", x_celes_late_warning: "paddock",
   rank7_first_intro_shinto: "shrine", rank7_first_intro_shinto_mizu: "shrine",
-  x_sumika_dressed_up: "home_room", milestone_outfit_5: "home_room", milestone_outfit_10: "home_room"
+  x_sumika_dressed_up: "home_room", milestone_outfit_5: "home_room", milestone_outfit_10: "home_room",
+  x_makura_buzz: "studio"
 };
