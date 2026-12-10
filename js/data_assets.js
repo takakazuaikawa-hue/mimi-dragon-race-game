@@ -43,19 +43,31 @@ function nextAssetThreshold(total) {
   return null;
 }
 
-// ── 引っ越し（自宅の部屋レベル 0..5）──────────────────────────────
+// ── 引っ越し（自宅の部屋 0..10）──────────────────────────────
 // ★くらしツリーと同じ作法：部屋は「コインを払って引っ越す」。総資産では自動で上がらない。
-//   既存セーブは今の総資産レベルをそのまま引き継ぐ（部屋が下がることはない）。
-const ROOM_MOVE_COST = [0, 500, 5000, 50000, 1000000, 50000000];   // 目標Lvごとの引っ越し費用（🪙）。調整はここだけ。
-const ROOM_NAMES = ["下宿の一間", "小さな借家", "陽当たりの家", "丘の一軒家", "見晴らしの邸宅", "崑崙の大屋敷"];
+// ★2026-12-10 6段→11段：旧6部屋（偶数段）のあいだに1部屋ずつ足した（奇数段）。値段は前後のあいだを埋めるだけ。
+//   旧セーブ p.roomLevel(0..5) は p.roomTier = roomLevel×2 で引き継ぐ（同じ部屋のまま・下がらない）。
+//   絵：偶数段＝images/homebg/myroom_t<段/2>_*、奇数段＝images/homebg/myroom_m<(段-1)/2>_*（roomImg）。
+const ROOM_MAX = 10;
+const ROOM_MOVE_COST = [0, 150, 500, 1800, 5000, 16000, 50000, 220000, 1000000, 7000000, 50000000];   // 目標段ごとの引っ越し費用（🪙）。調整はここだけ。
+const ROOM_NAMES = ["下宿の一間", "港の屋根裏", "小さな借家", "路地裏の二間", "陽当たりの家", "湾を望むアパート",
+  "丘の一軒家", "竜舎つきの離れ", "見晴らしの邸宅", "空中庭園のペントハウス", "崑崙の大屋敷"];
 
 function roomLevel() {
   const p = state.player;
-  if (typeof p.roomLevel !== "number") p.roomLevel = assetLevelOf(assetsPeak(state));   // 移行：今の部屋を維持
-  return Math.max(0, Math.min(5, p.roomLevel));
+  if (typeof p.roomTier !== "number") {
+    const old = (typeof p.roomLevel === "number") ? p.roomLevel : assetLevelOf(assetsPeak(state));   // 移行：今の部屋を維持
+    p.roomTier = Math.max(0, Math.min(5, old)) * 2;
+  }
+  return Math.max(0, Math.min(ROOM_MAX, p.roomTier));
 }
-function roomName(lv) { return ROOM_NAMES[Math.max(0, Math.min(5, lv))]; }
-function canMoveRoom() { return roomLevel() < 5; }
+function roomName(lv) { return ROOM_NAMES[Math.max(0, Math.min(ROOM_MAX, lv))]; }
+// 部屋の絵（昼 day／夜 night）
+function roomImg(lv, dn) {
+  lv = Math.max(0, Math.min(ROOM_MAX, lv | 0));
+  return "images/homebg/myroom_" + (lv % 2 === 0 ? "t" + (lv / 2) : "m" + ((lv - 1) / 2)) + "_" + (dn || "day") + ".webp";
+}
+function canMoveRoom() { return roomLevel() < ROOM_MAX; }
 function roomMovePrice() { return ROOM_MOVE_COST[roomLevel() + 1] || 0; }
 function tryMoveRoom() {
   if (!canMoveRoom()) return { ok: false, maxed: true };
@@ -63,9 +75,10 @@ function tryMoveRoom() {
   const coins = state.player.coins || 0;
   if (coins < price) return { ok: false, broke: true, price: price, coins: coins };
   state.player.coins = coins - price;
-  state.player.roomLevel = roomLevel() + 1;
+  state.player.roomTier = roomLevel() + 1;
+  state.player.roomLevel = Math.floor(state.player.roomTier / 2);   // 旧キーも追随（古い版に戻っても部屋が下がり過ぎない）
   if (typeof saveGame === "function") saveGame();
-  return { ok: true, level: state.player.roomLevel, price: price };
+  return { ok: true, level: state.player.roomTier, price: price };
 }
 
 // §30 §7 — story unlocks by 総資産 (thresholds in STORY_UNLOCK_AT below), not by

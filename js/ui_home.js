@@ -474,10 +474,10 @@ function renderHome() {
     { id: "onsen",   day: "images/homebg/onsen_day.webp",   night: "images/homebg/onsen_night.webp",   floorDay: 0.73, floorNight: 0.72, focusX: 0.79 },
     { id: "stable",  day: "images/homebg/stable_day.webp",  night: "images/homebg/stable_night.webp",  floorDay: 0.60, floorNight: 0.60, focusX: 0.78 },
     { id: "mall",    day: "images/homebg/mall_day.webp",    night: "images/homebg/mall_night.webp",    floorDay: 0.64, floorNight: 0.63, focusX: 0.71 },
-    // 自宅＝進行度（総資産レベル0..5）で豪華な部屋へ引っ越し。images/homebg/myroom_t<lvl>_{day,night}.webp。
+    // 自宅＝引っ越した段（0..10）の部屋。絵は roomImg（偶数段=myroom_t*・奇数段=myroom_m*）。
     { id: "myroom", myroom: true },
   ];
-  const MYROOM_FLOORS = [0.63, 0.63, 0.63, 0.66, 0.72, 0.64];   // t0..t5（実測）
+  const MYROOM_FLOORS = [0.63, 0.75, 0.63, 0.745, 0.63, 0.74, 0.66, 0.68, 0.72, 0.67, 0.64];   // 段0..10（偶数=t0..t5・奇数=m0..m4・すべて実測）
   const MYROOM_FOCUS_X = 0.80;   // 自宅は窓越しの火山がさらに右寄り（実測t0/t3の平均目安）
   const FOCUS_X_DEFAULT = 0.76;  // 未実測フォールバック画像用
   // ★縦構図の背景（全景が縦に収まる）。横16:9は縦持ちで左右が大きく落ち全景が見えない＝背景が生かせない問題への対応。
@@ -502,7 +502,7 @@ function renderHome() {
     if (set.myroom) {
       // 自宅：現在の総資産レベルの部屋→無ければ下の段→最後はバルコニー/旧背景へ
       const lvl = (typeof roomLevel === "function") ? roomLevel() : 0;
-      const tiers = k => { const a = []; for (let t = lvl; t >= 0; t--) a.push(`images/homebg/myroom_t${t}_${k}.webp`); return a; };
+      const tiers = k => { const a = []; for (let t = lvl; t >= 0; t--) a.push((typeof roomImg === "function") ? roomImg(t, k) : `images/homebg/myroom_t${t >> 1}_${k}.webp`); return a; };
       floorUsed = MYROOM_FLOORS[lvl] || 0.74;
       focusUsed = MYROOM_FOCUS_X;
       chain = night
