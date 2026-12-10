@@ -1153,3 +1153,19 @@ registerEvent({
       text: "ここで覚えることは一つだけ。減らない場所にお金を置いておくこと。それが暮らしよ。" }
   ]
 });
+
+// ★2026-12-11 節目の会話の背景（id → images/bg/<名>.webp）。足す/消すだけで反映。
+//   操作の説明（チュートリアル）とレース直後のひとことには付けない＝画面のボタンを隠さないため。
+var EVENT_BG = {
+  debt_intro: "office", assets_intro_sumika: "office", assets_reveal_mizu: "office", assets_reveal_sake: "office", g5_admin_audit: "office",
+  sake_repay: "stable", poro_first_sight: "stable", poro_condition_unlock: "stable", poro_first_place: "stable",
+  x_mizu_stable_grows: "stable", x_sake_life_settled: "stable", x_sake_you_ate: "stable",
+  impression_intro_makura: "studio", x_makura_food_content: "studio", x_makura_saw_photo: "studio", x_makura_pace: "studio",
+  x_makura_picture: "studio", x_makura_name: "studio", x_makura_long_road: "studio", x_makura_stream: "studio",
+  first_bankruptcy_rescue: "nightmarket", g5_losing_night: "nightmarket", early_losing_care: "nightmarket",
+  rank_up_celebration: "paddock", rank4_first_intro: "paddock", rank5_first_intro: "paddock", rank6_first_intro_festival: "paddock",
+  rival_intro_phenix: "paddock", rival_intro_phenix_mizu: "paddock", rival_intro_raika: "paddock", rival_intro_stella: "paddock", rival_intro_glaze: "paddock",
+  x_celes_first_ordinary: "paddock", x_celes_why_watch: "paddock", x_celes_on_crowd: "paddock", x_celes_on_mimi: "paddock", x_celes_late_warning: "paddock",
+  rank7_first_intro_shinto: "shrine", rank7_first_intro_shinto_mizu: "shrine",
+  x_sumika_dressed_up: "home_room", milestone_outfit_5: "home_room", milestone_outfit_10: "home_room"
+};

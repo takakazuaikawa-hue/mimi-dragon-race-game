@@ -218,6 +218,9 @@ function runEventActions(ev, context) {
   if (ev.condition && ev.condition.once) {
     setStoryFlag("_event_fired_" + ev.id, true);
   }
+  // ★2026-12-11 節目の会話に場所の背景を敷く（EVENT_BG＝event_registry.js の台帳）。
+  const _bg = ev.bg || ((typeof EVENT_BG !== "undefined" && EVENT_BG) ? EVENT_BG[ev.id] : null);
+  if (_bg) for (const l of _speech) if (!l.bg) l.bg = _bg;
   return _speech;
 }
 
