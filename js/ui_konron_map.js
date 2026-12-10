@@ -669,6 +669,23 @@ function _kmPortalInfo(s) {
   if (gate[s.portal]) { try { open = !!gate[s.portal](); } catch (e) { open = false; } }
   return { fn: s.portal, label: labelMap[s.portal] || "▶ ひらく", open: open, hint: lockHint[s.portal] || "まだ開いていない" };
 }
+// ★名物の写真を押すと大きく見る（2026-12-10 ユーザー「押しても大きく見せる画面に行かないのは不満」）。鑑賞ビューアと同じ見た目。
+function _kmOpenMeibutsu(spotId) {
+  const c = (typeof konronContentOf === "function") ? konronContentOf(spotId) : null;
+  if (!c || !c.meibutsu) return;
+  document.querySelectorAll(".km-viewer").forEach(v => v.remove());
+  const ov = el("div", "km-viewer km-viewer--mei");
+  ov.innerHTML =
+    `<div class="km-viewer-bd"></div>` +
+    `<div class="km-viewer-stage"><img class="km-viewer-img" src="images/konron/meibutsu/${spotId}.webp?v=2" alt="${c.meibutsu.name}"></div>` +
+    `<div class="km-viewer-cap"><b><span class="km-mei-tag">名物</span> ${c.meibutsu.name}</b><span>${c.meibutsu.note || ""}</span></div>` +
+    `<div class="km-viewer-bar"><button class="km-vbtn" data-act="x">✕ 閉じる</button></div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.querySelector(".km-viewer-bd").onclick = close;
+  ov.querySelector('[data-act="x"]').onclick = close;
+  ov.querySelector(".km-viewer-img").onclick = close;
+}
 function _kmOpenPhoto(spotId, kind) {
   const s = KONRON_SPOTS[spotId]; const src = s && _kmPhotoOf(s, kind); if (!src) return;
   document.querySelectorAll(".km-viewer").forEach(v => v.remove());   // 既存ビューアーを先に消す（重ね開き→閉じても前の画像が残る不具合の修正）
@@ -743,7 +760,7 @@ function _kmContentHtml(spotId) {
   }
   if (c.meibutsu) {
     // ★名物の写真（images/konron/meibutsu/<スポットid>.webp・2026-12-10）。無い・読めない時は消して文字だけに戻る。
-    h += '<div class="km-meibutsu km-meibutsu--ph"><img class="km-mei-ph" src="images/konron/meibutsu/' + spotId + '.webp?v=1" alt="" loading="lazy" decoding="async" onerror="this.remove()">' +
+    h += '<div class="km-meibutsu km-meibutsu--ph"><img class="km-mei-ph" src="images/konron/meibutsu/' + spotId + '.webp?v=2" alt="" loading="lazy" decoding="async" onerror="this.remove()" onclick="_kmOpenMeibutsu(\'' + spotId + '\')">' +
       '<div class="km-mei-col"><span class="km-mei-tag">名物</span><div class="km-mei-b"><b>' + c.meibutsu.name + '</b>' +
       (c.meibutsu.note ? '<small>' + c.meibutsu.note + '</small>' : '') + '</div></div></div>';
   }

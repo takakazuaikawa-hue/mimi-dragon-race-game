@@ -11514,3 +11514,8 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 .km-mei-col .km-mei-b b { font-size: 14px; }
 /* 狙う敵の札：描き直した原画（2026-12-10） */
 .foe-chip .fc-art { display:block; width:40px; height:40px; object-fit:contain; filter:drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+/* 名物の写真を押すと大きく見る（2026-12-10） */
+.km-mei-ph { cursor: zoom-in; }
+.km-viewer--mei .km-viewer-img { width: min(92vw, 440px); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 14px; cursor: zoom-out; }
+.km-viewer--mei .km-viewer-cap b { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.km-viewer--mei .km-mei-tag { display: inline-block; width: auto; flex: none; margin: 0; }
