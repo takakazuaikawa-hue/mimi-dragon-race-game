@@ -392,7 +392,7 @@ function renderStoryChapter(chId) {
   // キービジュアル（タップで全画面）
   const photo = el("div", "news-photo viewable");
   photo.innerHTML =
-    `<div class="news-photo-img"><img class="news-story-art" src="images/story/${ch.id}.webp?v=20261211b" alt="" width="683" height="1024" decoding="async" onerror="this.onerror=null;this.src='images/story/${ch.id}.jpg'">` +
+    `<div class="news-photo-img"><img class="news-story-art" src="images/story/${ch.id}.webp?v=20261211c" alt="" width="683" height="1024" decoding="async" onerror="this.onerror=null;this.src='images/story/${ch.id}.jpg'">` +
       `<span class="news-photo-zoom">${gi("search")} 全画面</span></div>` +
     `<div class="news-cap"><span class="news-cap-tag">SCENE</span>${ch.scene || ""}</div>`;
   photo.onclick = () => showStoryArt(ch);
