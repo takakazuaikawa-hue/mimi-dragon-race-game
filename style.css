@@ -11524,3 +11524,6 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 /* ★2026-12-11 「ここに、あるはず」表紙の題字絵（ミミと仲間たち） */
 .id-head-art{display:block;width:calc(100% + 14px);margin:-15px -7px 14px;aspect-ratio:16/9;object-fit:cover;border-radius:14px;background:#22383c;box-shadow:0 10px 26px #0007}
 .id-head>.id-help{z-index:1;background:#101e26cc}
+/* ★2026-12-11 こぼれ話の挿絵（アイコンの上・切り抜きの写真風） */
+.navpop.news-clip .news-clip-art{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin:6px 0 4px;box-shadow:0 6px 18px #0008;background:#22262e}
+.navpop.news-clip .news-clip-art + .news-clip-ic{display:none}

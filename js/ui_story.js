@@ -244,6 +244,7 @@ function showStoryEvent(e) {
   const close = () => { ov.remove(); if (state.ui.screen === "story" && typeof renderStory === "function") renderStory(); };
   box.innerHTML =
     `<div class="news-clip-mast"><span>OFF&nbsp;SHOT</span><span>ミミ、爆走中。</span><span>こぼれ話</span></div>` +
+    `<img class="news-clip-art" src="images/story/events/${e.id}.webp?v=1" alt="" decoding="async" onerror="this.remove()">` +   // ★2026-12-11 こぼれ話の挿絵（無い話は出さない）
     `<div class="news-clip-ic">${_emo2gi(e.ic, "scroll")}</div>` +
     `<div class="news-clip-head">${e.title}</div>` +
     (e.who ? `<div class="news-clip-by">── ${e.who}</div>` : "") +
