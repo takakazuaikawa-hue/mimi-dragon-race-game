@@ -131,7 +131,11 @@ function beginScreen() {
   const screen = state.ui.screen;
   if (window.Dialogue?.refreshRaceTalk) Dialogue.refreshRaceTalk();
   const prev = _prevScreen;
-  app.classList.remove("nav-fwd", "nav-back", "nav-same", "nav-racestart", "kt-page", "lr-page", "lv-page", "ml-page", "vil-page", "hl-clip", "kiko-page", "ke-page", "yt-page", "kw-page");   // 観光(.kt-page)/暮らし(.lr-page)/紀行(.kiko-page)/メディア(.yt-page)のテーマ・ホームのはみ出しクリップ(hl-clip)を他画面へ漏らさない
+  // ★画面のテーマ級クラスは、外す名前を列挙せず**毎回ぜんぶ外す**（2026-12-10）。
+  //   列挙だと新しい画面のクラス（id-page＝min-height:100vh・c4-journey・sg-page・sc-playing）が漏れ、
+  //   次の画面へ持ち越されていた。特にレースは余白と高さの持ち越しで走る絵が縮んだ（ユーザー報告「巡った後は小さい」）。
+  //   #app のクラスは各画面が beginScreen() のあとで付け直す決まり（docs/SCREEN_SIZE_RULES.md §6）。
+  app.className = "";   // 観光(.kt-page)/暮らし(.lr-page)/紀行(.kiko-page)/メディア(.yt-page)のテーマ・ホームのはみ出しクリップ(hl-clip)を他画面へ漏らさない
   // ★kw-page（島歩き）を足した理由（2026-08-01・ユーザー報告「島の一枚絵が消えた」）：
   //   scene_konron.js が #app に付けたきり、誰も外していなかった。.kw-page は #app を
   //   display:flex／column にするので、島の観光ページ(.kt-page)へ戻ると **ヒーローの一枚絵が潰れる**。

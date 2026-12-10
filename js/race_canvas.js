@@ -2408,19 +2408,25 @@ function startRaceCanvas(container, ctx) {
       if (!wrap) return;
       const app = wrap.closest("#app");
       const framed = app && /^(auto|scroll)$/.test(getComputedStyle(app).overflowY);
-      const viewport = framed ? app : document.documentElement;
+      // ★縦の長さは「いま実際に見えている高さ」で測る（2026-12-10 見直し・docs/SCREEN_SIZE_RULES.md §6）。
+      //   旧：document の clientHeight／scrollHeight を基準にしていた。iPhone ではこれが見えている高さとずれ、
+      //   しかも前の画面が #app に残したクラス（min-height:100vh 等）で scrollHeight が膨らむと「溢れた」と判定して
+      //   走る絵を最小まで縮めていた＝起動直後は大きいのに、いろいろ巡った後は小さい（ユーザー報告）。
+      //   今：スマホ＝visualViewport の高さ（ホームの _fitHl と同じ基準）＋画面合わせの下の端。PC枠＝#app の内寸。
+      const visH = framed ? app.clientHeight
+        : Math.round((window.visualViewport ? window.visualViewport.height : window.innerHeight) + ((window.ScreenAdjust && ScreenAdjust.bottom()) || 0));
       const wr = wrap.getBoundingClientRect(), sr = stage.getBoundingClientRect();
       const top = framed ? app.getBoundingClientRect().top : 0;
       const scroll = framed ? app.scrollTop : window.scrollY;
-      const above = wr.top - top + scroll;
+      const above = wr.top - top + scroll;                   // ページの先頭からレース欄の上端まで（スクロール位置に依らない）
       const restInWrap = wr.height - sr.height;              // レース欄のうち走る絵以外
-      let below = 0;                                         // レース欄より下の余白
+      let below = 0;                                         // レース欄より下の余白（レース欄の親だけ・#app の下の余白は数える）
       for (let n = wrap; n && n !== document.body; n = n.parentElement) {
         below += parseFloat(getComputedStyle(n).marginBottom) || 0;
         if (n.parentElement) below += parseFloat(getComputedStyle(n.parentElement).paddingBottom) || 0;
-        if (framed && n.parentElement === app) break;
+        if (n.parentElement === app) break;
       }
-      const room = viewport.clientHeight - above - restInWrap - below - 4;
+      const room = visH - above - restInWrap - below - 4;
       // 初期表示は上位と購入した竜。前回自分で全頭を開いた場合はその選択を復元する。
       try {
         if (!boardAutoDone && boardFootEl) {
@@ -2435,25 +2441,30 @@ function startRaceCanvas(container, ctx) {
       // Leave the photo, its call and the camera buttons accessible together
       // even when the results extend below a short landscape viewport.
       const photoFloor=cameraMode==="photo"?Math.min(baseH,Math.max(170,
-        viewport.clientHeight-wrap.querySelector("#rc-yt").offsetHeight-controlsEl.offsetHeight-12)):baseH;
+        visH-wrap.querySelector("#rc-yt").offsetHeight-controlsEl.offsetHeight-12)):baseH;
       const target = Math.round(Math.max(photoFloor, Math.min(RC_STAGE_MAX, room)));
       if (Math.abs(target - ch) > 2) { applyStageH(target); draw(); }
-      // 後から組み上がる部分があるので、実際に溢れていたら baseH まで段階的に戻す。
-      let guard = 0;
-      while (viewport.scrollHeight > viewport.clientHeight + 1 && ch > photoFloor && guard++ < 12) {
-        applyStageH(Math.max(photoFloor, ch - Math.max(4, viewport.scrollHeight - viewport.clientHeight)));
+      // 後から組み上がる部分があるので、レース欄の下端が見えている高さを越えていたら、その分だけ戻す。
+      //   ★document 全体の高さでは判定しない（ほかの要素の min-height に引きずられるため）。レース欄そのものの下端で見る。
+      let guard = 0, over;
+      while ((over = Math.ceil(wrap.getBoundingClientRect().bottom - top + scroll + below - visH)) > 1 && ch > photoFloor && guard++ < 12) {
+        applyStageH(Math.max(photoFloor, ch - Math.max(4, over)));
         draw();
       }
     } catch (e) { /* 測れなくても従来の高さで動く */ }
   }
   const onResize = () => { resize(); draw(); growToFit(); };
   window.addEventListener("resize", onResize);
+  // iPhone はツールバーの出入りで見えている高さだけが変わる（window の resize が来ないことがある）＝visualViewport も見る
+  let vvTimer = 0; const onVV = () => { clearTimeout(vvTimer); vvTimer = setTimeout(onResize, 120); };
+  try { if (window.visualViewport) window.visualViewport.addEventListener("resize", onVV); } catch (e) {}
   try { if (_rcLandMQ && _rcLandMQ.addEventListener) _rcLandMQ.addEventListener("change", () => setTimeout(onResize, 120)); } catch (e) {}
   resize();
   // 着順ボードや操作列が組み上がってから測らないと「余り」が正しく出ない。
   const initialFit=requestAnimationFrame(growToFit);
   const earlyFit=setTimeout(growToFit,280);
-  const lateFit=setTimeout(growToFit,900);     // 実況の吹き出しなど、遅れて高さが決まるものへの念押し
+  const lateFit=setTimeout(growToFit,900);
+  const lastFit=setTimeout(growToFit,1800);   // 画像の読み込み・字幕の組み上がり後にもう一度     // 実況の吹き出しなど、遅れて高さが決まるものへの念押し
 
   // ---- playback state ----
   const S = {
@@ -6002,11 +6013,12 @@ function startRaceCanvas(container, ctx) {
       stopped=true;
       window.Sfx?.stopRaceTakes?.();
       window.Sfx?.stopVenueSignal?.();
-      cancelAnimationFrame(initialFit);clearTimeout(earlyFit);clearTimeout(lateFit);
+      cancelAnimationFrame(initialFit);clearTimeout(earlyFit);clearTimeout(lateFit);clearTimeout(lastFit);clearTimeout(vvTimer);
       if(state.current?.racePlayer===controller)state.current.racePlayer=null;
       if (S.raf) cancelAnimationFrame(S.raf);
       S.raf = null;
       window.removeEventListener("resize", onResize);
+      try { if (window.visualViewport) window.visualViewport.removeEventListener("resize", onVV); } catch (e) {}
       document.removeEventListener("visibilitychange", resetFrameClock);
 
       if(chaseCamera){chaseCamera.dispose();chaseCamera=null;}
