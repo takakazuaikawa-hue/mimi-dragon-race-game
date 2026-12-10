@@ -125,7 +125,8 @@ var KIKO_CUTS = [
         "この一枚を選んだ自分と、次を選ぶ自分は、同じはずなのに。もう同じように当てられる気がしてしまいます。……いったん深呼吸。結果と、選んだ根拠は、分けて残しておきます。",
         "戻ってきたのは" + _kikoCoins(d.payout) + "。お祝いに屋台で一本だけ多く頼んだら、おじさんに「今日はどうした」と聞かれて、うまく説明できませんでした。……笑ってごまかしました。"
       ];
-    }
+    },
+    photo: function () { return "images/kiko/story/bigwin.webp"; }   // ★2026-12-11 挿絵
   },
   // ── 🙏 すっからかん回（無心した）＝この連載でいちばん正直な回 ──
   //   貧乏と失敗の笑いどころを記録に残す（やらかした日ほど、読みものになる）。
@@ -142,14 +143,16 @@ var KIKO_CUTS = [
         "村のみんなのところへ行って、頭を下げました。ぱほぱほ、と。……みんな、なにも聞かずに、" + _kikoCoins(d.amt || 0) + "を握らせてくれました。聞かれないのが、いちばんこたえます。",
         "「返さなくていいから、当てな」と言われました。返さなくていいお金ほど、重いものはありません。次は当てます。……と、前にも書いた気がします。今日は屋台に寄りませんでした。前を通っただけです。匂いは、ただなので。"
       ];
-    }
+    },
+    photo: function () { return "images/kiko/story/broke.webp"; }   // ★2026-12-11 挿絵
   },
   // ── 📜 物語回 ──
   {
     id: "story", tag: "島のできごと",
     take: function (m) { return _kikoFind(m, "story"); },
     headline: function (d) { return (KIKO_STORY_ARTS[d.key] || KIKO_STORY_ARTS._def).h; },
-    paras: function (d) { return (KIKO_STORY_ARTS[d.key] || KIKO_STORY_ARTS._def).p; }
+    paras: function (d) { return (KIKO_STORY_ARTS[d.key] || KIKO_STORY_ARTS._def).p; },
+    photo: function (d) { return KIKO_STORY_ARTS[d.key] ? "images/kiko/story/" + d.key + ".webp" : ""; }   // ★2026-12-11 物語回の挿絵
   },
   // ── 🏅 クラスが上がった回（勝っていないのに上がる“皆勤賞”も、そのまま書く）──
   {
@@ -164,7 +167,8 @@ var KIKO_CUTS = [
         "賭けられる額も、大きくなるそうです。大きいほうの話です。わたしの財布は小さいほうで忙しいので、当面は関係ありません。でも、使わない引き出しが増えたみたいで、ちょっと気分がいいです。",
         "知らないコースも、走れるようになりました。知らない竜、知らない歓声、知らない屋台。……最後のひとつが、じつはいちばん楽しみです。"
       ];
-    }
+    },
+    photo: function () { return "images/kiko/story/rankup.webp"; }   // ★2026-12-11 挿絵
   },
   // ── 👗 服を買った回 ──
   {
@@ -807,4 +811,16 @@ if (typeof window !== "undefined") {
   window.kikoReaderDelta = kikoReaderDelta;
   window.kikoFansAdd = kikoFansAdd;
   window.KIKO_CUTS = KIKO_CUTS;
+}
+
+// ★2026-12-11 挿絵：前から保存されている記事（写真の欄が空）にも、種類から挿絵を当てる
+function kikoArtPhoto(art) {
+  if (!art) return "";
+  if (art.photo) return art.photo;
+  if (art.cut === "story") {
+    for (var k in KIKO_STORY_ARTS) if (k !== "_def" && KIKO_STORY_ARTS[k].h === art.headline) return "images/kiko/story/" + k + ".webp";
+    return "";
+  }
+  if (art.cut === "broke" || art.cut === "rankup" || art.cut === "bigwin") return "images/kiko/story/" + art.cut + ".webp";
+  return "";
 }

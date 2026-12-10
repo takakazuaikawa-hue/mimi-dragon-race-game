@@ -174,7 +174,8 @@ function _kikoArtCard(art, opts) {
   let html =
     `<div class="kiko-art-hd"><div class="kiko-post-k">${kicker}</div>${_kikoSeal(_kh)}</div>` +
     `<div class="kiko-art-t">${_kh ? _kh.text : art.headline}</div>`;
-  if (art.photo) html += `<div class="kiko-art-ph"><img src="${art.photo}" alt="" decoding="async" onerror="this.closest('.kiko-art-ph').remove()"></div>`;
+  const _ph = (typeof kikoArtPhoto === "function") ? kikoArtPhoto(art) : art.photo;
+  if (_ph) html += `<div class="kiko-art-ph"><img src="${_ph}" alt="" decoding="async" onerror="this.closest('.kiko-art-ph').remove()"></div>`;
   html += `<div class="kiko-art-b">` + art.paras.map(p => `<p>${p}</p>`).join("") + `</div>`;
   html += `<div class="kiko-post-tags">#${art.tag} #崑崙島 #ドラゴンレース` + (art.fans ? `<span class="kiko-art-fans">この記事で 読者 +${art.fans}人</span>` : "") + `</div>`;
   if (opts.comments) {
