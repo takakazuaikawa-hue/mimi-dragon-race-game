@@ -49,23 +49,23 @@ var SNS_REACTS = [
 
 // ── 投稿写真（Instagram風＝画像主体）。投稿主(handle)ごとに世界観の画像を割り当て、id でブレずに1枚選ぶ。 ──
 var SNS_IMGS = {
-  "@mimi_yosou":     ["images/39_char_mimi-keyvisual-racetrack.png", "images/homebg/beach_day.webp", "images/homebg/balcony_night.webp"],
+  "@mimi_yosou":     ["images/sns/39_char_mimi-keyvisual-racetrack.webp", "images/homebg/beach_day.webp", "images/homebg/balcony_night.webp"],
   "@usamimi_fc":     ["images/homebg/beach_day.webp", "images/home_vista_day.jpg"],
   "@sake_oyakata":   ["images/cast/stand/sake.webp"],
-  "@oshi_dragon":    ["images/racebg/fire.webp", "images/12_stage_seiryu-street-sunset_v2.png"],
+  "@oshi_dragon":    ["images/racebg_v2/caldera_L1.webp", "images/sns/12_stage_seiryu-street-sunset_v2.webp"],
   "@mizu_market":    ["images/cast/stand/mizu.webp"],
   "@sumika_village": ["images/homebg/market_day.webp"],
-  "@makura_live":    ["images/12_stage_seiryu-street-sunset_v2.png", "images/racebg/fire.webp"],
+  "@makura_live":    ["images/sns/12_stage_seiryu-street-sunset_v2.webp", "images/racebg_v2/caldera_L1.webp"],
   "@poro_naki":      ["images/cast/stand/poro.webp?v=2"],
   "@shima_weather":  ["images/home_vista_day.jpg", "images/homebg/beach_day.webp"],
   "@shima_gohan":    ["images/homebg/market_day.webp"],
-  "@dragon_news":    ["images/10_stage_seiryu-street-night.png"],
-  "@rival_yosou":    ["images/14_stage_seiryu-street-day_v1.png"],
+  "@dragon_news":    ["images/sns/10_stage_seiryu-street-night.webp"],
+  "@rival_yosou":    ["images/sns/14_stage_seiryu-street-day_v1.webp"],
   "@aya_no_hibi":    ["images/homebg/balcony_night.webp"],
   "@celestia_sky":   ["images/cast/stand/celestia.webp"],
   "@ryusha_news":    ["images/cast/stand/poro.webp?v=2", "images/home_vista_day.jpg"]
 };
-var SNS_IMG_FALLBACK = ["images/home_vista_day.jpg", "images/12_stage_seiryu-street-sunset_v2.png", "images/homebg/beach_day.webp"];
+var SNS_IMG_FALLBACK = ["images/home_vista_day.jpg", "images/sns/12_stage_seiryu-street-sunset_v2.webp", "images/homebg/beach_day.webp"];
 function _snsHash(s) { var h = 0, t = String(s || ""); for (var i = 0; i < t.length; i++) { h = (h * 31 + t.charCodeAt(i)) >>> 0; } return h; }
 // ★立ち絵の門番台帳：未登場キャラの“顔”はどの投稿写真にも出さない（名前を伏せても顔が出れば同じこと）。
 //   新しい立ち絵を SNS_IMGS に足すときは、ここにも1行足すこと（既定は素通し＝表示なので登録漏れが唯一の穴）。
@@ -92,12 +92,12 @@ function _snsPostImg(po) {
 }
 // 自分の投稿で選べる“カメラロール”（写真＋既定キャプション）。gate＝門番（"@フラグ" or 顧問キー）。
 var SNS_CAMERA_ALL = [
-  { img: "images/39_char_mimi-keyvisual-racetrack.png", cap: "カメラロールから、レース場の一枚📸" },
+  { img: "images/sns/39_char_mimi-keyvisual-racetrack.webp", cap: "カメラロールから、レース場の一枚📸" },
   { img: "images/homebg/beach_day.webp", cap: "島のビーチの写真🏖️" },
   { img: "images/homebg/balcony_night.webp", cap: "夜のバルコニーの写真🌙" },
-  { img: "images/racebg/fire.webp", cap: "炎のコースの写真🔥" },
+  { img: "images/racebg_v2/caldera_L1.webp", cap: "炎のコースの写真🔥" },
   { img: "images/home_vista_day.jpg", cap: "晴れた島を写した一枚☀️" },
-  { img: "images/12_stage_seiryu-street-sunset_v2.png", cap: "夕暮れの聖龍街🌇" },
+  { img: "images/sns/12_stage_seiryu-street-sunset_v2.webp", cap: "夕暮れの聖龍街🌇" },
   // ★BUGFIX（出会う前のキャラが出る）：発見前のカメラロールに「ポロ」の名前も立ち絵も出さない。
   { img: "images/cast/stand/poro.webp?v=2", cap: "相棒のポロと📷 泣き虫だけど最高の子", gate: "@poroFound" },
   { img: "images/homebg/market_day.webp", cap: "市場のカメラロールから🍢" }
