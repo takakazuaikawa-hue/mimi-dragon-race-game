@@ -11521,3 +11521,6 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 .km-viewer--mei .km-mei-tag { display: inline-block; width: auto; flex: none; margin: 0; }
 /* 寄り道の題字絵（ミミたち）。絵がまだ無い事件は出さない（2026-12-10） */
 .id-case-art{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#22383c}
+/* ★2026-12-11 「ここに、あるはず」表紙の題字絵（ミミと仲間たち） */
+.id-head-art{display:block;width:calc(100% + 14px);margin:-15px -7px 14px;aspect-ratio:16/9;object-fit:cover;border-radius:14px;background:#22383c;box-shadow:0 10px 26px #0007}
+.id-head>.id-help{z-index:1;background:#101e26cc}

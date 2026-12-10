@@ -207,7 +207,8 @@
       const question = c.id === 'dragon_trace' && evidence.length < 2
         ? s.evidence.includes('trace_toes') ? '爪先の向いた風上には、風見の櫓が見えた。そこから、風と竜の動きを一緒に見られるだろうか。' : '羽の裏と、風の切れ目で止まる影。水のみ場にも、同じ向きで止まる跡があるだろうか。'
         : c.question;
-      return { id: c.id, title: c.title, art: c.art || null, question, evidence, canPropose: evidence.length >= 2 && hypotheses.length > 0, hypotheses, selected: copy(selected),
+      return { id: c.id, title: c.title, art: c.art || ('images/konron/discovery/title_' + c.id + '.webp'),   // 寄り道ごとの題字絵（2026-12-11・全12件）
+        question, evidence, canPropose: evidence.length >= 2 && hypotheses.length > 0, hypotheses, selected: copy(selected),
         continuationGate:closedSources.length?{requiredAssets:threshold||null}:null,
         practice:c.practice&&s.toolUse[c.id]&&!s.findings[c.id]?{prompt:c.practice.prompt,choices:copy(c.practice.choices),lastAction:s.toolUse[c.id].lastAction,joined:s.toolUse[c.id].tried.includes(c.practice.success),response:s.toolUse[c.id].lastAction?c.practice.responses[s.toolUse[c.id].lastAction]:null,spotId:c.finding.spotId}:null,
         inspection: h && cx.openSpots.includes(h.spotId) ? { spotId: h.spotId, prompt: h.prompt || "見立てを支えるものと、合わないものを現地で確かめる。", frames: h.frames ? copy(h.frames) : null, methods: copy(rotate(h.methods, order % 2)), available: cx.currentSpotId === h.spotId } : null,

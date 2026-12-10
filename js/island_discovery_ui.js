@@ -152,7 +152,7 @@
     state.ui.screen = "island_discovery";
     const v = view(), app = beginScreen(); app.classList.add("id-page");
     const head = document.createElement('header'); head.className='id-head';
-    head.innerHTML='<small>KONRON / FIELD NOTES</small><h2>ここに、あるはず。</h2><p>見たものをつなぐと、島の見え方が変わる。</p><button class="id-help" aria-label="探索の遊び方">？</button>';head.querySelector('button').onclick=help;app.appendChild(head);
+    head.innerHTML='<img class="id-head-art" src="images/konron/discovery/title_hub.webp" alt="" decoding="async" onerror="this.remove()"><small>KONRON / FIELD NOTES</small><h2>ここに、あるはず。</h2><p>見たものをつなぐと、島の見え方が変わる。</p><button class="id-help" aria-label="探索の遊び方">？</button>';head.querySelector('button').onclick=help;app.appendChild(head);
     party(app,false);
     const noticeType=(state.player.islandDiscovery||{}).notice?.type;
     const focusedFinding=v.cases.find(c=>c.id===focusId)?.finding;
@@ -164,7 +164,7 @@
     const invitations=document.createElement('details');invitations.className='id-invitations';invitations.innerHTML='<summary>別の気になる景色を、探す</summary>';
     for(const [spot,label] of [['ryu_mizunomi','水際に残る、竜の足跡'],['furununo','古布屋に眠る、道具の写し'],['neko_tsuji','猫たちの、決まった昼寝の段'],['ennichi','霧の夕方に、二度鳴る鐘'],['gelato','ジェラート屋の「東三」の箱'],['kissaten','喫茶店に届く、宛名のない絵はがき'],['makemeshi','負け飯屋台の、空っぽの鍋']])if(!(state.player.islandDiscovery&&(state.player.islandDiscovery.evidence||[]).some(id=>(SPOT_OBS[spot]||[]).includes(id))))if(context().openSpots.includes(spot))invitations.appendChild(noteButton(label+' ›','id-secondary',()=>go(spot)));if(invitations.querySelector('button'))app.appendChild(invitations);
     if (!visible.length) {
-      const start=document.createElement('section');start.className='id-first';start.innerHTML='<img src="images/konron/spots/market.webp" alt="湯気の立つ島の市場"><h3>毎日の一杯。その水は、どこから？</h3><p>観光名所の手前にも、よく見ると気になるものがある。</p>';
+      const start=document.createElement('section');start.className='id-first';start.innerHTML='<img src="images/konron/discovery/title_water.webp" alt="棚田の水路をのぞくミミとスミカ"><h3>毎日の一杯。その水は、どこから？</h3><p>観光名所の手前にも、よく見ると気になるものがある。</p>';
       start.appendChild(noteButton('市場のそばを、よく見てみる ›','id-primary',()=>go('market')));app.appendChild(start);
       const alternatives=document.createElement('div');alternatives.className='id-starts';alternatives.appendChild(noteButton('港の荷ほどきを眺める','id-secondary',()=>go('kirimina')));alternatives.appendChild(noteButton('竜の水のみ場を訪ねる','id-secondary',()=>go('ryu_mizunomi')));app.appendChild(alternatives);
     }
