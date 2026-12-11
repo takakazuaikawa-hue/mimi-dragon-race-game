@@ -40,6 +40,12 @@
       cash:balances.cash,debt:balances.debt,arrears:balances.arrears,bottles:balances.bottles,salvaged:balances.salvaged,packedStock:balances.packedStock,
       reserve,creditLimit,periodNet,opening:open,choices:options(s),history,last:previous || null,
       previousPlan:previous?.plan || {desk:"place",contract:"local"},partnerReply:previous?.partnerReply || "",
+      // ★2026-12-11 立て直しの条件を、達成／未達つきで一覧にする（UIの上部に常設するため・判定は complete と同じ式）
+      checks:[{label:"春から冬まで、四季の営業を見届ける（いま"+Math.min(n,seasons.length)+"／"+seasons.length+"季）",ok:n>=seasons.length},
+        {label:"直近の四季に、平日と祭日の窓口を両方開く",ok:both},
+        {label:"直近の四季の収支を黒字にする",ok:n>0&&periodNet>0},
+        {label:"この事業の借入と未払を返す",ok:!balances.debt&&!balances.arrears},
+        {label:"次の開催費 "+reserve.toLocaleString("ja-JP")+" コインを残す",ok:balances.cash>=reserve}],
       remaining:[n<seasons.length?"春から冬まで四季の営業を見届ける":null,!both?"直近四季に平日と祭日の窓口を両方開く":null,
         periodNet<=0?"直近四季の通年収支を黒字にする":null,balances.debt||balances.arrears?"借入と未払を返す":null,
         balances.cash<reserve?"次回一窓口の運転資金24,000コインを残す":null].filter(Boolean)};

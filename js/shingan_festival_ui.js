@@ -175,6 +175,13 @@
     box.classList.add('sf-recovery');
     const scene = el('img', 'sf-recovery-art'); scene.src = 'images/konron/discovery/cargo_exchange.webp'; scene.alt = '港と工房をつなぐ島の仕事'; box.appendChild(scene);
     box.appendChild(el('p', '', '当日の予想は届きました。ここからは、店と港への受渡しを続け、借りた分を返して、次の開催費を残します。'));
+    // ★2026-12-11 何をもって終わりかを先に見せる（Codex 指摘：条件が折りたたみの奥で、EDまでの距離が分からない）
+    if (Array.isArray(recovery.checks)) {
+      const goal = el('div', 'sf-goal'); goal.appendChild(el('b', '', recovery.complete ? '立て直しの条件は、すべて満たしました' : '島の夜明けまで（あと ' + recovery.checks.filter(c => !c.ok).length + ' つ）'));
+      const ul = el('ul'); recovery.checks.forEach(c => ul.appendChild(el('li', c.ok ? 'ok' : '', (c.ok ? '✓ ' : '・') + c.label))); goal.appendChild(ul);
+      goal.appendChild(el('small', '', 'ミミ個人の所持金とは別の、島の開催帳簿の話です。'));
+      box.appendChild(goal);
+    }
     rows(box, [['営業口座の現金', money(recovery.cash) + 'コイン'], ['この事業の借入／未払', money(recovery.debt) + ' ／ ' + money(recovery.arrears) + 'コイン'], ['次の開催に残す資金', money(recovery.reserve) + 'コイン'], ['回収して保管中の空瓶', recovery.bottles + '本'], ['封をして次季へ残す果実酢', (recovery.packedStock || 0) + '本']]);
     if (Number.isFinite(recovery.periodNet)) rows(box, [['直近の四季の純収支', money(recovery.periodNet) + 'コイン' + (recovery.history.length < 4 ? '（現在' + recovery.history.length + '季）' : '')]]);
     const periods = r.active.recoveryPeriods;
@@ -222,7 +229,6 @@
         selections.appendChild(group);
       }
       showQuote();
-      if (recovery.remaining.length) { const detail = el('details', 'sf-details'); detail.appendChild(el('summary', '', '事業を立て直すために、残っていること')); recovery.remaining.forEach(text => detail.appendChild(el('p', 'sf-muted', text))); box.appendChild(detail); }
       button(box, '島を歩いて、次の段取りを探す', () => typeof renderKonronMap === 'function' ? renderKonronMap() : renderIslandBuild());
       button(box, '施設に投資して、次の供給を増やす', renderIslandBuild);
     }

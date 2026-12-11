@@ -11537,3 +11537,11 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 .sf-steps li.done{background:#5a7a4a66;color:#e8f2dc}
 .sf-steps li.now{background:#caa24a;color:#1b1408;font-weight:700}
 .sf-step-now{font-size:13px;margin:2px 0 10px;color:#f1e6cf}
+/* ★2026-12-11 紀行の固定ツイートの欄外注記（仕組みと数値はミミに言わせない） */
+.ktw-note{font-size:11px;opacity:.75;margin:-2px 10px 8px 52px;line-height:1.45}
+/* ★2026-12-11 終章の再建：残りの条件を上に常設 */
+.sf-goal{border:1px solid #caa24a88;border-radius:8px;padding:8px 10px;margin:8px 0;background:#caa24a14}
+.sf-goal b{display:block;font-size:14px;color:#f3d48a;margin-bottom:4px}
+.sf-goal ul{margin:0;padding:0;list-style:none;font-size:13px;line-height:1.6}
+.sf-goal li.ok{opacity:.6}
+.sf-goal small{display:block;font-size:11px;opacity:.7;margin-top:4px}

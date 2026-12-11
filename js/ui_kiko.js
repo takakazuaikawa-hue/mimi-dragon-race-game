@@ -630,8 +630,10 @@ function renderKiko() {
     `<div class="ktw pinned"><span class="ktw-av" style="${_kav}"></span><div class="ktw-b">` +
       `<div class="ktw-pin">${gi("pin")}固定されたツイート</div>` +
       `<div class="ktw-h"><b>ミミ・パホパホ</b><span>@mimi_pahopaho</span></div>` +
-      `<div class="ktw-t">記事の充実度、いま <b>${cs.pct}%</b>！ 島で食べて・出会って・撮って・集めるほど記事が増えて、毎日の売上が上がるよ📈 がんばる！</div>` +
-      `<div class="ktw-a"><span>返信</span><span>リツイート</span><span class="fav">★ ふぁぼ</span></div></div></div>`;
+      // ★2026-12-11 ミミは仕組みを読み上げない（CLAUDE.md・Codex 指摘）。つぶやきは体験の声、数値と仕組みは欄外の注記へ。
+      `<div class="ktw-t">${cs.pct < 20 ? "まだ数行しか書けてないけど……島で見たもの、食べたもの、ぜんぶ書いていいんですよね？" : cs.pct < 60 ? "食べたもの、会った人、撮った景色。書くたびに、この紀行が一冊ぶん厚くなっていく気がしますっ！" : "読み返したら、最初の頃のわたし、ずっとお腹すかせてました。……島のこと、こんなに書けるようになったんですね。"}</div>` +
+      `<div class="ktw-a"><span>返信</span><span>リツイート</span><span class="fav">★ ふぁぼ</span></div></div></div>` +
+      `<div class="ktw-note">${gi("info")} 記事の充実度 <b>${cs.pct}%</b>：島で食べる・出会う・撮る・集めるほど上がり、紀行の毎日の売上に反映されます。</div>`;
   try {
     const done = GOALS.filter(g => goalDone(g));
     done.forEach(g => _kikoAyumiWhen(g));       // 達成した時期を、はじめて見たときに控える（下の関数）
