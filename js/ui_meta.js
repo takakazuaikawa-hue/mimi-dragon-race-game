@@ -110,6 +110,8 @@ function appendMakuraPostDesk(app) {
   const choose = el("select");
   choose.setAttribute("aria-label", "マクラに見せる自分の投稿");
   posts.forEach(post => { const o = el("option"); o.value = post.id; o.textContent = post.text; choose.appendChild(o); });
+  if (state.ui && state.ui._makuraPick && posts.some(post => post.id === state.ui._makuraPick)) choose.value = state.ui._makuraPick;   // ★投稿の画面から来たら、その投稿を選んでおく
+  if (state.ui) state.ui._makuraPick = null;
   panel.appendChild(choose);
   const card = el("div", "c4-route");
   button("この投稿に届いた反応を、マクラと読む", () => {

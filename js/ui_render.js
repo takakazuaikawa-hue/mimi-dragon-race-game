@@ -1364,6 +1364,10 @@ function renderSettings() {
             (r.problems.length
               ? `<div class="mm-row"><span class="mm-ic">⚠️</span><div><b>整合の問題</b><small>${r.problems.map(s => String(s).replace(/</g, "&lt;")).join("<br>")}</small></div></div>`
               : `<div class="mm-row"><span class="mm-ic">✅</span><div><b>整合：問題なし</b><small>この state はその章として辻褄が合っています。</small></div></div>`) +
+            // ★2026-12-11 表の要求と、実際の解放判定（chapterAvailable）を並べて見せる。「問題なし」でも章が SEALED のままになる食い違いを隠さない（Codex 指摘）
+            ((!read && c.storyId && typeof chapterAvailable === "function" && !chapterAvailable(c.storyId))
+              ? `<div class="mm-row"><span class="mm-ic">🔒</span><div><b>実際の解放条件はまだ未達</b><small>${(typeof chapterUnlockHint === "function" ? chapterUnlockHint(c.storyId) : "") || "条件を確認してください"}${(typeof chapterOmenOk === "function" && typeof CHAPTER_OMEN !== "undefined" && CHAPTER_OMEN[c.storyId] && !chapterOmenOk(c.storyId)) ? "<br>（島の予兆をまだ踏んでいません）" : ""}</small></div></div>`
+              : (!read && c.storyId && typeof chapterAvailable === "function") ? `<div class="mm-row"><span class="mm-ic">📖</span><div><b>実際に読めます</b><small>物語一覧から開けます。</small></div></div>` : "") +
             (c.irreversible ? `<div class="mm-note">※この章は開くと戻せません：${c.irreversible.join(" ／ ")}</div>` : "") +
             `<div class="mm-note">※メタ操作のみ。レースの着順・オッズ・配当には触れていません。</div>`);
         };
@@ -1517,7 +1521,10 @@ function renderSettings() {
           //   epilogue_engine.js の markGameCleared() へ集約した。正規クリア（神眼→ED）でも
           //   同じ関数・同じ瞬間に呼ばれる＝実装がひとつ。docs/CHAPTER_STATE_DESIGN.md
           try {
-            if (typeof markGameCleared === "function") markGameCleared();
+            // ★2026-12-11 デバッグの試写では記録しない（最終決戦を完走していない保存にクリア印を立てない＝Codex 指摘）。
+            const _realClear = (typeof epData === "function" && epData().edFlag) || (typeof getStoryFlag === "function" && getStoryFlag("gameCleared"));
+            if (_realClear && typeof markGameCleared === "function") markGameCleared();
+            else if (typeof flashShareToast === "function") flashShareToast("試写のため、クリアの記録は残していません");
             if (state.ui.screen === "settings") renderSettings();
           } catch (e) {}
         });
@@ -3793,12 +3800,12 @@ function showBetConfirm() {
     // ★根拠の宣言をここへ移設（スリップ上ではスキップされ「選ばない」が大多数になっていた）。
     //   選ばないと出走ボタンが押せない＝必ず1つ選ぶ。結果画面C-3の答え合わせの材料になる。
     `<div class="bcf-reason" id="bcf-reason">` +
-      `<div class="bcf-q">どうしてこの子？<small>${_prevReason ? "前回と同じ。押すと変えられます" : "選ぶと出走できます"}</small></div>` +
+      `<div class="bcf-q">どうしてこの子？<small>${_prevReason ? "前回と同じ。押すと変えられます" : "予想の理由を1つ選ぶと出走できます（結果には影響しません。あとで答え合わせ）"}</small></div>` +
       `<div class="bcf-chips">` +
         `<button type="button" class="bcf-chip${_prevReason === "kan" ? " chosen" : ""}" data-r="kan">${gi("heart")} 好み</button>` +
         `<button type="button" class="bcf-chip${_prevReason === "data" ? " chosen" : ""}" data-r="data">${gi("chart")} 能力データ</button>` +
         `<button type="button" class="bcf-chip${_prevReason === "tell" ? " chosen" : ""}" data-r="tell">${gi("flag")} レース展開</button>` +
-        `<button type="button" class="bcf-chip${_prevReason === "value" ? " chosen" : ""}" data-r="value">${gi("gem")} うまみ</button>` +
+        `<button type="button" class="bcf-chip${_prevReason === "value" ? " chosen" : ""}" data-r="value">${gi("gem")} うまみ<small class="bcf-sub">配当の割に来そう</small></button>` +
       `</div>` +
     `</div>`;
   // Swap close button for two buttons（出走＝主ボタン／やめる＝副）

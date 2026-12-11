@@ -59,7 +59,7 @@ const ENDING_VN = [
   ["mizu",      "あはん、餞別にひとつ。オッズは祈りじゃない――でも、あなたの旅は、たぶん祈っていいわ。"],
   ["mimi",      "ミズさんがそれ言うの、ずるいですっ！", "happy"],
   ["sumika",    "ミミ様。お帰りの際は、窓口にもお立ち寄りくださいませ。ご相談がなくても、結構ですので。"],
-  ["makura",    "次に気になる名前ができたら、聞かせてくれよ。カメラは、そのあとだ！"],
+  ["makura",    "次に気になる名前ができたら、聞かせてね。カメラは、そのあとで！"],
   ["celestia",  "次はどんな場所に辿り着くのかな。……わたしも、見に行こうかな。"],
   ["mimi",      "旅先にも来るんですか。じゃあ、お店を探しておきます。", "smile"],
   { s: "narrator", t: "霧の向こうで船の鐘が鳴った。ミミは、朝の灯りの方へ歩き出す。",
@@ -119,11 +119,9 @@ const STAFF_ROLL = [
   { type: "role",  role: "FinalPower 7成分／スタミナシステム" },
 
   { type: "head",  text: "ODDS & MARKET" },
-  { type: "voice", who: "mizu", text: "オッズは勝率じゃない。観客の願望が混ざった値であるわ、あはん。" },
   { type: "role",  role: "5000回 市場シミュレーション" },
 
   { type: "head",  text: "LIFE & ASSETS" },
-  { type: "voice", who: "sumika", text: "住居・食事・名声まで含めた総資産が、再起の土台です。" },
   { type: "role",  role: "暮らしツリー／総資産メタ進行" },
 
   { type: "head",  text: "ART & LIVE2D" },
@@ -135,7 +133,7 @@ const STAFF_ROLL = [
   { type: "gap",   size: "md" },
   { type: "head",  text: "SPECIAL THANKS" },
   { type: "note",  text: "この島の物語を見届けてくれた、あなたへ。" },
-  { type: "voice", who: "makura", text: "次の話も、聞かせてくれよ。——じゃ、またな！" },
+  { type: "voice", who: "makura", text: "次の話も、聞かせてね。——じゃ、またね！" },
 
   { type: "gap",   size: "md" },
   { type: "head",  text: "CREDITS" },

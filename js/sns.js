@@ -180,7 +180,7 @@ var SNS_POSTS = [
     text: function () { return `🎉 ミミちゃん${_snsWins()}勝目おめでとう！ 予想が当たった瞬間のしっぽ、見た？ ぴょんって跳ねたよね！`; },
     unlock: function () { return (typeof unlockDelayDay === "function") ? unlockDelayDay("p_firstwin", _snsWins() >= 1) : _snsWins() >= 1; } },   // ★D9-11: 勝利当日はVN/toast→投稿は翌日
   { id: "p_rank2", ic: "🎤", name: "実況マクラ", handle: "@makura_live", base: 158,
-    text: function () { return `ミミ、ランク${_snsRank()}到達！ 新しい地域のレースにも挑めるぞ。視聴者みんなで応援だ！`; },
+    text: function () { return `ミミちゃん、ランク${_snsRank()}！ 次は知らない土地のレースから中継だよ。……あたし、地図どこやったっけ？`; },
     unlock: function () { return _snsRank() >= 2; } },
   { id: "p_followers", ic: "🔥", name: "推し竜ガチ勢", handle: "@oshi_dragon", base: 207,
     text: function () { return `フォロワー${_snsFollowers().toLocaleString()}人突破！？ もう立派な“予想界の星”じゃん。最初から見てる俺、誇らしい。`; },
@@ -324,7 +324,7 @@ var FAN_LETTERS = [
     unlock: function () { return _snsRank() >= 4; } },
   // ★D7：持ちネタ（市場は嘘をつく）の再演→「最初の伝票」という具体の思い出で語る私信に改稿。
   { id: "l_mizu", ic: "💧", from: "ミズ", subject: "帳簿の、いちばん下から",
-    body: "ミミ。\n手紙なんて柄じゃないけど、帳簿を締めていたら、あなたの最初の伝票が出てきたの。\nたしか、300コインの複勝。窓口で、手が震えてたわね。\n今のあなたの張り方——金額は増えたのに、あの頃と同じ目をしてる。濁ってない。\nそれだけ。……なくさないでね、それ。",
+    body: "ミミ。\n手紙なんて柄じゃないけど、帳簿を締めていたら、あなたの最初の伝票が出てきたの。\n金額は、いまのあなたなら笑うくらいの少しだけ。窓口で、手が震えてたわね。\n今のあなたの張り方——金額は増えたのに、あの頃と同じ目をしてる。濁ってない。\nそれだけ。……なくさないでね、それ。",
     unlock: function () { return _snsMaxCoins() >= 5000000; } },
   // ── 暮らし還流（docs/KURASHI_STORY_WEAVE.md B）──
   // ★D12：免許皆伝の要約読み→誰も見ていない「雑巾がけ」の目撃談（同じ出来事の別視点）に改稿。
@@ -336,8 +336,8 @@ var FAN_LETTERS = [
     unlock: function () { return Object.keys((((typeof state !== "undefined" && state.player) || {}).kurashi || {}).spotsSeen || {}).length >= 20; } },
   // ★2026-12-11 マクラからのDM（投稿を見ている人がいる、を具体で返す）。門番＝SNS_LETTER_GATE。
   { id: "l_makura_first", ic: "🎤", from: "実況マクラ", subject: "最初の一枚、見たよ",
-    body: function () { var s = _snsP().sns; var p = s && s.myPosts && s.myPosts[0]; var cap = p && p.text ? "「" + String(p.text).slice(0, 24) + (String(p.text).length > 24 ? "…" : "") + "」" : "あの一枚";
-      return "ミミちゃんへ。\n最初の投稿、見た。" + cap + "。\n上手いかどうかは、正直まだわかんない。でも、何を見て立ち止まったかは、ちゃんと写ってた。\nそれ、教えてできることじゃないんだよ。\n次の一枚も、ミミちゃんの目で撮って。数字はあたしが見とくから。\n——マクラ"; },
+    body: function () { var s = _snsP().sns; var p = s && s.myPosts && s.myPosts[0]; var t0 = p && p.text ? String(p.text).replace(/[。．.！!？?…\s]+$/, "") : ""; var cap = t0 ? "「" + t0.slice(0, 24) + (t0.length > 24 ? "…" : "") + "」" : "あの一枚";
+      return "ミミちゃんへ。\n最初の投稿、見た。" + cap + "。\n上手いかどうかは、正直まだわかんない。でも、ミミちゃんが何に立ち止まったかは、ちゃんと伝わってきた。\nそれ、教えてできることじゃないんだよ。\n次の投稿も、ミミちゃんの目で選んで。数字はあたしが見とくから。\n——マクラ"; },
     unlock: function () { var s = _snsP().sns; var c = !!(s && s.myPosts && s.myPosts.length >= 1); return (typeof unlockDelayDay === "function") ? unlockDelayDay("l_makura_first", c) : c; } },
   { id: "l_makura_buzz", ic: "🎤", from: "実況マクラ", subject: "伸びてるよ（落ち着いて読んで）",
     body: "ミミちゃん。\n今、ミミちゃんの投稿がいつもの何倍も回ってる。いわゆる、バズ。\n先に言っとく。伸びた日はコメントも増える。中には、ちくっとするのも混ざる。\n全部読まなくていいよ。読むなら、最初の十件と、いちばん古い常連さんのだけ。\nあと、明日も同じ温度で投稿すること。伸びた次の日にやめる人、多いから。\n——マクラ（今日は喉の調子いい）",

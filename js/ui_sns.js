@@ -542,7 +542,17 @@ function _igMyPostDetail(p) {
     `<div class="ig-likes"><b>${reacts.toLocaleString()}</b> 件のいいね！</div>` +
     `<div class="ig-cap"><b>mimi_yosou</b> ${_igCaptionText(p.text)}</div>`;
   _igPlaceReplyRows(box, typeof myPostReplies === "function" ? myPostReplies(p) : []);
-  const btns = el("div", "navpop-btns"); const ok = el("button", "navpop-go", "とじる"); ok.onclick = () => ov.remove(); btns.appendChild(ok); box.appendChild(btns);
+  const btns = el("div", "navpop-btns");
+  // ★2026-12-11 第5話の条件「投稿への反応をマクラと読む」へ、投稿そのものから行けるようにする（Codex 指摘：入口が別画面で分からない）。
+  try {
+    if (typeof chapterRead === "function" && chapterRead("4") && !chapterRead("5") && typeof makuraPostReviewed === "function" && !makuraPostReviewed()
+        && typeof validMakuraPost === "function" && validMakuraPost(p) && typeof renderChapterFourJourney === "function") {
+      const mk = el("button", "navpop-go", "🎤 この投稿の反応をマクラと読む");
+      mk.onclick = () => { ov.remove(); state.ui._makuraPick = p.id; renderChapterFourJourney(true); };
+      btns.appendChild(mk);
+    }
+  } catch (e) {}
+  const ok = el("button", "navpop-go", "とじる"); ok.onclick = () => ov.remove(); btns.appendChild(ok); box.appendChild(btns);
   ov.appendChild(box); ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
   document.body.appendChild(ov);
 }

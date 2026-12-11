@@ -1164,7 +1164,8 @@ registerEvent({
     { type: "dialogue", speaker: "makura", text: "はい通知きた！　初投稿、いまタイムラインの一番上。……ミミちゃん、手、震えてない？" },
     { type: "dialogue", speaker: "mimi", expr: "panic", text: "ふ、震えてます……！　これ、もう島の人に見えてるんですか？" },
     { type: "dialogue", speaker: "makura", text: "見えてる。最初の三十分で、だいたい常連さんが来る。数字は気にしない、来た人の名前だけ見て。" },
-    { type: "dialogue", speaker: "mimi", expr: "smile", text: "……あ、旗のおじさん。いちばん最初に、ハートくれてます。" }
+    { type: "dialogue", speaker: "mimi", expr: "smile", text: "……あ、もうハートがついてます。知らない人から……ひとつ、ふたつ。" },
+    { type: "dialogue", speaker: "makura", text: "反応がたまったら、配信席で一緒に読も。投稿を開けば、そこから来られるから。" }
   ]
 });
 registerEvent({

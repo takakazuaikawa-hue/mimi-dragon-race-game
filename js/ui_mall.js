@@ -395,6 +395,15 @@ function _scmFitting() {
   const cta = el("div", "scm-fit-cta");
   if (isWorn) {
     cta.appendChild(el("div", "scm-worn", "✓ いま着ています"));
+    // ★2026-12-11 はじめての一着で第2話が開いたら、ここで渡す（財布が空のホームでは「無心」が先に立ち、章の公開が隠れていた＝Codex 指摘）。
+    try {
+      if (typeof chapterAvailable === "function" && typeof chapterRead === "function" && chapterAvailable("2") && !chapterRead("2")) {
+        cta.appendChild(el("div", "scm-chapter-new", "📖 第2話が公開されました"));
+        const rb = el("button", "scm-btn primary", "第2話を読む");
+        rb.onclick = () => { if (typeof renderStoryChapter === "function") renderStoryChapter("2"); };
+        cta.appendChild(rb);
+      }
+    } catch (e) {}
     const hb = el("button", "scm-btn ghost", _scmE("🏠 ホームで見る")); hb.onclick = () => renderHome();
     cta.appendChild(hb);
   } else if (owned) {

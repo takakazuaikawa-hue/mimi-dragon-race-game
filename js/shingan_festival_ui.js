@@ -142,6 +142,8 @@
       if (typeof playEightDragonsCutin === 'function') await playEightDragonsCutin();
       if (state.player !== p) return;
       await Ending.play(); if (state.player === p) await locked(() => { assertCurrentSave(p); markGameCleared(); });
+      // ★2026-12-11 終幕は一度で閉じる：長い開催帳簿へ戻さず、クリア後の島（ホーム）へ。Codex 指摘
+      if (state.player === p && state.ui.screen === 'shingan' && typeof renderHome === 'function') renderHome();
     } finally { ending = false; }
   }
   // The seasonal account is in main-game coins, unlike the daily book's thousands.
@@ -264,12 +266,26 @@
     }
     button(box, '島づくりへ戻る', renderIslandBuild);
   }
+  function sfStepper(app, p, view) {
+    try {
+      const res = view && view.lastResult;
+      let at = 0;
+      if (p.epilogue?.edFlag || (res?.success && !view.recoveryRequired)) at = 3;
+      else if (res?.success && view.recoveryRequired) at = 2;
+      else if (view && view.eventId) at = 1;
+      const steps = [['準備', '八頭の取材を持ち寄り、公示を迎える'], ['開催', '予言の外の読みを客に届け、当日の費用を賄う'], ['四季の再建', '四季を通して店を開け、黒字で借りを返す'], ['夜明け', '島の夜明けを見届ける（エンディング）']];
+      const bar = el('ol', 'sf-steps');
+      steps.forEach((st, i) => { const li = el('li', i < at ? 'done' : i === at ? 'now' : ''); li.append(el('b', '', st[0])); bar.appendChild(li); });
+      app.append(bar, el('p', 'sf-step-now', 'いま：' + steps[at][0] + ' — ' + steps[at][1]));
+    } catch (e) {}
+  }
   function render() {
     state.ui.screen = 'shingan'; const p = state.player, app = el('section', 'sf-page'); beginScreen().appendChild(app);
     const hero = el('header', 'sf-hero'), image = el('img'); image.src = 'images/story/late/arena_before_dawn.webp'; image.alt = ''; hero.append(image, el('small', '', '神眼レース / 島の明日'), el('h2', '', '一着の、その先へ。')); app.appendChild(hero);
     if (!F) { app.appendChild(el('p', '', '開催の画面を読み込めませんでした。ページを再読み込みしてください。')); return; }
     try {
       let r = record(p), view = F.view(r);
+      sfStepper(app, p, view);   // ★2026-12-11 終章の現在地（準備→開催→四季の再建→夜明け）。Codex 指摘：EDまでの距離が画面から分からない
       if (!p.shingan?.festival) { initializePanel(app, p, false); return; }
       if (!view.eventId && view.legacy.receipt?.success && oldRender) { oldRender(); return; }
       if (!view.eventId && view.legacy.legacyCleared) { app.appendChild(el('p', '', '以前に見届けた決戦のクリア記録が残っています。設定のおまけから読み返せます。')); }

@@ -11527,3 +11527,13 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 /* ★2026-12-11 こぼれ話の挿絵（アイコンの上・切り抜きの写真風） */
 .navpop.news-clip .news-clip-art{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin:6px 0 4px;box-shadow:0 6px 18px #0008;background:#22262e}
 .navpop.news-clip .news-clip-art + .news-clip-ic{display:none}
+/* ★2026-12-11 はじめての一着のあと、第2話の公開を服の画面で知らせる */
+.scm-chapter-new{margin:6px 0 2px;font-weight:700;color:#ffd27a;font-size:14px;text-align:center}
+.bcf-chip .bcf-sub{display:block;font-size:10px;opacity:.75;font-weight:400;line-height:1.2}
+/* ★2026-12-11 終章の現在地 */
+.sf-steps{display:flex;gap:4px;list-style:none;margin:10px 0 4px;padding:0;counter-reset:sfs}
+.sf-steps li{flex:1;text-align:center;font-size:12px;padding:6px 2px;border-radius:6px;background:#ffffff14;color:#cfc6b8;counter-increment:sfs}
+.sf-steps li b::before{content:counter(sfs) ". "}
+.sf-steps li.done{background:#5a7a4a66;color:#e8f2dc}
+.sf-steps li.now{background:#caa24a;color:#1b1408;font-weight:700}
+.sf-step-now{font-size:13px;margin:2px 0 10px;color:#f1e6cf}

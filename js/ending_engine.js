@@ -332,7 +332,7 @@
         again.className = "edr-btn"; edBtn(again, "🔁", "もう一度");
         again.onclick = function () { close(); playRoll(); };
         var done = document.createElement("button");
-        done.className = "edr-btn edr-done"; edBtn(done, "🏠", "とじる");
+        done.className = "edr-btn edr-done"; edBtn(done, "🏠", "島へ戻る");
         done.onclick = function () { close(); };
         bar.appendChild(again); bar.appendChild(done); bar.appendChild(makeVolBtn());
         scroll.style.animationPlayState = "paused";
