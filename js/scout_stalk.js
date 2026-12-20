@@ -20,8 +20,20 @@
 //   images/scout/props/<ロケ>_{bush,rock}.webp。未知のロケは草むらの絵。
 const STALK_PROP_LOCS = ["grass", "jungle", "cliff", "volcano", "sea", "sky"];
 function _stalkProp(locId, kind) {
+  if (locId === "dock") return "images/story/late/field_dock_" + kind + ".webp";
   const L = STALK_PROP_LOCS.indexOf(locId) >= 0 ? locId : "grass";
   return "images/scout/props/" + L + "_" + kind + ".webp";
+}
+// 取材便では案内人のいる海辺や、飛ぶ竜が降りてくる場所で待つ。
+// ふだんの遠征の住処・出現条件は変えない。
+function _stalkGround(s) {
+  if (s?.report && s.d.id === "souten") return "dock";
+  return s?.report && s.locId === "sky" ? "grass" : s?.locId || "grass";
+}
+function _stalkScene(s) {
+  const site = s.report && window.IslandMail?.sites[s.d.id];
+  if (!site || !s.lookout) return _scBgTag(s.locId, "stalk-bg");
+  return '<img class="stalk-bg sk-ground" src="images/story/late/field_' + site.spot + '.webp" alt="' + site.name + '">';
 }
 // ── 絵文字→線アイコン（竜スカウト・神眼レース・島づくり・終章で共用／表示のみ・2026-12-06）──
 //   データ（ic: "🌾" など）は書き換えず、描く時にここで js/ui_icons.js の gi() へ置き換える。
@@ -103,15 +115,15 @@ const STALK_FIELD = {
     signs: ["角の間を通り抜けるちぎれ雲を、目を細めて見送っている。", "雲が割れて青空がのぞくと、角の火花がふっと消えた。"] },
   goka: { start: [4, 2], note: "焼け石を続けて踏む音に、ゴウカの耳が動く。一歩止まると足音が途切れる。",
     signs: ["灰の上に残った旅人の靴跡を、鼻先で辿っている。", "ミミの靴裏の赤い土を嗅ぎ、火口の向こうへ続く峠道を見た。"] },
-  glaze: { start: [3, 2], note: "氷甲のそばで一手待つと、グレイズが身を伏せてくれる。顔の前からでも手が届く。",
+  glaze: { start: [3, 2], note: "♡の隣で一手待とう。グレイズが身を伏せた次の一歩だけ、顔の前からも近づける。",
     signs: ["小竜を翼の陰に入れ、ミミにもそこへ来るよう、そっと顎を引いた。", "翼の陰でだけ、小さな声を漏らす。誰かが通ると、すっと口を閉じた。"] },
   souten: { start: [4, 1], note: "雲越しに動く影を追う。そばで足を止めると、ソウテンは反対の空へ顔を戻す。",
     signs: ["翼の先で、風に鳴る帆綱と同じ拍子を刻んでいる。", "ミミが一節口ずさむと、帆綱の音を離れ、その旋律に翼を合わせた。"] },
-  yomi: { start: [2, 2], note: "潜り始めると真上の水面に泡が移る。目を閉じて浮く次の一手が、横へ入る潮時。",
+  yomi: { start: [2, 2], note: "潜ると、泡の方へ浮き上がる。目を閉じたところで、横へ回ろう。",
     signs: ["流木の古い船印を見つけ、入り江の外に顔を向けた。", "島々を描いた航路図に鼻先をのせ、次の港を順に辿っている。"] },
-  phenix: { start: [4, 2], note: "尾羽が燃えると、同じ列を上下に飛び移る。風下で待って、着地した翼の横へ。",
+  phenix: { start: [4, 2], note: "尾羽が燃える間は隠れよう。次に上下へ飛ぶか、岩があればその場で向きを変える。",
     signs: ["翼からこぼれた火の粉が上昇気流に乗るのを、いつまでも見ている。", "雲の切れ間を指すと首を伸ばし、空へ続く気流に片翼を差し出した。"] },
-  fugaku: { start: [3, 2], note: "フガクは岩棚を動かず、四手に一度だけ辺りを見渡す。岩陰でやり過ごし、背へ回ろう。",
+  fugaku: { start: [3, 2], note: "フガクは四手に一度、辺りを見渡す。岩陰でやり過ごし、背へ回ろう。",
     signs: ["岩の割れ目を前脚で覆い、ミミにだけ指一本ぶん開けてみせた。", "足音が遠のいてから割れ目を開く。中の光る石を、ミミにだけ見せてくれた。"] }
 };
 
@@ -146,6 +158,15 @@ const STALK_MAPS = [
    "R....B.",
    "......."],
 ];
+
+// 取材便の寄り道。青いカメラは草の中。立ち寄れば、初めて話す前に写真からも好みを読める。
+// 最短路と撮影を経る道の両方で、三回話せる手数を残せることを実際の移動関数で検査する。
+const STALK_LOOKOUT = {
+  raiou: [[4,4],[2,6],[1,3]], goka: [[1,5],[6,3],[5,6]],
+  glaze: [[1,5],[4,5],[1,3]], souten: [[4,4],[4,5],[2,5]],
+  yomi: [[1,5],[6,3],[5,6]], phenix: [[1,5],[2,6],[2,5]],
+  fugaku: [[1,5],[4,5],[5,6]]
+};
 
 // ── 気性（nerve由来・poroTemperLabelと同じ切り方）→ 左右の振り向きリズムへ
 //   おだやか＝3手ごとに振り向く。すなお＝2手ごと（警戒すると逃げ腰）。
@@ -187,10 +208,14 @@ function stalkReportTarget(dragonId) {
   const locId = scoutDragonHome(d);
   return scoutLocationUnlocked(locId) ? { d, locId } : null;
 }
-function stalkReportDepart(dragonId) {
+function stalkReportDepart(dragonId, returnTo, direct = false) {
+  // 取材帳から来た時のみ、結果や中断の後でその続きへ。通常の遠征は従来どおり。
+  const leave = typeof returnTo === "function" ? returnTo : renderScout;
   const target = stalkReportTarget(dragonId);
-  if (!target) { renderScout(); return; }
+  if (!target) { leave(); return; }
   const { d, locId } = target, loc = scoutLocation(locId);
+  // 取材地図では場所・旅費と接近の手掛かりを既に表示している。
+  if (direct) { state.ui.screen = "scout"; _stalkStart(locId, d, stalkTier(locId, dragonId), true, leave); return; }
   state.ui.screen = "scout";
   const app = beginScreen();
   app.appendChild(el("h2", null, "最後の一面 · 竜の取材便"));
@@ -201,12 +226,12 @@ function stalkReportDepart(dragonId) {
   app.appendChild(el("p", "stalk-hint", "旅費は島の編集部が手配。近づき方と話題は自分で考える。断られたら、現地からやり直せます。走りや着順は頼みません。"));
   const go = el("button", "navpop-go stalk-report-go", "取材便で会いに行く · 手持ちの支払いなし");
   go.onclick = () => {
-    const current = stalkReportTarget(dragonId); if (!current) { renderScout(); return; }
+    const current = stalkReportTarget(dragonId); if (!current) { leave(); return; }
     go.disabled = true;
-    _stalkStart(current.locId, current.d, stalkTier(current.locId, dragonId), true);
+    _stalkStart(current.locId, current.d, stalkTier(current.locId, dragonId), true, leave);
   };
   app.appendChild(go);
-  const back = el("button", "secondary", "取材する竜を選び直す"); back.onclick = () => renderScout(); app.appendChild(back);
+  const back = el("button", "secondary", "取材する竜を選び直す"); back.onclick = () => leave(); app.appendChild(back);
 }
 
 function stalkDepart(locId) {
@@ -301,19 +326,28 @@ function stalkMapIndex(last, roll) {
   const pick = Math.min(choices.length - 1, Math.max(0, Math.floor((Number.isFinite(roll) ? roll : 0) * choices.length)));
   return choices[pick];
 }
-function _stalkStart(locId, d, tier, report) {
-  const mapIndex = stalkMapIndex(state.player._stalkLastMap, Math.random());
+function stalkOpening(locId, d, tier, report, returnTo, mapIndex, dir) {
   const map = STALK_MAPS[mapIndex];
   const field = STALK_FIELD[d.id];
   const [startC, startR] = field ? field.start : [3, 1];
-  _stalk = {
-    locId, d, tier, map, report: report === true,
+  return {
+    locId, d, tier, map, report: report === true, returnTo,
+    lookout: report === true ? STALK_LOOKOUT[d.id]?.[mapIndex] : null,
     temper: stalkTemper(d),
     mimi: { c: 3, r: STALK_ROWS - 1 },
-    drg: { c: map[startR][startC] === "." ? startC : 3, r: startR, dir: (Math.random() < 0.5 ? 1 : 3) },
+    drg: { c: map[startR][startC] === "." ? startC : 3, r: startR, dir },
     alarm: 0, turn: 0, moveStreak: 0,
     sleeping: false, sweeping: false, over: false,
   };
+}
+function _stalkStart(locId, d, tier, report, returnTo, outing = false) {
+  const mapIndex = stalkMapIndex(state.player._stalkLastMap, Math.random());
+  const dir = Math.random() < 0.5 ? 1 : 3;
+  _stalk = stalkOpening(locId, d, tier, report, returnTo, mapIndex, dir);
+  if (_stalk.lookout) {
+    _stalk.outing = outing;
+    _stalk.film = [mapIndex, dir];
+  }
   state.player._stalkLastMap = mapIndex;
   if (typeof saveGame === "function") saveGame();
   _stalkRender();
@@ -350,12 +384,21 @@ function _stalkSight(s, c, r) {
 
 // All decisions, including previews, inspect a copy. Each candidate sees the
 // dragon after *that* footstep. Entering a heart checks its current gaze first.
-function stalkStep(before, dc, dr) {
+function stalkStep(before, dc, dr, guide = null) {
   const c = before.mimi.c + dc, r = before.mimi.r + dr, moving = !!(dc || dr);
-  if (Math.abs(dc) + Math.abs(dr) > 1 || _stalkCell(c, r, before) === "R" ||
+  if (guide && !window.ScoutTrail?.legal(before, guide, c, r)) return null;
+  if ((!guide && Math.abs(dc) + Math.abs(dr) > 1) || _stalkCell(c, r, before) === "R" ||
       (c === before.drg.c && r === before.drg.r)) return null;
   const s = { ...before, mimi: { c, r }, drg: { ...before.drg }, turn: before.turn + 1,
     moveStreak: moving ? Math.min(2, before.moveStreak + 1) : 0, flash: null, cause: null, reached: false };
+  if (guide) {
+    if (before.aided) s.firstGuide = before.aided;
+    s.aided = guide;
+  }
+  if (before.lookout && before.lookout[0] === c && before.lookout[1] === r) {
+    if (!before.glimpse && s.aided) s.relayReady = true;
+    s.glimpse = true;
+  }
   const g = s.drg, id = s.d.id, t = s.turn;
   const side = c < g.c ? 1 : 3;
   const distance = Math.abs(c - g.c) + Math.abs(r - g.r);
@@ -376,8 +419,8 @@ function stalkStep(before, dc, dr) {
     if (id === "raiou") {
       if (t % 3 === 0) {
         const dx = g.dir === 1 ? -1 : 1;
-        if (!shift(dx, 0)) shift(-dx, 0);
-        g.dir = 4 - g.dir; s.motion = "稲光とともに、雲棚を横へ跳ぶ";
+        const jumped = shift(dx, 0) || shift(-dx, 0);
+        g.dir = 4 - g.dir; s.motion = jumped ? "稲光とともに、雲棚を横へ跳ぶ" : "足場がなく、角だけが光った";
       } else s.motion = t % 3 === 2 ? "角に稲妻が集まり始めた" : "翼を広げ、雲棚の端を見る";
     } else if (id === "goka") {
       if (s.moveStreak >= 2 && c !== g.c) { g.dir = side; s.motion = "焼け石が鳴り、音の方を向く"; }
@@ -392,10 +435,17 @@ function stalkStep(before, dc, dr) {
       }
       s.motion = !moving ? "影が止まり、反対の空を見る" : before.moveStreak ? "翼の下を横切る影を追う" : "まだ、遠くの空に見入っている";
     } else if (id === "yomi") {
-      if (t % 4 === 2) { shift(0, g.r <= 2 ? 1 : -1); s.sleeping = true; s.motion = "泡の先に、目を閉じて浮かぶ"; }
+      if (t % 4 === 2) {
+        const moved = shift(0, g.r <= 2 ? 1 : -1);
+        s.sleeping = true; s.motion = moved ? "泡の先に、目を閉じて浮かぶ" : "その場で目を閉じて浮かぶ";
+      }
       else { if (t % 4 === 3) g.dir = 4 - g.dir; s.motion = t % 4 === 1 ? "頭が水に沈み、泡が走る" : "水面から片目をのぞかせる"; }
     } else if (id === "phenix") {
-      if (t % 4 === 0) { shift(0, g.r <= 2 ? 1 : -1); g.dir = 4 - g.dir; s.motion = "風を捉え、隣の高さへ舞い降りる"; }
+      if (t % 4 === 0) {
+        const moved = shift(0, g.r <= 2 ? 1 : -1);
+        g.dir = 4 - g.dir;
+        s.motion = !moved ? "その場で翼を返す" : g.r > before.drg.r ? "風を捉え、一段下へ舞い降りる" : "風を捉え、一段上へ舞い上がる";
+      }
       else { s.sweeping = t % 4 === 3; s.motion = s.sweeping ? "尾羽が燃え、辺りを見渡す" : "翼をたたんで風を待つ"; }
     } else if (id === "fugaku") {
       s.sweeping = t % 4 === 0; s.motion = s.sweeping ? "岩棚から辺りをぐるりと見渡す" : "岩棚に腹を据え、同じ方を向く";
@@ -411,26 +461,42 @@ function stalkStep(before, dc, dr) {
       if (c !== g.c) g.dir = side;
     }
   }
+  if (guide === "glaze") {
+    s.cause = null; s.alarm--; s.moveStreak = 0;
+    s.motion = "翼の陰で、足音が消えた";
+  }
+  if (guide && s.cause) return null;
   if (s.cause) { s.alarm++; s.flash = "alarm"; }
   if (s.alarm >= 3) s.loss = "alarm";
   else if (t >= STALK_TURNS) s.loss = "time";
   return s;
 }
 
-function stalkAct(kind, dc, dr) {
+function stalkAct(kind, dc, dr, guide = null) {
   if (!_stalk || _stalk.over || _stalk.talk) return;
-  const next = stalkStep(_stalk, kind === "wait" ? 0 : dc, kind === "wait" ? 0 : dr);
+  const next = stalkStep(_stalk, kind === "wait" ? 0 : dc, kind === "wait" ? 0 : dr, guide);
   if (!next) return;
+  const start = _stalk.mimi;
+  if (next.film && window.ScoutField) ScoutField.step(next, guide);
+  if (next.glimpse && !_stalk.glimpse) window.Sfx?.play("journalPhoto");
+  else if (next.report && !next.cause && !next.reached) {
+    const ground = _stalkGround(next);
+    const step = guide ? "fieldGuide" : kind === "wait" ? "fieldWait" :
+      ground === "sea" ? "fieldWater" : ground === "dock" ? "fieldDock" :
+      ground === "grass" ? "fieldGrass" : "fieldStone";
+    window.Sfx?.play(step, next.turn % 2 ? 1 : .91);
+  }
   _stalk = next;
-  if (next.reached) { _stalkReachHeart(); return; }
-  if (next.cause) { try { if (window.Sfx) Sfx.play("click"); } catch (e) {} }
-  if (next.loss) { _stalkLose(); return; }
-  _stalkRender();
+  if (next.reached) _stalkReachHeart();
+  else if (next.loss) _stalkLose();
+  else _stalkRender();
+  if (guide) window.ScoutTrail.animate(next, start);
+  if (next.cause) { try { if (window.Sfx) Sfx.play(next.report ? "fieldAlarm" : "click"); } catch (e) {} }
 }
 
 const STALK_CAUSES = {
-  front: "顔の前の♡に踏み込み、竜が跳びのいた。明るい♡へ回るか、顔がそれるまで待とう。",
-  sweep: "辺りを見渡した瞬間、隠れ場所の外にいた。次の手に！が出たら、草や岩陰を探そう。",
+  front: "顔の前に踏み込み、竜が跳びのいた。ほかの横道へ回るか、顔がそれるまで待とう。",
+  sweep: "辺りを見渡した瞬間、隠れ場所の外にいた。次の手に！が出たら、隠れ場所を探そう。",
   sound: "二歩続いた足音で振り向かれた。次は、音が届く前に足を止めよう。",
   sight: "竜が向き直った先に姿が出た。一歩先に！がつく場所は、次の手で見つかる。"
 };
@@ -487,12 +553,18 @@ function _stalkReachHeart() {
   const host = document.querySelector(".stalk-board");
   if (host) host.appendChild(el("div", "stalk-heart", "♡"));
   try { if (window.Sfx) Sfx.play("coin"); } catch (e) {}
-  setTimeout(() => { if (_stalk === s) _stalkTalkStart(); }, 820);
+  setTimeout(() => { if (_stalk !== s || state.ui.screen !== "scout" || !document.querySelector(".stalk-wrap")) return;
+    if (s.outing) { _stalk = null; ScoutField.arrive(s); }
+    else _stalkTalkStart(); }, 820);
 }
 
 function _stalkTalkStart() {
   const s = _stalk; if (!s) return;
   s.over = false;                                   // 話しかけ中は決着していない
+  if (s.report && typeof fifthStorySprite === "function") {
+    const site=window.IslandMail?.sites[s.d.id];
+    if (site) for(const src of [site.art||KONRON_SPOTS[site.spot].photo,fifthStorySprite("happy"),"images/dragons/"+s.d.id+".png"])new Image().src=src;
+  }
   s.talk = { set: stalkTalkSet(s.d.id), miss: stalkTalkMiss(s.d.id), busy: false, say: null, fx: null };
   _stalkTalkRender();
   // 教える層①：初回だけ大バナー（＋？一覧にも恒久で載せる＝1回きりのヒント頼みにしない）
@@ -500,7 +572,8 @@ function _stalkTalkStart() {
   if (!p._stalkTalkIntro) {
     p._stalkTalkIntro = 1; if (typeof saveGame === "function") saveGame();
     const wrap = document.querySelector(".stalk-wrap");
-    if (wrap) _stalkBanner(wrap, _skGi("🗣") + " はなしかけよう<br><small>はずれても " + _skGi("👣") + " がのこれば もう一度</small>", true);
+    if (wrap && s.report) wrap.querySelector(".stk-say").textContent = STALK_TURNS-s.turn>STALK_TALK_COST?'何を話そう？　はずれても、もう一度。':'何を話そう？　あと一度だけ。';
+    else if (wrap) _stalkBanner(wrap, _skGi("🗣") + " はなしかけよう<br><small>はずれても " + _skGi("👣") + " がのこれば もう一度</small>", true);
   }
 }
 
@@ -525,7 +598,7 @@ function _stalkTalkRender() {
       `<button class="stalk-help info-q" title="記号のいみ">？</button>` +
     `</div>` +
     `<div class="stalk-talk${t.fx ? " " + t.fx : ""}">` +
-      _scBgTag(s.locId, "stalk-bg") +
+      _stalkScene(s) +
       `<div class="stk-stage">` +
         `<div class="stk-ring ${STALK_TIER[s.tier].cls}"></div>` +
         `<img class="stk-drg" alt="">` +
@@ -537,6 +610,12 @@ function _stalkTalkRender() {
     `<div class="stalk-foot"><span class="stalk-turn${left <= 5 ? " low" : ""}">${_skGi("👣")} ${left}</span>` +
       `<span class="stk-cost">${_skGi("🗣")} 1回 話しかけると ${_skGi("👣")}${STALK_TALK_COST}</span></div>`;
   _scSpriteInto(wrap.querySelector(".stk-drg"), s.d.id);
+  if (s.glimpse && showBtns && window.ShinganAlbum?.lookout) {
+    const scene = wrap.querySelector(".stalk-talk");
+    scene.classList.add("sk-observed");
+    scene.querySelector(".stk-stage").append(ShinganAlbum.lookout(s.d.id));
+    scene.querySelector(".stk-observation").textContent = stalkTalkObservation(s.d.id, true);
+  }
   const q = wrap.querySelector(".stalk-help"); if (q) q.onclick = () => stalkShowHelp();
   wrap.querySelectorAll(".stk-topic:not(.off)").forEach(b => {
     b.onclick = () => _stalkTalkPick(parseInt(b.getAttribute("data-pos"), 10));
@@ -546,24 +625,28 @@ function _stalkTalkRender() {
 // 射幸の「間」＝ボタンを消す → 3回ゆれる（600ms間隔） → 900msの静寂 → 結果。
 function _stalkTalkPick(pos) {
   const s = _stalk; if (!s || !s.talk || s.talk.busy || s.over) return;
-  s.talk.busy = true; s.talk.say = "……";
+  s.talk.busy = true;
+  s.talk.say = s.report ? [
+    'いっしょに空、見ませんか？','おなか、すいてます？','わたし、島を旅してるんです。',
+    'ここだけの話、してもいいですか？','レース、好きですか？','ふん、ふふん、ふーん♪'
+  ][s.talk.set.picks[pos]] : "……";
   s.turn += STALK_TALK_COST;
   _stalkTalkRender();
   let n = 0;
   const shake = () => {
-    if (_stalk !== s || !s.talk) return;
+    if (_stalk !== s || !s.talk || state.ui.screen !== "scout" || !document.querySelector(".stalk-wrap")) return;
     const st = document.querySelector(".stk-stage");
     if (st) { st.classList.remove("shake"); void st.offsetWidth; st.classList.add("shake"); }
     try { if (window.Sfx) Sfx.play("click"); } catch (e) {}
     n++;
-    if (n < 3) setTimeout(shake, 600);
-    else setTimeout(() => _stalkTalkResult(pos), 900);   // ★何も動かないタメ
+    if (n < 3) setTimeout(shake, s.report?345:600);
+    else setTimeout(() => { if (_stalk === s) _stalkTalkResult(pos); }, s.report?480:900);   // ★何も動かないタメ
   };
   setTimeout(shake, 80);
 }
 
 function _stalkTalkResult(pos) {
-  const s = _stalk; if (!s || !s.talk) return;
+  const s = _stalk; if (!s || !s.talk || state.ui.screen !== "scout" || !document.querySelector(".stalk-wrap")) return;
   if (pos === s.talk.set.answer) { s.talk.busy = false; _stalkWin(); return; }
   // 外れ＝首を振るだけ（！は増えない＝警戒には入れない）。その話題は永久にグレーへ。
   try {
@@ -586,12 +669,45 @@ function _stalkTalkResult(pos) {
 }
 
 // ── 決着 ────────────────────────────────────────────────────────────────
+// 第五話の取材便。いつものカードにめくれる直前、出会った場所で二人を撮る。
+function _stalkPortrait(fx,id) {
+  const site=window.IslandMail?.sites[id];
+  if(!site||typeof fifthStorySprite!=="function")return;
+  const frame=el("div","sk-snapshot");
+  const location=site.art||KONRON_SPOTS[site.spot].photo;
+  frame.style.backgroundImage='linear-gradient(transparent 60%,#1710288c),url("'+location+'")';
+  for(const [name,file] of [["mimi",fifthStorySprite("happy")],["friend","images/dragons/"+id+".png"]]){
+    const pic=new Image();
+    pic.alt="";pic.className="sk-snap-"+name;pic.src=file;
+    frame.append(pic);
+  }
+  fx.classList.add("sk-met");
+  fx.prepend(frame);
+}
 function _stalkWin() {
   const s = _stalk; if (!s || s.over) return; s.over = true;
   _scoutMeetD = s.d; _scoutMeetLoc = s.locId; _scoutSess = null;
   // The friendship is earned now, before the celebration. Reloading or
   // leaving during that animation must not erase a successful encounter.
-  const receipt = _scoutCommitFriendship(s.d);
+  const receipt = _scoutCommitFriendship(s.d, s.report);
+  if (!receipt) {
+    const host = document.querySelector(".stalk-wrap"), owner = state.player;
+    if (!host) return;
+    if (s.talk) {
+      s.talk.say = "まだ保存できません。ここで待っています。";
+      _stalkTalkRender();
+    }
+    const retry = el("button", "field-retry sk-retry-friend", "仲間になった記録をもう一度保存");
+    retry.onclick = () => {
+      if (!retry.isConnected || state.player !== owner || _stalk !== s || state.ui.screen !== "scout") return;
+      retry.remove();
+      s.over = false;
+      _stalkWin();
+    };
+    host.prepend(retry);
+    retry.focus({preventScroll:true});
+    return;
+  }
   if (s.talk) { s.talk.fx = "hit"; s.talk.say = _skGi("🤝") + "心が つうじた！"; _stalkTalkRender(); }
   else {
     _stalkRender();
@@ -614,11 +730,12 @@ function _stalkWin() {
     //   最後のコマが「目を開いてこちらを見る」なので、仲よくなれた瞬間の顔として収まる。
     //   完全に表示専用＝成立判定・レア度・報酬には一切さわらない。
     //   ★文字は入れない（ユーザー指定）。すぐ横で「🤝 なかよし成立！」が出ているので重なる。
-    if (typeof pahoCutin === "function") pahoCutin({ ms: 1400 });
+    if (s.report) _stalkPortrait(fx, d.id);
+    else if (typeof pahoCutin === "function") pahoCutin({ ms: 1400 });
     setTimeout(() => {
       fx.remove();
       if (_stalk !== s || state.ui.screen !== "scout") return;
-      _stalk = null; _scoutWin(receipt);
+      _stalk = null; _scoutWin(receipt, s.returnTo);
     }, 1550);
   }, 700);
 }
@@ -628,7 +745,7 @@ function _stalkLose() {
   if (s.talk) { s.talk.fx = "flee"; s.talk.say = _skGi("🍃") + "飛び去っていく……"; _stalkTalkRender(); }
   else _stalkRender();
   const locId = s.locId, cost = (scoutLocation(locId) || {}).cost || 0;
-  const failed = s.alarm >= 3 ? "三度見つかり、竜が距離を取った" : s.talk ? "話題が合う前に、竜が飛び去った" : "近づく前に、竜が飛び去った";
+  const failed = s.alarm >= 3 ? "三度見つかってしまった！" : s.talk ? "話題が合う前に、竜が飛び去った" : "近づく前に、竜が飛び去った";
   const lesson = s.alarm >= 3 ? STALK_CAUSES[s.cause] : s.talk ? stalkTalkObservation(s.d.id, true) :
     "足跡を数えると24手。次は、待ったときの足印と明るい♡を見て、足場を一つ先に取ろう。";
   const notes = '<p>' + lesson + '</p>' + (STALK_FIELD[s.d.id] ? '<p><b>' + s.d.name + 'の観察</b><br>' + STALK_FIELD[s.d.id].note + '</p>' : '');
@@ -636,11 +753,13 @@ function _stalkLose() {
     if (_stalk !== s || state.ui.screen !== "scout") return;
     _stalk = null;
     if (s.report) {
+      const leave = s.returnTo || renderScout;
       showInfoPopup(failed, notes,
-        () => renderScout(), { label: "同じ竜に、現地で再挑戦", fn: () => {
+        () => leave(), { label: "ここで再挑戦", fn: () => {
+          if (s.outing) return ScoutField.revisit(s.d.id,leave);
           const current = stalkReportTarget(s.d.id);
-          if (current) _stalkStart(current.locId, current.d, stalkTier(current.locId, current.d.id), true);
-          else renderScout();
+          if (current) _stalkStart(current.locId, current.d, stalkTier(current.locId, current.d.id), true, leave);
+          else leave();
         } });
       return;
     }
@@ -675,6 +794,16 @@ function _stalkRender() {
     wrap = el("div", "stalk-wrap");
     app.appendChild(wrap);
   }
+  wrap.classList.toggle("sk-field", s.report);
+  const home = app.querySelector(".topback");
+  if (s.report && home && wrap.nextSibling !== home) app.append(home);
+  // 盤を描き直すたびに竜を非表示に戻すと、連打中ほど向きが分からない。
+  const last = s.turn > 0 && wrap.dataset.dragon === s.d.id ? wrap.querySelector(".stalk-drg-img") : null;
+  const poses = last ? [last.parentNode,wrap.querySelector(".stalk-mimi")].map(d => {
+    const style=getComputedStyle(d);
+    return {left:style.left,top:style.top};
+  }) : null;
+  wrap.dataset.dragon = s.d.id;
   const plan = s.over ? null : stalkStep(s, 0, 0);
   const cw = 100 / STALK_COLS, chh = 100 / STALK_ROWS;
   let cells = "";
@@ -689,11 +818,13 @@ function _stalkRender() {
     const goal = t !== "R" && Math.abs(c - s.drg.c) === 1 && r === s.drg.r;
     const step = canGo && stalkStep(s, c - s.mimi.c, r - s.mimi.r);
     const sign = step && (step.reached ? "♡" : step.cause ? "！" : step.loss ? _skGi("⌛") : "·");
+    const lookout = s.lookout && !s.glimpse && s.lookout[0] === c && s.lookout[1] === r;
     const landing = plan && (plan.drg.c !== s.drg.c || plan.drg.r !== s.drg.r) && c === plan.drg.c && r === plan.drg.r;
     cells += `<div class="stalk-cell${vis ? " vis" : ""}${shade ? " shade" : ""}${nvis ? " nvis" : ""}${canGo ? " go" : ""}${t === "B" ? " bushcell" : ""}${goal ? (vis ? " goal-off" : " goal") : ""}" data-c="${c}" data-r="${r}"` +
       ` style="left:${c * cw}%;top:${r * chh}%;width:${cw}%;height:${chh}%">` +
-      (t === "B" ? `<img class="stalk-prop stalk-bush" src="${_stalkProp(s.locId, "bush")}" alt="">` : t === "R" ? `<img class="stalk-prop stalk-rock" src="${_stalkProp(s.locId, "rock")}" alt="">` : "") +
-      (goal ? `<span class="stalk-goal-heart">♡</span>` : "") +
+      (t === "B" ? `<img class="stalk-prop stalk-bush" src="${_stalkProp(_stalkGround(s), "bush")}" alt="">` : t === "R" ? `<img class="stalk-prop stalk-rock" src="${_stalkProp(_stalkGround(s), "rock")}" alt="">` : "") +
+      (goal ? `<span class="stalk-goal-heart">${s.report && vis ? "×" : "♡"}</span>` : "") +
+      (lookout ? '<span class="sk-lens">' + _skGi("📷", "camera") + '</span>' : "") +
       (landing ? '<span class="stalk-landing">' + _skGi("🐾") + '</span>' : "") +
       (sign ? '<span class="stalk-step-sign' + (step.cause ? ' danger' : '') + '">' + sign + '</span>' : "") +
       `</div>`;
@@ -708,11 +839,18 @@ function _stalkRender() {
   if (!s.over && plan && plan.sweeping) status += `<span class="stalk-badge stalk-warn">${_skGi("⚠")}<small>つぎ 見回し</small></span>`;
   if (!s.over && plan && plan.sleeping) status += `<span class="stalk-badge stalk-next">${_skGi("💤")}<small>つぎ いねむり</small></span>`;
   if (!s.over && willFlip) status += `<span class="stalk-badge stalk-next">${_skGi(plan.drg.dir === 1 ? "↩" : "", "turnr")}<small>つぎ ふりむく</small></span>`;
-  if (s.motion) status = '<span class="stalk-status-idle">' + s.motion + '</span>' + (plan && plan.sweeping ? '<span class="stalk-badge stalk-warn">次は見回し</span>' : '');
+  if (s.motion) status = '<span class="stalk-status-idle">' + s.motion + '</span>' + (plan && plan.sweeping ? '<span class="stalk-badge stalk-warn">次は見回し</span>' : willFlip ? '<span class="stalk-badge stalk-next">待つと反転</span>' : '');
+  if (s.report && plan && !plan.loss && !plan.cause && !s.over) {
+    // 赤い×で待った場合に、次の一歩で話せることを、隣まで来た子にだけ伝える。
+    const beside = [-1,1].some(dx => Math.abs(s.drg.c + dx - s.mimi.c) + Math.abs(s.drg.r - s.mimi.r) === 1 &&
+      _stalkSight(s, s.drg.c + dx, s.drg.r) === "vis" &&
+      stalkStep(plan, s.drg.c + dx - s.mimi.c, s.drg.r - s.mimi.r)?.reached);
+    if (beside) status = '<span class="stalk-status-idle">今は目が合うよ。じっとすると × → ♡</span>';
+  }
   if (!status) status = `<span class="stalk-status-idle">${_skGi("🐾")} しずか……</span>`;
   wrap.innerHTML =
     `<div class="stalk-top">` +
-      `<button class="stalk-quit">← あきらめる</button>` +
+      `<button class="stalk-quit">${s.report ? "‹ 地図へ" : "← あきらめる"}</button>` +
       `<span class="stalk-name">${s.d.name}${STALK_TIER[s.tier].nm ? `<i class="stalk-tier ${STALK_TIER[s.tier].cls}">${_skGi("✨")}${STALK_TIER[s.tier].nm}</i>` : ""}</span>` +
       `<button class="stalk-help info-q" title="記号のいみ">？</button>` +
       `<span class="stalk-pips">${[0, 1, 2].map(i => `<i class="${i < s.alarm ? "on" : ""}">！</i>`).join("")}</span>` +
@@ -721,7 +859,7 @@ function _stalkRender() {
     //   盤の overflow:hidden でラベルが切れて読めなかった（ユーザー指摘）。
     `<div class="stalk-status">${status}</div>` +
     `<div class="stalk-board${s.flash === "alarm" ? " alarm" : ""}${s.flash === "flee" ? " flee" : ""}">` +
-      _scBgTag(s.locId, "stalk-bg") +
+      _stalkScene(s) +
       `<div class="stalk-grid">${cells}</div>` +
       `<div class="stalk-drg${s.sweeping ? " sweeping" : ""}" style="left:${(s.drg.c + 0.5) * cw}%;top:${(s.drg.r + 0.62) * chh}%">` +
         // ★HD-2Dスプライトの素材は**右向きが標準**（草むら6頭を並べて実測）。左を向くときだけ反転。
@@ -729,16 +867,51 @@ function _stalkRender() {
         (s.flash === "alarm" ? `<span class="stalk-ex">！</span>` : "") +
       `</div>` +
       `<div class="stalk-mimi${hidden ? " hid" : ""}" style="left:${(s.mimi.c + 0.5) * cw}%;top:${(s.mimi.r + 0.72) * chh}%">` +
-        (hidden ? `<img class="stalk-hidegrass" src="${_stalkProp(s.locId, "bush")}" alt="">` : "") +
+        (hidden ? `<img class="stalk-hidegrass" src="${_stalkProp(_stalkGround(s), "bush")}" alt="">` : "") +
       `</div>` +
     `</div>` +
     `<div class="stalk-foot"><span class="stalk-turn${STALK_TURNS - s.turn <= 5 ? " low" : ""}">${_skGi("👣")} ${STALK_TURNS - s.turn}</span>` +
       `<button class="stalk-wait">${_skGi("🐾")} じっとする${plan && plan.cause ? " · ！見つかる" : ""}</button></div>` +
     `<div class="stalk-legend"><span>一歩先の印　· 安全　！ 見つかる　♡ 話せる</span><span><i class="lg lg-nvis"></i>待つ場合の視界　${_skGi("🐾")} 竜の着地点</span></div>` +
     (s.cause || STALK_FIELD[s.d.id] ? '<p class="stalk-field-note">' + (s.cause ? STALK_CAUSES[s.cause] : STALK_FIELD[s.d.id].note) + '</p>' : '');
-  _scSpriteInto(wrap.querySelector(".stalk-drg-img"), s.d.id);
+  if (s.lookout && window.ShinganAlbum?.lookout) {
+    const slot = el("div", "sk-topic");
+    if (s.glimpse) {
+      const view = el("button", "sk-observe");
+      view.type = "button";
+      view.append(ShinganAlbum.lookout(s.d.id), document.createTextNode("写真を見る"));
+      view.onclick = () => {
+        const dlg = el("dialog", "sk-zoom");
+        const close = el("button", "", "戻る");
+        close.type = "button";close.onclick = () => dlg.close();
+        dlg.append(ShinganAlbum.lookout(s.d.id),el("p","",stalkTalkObservation(s.d.id, true)),close);
+        dlg.onclose = () => dlg.remove();
+        wrap.append(dlg);dlg.showModal();
+      };
+      slot.append(view);
+    } else slot.innerHTML = _skGi("📷", "camera") + " 撮影地点";
+    wrap.querySelector(".stalk-foot").insertBefore(slot,wrap.querySelector(".stalk-wait"));
+    const lens = el("span", "sk-shot-hint");
+    lens.innerHTML = _skGi("📷", "camera") + (s.glimpse ? " 撮影済み　♡へ" : s.outing ? " 撮影して♡へ" : " 素顔と話題のヒント");
+    const line=wrap.querySelector(".stalk-legend span");
+    line.textContent="ミミからなぞる　· 安全　！ 見つかる　♡ 話せる";
+    wrap.querySelector(".stalk-legend").prepend(lens);
+  }
+  const face = wrap.querySelector(".stalk-drg-img");
+  if (last?.classList.contains("on")) {
+    last.classList.toggle("flip",s.drg.dir === 1);
+    face.replaceWith(last);
+  } else _scSpriteInto(face,s.d.id);
+  if (poses && !s.over && !window.matchMedia("(prefers-reduced-motion:reduce)").matches) {
+    const actors = [wrap.querySelector(".stalk-drg"),wrap.querySelector(".stalk-mimi")];
+    actors.forEach((actor,i) => {
+      const origin = poses[i];
+      if (Math.abs(actor.offsetLeft-parseFloat(origin.left))+Math.abs(actor.offsetTop-parseFloat(origin.top)) > 1)
+        actor.animate?.([origin, {left:actor.style.left,top:actor.style.top}], {duration:138,easing:"ease-out"});
+    });
+  }
   wrap.querySelector(".stalk-help").onclick = () => stalkShowHelp();
-  wrap.querySelector(".stalk-quit").onclick = () => { _stalk = null; renderScout(); };
+  wrap.querySelector(".stalk-quit").onclick = () => { _stalk = null; (s.returnTo || renderScout)(); };
   wrap.querySelector(".stalk-wait").onclick = () => stalkAct("wait");
   wrap.querySelectorAll(".stalk-cell.go").forEach(cell => {
     cell.onclick = () => stalkAct("move",
@@ -746,6 +919,9 @@ function _stalkRender() {
       parseInt(cell.getAttribute("data-r")) - s.mimi.r);
   });
   _stalkCoachMaybe(wrap);
+  if (s.report && s.lookout) window.ScoutTrail?.mount(wrap, s);
+  if (s.outing && s.turn === 0) wrap.querySelector('.stalk-status').textContent = "青いカメラで撮って、♡で合流しよう";
+  if (s.film && s.photoFailed) window.ScoutField?.retry(wrap,s);
 }
 
 // ── 記号の一覧（？ボタン＝いつでも読める恒久の説明。1回きりのヒント頼みをやめる）──
@@ -753,15 +929,17 @@ function stalkShowHelp() {
   if (typeof showInfoPopup !== "function") return;
   const row = (ic, nm, tx, cls) => `<div class="stalk-hp-row"><span class="stalk-hp-ic${cls ? " " + cls : ""}">${ic}</span><div><b>${nm}</b><small>${tx}</small></div></div>`;
   // 草やぶ・岩は盤と同じ絵（いま居るロケの絵）で見せる＝記号と盤の見た目が一致する。
-  const loc = (_stalk && _stalk.locId) || "grass";
+  const loc = _stalkGround(_stalk);
   const g = n => _skGi(n);
   showInfoPopup(g("🐾") + " しのびあしの記号",
+    (_stalk?.lookout ? row(_skGi("🐾"), "仲間の先導", "仲間の顔を押すと、今だけの近道が金色に。行き先を選ぶまで手数は減らない。一度の取材で一回だけ。") : "") +
+    (_stalk?.lookout ? row(_skGi("📷","camera"), "青いカメラ", "カメラのマスに入ると自動で一枚。好きな話題を写真から探せる。写真を撮らずに♡へ向かってもいい。") : "") +
     row("· ！ ♡", "隣のマスへ移った結果", "·なら見つからない。！なら警戒が一つ増える。♡なら今すぐ話せる。" + g("⌛") + "は手数切れ。", "sk-glyph") +
     row('<i class="lg lg-vis"></i>', "黄色いマス", "竜から<b>いま見えている</b>。♡は今の視線で判定する") +
     row('<i class="lg lg-nvis"></i>', "縞と足印", "<b>じっとした場合</b>に新しく見える場所と竜の着地点。動く場合は隣のマスの印を見よう") +
-    row('<i class="lg lg-shade"></i>', "こい緑のマス", "草や岩の<b>かげ＝安全</b>。視界の中でも見えていない") +
-    row(`<img src="${_stalkProp(loc, "bush")}" alt="">`, "草やぶ", "入るとかくれられる（いる間は絶対みつからない）") +
-    row(`<img src="${_stalkProp(loc, "rock")}" alt="">`, "岩", "通れない。視線もさえぎる") +
+    row('<i class="lg lg-shade"></i>', "こい緑のマス", "物かげの<b>緑は安全</b>。視界の中でも見えていない") +
+    row(`<img src="${_stalkProp(loc, "bush")}" alt="">`, loc === "dock" ? "網籠" : "草やぶ", "入るとかくれられる（いる間は絶対みつからない）") +
+    row(`<img src="${_stalkProp(loc, "rock")}" alt="">`, loc === "dock" ? "木箱" : "岩", "通れない。視線もさえぎる") +
     row("♡", "ゴール", "竜のよこ2マス。<b>見られていない側</b>から立てば「話しかけ」へ", "sk-glyph") +
     row(g("🗣"), "話しかけ", "♡のあと、話題を3つから選ぶ。<b>好きな話題は竜ごとに決まっている</b>。1回 " + g("👣") + "4") +
     row(g("🚫"), "グレーの話題", "この竜には<b>ハズレだった話題</b>。次に会っても消えたまま＝消去法で当てられる") +
@@ -783,6 +961,11 @@ function stalkShowHelp() {
 // ── 教える層＝「その瞬間に1行だけ」大きく（読まれない説明カードは廃止）────
 function _stalkBanner(wrap, msg, sticky) {
   const old = wrap.querySelector(".stalk-banner"); if (old) old.remove();
+  if (_stalk?.report && wrap.querySelector(".stalk-status")) {
+    const row = wrap.querySelector(".stalk-status");
+    row.innerHTML = '<span class="sk-first">' + msg + '</span>';
+    return;
+  }
   const b = el("div", "stalk-banner", msg);
   (wrap.querySelector(".stalk-board") || wrap).appendChild(b);
   if (!sticky) setTimeout(() => b.remove(), 2600);
@@ -791,10 +974,12 @@ function _stalkCoachMaybe(wrap) {
   const s = _stalk, p = state.player;
   if (!s || s.over) return;
   if (!p._stalkCoach) {
+    if (s.turn === 0 && s.report) { _stalkBanner(wrap, 'ミミから道をなぞるか、<i class="lg lg-go"></i>で一歩ずつ', true); return; }
     if (s.turn === 0) { _stalkBanner(wrap, '<i class="lg lg-go"></i> をタップで いどう', true); return; }
+    if (s.report && s.turn === 1) { _stalkBanner(wrap, "竜の横へ。明るい♡で話せるよ。"); return; }
     if (s.turn === 1) { _stalkBanner(wrap, '<i class="lg lg-vis"></i> は 竜から<b>見えている</b>'); return; }
     if (s.turn === 2) {
-      _stalkBanner(wrap, "♡ （竜のよこ）に 立てたら <b>話しかけ</b>");
+      if (!s.report) _stalkBanner(wrap, "♡ （竜のよこ）に 立てたら <b>話しかけ</b>");
       p._stalkCoach = 1; if (typeof saveGame === "function") saveGame();
       return;
     }
@@ -824,7 +1009,11 @@ function _stalkEventTips(wrap) {
 // キー操作（任意）：矢印＝移動・スペース＝じっと
 document.addEventListener("keydown", function (e) {
   if (!_stalk || _stalk.over || _stalk.talk) return;   // 話しかけ中は盤の操作を受けない
+  if (state.ui.screen !== "scout" || !document.querySelector("#app .stalk-board") ||
+      document.querySelector("dialog[open], .navpop-ov")) return;
   const k = e.key;
+  if (window.ScoutTrail?.keys(_stalk,e)) return;
+  if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(k)) e.preventDefault();
   if (k === "ArrowUp") stalkAct("move", 0, -1);
   else if (k === "ArrowDown") stalkAct("move", 0, 1);
   else if (k === "ArrowLeft") stalkAct("move", -1, 0);

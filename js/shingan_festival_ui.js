@@ -6,7 +6,7 @@
   const oldOutcome = root.ShinganOfficialV1 && root.ShinganOfficialV1.getOutcome;
   let ending = false;
   let initializing = false, externalSaveChanged = false;
-  if (root.addEventListener) root.addEventListener('storage', event => {
+  if (!root.chapter5Preview && root.addEventListener) root.addEventListener('storage', event => {
     if (typeof SAVE_KEY !== 'undefined' && event.key === SAVE_KEY && event.newValue !== event.oldValue) externalSaveChanged = true;
   });
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
@@ -30,15 +30,78 @@
   function save(p, r) {
     assertCurrentSave(p);
     const hadShingan = Object.hasOwn(p, 'shingan'), previous = p.shingan, hadBook = !!previous && Object.hasOwn(previous, 'festival'), oldBook = previous?.festival;
+    const blessing = r.story?.readAloud === true && !oldBook?.story?.readAloud &&
+      r.active?.receipt?.success === true && r.active.receipt.provenance === 'island-report-v1';
+    const before = blessing && { assets:state.assets, total:p.totalAssets, peak:p.assetsPeak };
     (p.shingan || (p.shingan = {})).festival = r;
     try {
+      if (blessing) {
+        // 加護の授与と評価額を一回で保存。失敗したら高水位・生活段位ごと戻す。
+        if (before.assets) state.assets = { ...before.assets };
+        recomputeAssets(state);
+      }
       if (saveGame() === false) throw Error('帳簿を保存できませんでした。今回の操作は進めていません。空き容量やブラウザーの保存設定を確かめて、もう一度操作してください。');
     } catch (error) {
+      if (before) {
+        state.assets = before.assets;
+        if (before.total === undefined) delete p.totalAssets; else p.totalAssets = before.total;
+        if (before.peak === undefined) delete p.assetsPeak; else p.assetsPeak = before.peak;
+      }
       if (!hadShingan) delete p.shingan;
       else { p.shingan = previous; if (previous) { if (hadBook) previous.festival = oldBook; else delete previous.festival; } }
       throw error;
     }
     return true;
+  }
+  // 収集記録は八頭の練習手順だけ。クリア後に集めても本番の帳簿はそのまま。
+  async function keepFlight(p,pick) {
+    return locked(()=>{
+      assertCurrentSave(p);
+      const A=root.ShinganAlbum,proof=A.read(pick.id,pick.trial),book=p.shingan?.festival;
+      const s=book?.story;
+      if(!s?.journal||!proof?.result.won||!s.atlas||
+         (p.flags?.gameCleared?(!s.readAloud||!book.active?.receipt?.success||proof.trial.club||proof.trial.team):
+         (s.reportStep!=='studio'||s.town!==proof.trial.site||book.active?.receipt||
+           (proof.trial.club&&!root.ShinganJournal.offer(s))||
+           (proof.trial.team&&!root.ShinganJournal.photoTeams(s)[proof.id]))))throw Error('練習の記録をもう一度開いてください。');
+      const id=proof.id,old=p.kikoFlights;
+      if(A.read(id,old?.[id])?.result.won)return;
+      if(typeof SAVE_KEY!=='undefined'&&typeof localStorage!=='undefined'){
+        const raw=localStorage.getItem(SAVE_KEY),prior=raw?JSON.parse(raw).player?.kikoFlights:null;
+        if(JSON.stringify(prior||null)!==JSON.stringify(old||null))throw Error('別のタブで絵はがきが増えました。読み直してください。');
+      }
+      p.kikoFlights={...old,[id]:proof.trial};
+      try{
+        if(saveGame()===false)throw Error('絵はがきを保存できませんでした。空き容量を確かめて、もう一度お試しください。');
+      }catch(err){
+        if(old===undefined)delete p.kikoFlights;else p.kikoFlights=old;
+        throw err;
+      }
+    });
+  }
+  // 号外で何度飛んでも、完成した会場と当日の観戦案内を書き換えない。
+  async function keepOpening(p,road,flight){
+    return locked(()=>{
+      assertCurrentSave(p);
+      const W=root.ShintoWorks,works=W.memories(p),old=p.kikoOpening;
+      if(!flight.done||!works.built.every((row,i)=>W.same(row,road[i]))||
+        !p.shingan?.festival?.story?.clips?.length)throw Error('紀行を開き直してください。');
+      if(typeof SAVE_KEY!=='undefined'&&typeof localStorage!=='undefined'){
+        const raw=localStorage.getItem(SAVE_KEY),prior=raw?JSON.parse(raw).player?.kikoOpening:null;
+        if(JSON.stringify(prior||null)!==JSON.stringify(old||null))throw Error('別のタブで飛行記録が増えました。紀行を開き直してください。');
+      }
+      const company=Math.max(works.company,flight.friends.length),best=Math.max(works.best,flight.score);
+      const pace=W.faster(works.pace,flight.pace);
+      if(company===works.company&&best===works.best&&pace?.[19]===works.pace?.[19])return true;
+      p.kikoOpening={road:works.built,best,company,...(pace?{pace}:{})};
+      try{
+        if(saveGame()===false)throw Error('飛行記録を保存できませんでした。');
+        return true;
+      }catch(err){
+        if(old===undefined)delete p.kikoOpening;else p.kikoOpening=old;
+        throw err;
+      }
+    });
   }
   function outcome(p) {
     const player = p || state.player;
@@ -54,20 +117,20 @@
   function rows(parent, values) { const list = el('dl', 'sf-ledger'); values.forEach(([label, value]) => { list.append(el('dt', '', label), el('dd', '', value)); }); parent.appendChild(list); }
   function art(id, name) { const img = el('img'); img.src = 'images/dragons/' + id + '.png'; img.alt = name || ''; return img; }
   function name(view, id) { return view.dragons.find(d => d.id === id)?.name || id; }
-  async function mutate(p, eventId, revision, fn) {
+  async function mutate(p, eventId, revision, fn, top = false) {
     await locked(() => {
       assertCurrentSave(p);
       const current = record(p), v = F.view(current);
-      if (v.eventId !== eventId || v.revision !== revision) return;
+      if (v.eventId !== eventId || v.revision !== (typeof revision==='function'?revision():revision)) return;
       save(p, fn(current));
     });
-    if (state.player === p && state.ui.screen === 'shingan') { const y = scrollY; render(); scrollTo(0, y); }
+    if (state.player === p && state.ui.screen === 'shingan') { const y = top ? 0 : scrollY; render(); scrollTo(0, y); }
   }
   async function initialize(p, open) {
     if (initializing) return;
     initializing = true; let completed = false;
     try {
-      await locked(() => { assertCurrentSave(p); let current = record(p); if (open) current = F.open(current, snapshot(p), seed()); save(p, current); });
+      await locked(() => { assertCurrentSave(p); let current = record(p); if (open) current = F.challenge(current, snapshot(p), seed(), root.ShinganFinale.initial(p)); save(p, current); });
       completed = true;
     } catch (error) {
       if (state.player === p && state.ui.screen === 'shingan') showInfoPopup('開催の記録', '<p>' + String(error.message).replace(/[&<>]/g, '') + '</p>');
@@ -133,15 +196,19 @@
   }
   async function finish() {
     const p = state.player, result = outcome(p), already = !!p.epilogue?.edFlag;
-    if (ending || !result?.success || (!already && (!shinganUnlocked() || !shinganAllScouted()))) return;
+    if (ending || !result?.success || (!already && !chapterRead('5'))) return;
     ending = true;
     try {
-      await locked(() => { assertCurrentSave(p); shinganData().cleared = true; epilogueClear(); saveGame(); });
-      if (typeof playFinalShowcase === 'function') await playFinalShowcase();
-      if (state.player !== p) return;
-      if (typeof playEightDragonsCutin === 'function') await playEightDragonsCutin();
-      if (state.player !== p) return;
-      await Ending.play(); if (state.player === p) await locked(() => { assertCurrentSave(p); markGameCleared(); });
+      const saved = p.shingan.festival;
+      await locked(() => assertCurrentSave(p));
+      await Ending.play();
+      if (state.player === p) await locked(() => {
+        assertCurrentSave(p);
+        if (saved !== p.shingan.festival) return;
+        shinganData().cleared = true;
+        epilogueClear();
+        markGameCleared();
+      });
       // ★2026-12-11 終幕は一度で閉じる：長い開催帳簿へ戻さず、クリア後の島（ホーム）へ。Codex 指摘
       if (state.player === p && state.ui.screen === 'shingan' && typeof renderHome === 'function') renderHome();
     } finally { ending = false; }
@@ -174,10 +241,10 @@
     const box = panel(parent, recovery.complete ? '次の開催を、自分たちの資金で迎えられる' : '島の仕事を、次の季節へ');
     box.classList.add('sf-recovery');
     const scene = el('img', 'sf-recovery-art'); scene.src = 'images/konron/discovery/cargo_exchange.webp'; scene.alt = '港と工房をつなぐ島の仕事'; box.appendChild(scene);
-    box.appendChild(el('p', '', '当日の予想は届きました。ここからは、店と港への受渡しを続け、借りた分を返して、次の開催費を残します。'));
+    box.appendChild(el('p', '', 'クリア後の島祭です。店と港への受渡しを続け、借りた分を返して、次の開催費を残しましょう。'));
     // ★2026-12-11 何をもって終わりかを先に見せる（Codex 指摘：条件が折りたたみの奥で、EDまでの距離が分からない）
     if (Array.isArray(recovery.checks)) {
-      const goal = el('div', 'sf-goal'); goal.appendChild(el('b', '', recovery.complete ? '立て直しの条件は、すべて満たしました' : '島の夜明けまで（あと ' + recovery.checks.filter(c => !c.ok).length + ' つ）'));
+      const goal = el('div', 'sf-goal'); goal.appendChild(el('b', '', recovery.complete ? '立て直しの条件は、すべて満たしました' : '四季の営業目標（あと ' + recovery.checks.filter(c => !c.ok).length + ' つ）'));
       const ul = el('ul'); recovery.checks.forEach(c => ul.appendChild(el('li', c.ok ? 'ok' : '', (c.ok ? '✓ ' : '・') + c.label))); goal.appendChild(ul);
       goal.appendChild(el('small', '', 'ミミ個人の所持金とは別の、島の開催帳簿の話です。'));
       box.appendChild(goal);
@@ -190,7 +257,7 @@
     if (recovery.complete) {
       box.appendChild(el('p', 'sf-hit', '平日と祭日の営業を続け、四季ひと巡りの事業収支は黒字。借入と未払を清算し、次の一窓口を開く資金が残りました。'));
       box.appendChild(el('p', 'sf-muted', 'この事業を続けられる形まで、島の人たちと立て直しました。'));
-      button(box, '島の夜明けを見届ける', finish, 'sf-primary');
+      button(box, '島へ戻る', renderHome, 'sf-primary');
     } else {
       box.append(el('h4', '', recovery.periodLabel), el('p', '', recovery.condition));
       const draft = { ...(recovery.previousPlan || { desk: 'place', contract: 'local' }) };
@@ -241,7 +308,7 @@
       rows(item, [['納入した品／売上', entry.deliverable + (entry.plan.contract === 'local' ? '口' : '本') + ' ／ ' + money(entry.revenue) + 'コイン'], ['商いの収支／開催の収支', money(entry.tradeNet) + ' ／ ' + money(entry.raceNet) + 'コイン'], ['荷受所への請求／実際の支払', money(entry.standingCost || 0) + ' ／ ' + money(entry.standingPaid || 0) + 'コイン'], ['支払った利息／返した元金', money(entry.interestPaid) + ' ／ ' + money(entry.repaid) + 'コイン'], ['今季の純収支／残った未払', money(entry.net) + ' ／ ' + money(entry.arrears) + 'コイン'], ['営業口座の残高', money(entry.cash) + 'コイン']]);
       if (entry.race) {
         const detail = el('details', 'sf-details'); detail.appendChild(el('summary', '', 'この季の競走と払戻を見る'));
-        detail.appendChild(el('p', 'sf-muted', 'セレスティアの一着予言：' + name(view, entry.race.oracleId) + '。実際の着順：' + entry.race.order.slice(0, 3).map(id => name(view, id)).join(' → ')));
+        detail.appendChild(el('p', 'sf-muted', (entry.race.oracleId ? 'セレスティアの一着予言：' + name(view, entry.race.oracleId) + '。' : '神眼を見送った島祭。') + '着順　' + entry.race.order.slice(0, 3).map(id => name(view, id)).join(' → ')));
         rows(detail, ['win', 'place', 'wide'].map(key => [({ win: '単勝', place: '複勝', wide: 'ワイド' })[key] + ' 売上／払戻', money(entry.race.pools[key].sales) + ' ／ ' + money(entry.race.pools[key].payout) + 'コイン']));
         item.appendChild(detail);
       }
@@ -249,64 +316,68 @@
     }
     box.appendChild(history);
   }
-  function resultPanel(parent, p, view) {
-    const result = view.lastResult;
-    const daily = result.success && view.recoveryRequired ? el('details', 'sf-details sf-daily-archive') : parent;
-    if (daily !== parent) { daily.appendChild(el('summary', '', '届いた予想と、最初の開催帳簿を読む')); parent.appendChild(daily); }
-    const box = panel(daily, result.success ? '神眼は当たった。一着の外にも、読みが届いた。' : '予想と営業を、別々に振り返る'); box.classList.add('sf-result');
-    const podium = el('div', 'sf-podium');
-    result.order.slice(0, 3).forEach((id, i) => { const tile = el('div'); tile.append(el('small', '', (i + 1) + '着'), art(id), el('strong', '', name(view, id))); podium.appendChild(tile); }); box.appendChild(podium);
-    result.predictions.forEach(prediction => {
-      const text = el('p', prediction.hit ? 'sf-hit' : 'sf-miss', (prediction.hit ? '的中　' : '外れ　') + (prediction.type === 'place' ? '複勝 ' : 'ワイド ') + prediction.ids.map(id => name(view, id) + ' ' + (result.order.indexOf(id) + 1) + '着').join(' × '));
-      box.appendChild(text); if (Number.isFinite(prediction.payout)) box.appendChild(el('p', 'sf-muted', 'その券を買った客へ ' + amount(prediction.payout) + 'の払戻。'));
-      if (!result.pools[prediction.type].sales) box.appendChild(el('p', 'sf-muted', '参考欄・販売なし。この窓口では扱っていません。'));
-    });
-    rows(box, ['win', 'place', 'wide'].map(key => [({ win: '単勝', place: '複勝', wide: 'ワイド' })[key] + ' 売上／払戻', amount(result.pools[key].sales) + ' ／ ' + amount(result.pools[key].payout)]).concat([['店の粗利', amount(result.commerce.net)], ['開催費', amount(result.cost)], ['当日の運営収支', signed(result.operatingProfit)]]));
-    box.append(el('p', '', '予言の外の読み：' + (result.substantiveHit ? '開いた窓口で届いた' : '開いた窓口では届かなかった')), el('p', '', '開催の継続：' + (result.operatingProfit >= 0 ? '費用を賄えた' : '費用を賄えなかった')));
-    if (result.reading?.oracleDragonId) box.appendChild(el('p','sf-muted','持ち込んだ手帖「' + result.reading.raceName + '」。' + ReadingJournal.oracleAccount(result.reading)));
-    if (result.success && view.recoveryRequired) recoveryPanel(parent, p, view);
-    else if (result.success) button(box, '島の夜明けを見届ける', finish, 'sf-primary');
-    else {
-      box.appendChild(el('p', 'sf-muted', 'この号と着順は記録に残ります。見た着順に再提出せず、島の備えや読みを次の開催で確かめます。'));
-      button(box, '次の開催の公示を見る', () => mutate(p, view.eventId, view.revision, r => F.next(r, view.eventId, snapshot(p), seed())), 'sf-primary');
-    }
-    button(box, '島づくりへ戻る', renderIslandBuild);
-  }
-  function sfStepper(app, p, view) {
-    try {
-      const res = view && view.lastResult;
-      let at = 0;
-      if (p.epilogue?.edFlag || (res?.success && !view.recoveryRequired)) at = 3;
-      else if (res?.success && view.recoveryRequired) at = 2;
-      else if (view && view.eventId) at = 1;
-      const steps = [['準備', '八頭の取材を持ち寄り、公示を迎える'], ['開催', '予言の外の読みを客に届け、当日の費用を賄う'], ['四季の再建', '四季を通して店を開け、黒字で借りを返す'], ['夜明け', '島の夜明けを見届ける（エンディング）']];
-      const bar = el('ol', 'sf-steps');
-      steps.forEach((st, i) => { const li = el('li', i < at ? 'done' : i === at ? 'now' : ''); li.append(el('b', '', st[0])); bar.appendChild(li); });
-      app.append(bar, el('p', 'sf-step-now', 'いま：' + steps[at][0] + ' — ' + steps[at][1]));
-    } catch (e) {}
-  }
   function render() {
     state.ui.screen = 'shingan'; const p = state.player, app = el('section', 'sf-page'); beginScreen().appendChild(app);
-    const hero = el('header', 'sf-hero'), image = el('img'); image.src = 'images/story/late/arena_before_dawn.webp'; image.alt = ''; hero.append(image, el('small', '', '神眼レース / 島の明日'), el('h2', '', '一着の、その先へ。')); app.appendChild(hero);
+    const hero = el('header', 'sf-hero'), image = el('img'); image.src = 'images/story/late/shinto_dawn.webp'; image.alt = ''; hero.append(image, el('small', '', '神眼レース / 島の明日'), el('h2', '', '一着の、その先へ。')); app.appendChild(hero);
     if (!F) { app.appendChild(el('p', '', '開催の画面を読み込めませんでした。ページを再読み込みしてください。')); return; }
     try {
       let r = record(p), view = F.view(r);
-      sfStepper(app, p, view);   // ★2026-12-11 終章の現在地（準備→開催→四季の再建→夜明け）。Codex 指摘：EDまでの距離が画面から分からない
+      const scene = root.ShinganFinale;
+      if (!scene) throw Error('終章を読み込めません。ページを再読み込みしてください。');
+      const entered = typeof chapterRead === 'function' && chapterRead('5');
+      const cleared = typeof getStoryFlag === 'function' && getStoryFlag('gameCleared');
+      const show = stage => {
+        app.replaceChildren();
+        scene.render(stage, {app,p,r,view,el,art,button,rows,amount,signed,finances,finish,snapshot,seed,
+          // 上映枠を並べ替えた時だけ下書き保存。三回目だけ先に置いた空き枠も保持。
+          saveProgram:program=>locked(()=>{
+            assertCurrentSave(p);
+            const current=record(p),s=current.story;
+            if(current.revision!==view.revision||s?.reportStep!=='tavern'||current.active?.receipt||
+               s.showSeed!==r.story.showSeed||s.encore!==r.story.encore)throw Error('上映会を開き直してください。');
+            root.ShinganAtlas.screening(s.showSeed,program,!!(s.encore&&s.screening));
+            save(p,{...current,revision:current.revision+1,story:{...s,program}});
+            view.revision=current.revision+1;
+          }),
+          // 工事図の下書きは編集画面を再生成せず、指を離した時にだけ保存する。
+          saveWorks:works=>locked(()=>{
+            assertCurrentSave(p);
+            const current=record(p);
+            if(current.revision!==view.revision||current.story?.reportStep!=='works'||current.active?.receipt||
+               current.active?.id!==r.active?.id||!shinganAllScouted())throw Error('工事図を開き直してください。');
+            const story={...current.story,works:root.ShintoWorks.read({works})};
+            save(p,{...current,revision:current.revision+1,story});
+            view.revision=current.revision+1;
+          }),
+          change:(fn,top=true)=>mutate(p,view.eventId,['works','tavern'].includes(r.story?.reportStep)?()=>view.revision:view.revision,fn,top)});
+        if(!app.classList.contains('sr-page') && (stage!=='island'||r.story?.step&&r.story.step!=='island'))button(app, 'ホームへ戻る', renderHome, 'sf-back');
+      };
+      if(entered&&!cleared&&!view.legacy.receipt?.success&&!view.legacy.legacyCleared&&!view.published&&
+          ((!view.eventId&&!view.legacy.receipt&&!r.story?.step)||r.story?.island===1)) return show('island');
+      if (!view.eventId && entered && !view.legacy.receipt?.success && !view.legacy.legacyCleared && !cleared && r.story?.step !== 'ready') return show('counter');
+      if (!view.eventId && cleared && !view.legacy.receipt?.success) {
+        app.appendChild(el('p', '', '見届けた結末は、設定のおまけから読み返せます。'));
+        button(app,'ホームへ戻る',renderHome,'sf-back'); return;
+      }
       if (!p.shingan?.festival) { initializePanel(app, p, false); return; }
       if (!view.eventId && view.legacy.receipt?.success && oldRender) { oldRender(); return; }
       if (!view.eventId && view.legacy.legacyCleared) { app.appendChild(el('p', '', '以前に見届けた決戦のクリア記録が残っています。設定のおまけから読み返せます。')); }
-      else if (!shinganUnlocked() && !(p.epilogue?.edFlag && view.lastResult?.success)) app.appendChild(el('p', '', '第5話を読み、決戦の備えを整えると公示を迎えます。'));
-      else if (!view.eventId && !shinganAllScouted()) {
-        const gate = panel(app, '八頭の取材を、持ち寄る');
-        SHINGAN_ROSTER.filter(d => !shinganScouted(d.id)).forEach(d => { const row = el('div', 'sf-gate'); row.append(art(d.id), el('b', '', d.name)); button(row, d.id === 'poro' ? 'ポロとの出会いを振り返る' : '取材へ向かう', () => d.id !== 'poro' && typeof stalkReportDepart === 'function' ? stalkReportDepart(d.id) : renderScout()); gate.appendChild(row); });
-      } else {
+      else if (view.lastResult?.success && (entered || p.epilogue?.edFlag)) {
+        if (!cleared) return show(view.rules === 3 ? 'result' : 'morning');
+        if (view.seasonal) recoveryPanel(app, p, view);
+        else app.appendChild(el('p', '', '島の朝を見届けました。'));
+      }
+      else if (!view.eventId && entered && !shinganAllScouted()) return show('roster');
+      else if (!shinganUnlocked()) app.appendChild(el('p', '', '第5話を読み、決戦の備えを整えると公示を迎えます。'));
+      else {
         if (!view.eventId && typeof maybeGrantDragonRobe === 'function' && maybeGrantDragonRobe(() => { if (state.player === p && state.ui.screen === 'shingan') render(); })) { app.appendChild(el('p', 'sf-muted', '島から託された装いを受け取って、本番へ……')); return; }
         if (!view.eventId) { initializePanel(app, p, true); return; }
+        if (view.published || view.rules === 3) return show(view.published ? 'result' : 'training');
+        // 公示済みの旧版は、当時の下書き・ワイドの扱いをそのまま残す。
         const heading = panel(app, view.meeting.title); heading.append(el('p', '', view.meeting.condition), el('p', 'sf-muted', '第' + r.sequence + '回の公示。本日の準備は公示時点の記録です。整備や新しい発見は次の開催へ引き継ぎます。'));
         const equipment = el('details', 'sf-details'); equipment.appendChild(el('summary', '', '島で整えてきたものを見る'));
         const grid = el('div', 'sf-facilities'); view.facilities.forEach(f => { const tile = el('article'); tile.append(el('b', '', f.label + ' Lv.' + f.level), el('p', '', f.milestone || 'これから整える'), el('small', '', f.role)); if (f.id === 'public' && view.care?.waterCarrier) tile.appendChild(el('small', '', '水番と運び架を手入れ済み')); grid.appendChild(tile); }); equipment.appendChild(grid); heading.appendChild(equipment);
-        if (view.published) resultPanel(app, p, view);
-        else {
+        {
           const preview = F.preview(r), edits = panel(app, 'この開催で、どう迎えるか');
           const deskCopy = { win: '一着予言を知った客の単勝を受け付ける。', place: '単勝に加え、二着に残る一頭の見立てを届ける。', mixed: '二着の読みと、二頭を応援する組合せを届ける。' };
           const desks = el('div', 'sf-desks'); view.desks.forEach(d => { const b = button(desks, '', () => mutate(p, view.eventId, view.revision, current => F.edit(current, view.eventId, { desk: d.id })), 'sf-desk'); b.setAttribute('aria-pressed', String(view.plan.desk === d.id)); b.append(el('b', '', d.label), el('small', '', '開催費 ' + amount(d.cost) + '。' + deskCopy[d.id])); }); edits.appendChild(desks);
@@ -338,6 +409,6 @@
     } catch (error) { app.appendChild(el('p', 'sf-miss', '開催の記録を確認できませんでした。元の保存は保持しています。' + error.message)); }
     button(app, 'ホームへ戻る', renderHome, 'sf-back');
   }
-  root.ShinganOfficial = { getOutcome: outcome, endingLetters };
+  root.ShinganOfficial = { getOutcome: outcome, endingLetters, keepFlight, keepOpening };
   root.renderShinganFairRace = render;
 })(typeof window !== 'undefined' ? window : globalThis);

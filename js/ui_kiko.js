@@ -16,6 +16,11 @@ function playKikoIntro(done) {
     if (typeof getStoryFlag === "function" && getStoryFlag("kikoStarted")) { if (done) done(); return; }
     if (!(window.Dialogue && Dialogue.play)) { if (done) done(); return; }
     if (typeof setStoryFlag === "function") setStoryFlag("kikoStarted", true);
+    // 号外を出した後の復帰では、すでに筆を執っている。初回の勧誘をさかのぼって流さない。
+    if (typeof state !== "undefined" && state.player?.shingan?.festival?.active?.issue) {
+      if (done) done();
+      return;
+    }
     Dialogue.play([
       ["sake_udada", "……おい、ミミ。あんた、飯の味も竜の顔も、一度見たら忘れないだろう。それ、書き留めてみな。旅の見聞録ってやつだ。島の外の連中が、金を払ってでも読みたがる。"],
       ["mimi", "私が、本を……！　た、確かに食べたものは全部言えます。おとといの塩パスタ、麺は太めでした！", "happy"],
@@ -568,6 +573,8 @@ function renderKiko() {
   //   グラフも目標カウンタも置かない（計器禁止）。増えていない時は何も出さない。
   const rd = (typeof kikoReaderDelta === "function") ? kikoReaderDelta() : null;
   app.appendChild(_kikoMasthead(fol, earned, rd));
+  window.RondoUI?.invitation(app,"kiko");
+  if (typeof ShinganJournalUI !== "undefined") ShinganJournalUI.appendIssue(app,p);
   if (typeof appendReadingJournalSection === "function") appendReadingJournalSection(app);
 
   // 📖 連載「島ぐらし」＝紀行の背骨（kiko_serial.js）。次の取材先 → あしあと → 書いた回。

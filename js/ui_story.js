@@ -134,7 +134,7 @@ function renderStory() {
     const photo = !unlocked
       ? `<span class="news-photo-s locked">${_stFilmSeal()}</span>`
       : met
-        ? `<span class="news-photo-s">${photoOr("images/story/" + ch.id + ".jpg", `<span class="sym">${cast ? _csSeal(ch.cast) : `<span class="st-seal">${_emo2gi("🎬")}</span>`}</span>`)}</span>`
+        ? `<span class="news-photo-s">${photoOr(storyArtPath(ch.id, "thumbnail"), `<span class="sym">${cast ? _csSeal(ch.cast) : `<span class="st-seal">${_emo2gi("🎬")}</span>`}</span>`)}</span>`
         // 未読＝顔写真を出さない。記号は門番経由（？／セレスティアの伏線段階だけ月）。
         : `<span class="news-photo-s"><span class="sym">${cast ? _csSeal(ch.cast) : `<span class="st-seal">${_emo2gi("🎬")}</span>`}</span></span>`;
     // EP番号＝カードの主役（Netflix式の話数導線）。EDはFINAL。
@@ -258,8 +258,8 @@ function showStoryEvent(e) {
 }
 
 function _storyEconomyButton() {
-  const button = el("button", "news-btn prim news-done-go", gi("wallet") + "島の収支と次の手を確かめる ▶");
-  button.onclick = () => renderEconomy();
+  const button = el("button", "news-btn prim news-done-go", gi("wallet") + (typeof ShinganFinale !== "undefined" && !getStoryFlag("gameCleared") ? ShinganFinale.label(state.player) : "島の収支と次の手を確かめる") + " ▶");
+  button.onclick = () => getStoryFlag("gameCleared") ? renderEconomy() : renderShinganRace();
   return button;
 }
 
@@ -291,12 +291,47 @@ function _storyDoneBox(ch, cast) {
   return box;
 }
 
-function storyEncounterOptions(ch) {
-  const places = { "1": "レース場の門前", "2": "夜市の出走表", "3": "村の行政窓口", "4": "場外の配信席", "5": "競技場を見下ろす祠" };
-  return places[ch.id] ? {
+function storyEncounterOptions(ch, replay = false) {
+  const places = { "1": "レース場の門前", "2": "夜市の出走表", "3": "村の行政窓口", "4": "場外の配信席", "5": "祠の前の観客席" };
+  // 選んだ竜はこの一回の出会いで保持する。再読時は本編の記録に触れない。
+  const options = places[ch.id] ? {
     encounter: { episode: "EPISODE " + String(ch.id).padStart(2, "0") + " / 出会い", place: places[ch.id] },
-    preloadBackgrounds: ch.id === "5"
+    fifth: ch.id === "5", preloadBackgrounds: ch.id === "5"
   } : {};
+  if (ch.id === "5" && window.ShinganFinale) options.interlude = async action => {
+    if (action === "rosso") {
+      const watched = await window.ShinganCinema.opening();
+      return [{s:"makura", t:watched && watched !== "rosso"
+        ? commentaryName(watched)+"を抜いたロッソ、タイガもかわして一着ぅっ！"
+        : "六番手から五頭抜き！　ロッソだああっ！", e:"panic", name:"マクラの実況", exit:["mimi","celestia"]}];
+    }
+    if (action === "letters") return ShinganFinale.letters();
+    if (action === "wager") return ShinganFinale.wager();
+    if (action === "eye") return ShinganFinale.openEye();
+    if (action === "cheer") {
+      // 当たり外れにかかわらず、いつもなら隣にいる人へ振り向く。
+      const cheers = {
+        raiou: ["ライオウ、出たっ！　ほら、やっぱりあの翼……！", "一着っ！　わたしも当てましたよ！　ね、見ました？"],
+        fugaku: ["フガク！　そうっ、坂の上まで、そのままっ！", "……ああ、ライオウかあ。でも、フガクのあの踏ん張り、見ました！？"],
+        souten: ["ソウテン、今っ！　前にライオウがいるよっ！", "ああっ、届かなかった……！　でも、今の追い上げ、見ました！？"]
+      };
+      const [call, turn] = cheers[options.pick] || ["あっ、フガク！　がんばれ、もう少しっ！", "ライオウが一着だ！　ね、フガクも最後まで、すごかったですね！"];
+      return [
+        {s:"mimi",t:call,e:"smile",tableau:"dusk_hill",place:"あの日と同じ坂",exit:["celestia"],action:"赤い旗を振る"},
+        {s:"mimi",t:turn,e:"smile",lens:"loneFlag",place:"一着　ライオウ",action:"隣を振り向く"}
+      ];
+    }
+    if (action === "stairs") {
+      options.returned = true;
+      const exit = ShinganFinale.atStairs(options.pick);
+      if (replay) exit[exit.length-1].action = "記事に戻る";
+      return exit;
+    }
+    if (action !== "forecast") return;
+    options.pick = await ShinganFinale.forecast();
+    if (options.pick) return [{s:"mimi", t:"今日は、" + _sgName(options.pick) + "です！　昨日の練習で……。", e:"smile",place:"最終レース　発走前"}];
+  };
+  return options;
 }
 
 function renderStoryChapter(chId) {
@@ -331,12 +366,24 @@ function renderStoryChapter(chId) {
     const openingPlayer = state.player;
     const opening = beginScreen();
     opening.appendChild(el("div", "news-lead", "出会いの場面へ……"));
-    const _introP = Dialogue.play(DLG.chapterIntro(ch, cast), storyEncounterOptions(ch));
+    const options = storyEncounterOptions(ch);
+    const fifth = ch.id === "5" && window.ShinganFinale && typeof renderShinganRace === "function";
+    const _introP = Dialogue.play(DLG.chapterIntro(ch, cast), options);
     Promise.resolve(_introP).then(() => {
       if (state.player !== openingPlayer) return;
       delete state.ui._storyEncounterPending;
       if (typeof setStoryFlag === "function") setStoryFlag("_chapter_intro_" + ch.id, true);
       try { if (typeof setStoryFlag === "function") setStoryFlag("_chapter_read_race_" + ch.id, (state.player.completedRaces || 0)); } catch (e) {}
+      // 初読後はホームへ。続きの窓口はプレイヤーが選んで開く。
+      // 記事と出会いの再生は物語一覧からいつでも開ける。
+      if (fifth) {
+        if (options.pick) setStoryFlag("shrineForecast", options.pick);
+        if (options.returned) setStoryFlag("shrineFlagReturned", true);
+        epilogueStart();
+        if (state.ui.screen !== "story_read") return;
+        renderHome({ fromFifth: true });
+        return;
+      }
       if (ch.id === "5" && typeof playShinganCutin === "function") playShinganCutin();
       // ★第1話を新しいセーブで初めて見た時は、記事の朗読（6段落）とレース一覧を挟まず、注目レースの出走表へ直行する
       //   （2026-11-23・ユーザー指摘「初回の楽しさが分かるまでに読む量が多すぎる」）。サケの最後の一言
@@ -358,7 +405,7 @@ function renderStoryChapter(chId) {
   if (typeof maybePlayPoroFollowupOnChapter === "function") maybePlayPoroFollowupOnChapter(ch.id);
   // 第4話「マクラと推し竜文化」を開く＝図鑑（推し竜の記録）を解放。
   if (ch.id === "4" && typeof setStoryFlag === "function" && !getStoryFlag("metMakura")) setStoryFlag("metMakura", true);
-  // 第5話「セレスティアの神眼」を開く＝終章（絶滅メーターの綱引き）起動。
+  // 第5話「セレスティアの神眼」を開く＝終章の窓口を開く。
   if (ch.id === "5" && typeof epilogueStart === "function") epilogueStart();
   // ▲▲ 物語ロジックここまで ▲▲
 
@@ -381,7 +428,7 @@ function renderStoryChapter(chId) {
     const encounter = el("button", "news-btn news-encounter-replay", "出会いの場面をもう一度");
     encounter.onclick = () => {
       encounter.disabled = true;
-      Promise.resolve(Dialogue.play(DLG.chapterIntro(ch, cast), storyEncounterOptions(ch)))
+      Promise.resolve(Dialogue.play(DLG.chapterIntro(ch, cast), storyEncounterOptions(ch, true)))
         .finally(() => { encounter.disabled = false; });
     };
     news.appendChild(encounter);
@@ -392,7 +439,7 @@ function renderStoryChapter(chId) {
   // キービジュアル（タップで全画面）
   const photo = el("div", "news-photo viewable");
   photo.innerHTML =
-    `<div class="news-photo-img"><img class="news-story-art" src="images/story/${ch.id}.webp?v=20261211c" alt="" width="683" height="1024" decoding="async" onerror="this.onerror=null;this.src='images/story/${ch.id}.jpg'">` +
+    `<div class="news-photo-img"><img class="news-story-art" src="${storyArtPath(ch.id)}" alt="" width="683" height="1024" decoding="async" onerror="this.onerror=null;this.src='${storyArtPath(ch.id, "fallback")}'">` +
       `<span class="news-photo-zoom">${gi("search")} 全画面</span></div>` +
     `<div class="news-cap"><span class="news-cap-tag">SCENE</span>${ch.scene || ""}</div>`;
   photo.onclick = () => showStoryArt(ch);
@@ -486,7 +533,9 @@ function renderConsult() {
     const art = el("div", "news-art news-art-consult" + (unlocked ? "" : " locked"));
     art.style.setProperty("--na", _csColor(k));   // 未登場は無彩色＝テーマ色から正体を推測させない
     if (unlocked) {
-      const photo = `<span class="news-photo-s">${photoOr("images/cast/" + k + ".png", `<span class="sym">${_csSeal(k)}</span>`)}</span>`;
+      const photo = k === "celestia"
+        ? `<span class="news-photo-s" style="${CELESTIA_PORTRAIT}"></span>`
+        : `<span class="news-photo-s">${photoOr("images/cast/" + k + ".png", `<span class="sym">${_csSeal(k)}</span>`)}</span>`;
       art.innerHTML = photo +
         `<span class="news-art-tx"><span class="news-kicker">${c.tag}</span>` +
           `<span class="news-head">${_csName(k)}</span>` +

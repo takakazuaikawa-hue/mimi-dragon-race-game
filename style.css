@@ -1,5 +1,5 @@
 /* =========================================================================
-   聖龍爆走録ミミ — VISUAL WORLD TOKENS (spec 36)
+   ミミのドラゴンレース紀行 — VISUAL WORLD TOKENS (spec 36)
    A volcanic-jungle tourist race city: jade × mist × volcanic stone × ancient
    stone × gold × lantern red × sea blue. NOT a purple casino. The volcano —
    never an odds tower — is the anchor. All art is CSS/canvas; image drop-in
@@ -95,9 +95,6 @@ button:focus-visible, .bet-pick-card:focus-visible, .race-card:focus-visible {
   margin: 0; font-size: 17px; color: var(--gold-bright); min-width: 0;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   letter-spacing: .02em; text-shadow: 0 1px 6px rgba(0,0,0,0.5);
-}
-#header h1 .subtitle {
-  font-size: 11px; color: #c0a070; margin-left: 6px; font-weight: normal;
 }
 /* 右：通貨＝主役のピル（￥）＋控えめなランクチップ（視覚的階層） */
 .header-info { flex-shrink: 0; display: flex; gap: 8px; align-items: center; }
@@ -3214,10 +3211,9 @@ button.rs-nextgoal { display: grid; grid-template-columns: 1fr auto; column-gap:
   html { -webkit-text-size-adjust: 100%; }   /* stop iOS font auto-zoom */
   #app { padding: 12px 10px; --pad-x: 10px; --pad-t: 12px; --pad-b: 12px; }
 
-  /* header: single slim row — brand ellipsises on the left, currency/rank pills stay right */
+  /* header: currency/rank pills stay right */
   #header { padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); gap: 8px; }
   #header h1 { font-size: 15px; }
-  #header h1 .subtitle { font-size: 10px; }
   .header-info { gap: 6px; }
 
   /* two-column grids collapse to one column */
@@ -3594,7 +3590,9 @@ body.home-mode, body.title-mode { position: fixed; inset: 0; width: 100%; height
 .ig-buzz { font-size: 10.5px; font-weight: 900; color: #ff7a3c; padding: 1px 7px; border-radius: var(--r-full); background: rgba(255,120,60,.16); border: 1px solid rgba(255,120,60,.4); }
 .ig-detail { max-width: 340px; padding: 0; overflow: hidden; background: var(--black); }
 .ig-detail .ig-post { border: none; }
-.ig-detail .navpop-btns { padding: 10px 12px 12px; }
+.ig-detail .navpop-btns { padding: 10px 12px 12px; flex-wrap:wrap; }
+.ig-detail .navpop-btns button { flex:1 1 auto; min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; min-height:44px }
+.navpop.ig-detail { overflow-y:auto; max-height:90vh; max-height:90dvh; overscroll-behavior:contain }
 .ig-dm-head { font-size: 13px; font-weight: 700; color: var(--hx-fafafa); padding: 12px 4px 8px; }
 .ig-dm-list { display: flex; flex-direction: column; }
 .ig-dm-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 9px 6px; background: none; border: none; cursor: pointer; }
@@ -5264,7 +5262,6 @@ body.title-mode #vol-fab { display: none !important; }
 /* 上部システムバー（全画面共通でスリムに） */
 #header { padding: max(7px, env(safe-area-inset-top)) 12px 7px; gap: 8px; }
 #header h1 { font-size: 14px; }
-#header h1 .subtitle { display: none; }
 .hd-crest { font-size: 17px; }
 .header-info { gap: 6px; }
 .hd-pill { padding: 4px 9px; gap: 4px; }
@@ -6121,7 +6118,7 @@ body.home-mode.dlg-open .hl-mimi { opacity: 0; pointer-events: none; }
   margin: 2px 0 8px; letter-spacing: .3em; text-align: center; width: 100%; color: var(--naccent);
   text-transform: uppercase; }
 .news-article .news-kicker-lg .ep-cast { color: var(--nink2); letter-spacing: .14em; }
-.news-headline { font-family: var(--nmin); font-size: clamp(22px, 6.8vw, 28px); font-weight: 800; line-height: 1.4;
+.news-headline { text-wrap: balance; font-family: var(--nmin); font-size: clamp(22px, 6.8vw, 28px); font-weight: 800; line-height: 1.4;
   letter-spacing: .04em; text-align: center; color: #ffffff; margin: 1px 0 6px;
   text-shadow: 0 2px 20px rgba(255,92,122,.18); }
 .news-subhead { text-align: center; font-size: 11.5px; color: var(--nink2); border-bottom: 1px solid var(--nrule);
@@ -9687,12 +9684,13 @@ button.pg-rew { width: 100%; text-align: left; cursor: pointer; font: inherit; }
 }
 
 .sr-head {
+  box-sizing: border-box; width: calc(100% - 122px);
   position: relative; z-index: 3; padding: max(12px, env(safe-area-inset-top)) 16px 0;
   display: flex; flex-direction: column; gap: 1px;
   text-shadow: 0 2px 10px rgba(0,0,0,.9);
 }
 .sr-ep { font-size: 12.5px; font-weight: 800; color: #fff2d8; letter-spacing: .04em; }
-.sr-cast { font-size: 11px; color: var(--cg, var(--gold-line)); font-weight: 700; }
+.sr-cast { font-size: 12px; color: #f4dfbd; color: color-mix(in srgb, var(--cg, var(--gold-line)) 34%, white); font-weight: 700; }
 
 /* 文字＝絵の上に浮かせた札。札の外でも中でも、絵は生きている。
    ★2026-08-03 改修（実機指摘「物語の中の文章表示がダサい」）。直した3点：
@@ -9800,9 +9798,9 @@ button.pg-rew { width: 100%; text-align: left; cursor: pointer; font: inherit; }
   -webkit-mask-image: radial-gradient(72% 62% at 50% 46%, #000 52%, transparent 100%);
   mask-image: radial-gradient(72% 62% at 50% 46%, #000 52%, transparent 100%);
   filter: drop-shadow(0 10px 26px rgba(0,0,0,.6));
-  animation: pahoSteps 1.25s steps(8) 1 both;
+  animation: pahoSteps 1.25s steps(8, jump-none) 1 both;
 }
-.paho-cut.loop .paho-cut-fig { animation: pahoSteps 1.25s steps(8) infinite both; }
+.paho-cut.loop .paho-cut-fig { animation: pahoSteps 1.25s steps(8, jump-none) infinite both; }
 /* ★文字は入れない（2026-08-05・ユーザー指定）。呼び出し側の技名バナーや
    「なかよし成立！」と同じ言葉が重なるため。絵だけで持たせる。 */
 @keyframes pahoCutIn { from { opacity: 0; } to { opacity: 1; } }
@@ -9810,7 +9808,7 @@ button.pg-rew { width: 100%; text-align: left; cursor: pointer; font: inherit; }
 /* 動きを減らす設定では、最後のコマ（目を開いた止め絵）で固定する。 */
 @media (prefers-reduced-motion: reduce) {
   .paho-cut { animation: none; }
-  .paho-cut-fig { animation: none; background-position: 100% 0; }
+  .paho-cut-fig, .paho-cut.loop .paho-cut-fig { animation: none; background-position: 100% 0; }
 }
 
 .kw-page { display: flex; flex-direction: column; gap: 8px; }
@@ -10166,7 +10164,7 @@ button.pg-rew { width: 100%; text-align: left; cursor: pointer; font: inherit; }
 .stalk-step-sign.danger { background:#902f28; color:#fff5bd; }
 .stalk-landing { left:2px; top:2px; font-size:13px; background:#faebc9; border-radius:4px; }
 .stalk-field-note { margin:4px 0; padding:6px 9px; color:var(--mist); font-size:13px; line-height:1.5; }
-@keyframes stalkGoalPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+@keyframes stalkGoalPulse { 0%,100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.25); } }
 .stalk-coach { position: absolute; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center;
   padding-bottom: 12%; background: rgba(5,8,13,.45); cursor: pointer; border-radius: var(--rd-14); }
 .stalk-wrap { position: relative; }
@@ -11449,13 +11447,30 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 /* 一覧の小カード：細い画面では中身に合わせて伸ばす（下端の欠け防止）。同じ段の高さは grid がそろえる */
 .dex-grid.tcg .tcg-card:not(.big):not(.back) { aspect-ratio: auto; min-height: 0; }
 .dex-grid.tcg .tcg-card:not(.big):not(.back) .tcg-face { height: 100%; }
-/* ── 上の帯の題：スマホ幅では「ミミのドラゴ…」と切れて安っぽかったので、短い題を最後まで出す（2026-12-09） ── */
-@media (max-width: 480px) {
-  #header h1 { font-size: 0 !important; letter-spacing: 0; overflow: visible; text-overflow: clip; }
-  #header h1 .subtitle { display: none !important; }
-  #header h1::before { content: "ドラゴンレース紀行"; font-size: 13px; letter-spacing: .02em; white-space: nowrap; }
+/* 端末と所持金で空き幅が変わっても、作品名は HTML の一つだけを使う。 */
+#header { box-sizing: border-box; width: 100%; flex-wrap: wrap; row-gap: 4px; }
+#header .hd-brand { container: game-brand / inline-size; flex: 1 0 88px; }
+#header .header-info { margin-left: auto; }
+#header h1 { font-size: 14px; line-height: 1.18; }
+@container game-brand (max-width: 216px) {
+  #header h1 { font-size: 12px; }
 }
-@media (max-width: 350px) { #header h1::before { content: "竜レース紀行"; } }
+@container game-brand (max-width: 186px) {
+  #header .hd-brand .hd-crest { display: none !important; }
+}
+@container game-brand (max-width: 150px) {
+  #header h1 { white-space: normal; word-break: keep-all; }
+}
+@container game-brand (max-width: 88px) {
+  #header h1 { font-size: 11px; }
+}
+@media (max-width: 410px) {
+  #header { column-gap: 5px; }
+  #header .hd-pill { padding-inline: 5px; }
+}
+@media (max-width: 360px) {
+  #header .hd-pill-k { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+}
 
 /* ── 竜の村：写真の牧場を頭に、レベルは金の紋章（2026-12-09） ── */
 #app.vil-page .card.vil-hero--photo { position: relative; overflow: hidden; min-height: 188px; display: flex; align-items: flex-end;
@@ -11494,7 +11509,6 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 .goals-next h3 { font-size: 20px; line-height: 1.45; color: #fff4dc; padding-right: 26px; }
 .goals-next .as-hint2 { color: #e2d3b4; }
 .goals-next button.primary { margin-top: 6px; }
-@media (max-width: 480px) { #header h1::before { font-size: 12px; } #header .hd-brand { margin-right: 6px; min-width: 0; } }
 #app.lv-page { min-height: calc(100dvh - 48px); }
 /* ── モールの売り場の品：絵文字をやめて物撮りの絵に（images/rpg/items・2026-12-09） ── */
 .rpg-itart { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -11545,3 +11559,18 @@ html.scr-adj-editing body { outline: 2px dashed rgba(255, 214, 102, .9); outline
 .sf-goal ul{margin:0;padding:0;list-style:none;font-size:13px;line-height:1.6}
 .sf-goal li.ok{opacity:.6}
 .sf-goal small{display:block;font-size:11px;opacity:.7;margin-top:4px}
+
+/* 風見の櫓　セラムの三コマ */
+.id-inspection.id-wind{max-width:660px;margin-inline:auto;scroll-margin-top:62px}
+.id-wind h3{margin:4px 0 10px;line-height:1.5}
+.id-wind-view{display:block;position:relative;overflow:hidden;aspect-ratio:2.02;width:100%;padding:0;border:0;border-radius:10px;background:#101d26;cursor:pointer}
+.id-wind-view img{position:absolute;inset:0;width:100%;height:303%;max-height:none;transform:translateY(calc((-100% * var(--shot) - .5%) / 3));pointer-events:none}
+.id-wind-view span{position:absolute;right:4px;bottom:4px;padding:4px 8px;color:#fff9df;background:#0b1e22cc;border-radius:6px;font-size:11px}
+.id-wind-frames{display:grid;gap:5px;grid-template-columns:repeat(3,1fr)}
+.id-wind-frames .id-tool-choice{padding:3px 0;cursor:pointer;font-weight:700;letter-spacing:0}
+.id-wind-frames [aria-pressed=true]{color:#263b39;background:#ffe3a3;border-color:#fff8df;box-shadow:0 0 12px #ffc65d24}
+.id-wind>p{margin:9px 0;color:#ede9d1;font-size:13px;line-height:1.6;min-height:3.2em}
+.id-wind>p.id-refutation{min-height:0;color:#ffdda5}
+.id-wind .id-method{text-align:center;font-weight:700;font-size:14px;padding:10px;cursor:pointer}
+.id-wind .id-method:disabled{background:transparent;color:#b5c8bb;cursor:default}
+.id-wind [hidden]{display:none}

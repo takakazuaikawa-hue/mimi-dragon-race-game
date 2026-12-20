@@ -296,12 +296,12 @@ function dragonLoreLv(id) {
   catch (e) { return 0; }
 }
 // lv(1-3)まで解禁。新規に開いた場合はそのテキストを返す（演出用）。既読/対象外は null。
-function dragonLoreUnlock(id, lv) {
+function dragonLoreUnlock(id, lv, persist = true) {
   const L = DRAGON_LORE[id]; if (!L) return null;
   const e = (typeof poroColEntry === "function") ? poroColEntry(id) : null; if (!e) return null;
   if ((e.loreLv || 0) >= lv) return null;
   e.loreLv = lv;
-  if (typeof saveGame === "function") saveGame();
+  if (persist && typeof saveGame === "function") saveGame();
   return L[lv - 1] || null;
 }
 // 図鑑用の収集統計。

@@ -12,7 +12,13 @@
 
 let _snsTab = "feed";
 
-function renderSns(tab) {
+function _igIslandAvailable(){
+  const p=state.player;
+  return !!(p&&!p.flags?.gameCleared&&!p.shingan?.festival?.active?.receipt&&
+    typeof epilogueOn==='function'&&epilogueOn()&&typeof chapterRead==='function'&&chapterRead('5')&&
+    typeof renderShinganRace==='function'&&(!playerBroke()||p.shingan?.festival?.active));
+}
+function renderSns(tab, afterShare=false) {
   if (typeof broadcastOn === "function" && !broadcastOn()) {   // Ⓐ 早期解放を封じる：SNSはスマホ購入(配信モード)で開く。
     if (typeof renderHome === "function") renderHome();
     if (typeof showInfoPopup === "function") showInfoPopup("Pyogram（SNS）",
@@ -24,6 +30,10 @@ function renderSns(tab) {
   state.ui.screen = "sns";
   _igIconCss();
   const app = beginScreen();
+  if(_igIslandAvailable()){
+    const jump=el('button','sa-homeward','第５話　'+ShinganFinale.label(state.player)+' ›');
+    jump.onclick=()=>renderShinganRace();app.append(jump);
+  }
   const ig = el("div", "ig-app");
 
   // 連続ログイン（その日はじめて開いた時のチェックイン）
@@ -77,7 +87,7 @@ function renderSns(tab) {
   // M2：一日の締め（SNS→ホームへ）。docs/GAME_EXPERIENCE_DESIGN §3。IG風画面に明示的な戻りが
   // 無いので、ループ結線と「配信を閉じる」出口を兼ねる。
   try { const _nx = (typeof nextSuggestRow === "function") && nextSuggestRow("sns"); if (_nx) app.appendChild(_nx); } catch (e) {}
-  maybeShowSnsHelpFirstTime();   // ★はじめて開いた時だけ、遊び方を1回
+  if(!afterShare&&!_snsP()?.sns?.myPosts?.length)maybeShowSnsHelpFirstTime();   // ★はじめて開いた時だけ、遊び方を1回
 }
 
 // =========================================================================
@@ -99,7 +109,7 @@ function showSnsHelp() {
       `<small>フォロワー数と、投稿した写真の3列グリッド。連続ログインのハイライトもここに溜まります。</small></div></div>` +
     `<div class="mm-row"><span class="mm-ic">${gi("mail")}</span><div><b>メッセージ（ファンレター）</b>` +
       `<small>あなたの戦績や物語の進みに応じて、島の人たちから手紙が届きます。赤い数字は未読の数です。</small></div></div>` +
-    `<div class="mm-note">※ SNSは<b>表示専用</b>です。いいねもフォロワーも、レースの着順・オッズ・配当には一切影響しません。</div>`);
+    `<div class="mm-note">返信から島を訪ねると、取材の続きが見つかることも。いいねやフォロワー数で着順・オッズ・配当は変わりません。</div>`);
 }
 // はじめて開いた時に一度だけ（VN・別ポップアップ中は次回に回す＝重ねない。終章メーターの説明と同じ流儀）。
 function maybeShowSnsHelpFirstTime() {
@@ -124,6 +134,11 @@ function _igAv(cls, ic, who) {
     if (s) return `<span class="${cls} ig-av-face" style="${s}"></span>`;
   }
   const f = _IG_FACE[who];
+  if (f === "celestia") {
+    if (typeof _snsCastOk === "function" && _snsCastOk(f))
+      return `<span class="${cls} ig-av-face" style="${CELESTIA_PORTRAIT}"></span>`;
+    return `<span class="${cls} ig-av-ic">${_emo2gi("", "user")}</span>`;
+  }
   if (f) return `<span class="${cls} ig-av-face" style="background:#1c1c1c url('images/cast/${f}.png') 50% 14%/cover no-repeat"></span>`;
   return `<span class="${cls} ig-av-ic">${_emo2gi(ic, "user")}</span>`;
 }
@@ -154,6 +169,7 @@ function _igIconCss() {
 function _igFeed(body, ci) {
   // ストーリーズ
   body.appendChild(_igStories(ci));
+  window.ShinganFinale?.appendDispatch?.(body,state.player);
   if (typeof appendIslandLifeFeed === "function") appendIslandLifeFeed(body);
   // ★自分の投稿もフィードに出す（プロフィールだけ更新されフィードに出ないバグ修正）。新しい順で最上部に。
   const mine = (typeof myPosts === "function") ? myPosts() : [];
@@ -162,7 +178,7 @@ function _igFeed(body, ci) {
     const d = today - (m.day || today);
     return { id: m.id, ic: "🐰", name: "予想家ミミ", handle: "@mimi_yosou",
       base: (typeof myPostReacts === "function") ? myPostReacts(m) : 0,
-      text: m.text, img: m.img, replies: typeof myPostReplies === "function" ? myPostReplies(m) : [], ago: d <= 0 ? "きょう" : d + "日前", _mine: true };
+      text: m.text, img: m.img, subject:m.subject, replies: typeof myPostReplies === "function" ? myPostReplies(m) : [], ago: d <= 0 ? "きょう" : d + "日前", _mine: true };
   });
   // フィード投稿＝自分の投稿（上）＋みんなの投稿（下）
   const posts = minePosts.concat((typeof timelinePosts === "function") ? timelinePosts() : []);
@@ -227,6 +243,7 @@ function _igPost(po) {
   // いいね（♡ボタン＋写真ダブルタップ）
   const likeBtn = card.querySelector(".ig-like");
   const imgEl = card.querySelector(".ig-post-img");
+  if(po._mine)_igSketch(imgEl,po.subject);
   const burst = card.querySelector(".ig-heart-burst");
   const paintLike = () => {
     const lk = postLiked(po.id);
@@ -247,7 +264,7 @@ function _igPost(po) {
   const comline = card.querySelector(".ig-comline");
   const paintComments = () => {
     comline.innerHTML = "";
-    if (po._mine) { _igPlaceReplyRows(comline, po.replies); return; }
+    if (po._mine) { _igPlaceReplyRows(comline, po.replies,po); return; }
     if (po.replies && po.replies.length) {
       const r2 = postReplied(po.id);
       if (r2 == null) {
@@ -276,11 +293,32 @@ function _igPost(po) {
 }
 
 // コメント（IGのコメント欄風モーダル：相手の本文＋あなたの選べる返信）。
-function _igPlaceReplyRows(host, replies) {
+function _igPlaceReplyRows(host, replies, post) {
   (replies || []).slice(0, 1).forEach(r => {
     const row = el("div", "ig-com");
     const author = document.createElement("b"); author.innerHTML = `<span class="ig-com-ic">${_emo2gi(r.ic, "comment")}</span>`; author.appendChild(document.createTextNode(String(r.by == null ? "" : r.by)));
     row.appendChild(author); row.appendChild(document.createTextNode(" " + r.back)); host.appendChild(row);
+    if(post?.subject?.kind==='field'&&typeof IslandMailUI!=='undefined'){
+      IslandMailUI.route(host,post.subject.id,()=>host.closest('.navpop-ov')?.remove());
+    }
+    if(post?.subject?.kind==='rondo'&&typeof snsRondoThreads==='function'){
+      const thread=snsRondoThreads([post])[0];
+      if(thread){
+        if(thread.text)host.appendChild(el('div','ig-com ig-rondo-next',(thread.found?'✉ '+thread.by+'　': '↳ ')+thread.text));
+        if(thread.journal||thread.spotId){
+          const b=el('button','secondary',thread.journal?(thread.found?'手帖で絵と発見を並べる ›':'手帖で予想を立てる ›'):KONRON_SPOTS[thread.spotId].name+'を地図で開く ›');
+          b.dataset.thread=thread.id;
+          b.onclick=()=>{
+            const overlay=b.closest('.navpop-ov');
+            if(thread.journal)renderIslandDiscovery(thread.caseId);
+            else if(!snsRouteOpen(thread.spotId)||!kmGotoSpot(thread.spotId,{observeId:thread.observe}))return;
+            overlay?.remove();
+          };
+          host.appendChild(b);
+        }
+        return;
+      }
+    }
     const questions = r.by === '市場の水汲み当番' ? snsWaterQuestions() : [];
     if (questions.length) {
       for (const q of questions) {
@@ -322,7 +360,7 @@ function _igComments(po, card) {
     box.innerHTML = `<div class="ig-cm-head">${_igAv("ig-post-av", po.ic, po.handle)}<div><b>${(po.handle || "").replace(/^@/, "")}</b><div class="ig-cm-cap">${po._mine ? _igCaptionText(txt) : txt}</div></div></div>`;
     const list = el("div", "ig-cm-list");
     if (po._mine) {
-      _igPlaceReplyRows(list, po.replies);
+      _igPlaceReplyRows(list, po.replies,po);
       if (!(po.replies || []).length) list.appendChild(el("div", "ig-empty", "まだ返事はありません。"));
       box.appendChild(list);
       const btns = el("div", "navpop-btns"), close = el("button", "navpop-go", "とじる");
@@ -403,13 +441,40 @@ function _igStorySimple(n) {
 }
 
 // 投稿する（カメラロール→写真選択＋キャプション）。
-function _igCompose() {
+// 配信済みの九景を同じ縮尺で切り出す。投稿データは取材先だけを持ち、画像は増やさない。
+function _igSketch(node,ref){
+  if(node.dataset.field){
+    node.style.aspectRatio='';delete node.dataset.field;
+  }
+  if(ref?.kind==='course'&&typeof StableParadeUI!=='undefined')StableParadeUI.crop(node,null);
+  if(typeof ShintoNotice!=='undefined'&&ShintoNotice.crop(node,ref)){
+    delete node.dataset.drawing;return;
+  }
+  if(typeof StableParadeUI!=='undefined'&&StableParadeUI.crop(node,ref)){delete node.dataset.drawing;return}
+  if(typeof ScoutField!=='undefined'&&ScoutField.crop(node,ref)){delete node.dataset.drawing;return}
+  const i=ref?.kind==='rondo'&&typeof RondoRuins!=='undefined'?RondoRuins.sheetIndex(ref.id):-1;
+  if(node.tagName==='IMG'){
+    if(i<0)return;
+    Object.assign(node.style,{width:'300%',height:'300%',maxWidth:'none',maxHeight:'none',
+      transform:'translate('+(-(i%3)*100/3)+'%,'+(-Math.floor(i/3)*100/3)+'%)'});
+    node.alt=RondoRuins.finds[i][0];
+  }else{
+    node.style.backgroundSize=i<0?'':'300% 300%';
+    node.style.backgroundPosition=i<0?'':i%3*50+'% '+Math.floor(i/3)*50+'%';
+  }
+  if(i>=0)node.dataset.drawing=ref.id;
+  else delete node.dataset.drawing;
+}
+function _igCompose({drawing,field,parade,course,host=document.body,beforePost,afterPost}={}) {
   const ov = el("div", "navpop-ov");
   const box = el("div", "navpop ig-compose");
   let picked = 0;
   const cam = [];
   const outfit = OUTFITS.find(o => o.id === currentOutfitId() && outfitOwned(o));
   if (outfit) cam.push({ img: outfitImg(outfit.id), ref:{kind:'outfit',id:outfit.id}, cap: "今日の装いは「" + outfit.name + "」。" });
+  if(typeof StableParadeUI!=='undefined')cam.push(...StableParadeUI.photos());
+  if(typeof snsRondoPages==='function')cam.push(...snsRondoPages());
+  if(typeof ScoutField!=='undefined')cam.push(...ScoutField.photos());
   DRAGONS.filter(d => state.player.collection?.[d.id]?.scouted === true).forEach(d => {
     cam.push({ img: "images/dragons/" + d.id + ".png", ref:{kind:'dragon',id:d.id}, cap: "島で仲よくなった" + d.name + "を紹介します。"});
   });
@@ -419,41 +484,73 @@ function _igCompose() {
       if (meal.photo) cam.push({img:meal.photo,ref:{kind:'meal',id:meal.id},cap:'前に味わった「' + meal.name + '」。'});
     }
   }
+  if(typeof ShintoNotice!=='undefined')cam.push(...ShintoNotice.photos(course));
   if (typeof SNS_CAMERA !== 'undefined') cam.push(...SNS_CAMERA);
   box.innerHTML = `<div class="navpop-t">新しい投稿</div>`;
   const prev = el("div", "ig-cp-prev");
   const ta = el("textarea", "ig-cp-cap"); ta.setAttribute("maxlength", "140"); ta.setAttribute("placeholder", "キャプションを書く…");
   const roll = el("div", "ig-cp-roll");
+  if(parade||course){
+    const shot=cam.find(c=>c.ref?.kind===(course?'course':'parade'));
+    if(!shot)return;
+    cam.splice(0,cam.length,shot);box.classList.add('pd-compose');
+  }
+  if(drawing||field){
+    picked=cam.findIndex(c=>c.ref?.kind===(field?'field':'rondo')&&c.ref.id===(field||drawing));
+    if(picked<0)return;
+  }
   const paint = () => {
     prev.style.backgroundImage = cam[picked] ? `url('${cam[picked].img}')` : "none";
+    _igSketch(prev,cam[picked]?.ref);
+    if(ta.isConnected){
+      ta.style.height='auto';
+      ta.style.height=Math.min(Math.max(78,window.innerHeight*.22),ta.scrollHeight+2)+'px';
+    }
     [].forEach.call(roll.children, (c, i) => c.classList.toggle("on", i === picked));
   };
   cam.forEach((c, i) => {
     const t = el("button", "ig-cp-thumb"); t.style.backgroundImage = `url('${c.img}')`;
+    _igSketch(t,c.ref);
     t.setAttribute("aria-label", c.cap);
     t.onclick = () => { if (!ta.value.trim() || ta.value === cam[picked].cap) ta.value = c.cap; picked = i; paint(); };
     roll.appendChild(t);
   });
   box.appendChild(prev);
-  box.appendChild(el("div", "ig-cp-rolllabel", "カメラロール（写真を選ぶ）"));
-  box.appendChild(roll);
+  if(!parade&&!course){
+    box.appendChild(el("div", "ig-cp-rolllabel", "カメラロール（写真を選ぶ）"));
+    box.appendChild(roll);
+  }
   box.appendChild(ta);
   const btns = el("div", "navpop-btns");
   const post = el("button", "navpop-go", "シェアする");
   post.onclick = () => {
     const cap = ta.value.trim() || (cam[picked] ? cam[picked].cap : "📷");
+    if(beforePost&&!beforePost()){
+      if(parade||course)box.querySelector('.navpop-t').textContent='別の画面のセーブを読み直してください';
+      return;
+    }
     const submitted = typeof addMyPost === "function" ? addMyPost(cap, cam[picked]?.img, cam[picked]?.ref) : null;
+    if(!submitted&&['parade','course'].includes(cam[picked]?.ref?.kind)){
+      box.querySelector('.navpop-t').textContent='保存できません。空き容量を確認してもう一度。';
+      return;
+    }
+    if(afterPost)afterPost();
     if (window.Sfx) Sfx.play("bigwin");
-    ov.remove(); _snsTab = "profile"; renderSns();
+    ov.remove(); renderSns("profile",true);
     if (submitted && myPostReplies(submitted).length) _igMyPostDetail(submitted);
     else _snsToast("シェアしたよ！🐰");
   };
   const cancel = el("button", "navpop-cancel", "やめる"); cancel.onclick = () => ov.remove();
   btns.appendChild(post); btns.appendChild(cancel); box.appendChild(btns);
   ov.appendChild(box); ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
-  document.body.appendChild(ov);
-  if (cam[0]) ta.value = cam[0].cap;
+  host.appendChild(ov);
+  if (cam[picked]) ta.value = cam[picked].cap;
   paint();
+  if(drawing||field){
+    const selected=roll.children[picked];
+    selected.focus({preventScroll:true});
+    roll.scrollLeft=selected.offsetLeft-roll.offsetLeft-(roll.clientWidth-selected.offsetWidth)/2;
+  }
 }
 function _snsToast(msg) {
   const t = el("div", "sns-toast", msg); document.body.appendChild(t);
@@ -510,22 +607,29 @@ function _igProfile(body, ci) {
   hi.appendChild(mkHi("🍽", "グルメ", () => { if (typeof renderMeals === "function") renderMeals(); }));
   body.appendChild(hi);
 
-  // タブ（グリッド）：🏷＝タグ付け（まだ無い）
-  const gtab = el("div", "ig-gridtab");
-  gtab.innerHTML = `<span class="on">▦</span><span class="ig-tagtab">${gi("tag")}</span>`;
-  gtab.querySelector(".ig-tagtab").onclick = () => _snsToast("タグ付けされた投稿はまだありません");
-  body.appendChild(gtab);
+  // 自分が公開した写真と、島から届いた投稿を混ぜない。
+  const gtab=el('div','ig-gridtab ig-post-tabs');
+  const own=el('button','','自分の投稿　'+postCount),island=el('button','','島のみんな');
+  gtab.append(own,island);body.appendChild(gtab);
 
   // 3カラムグリッド
   const grid = el("div", "ig-grid");
-  gridItems.forEach(it => {
-    const cell = el("button", "ig-cell");
-    cell.style.backgroundImage = it.img ? `url('${it.img}')` : "none";
-    if (it.my) cell.appendChild(el("span", "ig-cell-mine", gi("user")));
-    cell.onclick = () => it.my ? _igMyPostDetail(it.post) : _igPostDetailFromTL(it.po);
-    grid.appendChild(cell);
-  });
-  if (!gridItems.length) grid.appendChild(el("div", "ig-empty", "まだ投稿がありません。＋から投稿しよう！"));
+  function selectGrid(self){
+    own.setAttribute('aria-pressed',String(self));island.setAttribute('aria-pressed',String(!self));
+    grid.replaceChildren();
+    gridItems.filter(it=>!!it.my===self).forEach(it => {
+      const cell = el("button", "ig-cell");
+      cell.style.backgroundImage = it.img ? `url('${it.img}')` : "none";
+      cell.setAttribute('aria-label',it.post?.text||it.po?.text||'投稿を読む');
+      if(it.my)_igSketch(cell,it.post.subject);
+      if (it.my) cell.appendChild(el("span", "ig-cell-mine", gi("user")));
+      cell.onclick = () => it.my ? _igMyPostDetail(it.post) : _igPostDetailFromTL(it.po);
+      grid.appendChild(cell);
+    });
+    if (!grid.childElementCount) grid.appendChild(el("div","ig-empty",self?"まだ投稿がありません。＋から投稿しよう！":"島の投稿を待っています。"));
+  }
+  own.onclick=()=>selectGrid(true);island.onclick=()=>selectGrid(false);
+  selectGrid(true);
   body.appendChild(grid);
 }
 function _igNum(n) { return n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + "万" : n.toLocaleString(); }
@@ -541,8 +645,24 @@ function _igMyPostDetail(p) {
     `<div class="ig-post-imgwrap"><img class="ig-post-img" src="${p.img || ""}" alt=""></div>` +
     `<div class="ig-likes"><b>${reacts.toLocaleString()}</b> 件のいいね！</div>` +
     `<div class="ig-cap"><b>mimi_yosou</b> ${_igCaptionText(p.text)}</div>`;
-  _igPlaceReplyRows(box, typeof myPostReplies === "function" ? myPostReplies(p) : []);
+  if(p.subject)_igSketch(box.querySelector('.ig-post-img'),p.subject);
+  _igPlaceReplyRows(box, typeof myPostReplies === "function" ? myPostReplies(p) : [],p);
   const btns = el("div", "navpop-btns");
+  if(p.subject?.kind==='course'){
+    const works=state.player?.shingan?.festival?.story?.reportStep==='works'&&!state.player.flags?.gameCleared;
+    const back=el('button','secondary kn-return',works?'レース場へ戻る':'案内を刷る');
+    back.onclick=()=>{ov.remove();if(works)renderShinganRace();else ShintoNotice.open(p.subject.id)};btns.append(back);
+  }
+  if(p.subject?.kind==='parade'){
+    const welcome=state.player?.shingan?.festival?.story?.reportStep==='welcome'&&!state.player.flags?.gameCleared;
+    const back=el('button','secondary pd-return',welcome?'竜舎に戻る':'紀行を開く');
+    back.onclick=()=>{ov.remove();if(welcome)renderShinganRace();else renderKiko()};btns.append(back);
+  }
+  if(p.subject?.kind==='field'&&_igIslandAvailable()){
+    const scouting=state.player?.shingan?.festival?.story?.reportStep==='coast';
+    const back=el('button','secondary field-return',scouting?'八頭の取材地図に戻る':'島の地図へ');
+    back.onclick=()=>{ov.remove();renderShinganRace()};btns.append(back);
+  }
   // ★2026-12-11 第5話の条件「投稿への反応をマクラと読む」へ、投稿そのものから行けるようにする（Codex 指摘：入口が別画面で分からない）。
   try {
     if (typeof chapterRead === "function" && chapterRead("4") && !chapterRead("5") && typeof makuraPostReviewed === "function" && !makuraPostReviewed()

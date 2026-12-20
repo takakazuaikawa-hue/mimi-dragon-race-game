@@ -275,6 +275,7 @@ function renderKonronMap() {
       `<p class="kt-hero-sub">霧の火山に抱かれた、竜と亜人のリゾート。<br>あなたの“いちばん”を、写真で見つけよう。</p></div>`;
   app.appendChild(hero);
 
+  window.ShinganAtlasUI?.homeward?.(app,"sea");
   if (typeof appendIslandDiscoveryEntry === "function") appendIslandDiscoveryEntry(app);
 
   // ②「いまの崑崙島」
@@ -404,14 +405,14 @@ function renderKonronMap() {
 
 // ★ほかの画面（紀行の連載・記事の寄り道）から、地図のそのスポットを直接ひらく。
 //   島がまだ開いていない／そのスポットに行けないときは false（呼び出し側が留まる）。
-function kmGotoSpot(id) {
+function kmGotoSpot(id, opt) {
   try {
     const s = KONRON_SPOTS[id]; if (!s) return false;
     if (!konronMapUnlocked()) return false;
     renderKonronMap();
     if (state.ui.screen !== "konron_map") return false;
     const a = _kmAreaOf(id);
-    if (typeof kmMoveTo === "function") { kmMoveTo(id); return true; }   // ★大写し→詳細（island_tour.js）
+    if (typeof kmMoveTo === "function") { kmMoveTo(id, opt); return true; }   // ★大写し→詳細（island_tour.js）
     _kmArea = a ? a.id : null; _kmSpot = id; _kmRenderPanel();
     const destination = document.getElementById("km-panel");
     const foldedMap = destination && destination.closest("details");
@@ -468,6 +469,7 @@ function renderKonronGuide() {
         : `<div class="kiko-post-k">${kmGi("lock")} 取材中</div>` +
           `<div class="kiko-post-t">？？？</div>` +
           `<div class="kiko-post-b">${_kmTierRequirement(e.tier)}で読める記事です。</div>`;
+      if (unlocked && e.title==="爆走の契り") window.RondoUI?.invitation(art,"guide");
       app.appendChild(art);
     });
   });
@@ -716,7 +718,7 @@ function _kmOpenPhoto(spotId, kind) {
   if (goB) goB.onclick = () => { close(); const fn = window[_pt.fn]; if (typeof fn === "function") fn(); };
 }
 // SNS（ぴょこったー）へコメント付きで投稿。sns.js の addMyPost(text,img) を使う＝タイムラインに流れる。
-function _kmSnsCompose(spotId, kind) {
+function _kmSnsCompose(spotId, kind, afterClose) {
   const s = KONRON_SPOTS[spotId]; const src = s && _kmPhotoOf(s, kind); if (!src) return;
   if (!_kmSnsOk()) { _kmToast(kmGi("phone") + " スマホを手に入れると投稿できます"); return; }   // 二重の守り（呼ばれても通さない）
   document.querySelectorAll(".km-compose").forEach(v => v.remove());   // 既存の投稿モーダルを先に消す（同種の重ね開き対策）
@@ -733,13 +735,26 @@ function _kmSnsCompose(spotId, kind) {
       `<div class="km-compose-bar"><button class="km-vbtn" data-act="cancel">やめる</button>` +
       `<button class="km-vbtn km-vbtn--sns" data-act="send">投稿する</button></div></div>`;
   document.body.appendChild(cm);
-  const close = () => cm.remove();
+  const close = () => {
+    if (!cm.isConnected) return;
+    cm.remove();
+    if (afterClose) afterClose();
+  };
   cm.querySelector(".km-compose-bd").onclick = close;
   cm.querySelector('[data-act="cancel"]').onclick = close;
   cm.querySelector('[data-act="send"]').onclick = () => {
     const txt = (cm.querySelector(".km-compose-ta").value || "").trim() || def;
     const post = addMyPost(txt, src, ref);
     close();
+    if (post?.source?.kind === "photo" && post.source.photoStars >= 2 && typeof chapterRead === "function" &&
+        chapterRead("5") && !state.player.flags?.gameCleared && !state.player.shingan?.festival?.active) {
+      const helper = Object.values(window.ShinganStands?.workers(state.player) || {})
+        .find(g => g.kind === "photo" && window.IslandMail.sites[g.volunteer].spot === spotId);
+      if (helper) {
+        _kmToast(kmGi("megaphone") + " " + helper.by + "「写真、見たよ！　撮影を手伝うよ」");
+        return;
+      }
+    }
     _kmToast(post && post.replies && post.replies.length ? kmGi("megaphone") + " 投稿しました。近所の人からSNSに返事が届いたよ" : kmGi("megaphone") + " Pyogramに投稿しました！");
   };
 }
@@ -867,7 +882,12 @@ function _kmStartShoot(id) {
       if (typeof saveGame === "function") saveGame();
     } catch (e) {}
     _kmRenderPanel();                              // ☆表示を更新
-    _kmOfferDish(id);                              // 🍽️「ついでに一皿」（その店の料理と結ばれていれば）
+    if (detail?.share && _kmSnsOk()) {
+      const owner = state.player;
+      _kmSnsCompose(id, "photo", () => {
+        if (state.player === owner) _kmOfferDish(id);
+      });
+    } else _kmOfferDish(id);
   });
 }
 
@@ -1087,7 +1107,8 @@ function _kmPlayArrival(id, s, cat) {
     seenVN[id] = 1; if (typeof saveGame === "function") saveGame();
     // ★G7：絶景スポットの初訪問後は「知らないお姉さん」の代替カメオ（破産しない上手い人向け・
     //   第4話既読＋未遭遇のみ発火＝epilogue_engine.maybeStrangerVista が全条件を持つ）。
-    Dialogue.play(_kmArrivalScript(id, s, cat)).then(function () {
+    const arrival=_kmArrivalScript(id, s, cat);
+    Dialogue.play(arrival,{islandPair:arrival.some(line=>line.s==='celestia')}).then(function () {
       try { if (cat === "view" && typeof maybeStrangerVista === "function") maybeStrangerVista(); } catch (e2) {}
     });
   } catch (e) {}
@@ -1190,6 +1211,7 @@ function _kmRenderPanel() {
     if (area && area.spots.length > 1) body += `<button class="km-areaback" data-back="1">← ${area.name}</button>`;
     body += `<div class="km-card-head">${kmCatPict(c, "km-pict--lg")}` +
       `<div class="km-card-id"><b>${s.name}</b><small>${c.name}${s.time && s.time !== "—" ? "・" + s.time : ""}</small></div></div>`;
+    if (open && (_kmSpot==='rondo'||_kmSpot==='dadake'||_kmSpot==='kirimina')) body += '<div class="km-rondo-host"></div>';
     if (open) body += '<div class="km-life-host"></div>';
     if (open) body += '<div class="km-discovery-host"></div>';
     // ✍️ 連載「島ぐらし」の取材先（kiko_serial.js）。条件がそろっていれば、ここで書ける。
@@ -1259,7 +1281,11 @@ function _kmRenderPanel() {
       if (typeof kmTourNearbyHtml === "function") body += kmTourNearbyHtml(_kmSpot);
     }
     panel.innerHTML = body;
+    const tripHost = panel.querySelector(".km-rondo-host");
+    if (tripHost) window.RondoUI?.invitation(tripHost,_kmSpot);
     const lifeHost = panel.querySelector(".km-life-host");
+    if (lifeHost) window.ShinganAtlasUI?.homeward?.(lifeHost,"sea",_kmSpot);
+    if (lifeHost) window.IslandMailUI?.place(lifeHost,_kmSpot);
     if (lifeHost && typeof appendIslandLifePlace === "function") appendIslandLifePlace(lifeHost, _kmSpot);
     const discoveryHost = panel.querySelector(".km-discovery-host");
     if (discoveryHost && typeof appendIslandDiscoveryPlace === "function") appendIslandDiscoveryPlace(discoveryHost, _kmSpot);

@@ -87,9 +87,7 @@ function recomputeLiving(state, level) {
   const owned = a.lifeItems || (a.lifeItems = []);
   let value = 0, rescue = 0;
   for (const item of LIFE_ASSETS) {
-    const unlocked = (item.unlockType === "auto")
-      ? (level >= item.unlockAssetLevel)
-      : owned.includes(item.id);
+    const unlocked = isLifeAssetUnlocked(state, item, level);
     if (unlocked) { value += item.value || 0; rescue += item.rescueBonus || 0; }
   }
   a.livingValue = value;
@@ -98,6 +96,12 @@ function recomputeLiving(state, level) {
 
 function isLifeAssetUnlocked(state, item, level) {
   if (item.unlockType === "buy") return (state.assets.lifeItems || []).includes(item.id);
+  // 同じ生活資産を一回だけ計上。資産段位で先に得た人には重ねない。
+  if (item.id === "holy_blessing") {
+    const book = state.player?.shingan?.festival;
+    if (book?.story?.readAloud === true && book.active?.receipt?.success === true &&
+        book.active.receipt.provenance === "island-report-v1") return true;
+  }
   return level >= item.unlockAssetLevel;
 }
 

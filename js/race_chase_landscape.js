@@ -248,7 +248,7 @@ function rcLakesideFir(){
   return image;
 }
 
-function rcTracksidePlants(T,scene,course,width,slug,land,time,textures,ready,isDisposed,shrineTrees=[]){
+function rcTracksidePlants(T,scene,course,width,slug,land,time,textures,ready,isDisposed,shrineTrees=[],procession=false){
   const high=land.cliff,lake=land.lake,grand=slug==="grandclock";
   const species=slug==="caldera" || slug==="ringrosso"?["volcano_rock","volcano_bush"]:
     slug==="vento"?["cliff_rock","cliff_bush"]:lake?["grass_rock","sea_bush"]:["grass_rock","grass_bush"];
@@ -256,7 +256,7 @@ function rcTracksidePlants(T,scene,course,width,slug,land,time,textures,ready,is
   if(shrineTrees.length)species.push("shrine_cherry");
   const batches=species.map(()=>[]);
   if(shrineTrees.length)batches[batches.length-1]=shrineTrees;
-  for(const side of [-1,1])for(let i=0;i<(grand?35:51);i++){
+  if(!procession)for(const side of [-1,1])for(let i=0;i<(grand?35:51);i++){
     const hash=k=>{const n=Math.sin(i*97.31+k*23.73+side*31.47)*4579.92;return n-Math.floor(n)};
     const u=(i+.14+.68*hash(1))/(grand?35:51),s=course.start+u*(course.end-course.start);
     if(slug==="mistlake" && hash(11)>.22){
@@ -279,7 +279,7 @@ function rcTracksidePlants(T,scene,course,width,slug,land,time,textures,ready,is
   }
   // Root small groups in the level shoulder just beyond the course edge.
   // Distant vegetation alone barely moves when the leaders accelerate.
-  for(const side of [-1,1])for(let i=0;i<(grand?40:56);i++){
+  if(!procession)for(const side of [-1,1])for(let i=0;i<(grand?40:56);i++){
     const sample=k=>{const v=Math.sin(i*81.7+side*39.1+k*13.92)*43758.51;return v-Math.floor(v);};
     const station=course.start+(i+.2+.59*sample(1))*(course.end-course.start)/(grand?40:56);
     for(let j=0;j<1+Math.floor(3*sample(2));j++){

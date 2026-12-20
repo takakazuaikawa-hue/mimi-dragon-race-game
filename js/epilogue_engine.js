@@ -18,7 +18,7 @@
   if (typeof window !== "undefined" && window.Dialogue && Dialogue.registerCast) {
     Dialogue.registerCast("stranger", {
       name: "知らないお姉さん", color: "#7a6aa0", symbol: "🌌", side: "left",
-      img: ["images/cast/stand/stranger.webp", { src: "images/cast/stand/celestia.webp", sil: true }]
+      img: ["images/cast/stand/stranger.webp?v=20261215j", { src: "images/cast/stand/celestia.webp", sil: true }]
     });
   }
 })();
@@ -57,11 +57,11 @@ const STRANGER_VISTA = [
 ];
 function maybeStrangerVista() {
   if (typeof getStoryFlag !== "function" || typeof setStoryFlag !== "function") return false;
+  if (getStoryFlag("_chapter_intro_5")) return false;
   if (getStoryFlag("celestiaStrangerSeen")) return false;              // 既出＝無心ルートで会っている
   if (!getStoryFlag("_chapter_intro_4")) return false;                 // 第4話既読から（終盤の伏線）
   if (!(typeof window !== "undefined" && window.Dialogue && Dialogue.play)) return false;
   let script = STRANGER_VISTA.slice();
-  if (getStoryFlag("_chapter_intro_5")) script = script.map(ln => ln[0] === "stranger" ? ["celestia", ln[1], ln[2]] : ln);
   setStoryFlag("celestiaStrangerSeen", true);
   Dialogue.play(script, { force: true });
   return true;
@@ -70,12 +70,14 @@ function maybeStrangerVista() {
 // 破産(無心)が3回を“超えた”ら登場。runMushin→finishMushin の「立て直す」後に呼ぶ。
 // 戻り値 true ＝ VNを再生した（呼び出し側は renderHome を二重にしない）。
 function maybeStrangerCameo() {
+  if (typeof getStoryFlag === "function" && (getStoryFlag("gameCleared") ||
+      ["dawn","pier"].includes(state.player?.shingan?.festival?.story?.step))) return false;
   if (((state.player && state.player.brokeCount) || 0) <= 3) return false;
   if (!(typeof window !== "undefined" && window.Dialogue && Dialogue.play)) return false;
   const first = !(typeof getStoryFlag === "function" && getStoryFlag("celestiaStrangerSeen"));
   // 第5話を読んで正体判明済みなら、本人（セレスティア）として出す。
   const revealed = typeof getStoryFlag === "function" && getStoryFlag("_chapter_intro_5");
-  let script = (first ? STRANGER_FIRST : STRANGER_AGAIN).slice();
+  let script = (first && !revealed ? STRANGER_FIRST : STRANGER_AGAIN).slice();
   if (revealed) script = script.map(ln => ln[0] === "stranger" ? ["celestia", ln[1], ln[2]] : ln);
   if (first && typeof setStoryFlag === "function") setStoryFlag("celestiaStrangerSeen", true);
   Dialogue.play(script, { force: true }).then(function () { if (typeof renderHome === "function") renderHome(); });
@@ -86,7 +88,7 @@ function maybeStrangerCameo() {
 // 終章＝絶滅メーターの綱引き（第5話セレスティアの神眼で起動）
 // =========================================================================
 // 仕様（docs/epilogue_extinction_design.md §4-6）：第5話再生で起動。レース確定ごとに
-//   絶滅メーターが上昇（doom）。暮らし・島づくり・装い・評判が備えを支える。
+//   旧版のメーターは互換用。暮らし・島づくり・装い・評判が備えを支える。
 //   友情は築いた時期を問わず取材資料へ。実際の救済は本番の予想と会計で確かめる。
 //   メーターを0まで押し切ると「最終バトルレース」解放→完走でED。失敗してもソフト（仕切り直し）。
 // ★メーターは“演出専用の別ゲージ”。実レースのオッズ・配当・着順には一切触れない（[[race-math-immutable]]）。
@@ -145,13 +147,7 @@ if (typeof _skGiCss === "function") _skGiCss("gi-finale",
   ".fin-card.finale .fin-emb{width:66px;height:66px;color:#fff1c4;border-color:#ffe49a}.fin-card.finale .fin-emb .gi{width:34px;height:34px}");
 function showEpilogueMeterHelp() {
   if (typeof showInfoPopup !== "function") return;
-  showInfoPopup(_epG("☄") + " 絶滅メーターって？",
-    `<div class="mm-flow">▼ 1.0倍（淘汰）　…　1.05倍（いま）　…　1.1倍（安全）▲</div>` +
-    `<div class="mm-row"><span class="mm-ic">${_epG("🎯")}</span><div><b>これは「綱引き」です</b><small>終章のあいだ、淘汰（絶滅）の圧と、あなたの積み上げが綱を引き合います。基準は<u>真ん中＝単勝1.05倍</u>。これまで手に入れた装いの節目も、最初に押し戻す力になります。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">${_epG("☄")}</span><div><b>淘汰（1.0倍へ）</b><small>レースを走るたび、淘汰の圧が少しずつ <u>1.0倍（絶滅）側</u> へ進みます。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">${_epG("🛡")}</span><div><b>開催に臨む備え</b><small>${_epG("🏠")}暮らしの向上・${_epG("👗")}装い・${_epG("🏅")}的中が備えを支えます。竜との友情は、いつ築いたものも八頭の取材へ。契約だけで島の経済が救われたとはしません。装いは所持3着ごとに3、最大12で、終章以前の服も同じように数えます。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">${_epG("⚔")}</span><div><b>八頭の取材を、本番の開催へ</b><small>第5話を読み、ポロを含む八頭の取材がそろえば公示へ進めます。以前に得たメーター完了・到達最高資産10億の資格も残ります。どの入口でも、予言の外の読みと当日の収支を成立させるまで島の救済は確定しません。1.0倍側に振り切れても<u>仕切り直し（ゲームオーバーなし）</u>です。</small></div></div>` +
-    `<div class="mm-row"><span class="mm-ic">${_epG("📌")}</span><div><b>これは演出メーターです</b><small>このゲージは物語の演出専用。<u>実際のレースの着順・オッズ・配当には一切影響しません</u>。安心して綱を引いてください。</small></div></div>`);
+  showInfoPopup("島祭の窓口", "<p>寄り道をしても島の状況は悪くなりません。島の営業に使うお金とミミの財布は別です。八頭と仲よくなったら、練習に参加できます。</p>");
 }
 // 初めてメーターが表示された時に一度だけ自動で開く（"表示時にしっかり説明"）。既読＝storyFlag "epMeterHelpSeen"。
 // VN（.dlg-overlay）や別ポップアップ（.navpop-ov）が出ている間は被せず、次回の表示時に回す。
@@ -167,6 +163,8 @@ function maybeShowMeterHelpFirstTime() {
 // 第5話再生で起動（renderStoryChapter("5") から）。★真ん中(RANGE/2＝1.05倍)スタート。
 function epilogueStart() {
   const e = epData(); if (e.active) { epSyncOutfits(); return; }
+  const sgPlayer=state.player;
+  e.firstEvening ??= sgPlayer.completedRaces || 0;
   e.active = true; e.meter = Math.round(EP_CONST.RANGE / 2); e.outfitCredit = 0;
   epSyncOutfits(); epSave();
 }
@@ -190,17 +188,11 @@ function epSyncOutfits() {
   const delta = Math.max(0, credit - e.outfitCredit);
   e.outfitCredit = Math.max(e.outfitCredit, credit);
   const applied = delta ? epPushAmount(delta) : 0;
-  if (applied > 0 && typeof _showUnlockToast === "function") _showUnlockToast("👗 装いの節目が、島の灯りを支えた（" + credit + "/12）");
+  if (applied > 0 && !globalThis.chapter5Preview && state.ui?.screen !== "story_read" && typeof _showUnlockToast === "function") _showUnlockToast("👗 集めた衣装が決戦の備えに加わった（" + credit + "/12）");
   return applied;
 }
-// レース確定ごとに絶滅(1.0)側へ（settleRace から。終章中のみ内部ガード）。
-function doomTick() {
-  if (!epiloguePushable()) return;
-  const e = epData();
-  e.meter = Math.min(EP_CONST.RANGE, e.meter + EP_CONST.DOOM_PER_RACE);
-  if (e.meter >= EP_CONST.RANGE) onDoomReached();
-  epSave();
-}
+// settleRace の既存フックを保持。進行中の開催は寄り道で悪化させない。
+function doomTick() {} // 通常のレースや寄り道で島の危機は進めない。
 // 4活動の成果が安全(1.1)側へ押し戻す（各フックから epPush("reason")）。
 function epPush(reason) {
   // Saved preparation and achievements remain intact. New friendships supply
@@ -210,8 +202,6 @@ function epPush(reason) {
   if (!epiloguePushable()) return;
   const e = epData();
   e.meter -= (EP_CONST.PUSH[reason] || 0);
-  // ★装束は最終決戦“解放より前”に渡す＝先に判定してから finalReady を見る（順序を入れ替えないこと）。
-  if (e.meter > 0) maybeGrantDragonRobe();
   if (e.meter <= 0) { e.meter = 0; e.finalReady = true; onFinalReady(); }
   epSave();
 }
@@ -221,7 +211,6 @@ function epPushAmount(n) {
   const e = epData();
   const before = e.meter;
   e.meter = Math.max(0, e.meter - (n || 0));
-  if (e.meter > 0) maybeGrantDragonRobe();                 // ★装束は最終決戦の解放より前（epPushと同じ順序）
   if (e.meter <= 0) { e.meter = 0; e.finalReady = true; onFinalReady(); }
   epSave();
   return before - e.meter;   // 実際に退いた量
@@ -237,84 +226,90 @@ function onDoomReached() {
 // =========================================================================
 // 「龍帝の衣装は最終イベント用の衣装だから、5章から最終決戦の前のどこかでイベントで手に入るように」。
 // 以前は 8万コインでいつでも買える普段着だった（data_assets.js の acquire を epilogue へ変更済）。
-// タイミング＝**綱引きを押し戻して安全ゾーンに入った瞬間**。第5話開始（真ん中＝mid）より後で、
-// メーター0（＝最終決戦解放）より前に必ず挟まる＝「決戦の前に島から装束を託される」一幕になる。
+// 前売りを見届け、八頭を揃えて竜舎へ入った時に託される。
 // ★表示専用＝衣装は立ち絵が変わるだけ。着順・オッズ・配当には非干渉（[[race-math-immutable]]）。
 const EP_ROBE_ID = "dragonrobe";
 function _epRobeScript() {
-  const s = [
-    ["narrator", "その日、龍舎の戸を叩いたのは、村のみんなだった。両手に、大きな包み。"],
-    ["villager", "ミミちゃん。……その、みんなで、少しずつ出し合ってな。"],
-    ["villager", "祭りの旗を縫うばあさん、鱗細工の親父、宝玉磨きの職人——島じゅうから、一枚ずつ持ち寄ったんだ。"],
-    ["mimi", "……これ、って……。", "default"],
-    ["narrator", "包みをほどくと、聖龍の翼をかたどった一着——竜帝の戴冠衣。"]
+  // 祠の列でいつもの席を頼んだ人と、旗を縫った人。包みを開くまで両手の意味を伏せる。
+  const owner = { s:"mob_fan", name:"旗の人", img:"images/cast/stand/mob_fan.webp" };
+  const tailor = { s:"robe_tailor", name:"おばあさん", voiceOnly:true };
+  return [
+    { ...owner, bg:"images/homebg/stable_night.webp", t:"あのさ。坂の席、ずっと取っといてくれたんだって？" },
+    ["mimi", "はいっ。旗を結んでおきました。", "smile"],
+    { ...owner, t:"今日は俺が一番に行くよ。……ほら、ばあちゃん。" },
+    { ...tailor, t:"あの旗を縫ったのはあたしさ。こっちは、ミミちゃんの分だよ。", tableau:"robe_at_stable", exit:["mimi","mob_fan"], se:"unfold" },
+    { s:"mimi", t:"わたしの旗……あっ、これ、竜帝の戴冠衣！？", voiceOnly:true },
+    { ...tailor, t:"針が使える連中で縫ってね。石屋は宝玉を磨いて、この子は針に糸を通したのさ。" },
+    { s:"mimi", t:"ここ、フガクの旗とおんなじ赤い糸です。", voiceOnly:true, tableau:"last_stitch" },
+    { ...tailor, t:"片手に手帖、片手に鉛筆だろ？　あんたの旗は、羽織れるようにしたよ。" },
+    { s:"mimi", t:"……あっ。わたしが走ったら、背中で旗がなびくんですね！", e:"smile", bg:"images/homebg/stable_night.webp", fx:"nod" }
   ];
-  // ★門番（[[cast-appearance-gate]]）：スミカは出会っていれば一言添える。未登場なら村人だけで回す。
-  try {
-    if (typeof advisorMet === "function" && advisorMet("sumika"))
-      s.push(["sumika", "採寸は済ませてあります。……ミミ様。これは贈り物ではありません。島からの、委任状です。"]);
-  } catch (e) {}
-  s.push(["villager", "あの星空みたいなドレスのお人に、この島は強いんだって、見せてやってくれ。"]);
-  s.push(["mimi", "……はい。ぜったいに、見せてきます。", "happy"]);
-  return s;
 }
 function _epRobeOwned() {
   try {
     const won = (state.player && state.player.outfitsWon) || [];
-    return won.indexOf(EP_ROBE_ID) >= 0;
+    return won.indexOf(EP_ROBE_ID) >= 0 || state.player?.outfitsBought?.includes(EP_ROBE_ID) === true || state.player?.outfit === EP_ROBE_ID;
   } catch (e) { return false; }
 }
-// 安全ゾーンまたは八頭の公示ルートで授与。途中の「授与予定」だけの保存も再開する。
-// 呼び元＝epPush / epPushAmount（押し戻した瞬間）と renderHome（見送られた分の拾い直し）。
+// 竜舎へ入る場面だけで渡す。会話中に中断した場合は、所有前なので同じ場面から再開できる。
 function maybeGrantDragonRobe(onDone) {
   try {
-    if (!epilogueOn()) return false;                                     // 終章中だけ
-    if (typeof getStoryFlag !== "function" || _epRobeOwned()) return false;
-    const offered = getStoryFlag("dragonRobeGranted");
-    const readyRoster = typeof chapterRead === "function" && chapterRead("5") &&
-      typeof shinganAllScouted === "function" && shinganAllScouted();
-    if (!offered && epilogueZone() !== "safe" && !readyRoster) return false;
+    const festival = state.player?.shingan?.festival;
+    const scene = festival?.story;
+    const inStable = scene?.step === "ready" || (scene?.step === "island" && scene.report === 1 && scene.reportStep === "loom");
+    if (state.ui?.screen !== "shingan" || !inStable || festival.active) return false;
+    if (!epilogueOn() || _epRobeOwned() || typeof getStoryFlag !== "function") return false;
+    if (typeof chapterRead !== "function" || !chapterRead("5") ||
+        typeof shinganAllScouted !== "function" || !shinganAllScouted()) return false;
     if (typeof document === "undefined") return false;
     if (document.querySelector(".navpop-ov")) return false;              // 別ポップアップが開いている
     if (document.querySelector(".dlg-overlay:not(.hidden)")) return false; // VN再生中
     if (!(typeof window !== "undefined" && window.Dialogue && Dialogue.play)) return false;
     const recipient = state.player;
-    setStoryFlag("dragonRobeGranted", true);
-    Dialogue.play(_epRobeScript(), { force: true }).then(function () {
-      if (state.player !== recipient) return;
+    function receive() {
+      if (state.player !== recipient || state.ui?.screen !== "shingan" ||
+          recipient.shingan?.festival?.story !== scene) return;
       if (!_epRobeOwned()) {
-        state.player.outfitsWon = state.player.outfitsWon || [];
-        state.player.outfitsWon.push(EP_ROBE_ID);
+        const outfits = recipient.outfitsWon, old = recipient.flags.dragonRobeGranted;
+        recipient.outfitsWon = [...(outfits || []), EP_ROBE_ID];
+        recipient.flags.dragonRobeGranted = true;
+        if (typeof saveGame === "function" && saveGame() === false) {
+          if (outfits === undefined) delete recipient.outfitsWon;
+          else recipient.outfitsWon = outfits;
+          if (old === undefined) delete recipient.flags.dragonRobeGranted;
+          else recipient.flags.dragonRobeGranted = old;
+          showInfoPopup("戴冠衣をまだ保存できません", "<p>竜舎でお預かりします。保存先を確認したら、ここでもう一度受け取れます。</p>",
+            null, { label:"もう一度受け取る", fn:receive });
+          return;
+        }
       }
-      epSave();
       if (typeof showInfoPopup === "function") showInfoPopup(_epG("⚔") + " 竜帝の戴冠衣を授かった",
         `<div class="ep-robe-reveal"><img src="images/cast/mimi/mimi_dragonrobe_default.webp" alt="島のみんなから託された竜帝の戴冠衣" onerror="this.remove()"><span>島から、あなたへ。</span></div>` +
-        `<div class="mm-row"><span class="mm-ic">${_epG("👗")}</span><div><b>竜帝の戴冠衣</b>` +
-          `<small>聖龍の翼と宝玉をまとう、最上位の正装。島じゅうの職人が一枚ずつ持ち寄って仕立てた、決戦の装束。</small></div></div>` +
-        `<div class="mm-row"><span class="mm-ic">${_epG("🛍")}</span><div><b>着替えはモールから</b><small>「特別」の棚に並びます。最後の一戦は、この一着で。</small></div></div>` +
-        `<div class="mm-note">※ 衣装は立ち絵が変わるだけです。レースの着順・オッズ・配当は変わりません（表示専用）。</div>`,
+        `<p class="ep-robe-thread">フガクの旗と同じ赤い糸が、袖口にひと針。</p>` +
+        `<p class="ep-robe-info">決戦で身につけます。普段の着替えはモールの「特別」から。</p>`,
         typeof onDone === "function" ? () => { if (state.player === recipient) onDone(); } : undefined);
       const reveal = document.querySelector(".ep-robe-reveal");
       if (reveal && reveal.closest(".navpop")) reveal.closest(".navpop").classList.add("ep-robe-popup");
-      if (typeof onDone !== "function" && typeof renderHome === "function") renderHome();
-    });
+    }
+    Dialogue.play(_epRobeScript(), { force: true, finale: true, preloadBackgrounds:true }).then(receive);
     return true;
   } catch (e) { return false; }
 }
 
 // メーターを0に押し切った＝最終決戦解放。
 function onFinalReady() {
+  if (state.ui?.screen === "story_read") return;
   if (typeof showInfoPopup !== "function") return;
   const missing = SHINGAN_ROSTER.filter(dragon => !shinganScouted(dragon.id));
-  let next = "八頭の取材もそろった。ホームから最後の予想紙をつくろう。";
+  let next = "八頭の取材もそろった。ホームから島の窓口へ。";
   if (missing.length) {
     const lead = missing.some(dragon => dragon.id === "poro")
       ? "まずはレースの結果で、相棒との出会いを追おう。"
       : "島の経済から編集部の取材便に乗り、竜に会いに行こう。";
-    next = "最後の予想紙まで、会っておきたい竜はあと" + missing.length + "頭。" + lead;
+    next = "決戦までに、会っておきたい竜はあと" + missing.length + "頭。" + lead;
   }
   showInfoPopup(_epG("☄") + " 開催への備え",
-    `<div class="mm-row"><span class="mm-ic">${_epG("☄")}</span><div><b>本番で、明日をつなぐ</b><small>積み上げた備えを、開催へ持ち込もう。島の経済を支えられるかは、未知の予想と当日の帳簿で確かめる。${next}</small></div></div>`);
+    `<div class="mm-row"><span class="mm-ic">${_epG("☄")}</span><div><b>本番で、明日をつなぐ</b><small>積み上げた備えを、開催へ持ち込もう。窓口で客を迎え、竜たちの力を引き出そう。${next}</small></div></div>`);
 }
 // 最終バトルレース完走＝終章クリア→ED解放。
 function epilogueClear() {

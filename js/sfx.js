@@ -294,6 +294,81 @@ var Sfx = (function () {
   // ★勝ちの効果音とBGMがぶつかって団子になるのを避ける（B-3 ダッキング）。
   //   ここで**効果音は一切変えない**。鳴った瞬間を RaceBgm へ知らせ、BGM側が自分の音量だけ下げる。
   var DUCK_SFX = { win: 1, bigwin: 1, legendary: 1 };
+  // 石竜の足音は石床を走る方向に合わせ、水面の反響を短く残す。
+  // 専用のループは持たず、通常の消音／効果音の音量に従う。
+  function rondoPass(across,reverse,distance) {
+    if (muted || !sfxLevel || !ensure()) return;
+    resume();
+    try {
+      var t=ctx.currentTime+.008, nearest=Math.max(0,1-Math.abs(distance)/5);
+      var source=ctx.createBufferSource(),band=ctx.createBiquadFilter(),level=ctx.createGain();
+      source.buffer=crowdBuffer();
+      band.type='bandpass';band.Q.value=.89;
+      band.frequency.setValueAtTime(440,t);
+      band.frequency.exponentialRampToValueAtTime(1180,t+.17);
+      band.frequency.exponentialRampToValueAtTime(243,t+.54);
+      level.gain.setValueAtTime(.0001,t);
+      level.gain.exponentialRampToValueAtTime(.058+.137*nearest,t+.135);
+      level.gain.exponentialRampToValueAtTime(.0001,t+.53);
+      source.connect(band);band.connect(level);
+      var exit=master;
+      if(ctx.createStereoPanner){
+        exit=ctx.createStereoPanner();exit.connect(master);
+        var first=across?(reverse ? .85:-.85):Math.min(.8,Math.max(-.8,distance*.21));
+        exit.pan.setValueAtTime(first,t);exit.pan.linearRampToValueAtTime(across?-first:first,t+.31);
+      }
+      level.connect(exit);source.start(t,.29);source.stop(t+.55);
+      for(var i=0;i<4;i++){
+        var foot=ctx.createOscillator(),gain=ctx.createGain(),at=t+i*.082;
+        foot.frequency.setValueAtTime(190+i*8,at);
+        foot.frequency.exponentialRampToValueAtTime(87,at+.096);
+        gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.019+.049*nearest,at+.008);
+        gain.gain.exponentialRampToValueAtTime(.0001,at+.137);
+        foot.connect(gain);gain.connect(exit);foot.start(at);foot.stop(at+.14);
+      }
+    }catch(e){}
+  }
+  // 開通飛行だけの風。描画が途切れたら静まるよう、最後の指示に減衰を含める。
+  function openingWind(){
+    if(muted||!sfxLevel||!ensure())return null;
+    var source=ctx.createBufferSource(),bus=ctx.createGain(),pan=ctx.createStereoPanner?.();
+    source.buffer=crowdBuffer();source.loop=true;
+    bus.gain.value=0;
+    if(pan){bus.connect(pan);pan.connect(master)}else bus.connect(master);
+    function band(freq,q){
+      var filter=ctx.createBiquadFilter(),amp=ctx.createGain();
+      filter.type='bandpass';filter.Q.value=q;filter.frequency.value=freq;amp.gain.value=0;
+      source.connect(filter);filter.connect(amp);amp.connect(bus);
+      return {filter:filter.frequency,amp:amp.gain};
+    }
+    var air=band(275,.56),foam=band(2450,1.4),wood=band(530,2.3);
+    var prev=-1,ended=false;
+    source.onended=function(){bus.disconnect();if(pan)pan.disconnect()};
+    source.start();
+    return {
+      follow:function(speed,lean,sea,dive,street,wing,roof,near,boost){
+        var t=ctx.currentTime;
+        if(ended||t-prev<.028)return;
+        prev=t;
+        bus.gain.cancelScheduledValues(t);
+        bus.gain.setTargetAtTime(1,t,.036);
+        bus.gain.setTargetAtTime(0,t+.23,.05);
+        air.filter.setTargetAtTime(185+speed*240+dive*140+boost*170,t,.08);
+        air.amp.setTargetAtTime(.052+.088*speed+wing*.048+boost*.049,t,.053);
+        foam.amp.setTargetAtTime(.039*sea+.013*dive,t,.1);
+        wood.amp.setTargetAtTime(street*(.022+roof*(.046+.096*Math.abs(near))),t,.02);
+        wood.filter.setTargetAtTime(430+roof*330,t,.024);
+        if(pan)pan.pan.setTargetAtTime(.48*lean+.4*street*near,t,.06);
+      },
+      stop:function(){
+        if(ended)return;
+        ended=true;
+        var t=ctx.currentTime;
+        bus.gain.cancelScheduledValues(t);bus.gain.setTargetAtTime(0,t,.012);
+        source.stop(t+.08);
+      }
+    };
+  }
   function play(name, rate) {
     if (muted) return;
     if (!ensure()) return;
@@ -360,8 +435,98 @@ var Sfx = (function () {
           arp([G5, C6, E6], t, 0.1, 0.3, "triangle", 0.24);
           noise(t + 0.25, 0.3, 0.08, 6500);
           break;
+        case "lakeBreeze":
+          noiseSwell(t,1.45,.038,720,.7);
+          noiseSwell(t+.06,.22,.05,3520,1.8);noiseSwell(t+.2,.25,.037,2760,1.7);
+          tone(146.83,t+.055,2.08,"sine",.043);
+          tone(220,t+.07,1.98,"sine",.042);
+          break;
+        case "lakeNote":
+          noiseSwell(t,.22,.031,1730,1.32);
+          tone(326,t,.088,"sine",.042,743);
+          tone(440,t+.035,1.28,"sine",.094);
+          tone(880.4,t+.041,.85,"sine",.029);
+          tone(1322,t+.055,.49,"sine",.012);
+          break;
+        case "rondoWake":
+          noiseSwell(t,.32,.075,1520,1.4);noise(t+.06,.16,.045,3500);
+          tone(417,t,.23,"sine",.058,988);break;
+        case "rondoSplash":
+          noise(t,.21,.10,1180);noise(t+.05,.24,.058,4180);
+          tone(268,t+.06,.085,"sine",.06,400);tone(393,t+.13,.12,"sine",.043,623);break;
+        case "rondoInk":
+          noiseSwell(t,.10,.042,2980,1.8);noise(t+.02,.058,.019,5400);
+          break;
+        case "rondoStep":
+          tone(218,t,.07,"sine",.09,146);
+          noise(t,.032,.027,1350);
+          break;
+        case "rondoLight":
+          tone(440,t,.47,"sine",.105);
+          tone(880,t+.05,.63,"sine",.045);
+          break;
+        // 取材便。小さな足音で、踏んだ場所と、気づかれたかを伝える。
+        case "fieldBell":
+          tone(392,t,.43,"sine",.11);tone(785,t+.008,.27,"sine",.04);tone(1182,t+.014,.15,"sine",.02);break;
+        case "fieldStone":
+          noise(t,.054,.052,1520);noise(t+.038,.072,.043,3210);
+          tone(182,t,.052,"sine",.052,103);break;
+        case "fieldWater":
+          noiseSwell(t,.124,.047,1810,1.2);noise(t+.044,.105,.038,3850);
+          tone(317,t+.082,.077,"sine",.024,520);break;
+        case "fieldDock":
+          tone(182,t,.094,"triangle",.058,99);
+          tone(410,t+.012,.066,"sine",.022,348);noise(t,.058,.047,967);break;
+        case "fieldGrass":
+          noise(t,.098,.048,2260);noiseSwell(t+.032,.13,.037,4410,1.6);break;
+        case "fieldWait":
+          noiseSwell(t,.18,.031,760,1.8);tone(196,t,.086,"sine",.031,172);break;
+        case "fieldGuide":
+          noiseSwell(t,.27,.06,1020,1.3);tone(392,t,.11,"sine",.045,493.88);
+          tone(587.33,t+.083,.15,"sine",.041);break;
+        case "fieldAlarm":
+          tone(622,t,.077,"triangle",.066,466);tone(415,t+.08,.14,"triangle",.053,238);
+          noise(t,.065,.052,1360);break;
+        case "shintoBell":
+          for(const [beat,volume] of [[0,.85],[.135,.46],[.38,.94]]){
+            const at=t+beat;
+            noise(at,.048,.056*volume,3900);
+            for(const [f,d,g] of [[392,1.64,.118],[789,1.24,.068],[1193,.78,.03],[1752,.67,.023],[2478,.34,.038]]){
+              tone(f,at,d,"sine",g*volume);
+            }
+          }
+          break;
+        case "tripleShutter":
+          for(let i=0;i<3;i++){
+            const at=t+i*.105;
+            noise(at,.027,.17,2900);tone(880-i*64,at,.042,"triangle",.063,320);
+            noise(at+.047,.023,.13,1750);
+          }
+          break;
+        case "journalPhoto":
+          noise(t,.034,.26,2900);
+          tone(830,t,.035,"triangle",.08,340);
+          noise(t+.055,.026,.19,1700);
+          break;
         case "click": // soft UI tap
           tone(330, t, 0.03, "sine", 0.12);
+          break;
+        case "flagCloth":
+          noiseSwell(t,.24,.088,980,.45);
+          noise(t+.12,.05,.083,1790);
+          noiseSwell(t+.26,.32,.064,1140,.46);
+          noise(t+.41,.055,.061,1530);
+          break;
+        case "standBell":
+          tone(493.88, t, 1.65, "sine", 0.12);
+          tone(993, t, 1.12, "sine", 0.052);
+          tone(1248, t, 0.72, "sine", 0.037);
+          tone(493.88, t + 0.26, 1.82, "sine", 0.055);
+          noise(t, 0.026, 0.07, 2100);
+          break;
+        case "unfold":
+          noise(t, 0.08, 0.11, 2150);
+          noise(t + 0.072, 0.15, 0.08, 3700);
           break;
         case "shutterKnock":
           tone(125, t, 0.09, "sine", 0.21, 80);
@@ -650,6 +815,8 @@ var Sfx = (function () {
     play: play,
     sting: sting,
     playVenueSignal: playVenueSignal,
+    rondoPass: rondoPass,
+    openingWind: openingWind,
     stopVenueSignal: stopVenueSignal,
     prepareRaceAudio: prepareRaceAudio,
     playWing: playWing,

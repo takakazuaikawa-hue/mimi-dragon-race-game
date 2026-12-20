@@ -132,12 +132,85 @@ function applyStartupRoute() {
     var p = new URLSearchParams(location.search);
     if (p.get("debug") === "1" && state.ui) { state.ui.debug = true; setDevMode(true); }
     try { document.body.classList.toggle("dev-on", devModeOn()); } catch (e) {}
-    var go = p.get("go");
+    var go = window.chapter5Preview ? "chapter5" : p.get("go");
     // ★&dev=1 … その画面の解放条件を開発用に満たしてから飛ぶ。終章のように「実機で
     //   到達するのが現実的でない画面」を直接確認するため。触るのは解放メタのみ。
     //   例: ?go=shingan&dev=1（第5話既読＋到達資産10億＋8頭スカウトを付与）
-    if (go && p.get("dev") === "1" && devModeOn()) {   // 開発者モードの端末だけ（?debug=1 併用で開く）。本番セーブを書き換えるので一般には効かせない
+    if (window.chapter5Preview || (go && p.get("dev") === "1" && devModeOn())) {   // 開発者モードの端末だけ（?debug=1 併用で開く）。本番セーブを書き換えるので一般には効かせない
       try {
+        // 第5話を未読から試す。開発用でも出会いと終章開始は本編の処理に任せる。
+        if (go === "chapter5" && typeof chapterApply === "function") {
+          // 試遊中は見出しとデバッグ欄が重ならないようにする。
+          document.body.classList.remove("dev-on");
+          if (chapterRead("5")) {
+            if (getStoryFlag("gameCleared")) {
+              // 試遊の再読込で、見終えた第五話の本文をもう一度開かない。
+              if (window.chapter5Preview) renderHome();
+              else renderStoryChapter("5");
+            } else renderHome({ finaleResume: true });
+            return true;
+          }
+          const prep = chapterApply("5", {read:false});
+          if (prep.applied.includes("makuraPost")) {
+            const previewPlayer = state.player;
+            if (!previewPlayer.outfit || previewPlayer.outfit === DEFAULT_OUTFIT) {
+              const outfit = fifthStoryOutfit(previewPlayer);
+              if (!outfitOwned(outfitById(outfit))) CH_REQ.outfit(outfit).fix(state);
+              previewPlayer.outfit = outfit;
+            }
+            previewPlayer.makuraPostMemory.img = "images/dragons/fugaku.png";
+            previewPlayer.makuraPostMemory.text = "今度は、坂の上からフガクを撮りたい。";
+          }
+          CH_REQ.poroFound().fix(state);
+          if (window.chapter5Preview) {
+            // 本編の序盤ですでに見たはずの初回案内。通常の既読には触れない。
+            setStoryFlag('_livingCelebratedLv',1);
+            setStoryFlag('_anaTutorSeen',true);
+            for (const id of ['first_race_intro_mizu','first_visit_grand_clock','poro_first_sight',
+              'milestone_spot_first','milestone_10k','assets_intro_sumika','sake_repay','g5_mid_5m','g5_admin_audit']) {
+              setStoryFlag('_event_fired_'+id,true);
+            }
+            for (const id of ['assetsIntroSeen','assetsRevealed','sakeDebtSettled']) setStoryFlag(id,true);
+          }
+          // 試遊開始地点までに獲得済みの生活演出だけを既読にする。
+          // 地図からなら５話到達も過去。本編冒頭からなら５話到達の分は普通に受け取る。
+          const settlePreviewLife = () => {
+            if (!window.chapter5Preview || typeof lifeGrantScan !== "function") return;
+            lifeGrantScan();
+            state.player.lifeGrantUnseen = [];
+          };
+          // 既読の試遊者向け。通常のセーブと分離された試遊タブの初回だけ地図から開く。
+          if (window.chapter5Preview && p.get("island") === "1") {
+            setStoryFlag("_chapter_intro_5", true);
+            setStoryFlag("_chapter_read_race_5", state.player.completedRaces || 0);
+            epilogueStart();
+            // ローカル試遊の初回のみ。三工区は白紙、仲間との取材を終えた地点から。
+            if(p.get("works")==="1"){
+              for(const d of SHINGAN_ROSTER)if(d.id!=="poro")poroColEntry(d.id).scouted=true;
+              const festival=ShinganFestival.restore(state.player);
+              (state.player.shingan||={}).festival=festival;
+              festival.story={step:"island",island:1,atlas:1,report:1,journal:1,reportStep:"works",welcome:true,star:"poro",pin:"arena"};
+              // 試走チェック用。通常進行では下見を終えた図面だけを使う。
+              if(p.get("street")==="1")festival.story.works={built:[
+                {pins:[8,8,14,12,14],brace:0},{pins:[12,18,10,-6,-14],brace:4},{pins:[-11,-19,-2,17,10],brace:0}
+              ],selected:2};
+            }
+            settlePreviewLife();
+            saveGame();
+            renderShinganRace();
+            if(p.get("street")==="1"&&p.get("works")==="1"&&p.get("ride")==="1"){
+              requestAnimationFrame(()=>document.querySelector(".kw-complete .kw-flight")?.click());
+            }else if(["1","flight","ruins"].includes(p.get("rondo"))){
+              requestAnimationFrame(()=>window.RondoUI?.open(p.get("rondo")==="ruins"?"ruins":p.get("rondo")==="flight"));
+            }
+            return true;
+          }
+          // 第四話までの相棒だけを連れて出発する。七頭は取材の旅で出会う。
+          settlePreviewLife();
+          saveGame();
+          renderStoryChapter("5");
+          return true;
+        }
         if (go === "shingan" && typeof shinganDevUnlock === "function") {
           shinganDevUnlock({ replay: p.get("replay") !== "0" });
           if (p.get("preset") && typeof shinganDevPreset === "function") shinganDevPreset(p.get("preset"));

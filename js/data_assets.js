@@ -96,14 +96,15 @@ function tryMoveRoom() {
 function storyEndingNarrative() {
   let sg = null;
   try { sg = typeof state !== "undefined" && state.player ? state.player.shingan : null; } catch (e) {}
-  let kind = "neutral", festivalIssue = false, recoveryProof = null;
+  let training = null, kind = "neutral", festivalIssue = false, recoveryProof = null;
   const festival = sg && sg.festival && sg.festival.version === 2;
   if (festival || (sg && sg.official && sg.official.issue)) {
     try {
       if (typeof ShinganOfficial !== "undefined" && typeof ShinganOfficial.getOutcome === "function") {
         const result = ShinganOfficial.getOutcome();
         if (result && result.success === true) {
-          kind = "fair";
+          kind = ["training-v3", "island-report-v1"].includes(result.provenance) ? "training" : "fair";
+          if (kind === "training") training = result;
           festivalIssue = result.provenance === "festival-v2";
           if (result.recovery?.complete) recoveryProof = result.recovery;
         }
@@ -132,6 +133,35 @@ function storyEndingNarrative() {
       "ミミは一面を折り直す。霧の向こうの、次の物語へ。"
     ]
   };
+  if (training) {
+    const tied = training.order.filter((id, i) => training.times[i] - training.times[0] <= SHINGAN_TIE);
+    const verdict = (tied.length === 3 ? "三" : tied.length) + "頭同着";
+    const names = tied.map(_sgName).join("、");
+    const list = names + "。";
+    if (training.provenance === "island-report-v1") {
+      const reader = training.other.readers.find(g => g.rate > 1);
+      const book = sg.festival?.story;
+      const postscript = book?.readAloud ? [_sgName(training.order.at(-1)) + "のための声援を、ミミは紀行に書いた。", "ダコン湖に聖龍の翼が映る。手帖は、新しいページで開いている。"] : [];
+      const other = reader ? reader.name + "が選んだのは、別のレースの" + _sgName(reader.pick) + "。千コインが、" + Math.round(reader.rate*1000).toLocaleString("ja-JP") + "コインになった。" : "隣の窓口には、わたしの予想を読んでくれた人たちがいた。";
+      return {
+        kind, verdict, names,
+        headline: verdict + "。一本くらい、いいよ。",
+        scene: "坂の上で続きを聞いてくれた人",
+        lead: list + "三頭が並ぶところまで、セレスティアさんには視えていた。",
+        body: list + "何度も映像を巻き戻した。手帖の一着のところに、どう書いても名前が一つに収まらなかった。\n判定は" + verdict + "。セレスティアさんが見せてくれたのは、賭けたときと同じ千コインだった。\n" + other + "　その人がわたしの紀行を広げると、セレスティアさんも、隣に座った。\nセレスティアさんと明日の朝ごはんの約束をしたあと、旗の人が、あの日の話の続きを聞きに来てくれた。船に遅れますよって言ったら、「一本くらい、いいよ」。\n次は、あの坂から見た話を書きます。明日の朝、あんパンを二つ買ってきてくれる人に、いちばんに読んでほしいから。",
+        finStory: [list, verdict + "。神眼は、三頭の決着を正しく視ていた。", "「引き分けだね、ミミちゃん」", other, "「賭けはひと休み。しばらくこの町でのんびりするよ」", "坂の上で、あの日の話の続きが始まった。", ...postscript]
+      };
+    }
+    const morning = sg?.festival?.story?.reopened ? "取り消しになった三枚の予約票を裏返して、もう一度、名前を書いた。坂のところでフガクを見たいという人がいた。神眼に乗れば絶対に勝てると言っていた、あの人だった。" : "窓口の戸を開けたら、お客さんが自分で選んだ竜の名前を呼んでいた。";
+    return {
+      kind, verdict, names,
+      headline: verdict + "、神眼と引き分け——窓口に列が戻った朝",
+      scene: "空の払戻箱を見て、セレスティアが引き分けを認める",
+      lead: list + "その一着を、セレスティアさんは言い当てた。",
+      body: list + "判定は" + verdict + "。セレスティアさんは、ここまで視ていた。それから、空の払戻箱をのぞいて、言った。「でも、勝てなかったよ」\nあの晩、島じゅうに灯りがともった。屋台から夜食が届いて、峡谷にはマクラさんのカメラが待っていた。私は何度も何度も、同じ八つの名前を書いた。\n神兎は元返し。隣の窓口で、私の取材帳に丸をつけた人が、別組の" + _sgName(training.other.vendor) + "の複勝を出した。" + training.other.pool.odds[training.other.vendor].toFixed(2) + "倍。神眼の一着を買っていた人が、私の新聞を裏返した。裏には、一面に載せきれなかった子たちがいる。\nセレスティアさんと朝ごはんを食べて、二人で窓口へ戻った。" + morning + "\n\n【談話】セレスティア・ブラックメテオ「賭けはひと休み。しばらくこの町でのんびりするよ。」",
+      finStory: [list, verdict + "。神眼は、その結末まで正しく視ていた。", "「うん。引き分け」", "賭けを休むセレスティアと、明日の朝も会う約束をした。", "窓口の戸がつかえた。外いっぱいに、お客さんが並んでいた。"]
+    };
+  }
   if (kind === "legacyTie") return {
     kind: kind,
     headline: "三頭同着、神眼も見届けた結末——夜明けの聖龍レース場",
@@ -160,6 +190,13 @@ function storyEndingNarrative() {
     ]
   };
 }
+// 原画④の左パネル。正体を明かした後の名鑑とSNSで同じ範囲を表示する。
+const CELESTIA_PORTRAIT = "background:#292040 url('images/story/late/iris04.webp') 9% 42%/240% auto no-repeat";
+// 章扉、記事、拡大表示、回想の共通指定。第五話は旧人物画に戻さない。
+function storyArtPath(id, use = "main") {
+  if (String(id) === "5") return use === "fallback" ? "images/story/late/rosso_lap.webp" : "images/story/late/celestia_terrace.webp";
+  return "images/story/" + id + (use === "main" ? ".webp?v=20261211c" : ".jpg");
+}
 const STORY_CHAPTERS = [
   { id: "1",  level: 0, cast: "sake",     title: "第1話　竜王女サケに拾われる",
     headline: "拾われたのは、丼のこちら側——聖龍レース場、入口の一席",
@@ -182,10 +219,10 @@ const STORY_CHAPTERS = [
     lead: "カメラの灯は、最初からついていたわけではない。私がうなずいて初めて、マイクがこちらを向いた。「当たる」以外に何を話すか、考える時間があった。",
     body: "小屋を出る前に、マクラさんは録音を止めたまま、旗を結び直していた。結び目は見栄えが悪くても、表が風に負けない方がいいらしい。さっきまで「ばっちり」と笑っていた人が、こういうところでは何度でもやり直す。\n録った声は、二人で聞くためのものとして手元に残した。誰かに届けるかは、私が確かめてから決める。それを待ってもらえるとわかると、もう少し話したいことが出てくるのが不思議だった。\n先頭の竜を追えば、映像はわかりやすい。けれど後ろで踏ん張っている子の名前も、応援旗には書いてある。私が最後まで見たいと思った理由を、マクラさんは「その方が人気が出る」とは言わなかった。ただ、もう一度聞いてくれた。\n島には、まだ名前しか知らない竜も、通り過ぎただけの場所もある。知っているふりで紹介するより、気になったところから確かめて、次の話を持っていきたい。画面に映らないときのあの人にも、聞いてほしい。\n小屋の外で振り返ると、旗の名前はちゃんとこちらを向いていた。\n\n【談話】マクラ・クラウン・バズーカー「聞いてから、次のカットを決める。……今日はあたしも、それ忘れないようにする。」" },
   { id: "5",  level: 4, cast: "celestia", title: "第5話　セレスティアの神眼",
-    headline: "神眼の旅人が、白い頁に書いたこと——答えのある島で、話を続ける",
-    scene: "レース場を見下ろす石段で、セレスティアがミミに隣の席を空ける",
-    lead: "勝つ竜を視る人の手帳に、書けない頁があった。そこへ最初に戻ってきたのは、もうない賭場の勝ち負けではなく、熱いスープを出した人の話だった。",
-    body: "手帳に書かれた文字は小さかった。セレスティアさんは、店の人がどちら側に座っていたか、少し考えてから余白へ椅子を描き足した。未来の勝者が視える人も、昔の食卓を思い出すときは手を止める。その違いが、私には忘れられそうになかった。\n神眼の答えは、外れるから恐ろしいのではない。当たる答えへみんなが集まったあと、この島でどんな声が残るのか。それを考えようとすると、頭の中の出走表より先に、屋台や窓口の顔が浮かんだ。\nあの人は、まだこの頁に島の結末を書いていない。だからといって安心できるわけではない。今まで閉じてきた賭場の話は、鉛筆の先を少し止めただけでは変わらない。熱いスープの思い出が一つ戻っても、それで次の店を守れたことにはならない。\nそれでも、次に会ったときに話すことはできた。私がこの島で何を見て、誰の話を聞いたのか。答えを教えてもらうためだけに近づくのではなく、こちらから持っていくものがある。\n手帳をしまうと、セレスティアさんはリュックの肩紐を直した。石段の下には、まだ店の灯りがあった。私はその方へ体を向けた。\n\n【談話】セレスティア・ブラックメテオ「この島の話、次はどこから聞こうかな。急がなくていいよ。まだ、ここにいるから。」" },
+    headline: "六戦、六勝。島じゅうが沸いた夜、私たちは一つの椅子に座った",
+    scene: "満員の坂で、セレスティアとミミがロッソの逆転を見届ける",
+    lead: "一着を絶対に当てる人がいる。あの日、中継を始める合図を出したのは私だった。",
+    body: "六番手だったロッソが一着になる。そう聞いてからゴールするまで、私もセレスティアさんも、立ち上がって叫びっぱなしだった。気づくと、半分もらったあんパンが私の手の中でぺちゃんこになっていた。\n次の二戦の勝者を先に紙に書いてもらった。二枚とも的中。翌日の生中継でも、六戦全部当てた。あの晩、夜市では椅子が足りなくて、私たちは一つの椅子にくっついて座った。\n一週間後。彼女に一着を聞く人の列は、祠の石段の下まで続いていた。でも、坂の観客席は空っぽだった。フガクが大好きなあの人も、今日は坂を見なかった。\n前の島でも同じことが起きて、やがて開催費を払えなくなったそうだ。最後のレースの翌日には、彼女の通ったスープの店も閉まっていた。\nこの島は明日もレースを開けるだろうか。スミカさんに、今日の売上と払戻を見せてもらうことにした。\n\n【談話】セレスティア・ブラックメテオ「ねえ、ロッソがもう一周する話、もう一回して」" },
   { id: "ED", level: 5, cast: "celestia", title: "エンディング　次の物語へ",
     get headline() { return storyEndingNarrative().headline; },
     get scene() { return storyEndingNarrative().scene; },
@@ -302,6 +339,26 @@ const OUTFITS = [
 const DEFAULT_OUTFIT = "sukanpin";   // ゲーム開始当初は素寒貧（無料・新規プレイヤーの既定。既存セーブは保存済みoutfitを維持）
 
 function outfitById(id) { return OUTFITS.find(o => o.id === id) || OUTFITS.find(o => o.id === DEFAULT_OUTFIT); }
+// 第五話の挿絵・会話用。装備や購入記録の書き換えはしない。
+// 旧版で購入した戴冠衣と、物語で贈られた戴冠衣の両方を引き継ぐ。
+function fifthStoryOutfit(player = state.player) {
+  const p = player || {};
+  const has = id => p.outfit === id || p.outfitsWon?.includes(id) || p.outfitsBought?.includes(id);
+  if (has("dragonrobe")) return "dragonrobe";
+  if (p.outfit === "jungle" || p.outfit === "drajela") return p.outfit;
+  if (has("drajela")) return "drajela";
+  if (has("jungle")) return "jungle";
+  return "drajela";
+}
+function fifthStorySprite(expr = "default", player = state.player) {
+  const outfit = fifthStoryOutfit(player);
+  // 「勝負」などの語で自動選択される表情差分は戴冠衣にしかない。
+  // 別衣装の差分を読まず、手帖を胸に抱く本人の表情で受ける。
+  if (expr === "listening" || (outfit !== "dragonrobe" && ["kirin","angry","cry","shy"].includes(expr))) {
+    return "images/story/late/" + outfit + ".webp";
+  }
+  return outfitImg(outfit, expr);
+}
 function currentOutfitId() { return (state.player && state.player.outfit) || DEFAULT_OUTFIT; }
 function outfitImg(id, expr) { return "images/cast/mimi/mimi_" + id + "_" + (expr || "default") + ".webp"; }   // 軽量WebP（PNG原本も保持）
 // ミミの顔アイコン（いま着ている衣装の立ち絵から顔だけ切り出す）。インラインstyleで返す＝どのアイコン枠にもそのまま付く。
@@ -546,7 +603,7 @@ function chapterAvailable(chId, ignoreOmen) {
 function chapterUnlockHint(chId) {
   switch (String(chId)) {
     case "2":  return "第1話を読み、数戦こなして「ブニクロ普段着」を買うと解禁";
-    case "3":  return "第2話を読み、はじめて単勝を当てると解禁（第2話のあとに1戦走ってから。そのあと島のどこかに次の話の気配が現れる）";
+    case "3":  return "単勝を通算1回的中し、第2話を読んだあとに1戦走る。島で次の話の気配を見つける";
     case "4":  return "第3話のあと1戦走り、寄り道で試したことを現地でアヤに話すか、島の発見を1件確かめる。到達最高資産100万でも読めます。";
     case "5":  return "第4話のあと1戦走り、自分の投稿への反応をマクラと読む。島で発見2件と予想手帖か竜の取材を重ねるか、到達最高資産1億で島の次の出来事へ。";
     case "ED": return "第5話を読み、最終決戦をクリアすると解禁";

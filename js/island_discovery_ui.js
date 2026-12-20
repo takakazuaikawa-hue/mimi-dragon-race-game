@@ -27,8 +27,20 @@
   function partyAv(id){ if(id==='solo')return `<span class="id-party-av is-empty">${_G('footprints')}</span>`; if(['sake','mizu','sumika'].includes(id))return `<span class="id-party-av"><img src="images/cast/stand/${id}.webp" alt=""></span>`; return `<span class="id-party-av">${_G(id==='poro'?'paw':'user')}</span>`; }
   function party(host,local){
     if(!stories)return;
-    const d=document.createElement('details');d.className='id-party';d.innerHTML=`<summary>${partyAv(companion())}今日、一緒にめぐる相手：${esc(stories.companions[companion()].short)}<small>同行を選ぶ${!state.player.discoveryCompanion?' · NEW':''}</small></summary>`;
-    for(const id of availableParty()){const c=stories.companions[id],b=noteButton('', 'id-party-choice'+(companion()===id?' selected':''),()=>{state.player.discoveryCompanion=id;state.ui._discoveryTalk=null;saveGame();if(local)_kmRenderPanel();else renderIslandDiscovery();});b.dataset.companion=id;b.innerHTML=`${partyAv(id)}<b>${esc(c.name)}</b><span>${esc(c.intro)}</span>`;d.appendChild(b);}host.appendChild(d);
+    const tour=typeof kmTourChoice==='function'?kmTourChoice():null;
+    const walk=local&&typeof kmTourPartyStrip==='function'&&typeof chapterRead==='function'&&chapterRead('5')&&kmTourPartyAvailable().includes('celestia');
+    const separate=walk||tour==='celestia'||tour==='makura';
+    if(walk){
+      const picker=document.createElement('details'),label=document.createElement('summary');
+      picker.className='id-party id-walk';
+      const who=KM_TOUR_NAME[tour]||(tour==='solo'?'ひとり':'おまかせ');
+      label.textContent='次の散歩　'+who+'　›';
+      picker.append(label,kmTourPartyStrip(true));host.append(picker);
+    }
+    const d=document.createElement('details');d.className='id-party';d.innerHTML=`<summary>${partyAv(companion())}${separate?"探索手帖の相談相手："+esc(stories.companions[companion()].short):"今日、一緒にめぐる相手："+esc(stories.companions[companion()].short)}<small>${separate?"調査のときだけ":"同行を選ぶ"}${!state.player.discoveryCompanion?' · NEW':''}</small></summary>`;
+    for(const id of availableParty()){const c=stories.companions[id],b=noteButton('', 'id-party-choice'+(companion()===id?' selected':''),()=>{
+      if(walk&&!state.player.tourCompanion)state.player.tourCompanion=tour;
+      state.player.discoveryCompanion=id;state.ui._discoveryTalk=null;saveGame();if(local)_kmRenderPanel();else renderIslandDiscovery();});b.dataset.companion=id;b.innerHTML=`${partyAv(id)}<b>${esc(c.name)}</b><span>${esc(c.intro)}</span>`;d.appendChild(b);}host.appendChild(d);
   }
   function talkHTML(caseId,stage,withId,observationId){
     if(!stories)return '';
@@ -36,6 +48,51 @@
     return '<div class="id-talk" aria-label="一緒にめぐる会話">'+lines.map(l=>{const name=l.s==='mimi'?'ミミ':l.s==='narrator'?'':stories.companions[l.s]?.short||'';const src=l.s==='mimi'?outfitImg(currentOutfitId(),'default'):['sake','mizu','sumika'].includes(l.s)?'images/cast/stand/'+l.s+'.webp':null;return `<div class="id-talk-line">${src?`<span class="id-talk-avatar"><img src="${esc(src)}" alt="${esc(name)}"></span>`:''}<p>${name?`<b>${esc(name)}</b>`:''}<span>${esc(l.t)}</span></p></div>`;}).join('')+'</div>';
   }
   function setTalk(caseId,stage,spotId,observationId){state.ui._discoveryTalk={caseId,stage,spotId,companionId:companion(),observationId};}
+  // 観察したコマをそのまま予想にする。手帖での選択肢の並びとは独立。
+  function watchWind(section,c){
+    const frames=c.inspection.frames, methods=['gust','lull','distance'];
+    const notice=state.player.islandDiscovery?.notice;
+    const last=notice?.type==='inspection' && notice.id===c.id ? methods.indexOf(notice.methodId) : -1;
+    const choices=Array.from(section.querySelectorAll('.id-method'));
+    section.classList.add('id-wind');
+    section.innerHTML='<small>風見の櫓　／　セラムの観察</small><h3>翼が開くのは、どの瞬間？</h3>';
+    const picture=noteButton('', 'id-wind-view',()=>show((index+1)%frames.length));
+    picture.setAttribute('aria-label','次のコマを見る');
+    picture.innerHTML='<img src="images/story/late/seram_flags.webp" alt=""><span>次のコマ ›</span>';
+    picture.querySelector('img').onerror=()=>{picture.hidden=true;};
+    const strip=document.createElement('div'),caption=document.createElement('p');
+    strip.className='id-wind-frames';strip.setAttribute('role','group');
+    strip.setAttribute('aria-label','風を見比べる');
+    caption.setAttribute('aria-live','polite');
+    let index=last<0?0:last;
+    function show(i){
+      index=i;
+      picture.style.setProperty('--shot',String(i));
+      const hint=section.querySelector('.id-refutation');
+      if(hint)hint.hidden=i!==last;
+      caption.textContent=frames[i][1];
+      Array.from(strip.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+      section.querySelectorAll('.id-method').forEach(b=>{
+        b.hidden=b.dataset.method!==methods[i];
+        if(!b.hidden){
+          b.textContent=i===last?'この時は、まだ飛ばない':frames[i][0]+'　ここで飛ぶ！';
+          b.disabled=i===last;
+        }
+      });
+    }
+    frames.forEach(([heading],i)=>{
+      const frame=noteButton(heading+' '+['→','↓','←'][i],'id-tool-choice',()=>show(i));
+      frame.dataset.windFrame=String(i); strip.appendChild(frame);
+    });
+    section.append(picture,strip,caption);
+    if(last>=0){
+      const hint=document.createElement('p');hint.className='id-refutation';hint.setAttribute('role','status');
+      hint.textContent=last===0?'西風が強くても、爪は木をつかんだまま。':'凪で浮いたのは、片方の前足だけ。';
+      section.append(hint);
+    }
+    section.append(...choices);
+    show(index);
+  }
   function appendPractice(host,c){
     const p=c.practice,joined=p.lastAction==='thread',box=document.createElement('section');box.className='id-practice';box.dataset.case=c.id;
     box.innerHTML='<small>サヨの仕事台・練習用の環と糸</small><h3>'+esc(p.prompt)+'</h3><p>左の糸を、環のどこへ渡す？ ドラッグか下のボタンで試せます。</p>'+`<div class="id-workbench ${joined?'joined':p.lastAction==='hang'?'slipped':''}"><svg viewBox="0 0 320 180" aria-label="${joined?'環を通った糸が、左右の網目をつないだ':'離れた網目と、中央の環'}" role="img"><path class="id-net" d="M10 26L64 150M10 80L44 158M10 135L80 26M28 26L84 155M2 54L82 54M2 98L84 98M2 142L82 142M244 26L306 158M280 26L320 116M244 153L310 26M242 54L320 54M242 98L320 98M242 142L320 142"/><circle cx="160" cy="90" r="43" class="id-ring"/><path class="id-loose-thread" d="M38 98Q70 57 98 98M224 98Q245 140 279 98"/><path class="id-joined-thread" d="M38 98Q87 68 126 90Q160 112 194 90Q232 64 279 98"/><path class="id-slipped-thread" d="M50 98Q90 22 158 37Q206 37 202 120Q210 152 236 158"/></svg><button class="id-tool-hole" data-tool-target="thread" aria-label="環の内側へ糸を通す">内側</button><button class="id-tool-rim" data-tool-target="hang" aria-label="環の外側へ糸を巻く">外側</button><button class="id-thread" aria-label="試す糸・ドラッグで環へ運べます">糸</button></div>`;
@@ -73,6 +130,7 @@
     box.querySelector('.id-help').onclick = help;
     party(box,true);
     for(const hint of v.hints||[]){const d=document.createElement('details');d.className='id-field-hint';d.innerHTML=`<summary>${esc(hint.title)}</summary><p>${esc(hint.body)}</p>`;box.appendChild(d);}
+    const threads=typeof snsRondoThreads==='function'?snsRondoThreads():[];
     for (const o of observations) {
       const b = noteButton("", "id-observe" + (o.collected ? " collected" : ""), () => {
         commit(IslandDiscovery.observe(state.player.islandDiscovery, o.id, context()));
@@ -82,40 +140,18 @@
       b.dataset.observe = o.id;
       b.innerHTML = `<span>${o.collected ? "✓ 手帖に残した" : "気になる"}</span><b>${esc(o.title)}</b>${o.collected ? `<p>${esc(o.body)}</p>` : '<i>よく見てみる ›</i>'}`;
       if(o.closeup){const image=document.createElement('span');image.className='id-clue-closeup';image.setAttribute('role','img');image.setAttribute('aria-label',o.title);image.style.backgroundImage='url("'+o.closeup.image+'")';image.style.backgroundPosition=o.closeup.position;image.style.backgroundSize=o.closeup.size;b.prepend(image);}
+      const thread=threads.find(t=>!t.found&&(o.collected?(t.first===o.id||t.second===o.id):t.observe===o.id));
+      if(thread&&!o.collected){
+        b.querySelector("b").before(sketchStamp(thread));
+        b.querySelector('span:not(.id-clue-closeup)').textContent=thread.by+'からの便り';
+      }
       box.appendChild(b);
+      if(thread&&o.collected&&thread.text&&(thread.journal||thread.spotId))box.appendChild(readerNote(thread));
     }
     const t=state.ui._discoveryTalk;if(t&&t.spotId===spotId&&!t.stage.startsWith('practice_'))box.insertAdjacentHTML('beforeend',talkHTML(t.caseId,t.stage,t.companionId,t.observationId));
     for (const c of checking) {
       const section = document.createElement('div'); section.className = 'id-inspection'; section.dataset.case = c.id;
       section.innerHTML = `<small>手帖に置いた予想を、ここで確かめる</small><h3>${esc(c.inspection.prompt)}</h3>`;
-      if (c.inspection.frames) {
-        const strip = document.createElement('div');
-        strip.className = 'id-wind-frames'; strip.setAttribute('role','group');
-        strip.setAttribute('aria-label','見比べるコマ');
-        const observation = document.createElement('p');
-        observation.setAttribute('aria-live','polite');
-        const arrows = ['旗 →','旗 ↓','旗 ←'];
-        function showFrame(index) {
-          observation.textContent = c.inspection.frames[index][1];
-          Array.from(strip.children).forEach((b,i) => {
-            b.setAttribute('aria-pressed',String(i === index));
-            b.textContent = c.inspection.frames[i][0] + '　' + arrows[i] + (i === index ? '　◉' : '');
-          });
-        }
-        c.inspection.frames.forEach(([heading],index) => {
-          const frame = noteButton(heading + '　' + arrows[index], 'id-tool-choice', () => showFrame(index));
-          frame.dataset.windFrame = String(index); strip.appendChild(frame);
-        });
-        const previous = state.player.islandDiscovery?.notice;
-        const markedLull = previous?.type === 'inspection' && previous.id === c.id && previous.methodId === 'lull';
-        section.appendChild(strip); section.appendChild(observation); showFrame(markedLull ? 1 : 0);
-        const mark = document.createElement('b'); mark.textContent = '次の一巡、飛び立つと思うコマに印を付ける'; section.appendChild(mark);
-        if (t?.caseId === c.id && t.stage === 'wind_retry' && v.notice) {
-          const reply = document.createElement('p');
-          reply.className = 'id-refutation'; reply.setAttribute('role', 'status');
-          reply.textContent = v.notice.body; section.appendChild(reply);
-        }
-      }
       for (const m of c.inspection.methods) section.appendChild(noteButton(m.label, "id-method", () => {
         commit(IslandDiscovery.inspect(state.player.islandDiscovery, c.id, m.id, context()));
         if(view().cases.find(x=>x.id===c.id)?.practice){state.ui._discoveryTalk=null;_kmRenderPanel();document.querySelector('.id-practice')?.scrollIntoView({block:'start'});return;}
@@ -129,6 +165,7 @@
         renderIslandDiscovery(c.id);
       }));
       section.querySelectorAll('.id-method').forEach((b,i)=>b.dataset.method=c.inspection.methods[i].id);
+      if(c.inspection.frames)watchWind(section,c);
       box.appendChild(section);
     }
     for(const c of practicing)appendPractice(box,c);
@@ -137,8 +174,53 @@
     box.appendChild(noteButton("手掛かりを、手帖でつなぐ ›", "id-open-notes", () => renderIslandDiscovery()));
     host.appendChild(box);
   };
-  function go(spotId) {
-    if (context().openSpots.includes(spotId)) return kmGotoSpot(spotId);
+  function sketchStamp(thread){
+    const stamp=document.createElement('i');
+    stamp.className='id-stamp';
+    stamp.style.backgroundImage='url("'+SNS_RONDO_ART+'")';
+    stamp.setAttribute('role','img');
+    stamp.setAttribute('aria-label',thread.title);
+    _igSketch(stamp,{kind:'rondo',id:thread.id});
+    return stamp;
+  }
+  function readerNote(t){
+    const link=noteButton('', 'id-reader',()=>{
+      if(t.journal)renderIslandDiscovery(t.caseId);
+      else if(snsRouteOpen(t.spotId))kmGotoSpot(t.spotId,{observeId:t.observe});
+    });
+    link.dataset.thread=t.id;
+    const label=t.journal?'手帖で見比べる':KONRON_SPOTS[t.spotId].name+'へ';
+    link.appendChild(sketchStamp(t));
+    const body=document.createElement('span');
+    body.innerHTML='<b>'+esc(t.by)+'</b>'+esc(t.text);
+    link.append(body);
+    const action=document.createElement('strong');
+    action.textContent=label+' ›';
+    link.append(action);
+    return link;
+  }
+  function addPostcards(finding,threads){
+    if(!threads.length)return;
+    const strip=document.createElement('aside');
+    strip.className='id-mail';
+    for(const t of threads){
+      const letter=document.createElement('details');
+      letter.dataset.letter=t.id;
+      const tab=document.createElement('summary');
+      tab.append(sketchStamp(t));
+      const by=document.createElement('span');
+      by.textContent=t.by+'からの返事';
+      tab.append(by);
+      const text=document.createElement('p');
+      text.textContent=t.text;
+      letter.append(tab,text);
+      letter.ontoggle=()=>{if(letter.open)window.Sfx?.play('tick');};
+      strip.append(letter);
+    }
+    finding.querySelector('img').after(strip);
+  }
+  function go(spotId,inspectionId) {
+    if (context().openSpots.includes(spotId)) return kmGotoSpot(spotId,{inspectionId});
     const spot=KONRON_SPOTS[spotId];
     const when=spot&&!_kmSpotOpen(spot)?_kmTierRequirement(spot.tier)+'で、この行き先を訪ねられます。':'今ある場所を巡り、行き先が広がってから進めます。';
     if(typeof showInfoPopup==='function')showInfoPopup('この寄り道は、もう少し先へ','<p>'+when+'見つけた手掛かりは、手帖に残ります。</p>');
@@ -160,7 +242,7 @@
       ? '旗が返り、翼が開く瞬間を手帖に記録した。' : '手掛かりの先に、新しい場所を見つけた。';
     const noticeHTML=v.notice&&noticeType!=='observation' ? `<div class="id-notice" role="status"><b>${focusedFinding&&noticeType==='inspection'?foundMessage:esc(v.notice.title)}</b>${focusedFinding&&noticeType==='inspection'?'':`<p>${esc(v.notice.body)}</p>`}</div>` : '';
     if (!focusId && noticeHTML) app.insertAdjacentHTML('beforeend',noticeHTML);
-    const visible=v.cases;
+    const visible=v.cases,threads=typeof snsRondoThreads==='function'?snsRondoThreads():[];
     const invitations=document.createElement('details');invitations.className='id-invitations';invitations.innerHTML='<summary>別の気になる景色を、探す</summary>';
     for(const [spot,label] of [['ryu_mizunomi','水際に残る、竜の足跡'],['furununo','古布屋に眠る、道具の写し'],['neko_tsuji','猫たちの、決まった昼寝の段'],['ennichi','霧の夕方に、二度鳴る鐘'],['gelato','ジェラート屋の「東三」の箱'],['kissaten','喫茶店に届く、宛名のない絵はがき'],['makemeshi','負け飯屋台の、空っぽの鍋']])if(!(state.player.islandDiscovery&&(state.player.islandDiscovery.evidence||[]).some(id=>(SPOT_OBS[spot]||[]).includes(id))))if(context().openSpots.includes(spot))invitations.appendChild(noteButton(label+' ›','id-secondary',()=>go(spot)));if(invitations.querySelector('button'))app.appendChild(invitations);
     if (!visible.length) {
@@ -176,6 +258,12 @@
       const moment=state.ui._discoveryTalk;if(moment&&moment.caseId===c.id){const text=talkHTML(c.id,moment.stage,moment.companionId,moment.observationId);card.insertAdjacentHTML('beforeend',moment.stage==='clue'?'<details class="id-talk-revisit"><summary>'+esc(stories.companions[moment.companionId]?.short||'ミミ')+'と、現地で話したこと</summary>'+text+'</details>':text);}
       if (c.finding) {
         card.insertAdjacentHTML('beforeend',findingHTML(c.finding));
+        addPostcards(card.querySelector('.id-finding'),threads.filter(t=>t.caseId===c.id&&t.found));
+        if(c.id==='dragon_trace'&&window.RondoUI?.enabled()&&RondoUI.accessible(RondoUI.read(state.player))){
+          const fly=noteButton('ロンド元宮へ　／　ポロと風待ちを試す ›','id-primary',()=>RondoUI.travel('expedition'));
+          fly.dataset.rondo='wind';card.appendChild(fly);
+        }
+        if(c.id==='dragon_trace'&&chapterRead('5')&&window.appendSeramWatchRoutes)appendSeramWatchRoutes(card);
         if(typeof appendIslandCareOffer==='function') appendIslandCareOffer(card,c.id,false);
         if (!encounterShown && (!focusId || focusId === c.id) && typeof appendNextStoryEncounter === 'function') encounterShown = appendNextStoryEncounter(card);
         if(c.finding.dragonId&&typeof poroScoutUnlocked==='function'&&poroScoutUnlocked()&&typeof scoutDragonHome==='function'){
@@ -203,7 +291,9 @@
           const tier=gate?KM_TIER_AT.indexOf(gate.requiredAssets):-1;
           const when=tier>0?_kmTierRequirement(tier)+'で':'島めぐりの行き先が広がると';
           p.textContent=gate?'続きの場所は、'+when+'探せます。見つけた手掛かりは、この手帖に残ります。':'もう一つ、根拠がほしい。見たものが示している場所を、島の地図で探してみよう。';
-          card.appendChild(p);card.appendChild(noteButton(gate?'今ある行き先を、島の地図で巡る ›':'島の地図で、続きを探す ›','id-secondary',()=>renderKonronMap()));
+          const lead=threads.find(t=>t.caseId===c.id&&t.spotId&&t.text);
+          if(lead)card.appendChild(readerNote(lead));
+          else {card.appendChild(p);card.appendChild(noteButton(gate?'今ある行き先を、島の地図で巡る ›':'島の地図で、続きを探す ›','id-secondary',()=>renderKonronMap()));}
         }
         if (c.canPropose) {
           const h=document.createElement('div');h.className='id-hypotheses';h.innerHTML='<h4>この先に、あるとしたら。</h4>';
@@ -211,7 +301,7 @@
           if (!c.selected) {const tip=document.createElement('p');tip.className='id-tip';tip.textContent='この二つを根拠に、予想を置いてみよう。';card.appendChild(tip);}
         }
         if(c.practice)card.appendChild(noteButton('港で、借りた道具を試す ›','id-primary',()=>go(c.practice.spotId)));
-        else if (c.inspection) { const target=KONRON_SPOTS[c.inspection.spotId];card.appendChild(noteButton((target?target.name:'予想した場所')+'で確かめる ›','id-primary',()=>go(c.inspection.spotId))); }
+        else if (c.inspection) { const target=KONRON_SPOTS[c.inspection.spotId];card.appendChild(noteButton((target?target.name:'予想した場所')+'で確かめる ›','id-primary',()=>go(c.inspection.spotId,c.id))); }
         if (c.refutations) {const lines=Array.isArray(c.refutations)?c.refutations:Object.values(c.refutations);for(const r of lines){const p=document.createElement('p');p.className='id-refutation';p.textContent=typeof r==='string'?r:r.body||r.text||'';card.appendChild(p);}}
       }
       app.appendChild(card);

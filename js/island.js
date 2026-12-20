@@ -160,7 +160,7 @@ function islandInvest(cat) {
     if (typeof saveGame === "function") try { saveGame(); } catch (e) {}
     if (ms) _islandMilestoneCutin(cat, ms, pushed);
     else {
-      if (typeof _showUnlockToast === "function") _showUnlockToast(`${cat.ic} ${cat.name}を整備（Lv${newLv}）　絶滅 −${pushed}`);
+      if (typeof _showUnlockToast === "function") _showUnlockToast(`${cat.ic} ${cat.name}を整備（Lv${newLv}）　島祭の備えが整った`);
       if (state.ui.screen === "island_build") renderIslandBuild();
     }
     return true;
@@ -174,7 +174,7 @@ function _islandMilestoneCutin(cat, ms, pushed) {
     box.innerHTML =
       `<div class="isl-done-t" style="--ic:${cat.color}"><span class="isl-fac-ic">${_islCatGi(cat)}</span>「${ms.name}」が叶った！</div>` +
       `<div class="isl-done-say"><b>${ms.react[0]}</b>「${ms.react[1]}」</div>` +
-      (pushed > 0 ? `<div class="isl-done-doom">${_islG("☄")} 絶滅メーターを <b>${pushed}</b> 押し戻した</div>` : "");
+      (pushed > 0 ? `<div class="isl-done-doom">${_islG("☄")} 島祭の備えが整った</div>` : "");
     const btn = el("button", "navpop-go", "島が、また育った");
     btn.onclick = function () { ov.remove(); if (state.ui.screen === "island_build" && typeof renderIslandBuild === "function") renderIslandBuild(); };
     box.appendChild(btn);
@@ -246,7 +246,7 @@ function renderIslandBuild() {
         `<button class="isl-fac-buy${afford ? "" : " short"}">` +
           `<span class="isl-fac-buy-lv">Lv${lv}→${lv + 1}${cat.milestones[lv + 1] ? " ★" : ""}</span>` +
           `<span class="isl-fac-buy-cost">${_islG("🪙")}${nextCost.toLocaleString("ja-JP")}</span>` +
-          `<span class="isl-fac-buy-doom">${_islG("☄")}−${cat.milestones[lv + 1] ? cat.milestones[lv + 1].doom : ISLAND_GEN_DOOM}</span>` +
+          `<span class="isl-fac-buy-doom">Lv.${lv + 1}</span>` +
         `</button>`);
     if (typeof appendIslandDiscoveryInvestment === "function") appendIslandDiscoveryInvestment(card, cat.id);
     if (!maxed) { const b = card.querySelector(".isl-fac-buy"); if (b) b.onclick = function () { islandInvest(cat); }; }

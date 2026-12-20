@@ -26,7 +26,7 @@ const PORO_PROFILE = {
   growthStage: "juvenile",
   isSacredDragon: false,
   canRace: false,          // ＝“相棒システム経由では出走させない”の意。既存のレース出走ポロとは別レイヤ。
-  canFly: false,
+  canFly: true,             // 作者確認。登場時から飛べる。既存レースの出走とは独立。
   temperament: "timid",
   favoriteFoods: ["紫色の果実", "甘い木の実", "柔らかい根菜", "屋台の菓子", "特製ポロ饅頭"],
   dislikedThings: ["歓声", "雷鳴", "発走ベル", "怒鳴り声", "単独行動"],
@@ -390,12 +390,19 @@ function completePoroDiscovery() {
 // 新機能解放通知（仕様 §12「UI上で新機能解放通知が表示される」）。
 function showPoroUnlockNotice() {
   if (typeof showInfoPopup !== "function") return;
+  if (["meet", "coast"].includes(state.player?.shingan?.festival?.story?.reportStep)) {
+    showInfoPopup("ポロが仲間になった！",
+      '<figure class="sj-partner"><img src="images/cast/stand/poro_happy.webp?v=2" alt="泣き虫竜ポロ">' +
+      '<figcaption>龍舎と竜スカウトを解放</figcaption></figure>' +
+      '<div class="mm-note">ポロと一緒に、神兎大レースの仲間を探しに行こう。</div>');
+    return;
+  }
   showInfoPopup("ポロが仲間になった！",
     `<div class="mm-row"><span class="mm-ic">${gi("heart")}</span><div><b>泣き虫竜ポロ</b>` +
       `<small>聖龍ではなかった——ただの、ふつうのムラサキマルチビ竜。それでも、ミミの大切な相棒。</small></div></div>` +
     `<div class="mm-row"><span class="mm-ic">${gi("home")}</span><div><b>「龍舎」を解放</b><small>出会った竜を見守り、ポロと過ごす拠点。</small></div></div>` +
     `<div class="mm-row"><span class="mm-ic">${gi("search")}</span><div><b>「竜スカウト」を解放</b><small>野に眠る竜を探しにいける。ポロが案内してくれる。</small></div></div>` +
-    `<div class="mm-note">※ ポロは競走させません。レースの結果・オッズ・配当は変わりません（表示専用）。</div>`);
+    `<div class="mm-note">ポロと仲良くなっても、いつものレースの走りや配当は変わりません。</div>`);
 }
 
 // =========================================================================
@@ -410,10 +417,10 @@ function poroColEntry(id) {
   return state.player.collection[id];
 }
 function dragonAffection(id) { const e = poroColEntry(id); return e.affection || 0; }
-function raiseAffection(id, amt) {
+function raiseAffection(id, amt, persist = true) {
   const e = poroColEntry(id);
   e.affection = Math.max(0, Math.min(100, (e.affection || 0) + amt));
-  if (typeof saveGame === "function") saveGame();
+  if (persist && typeof saveGame === "function") saveGame();
   return e.affection;
 }
 function dragonById(id) { return (typeof DRAGONS !== "undefined") ? DRAGONS.find(d => d.id === id) : null; }

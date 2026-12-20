@@ -72,9 +72,9 @@ const BC_RARE = [
   { id: "celestia_wire", cm: "celestia", when: { wire: true },
     line: "先頭を守り続けるって、ずっと風に削られ続けることなんだよ。……よく耐えたね。" },
   { id: "celestia_bigupset", cm: "celestia", when: { popRankMin: 6 },
-    line: "誰も名前を呼ばなかった一頭が、今日の主役になったね。……こういう日、私は好きだよ。" },
+    line: "あの子の旗、最初から振ってたね。……よかったね。" },
   { id: "celestia_war", cm: "celestia", when: { leadChgMin: 4 },
-    line: "何度も入れ替わって、それでも終わりはひとつ。……今日も、ちゃんと決まったね。" },
+    line: "前が替わるたびに、違う声が聞こえたね。……いい席だったな。" },
 
   // ── ウンメ（既知感と運・ウンメちゃん）─────────────────────────
   { id: "unme_comeback", cm: "unme", when: { comebackMin: 4 },

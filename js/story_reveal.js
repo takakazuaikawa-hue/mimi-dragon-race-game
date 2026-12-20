@@ -62,7 +62,7 @@ function srParagraphs(body) {
 
 // 章の絵。webp優先、無ければjpg。読めなければ絵なしで文字だけ（壊れない）。
 function srArtSrc(ch) {
-  return "images/story/" + (ch && ch.id) + ".webp?v=20261211c";   // ★版を付けて差し替えた絵をすぐ届ける
+  return storyArtPath(ch && ch.id);   // ★版を付けて差し替えた絵をすぐ届ける
 }
 
 // ── 全画面の読み物を開く ────────────────────────────────────────────────
@@ -82,9 +82,9 @@ function srOpenReader(ch, onDone) {
     //   ぼかして敷いて埋める＝黒帯を作らない。文字は絵の上に浮かせた札に置く。
     `<div class="sr-art">` +
       `<img class="sr-art-blur" src="${srArtSrc(ch)}" alt="" aria-hidden="true"` +
-        ` onerror="this.onerror=null;this.src='images/story/${ch.id}.jpg'">` +
+        ` onerror="this.onerror=null;this.src='${storyArtPath(ch.id, "fallback")}'">` +
       `<img class="sr-art-main" src="${srArtSrc(ch)}" alt=""` +
-        ` onerror="this.onerror=null;this.src='images/story/${ch.id}.jpg'">` +
+        ` onerror="this.onerror=null;this.src='${storyArtPath(ch.id, "fallback")}'">` +
     `</div>` +
     `<div class="sr-head"><span class="sr-ep">${ch.title || ""}</span>` +
       (cast ? `<span class="sr-cast">${cast.symbol || ""} ${cast.name || ""}</span>` : "") + `</div>` +
@@ -211,7 +211,7 @@ function srOpenReader(ch, onDone) {
 function srRevealInto(host, body, chapterId) {
   if (!host) return Promise.resolve();
   host.innerHTML = "";
-  host.classList.add("sr-body");
+  host.classList.add("sr-body", "sr-done");
   srParagraphs(body).forEach(t => {
     const e = document.createElement("p");
     e.className = "sr-p"; e.textContent = t; host.appendChild(e);

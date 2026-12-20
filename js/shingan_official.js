@@ -384,7 +384,7 @@
     state.ui.screen = "shingan";
     const app = element("section", "sgo-page"); beginScreen().appendChild(app);
     const hero = element("header", "sgo-hero");
-    const art = element("img"); art.src = "images/story/late/arena_before_dawn.webp"; art.alt = "";
+    const art = element("img"); art.src = "images/story/late/shinto_dawn.webp"; art.alt = "";
     const title = element("h2"); title.append(element("small", "", "神眼レース"), element("span", "", "最後の一面"));
     hero.append(art, title); app.appendChild(hero);
     const result = getOutcome(state.player);

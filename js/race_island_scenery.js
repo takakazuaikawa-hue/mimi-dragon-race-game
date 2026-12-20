@@ -279,6 +279,8 @@ function rcChaseFestival(T,scene,course,width,festival,clock,texture,night){
     // Leave the last stretch of the camera-side verge open for a photo finish.
     const stagger=side<0?0:j===RC_FESTIVAL_STATIONS.length-1?-.025:.018;
     const p=RC_FESTIVAL_STATIONS[j]+stagger,s=course.distance(p);
+    // 三工区には、実際に立てた五本の標識がある。水上や橋には石灯籠を重ねない。
+    if(course.survey&&course.survey.section(p)>=0)continue;
     const at=course.point(s,side*(width+5.8)),high=j>7?5.8:4.8;
     // The final tracking camera follows the near verge. Keep its sight line
     // open and carry the tall standards on the far side of the straight.
@@ -397,7 +399,7 @@ function rcShrineCloudVeil(material){
     ].join("\n"));
   };
 }
-function rcShrinePaving(material,width){
+function rcShrinePaving(material,width,stone=false){
   material.onBeforeCompile=s=>{
     s.uniforms.shrineWidth={value:width};
     s.vertexShader="attribute vec2 roadCoord; varying vec2 stonePoint;\n"+s.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\nstonePoint=roadCoord;");
@@ -408,7 +410,8 @@ function rcShrinePaving(material,width){
       "vec2 edge=min(fract(tile),1.-fract(tile))*vec2(4.9,2.7);",
       "float joint=1.-smoothstep(.013,.042,min(edge.x,edge.y));",
       "float grain=fract(sin(dot(floor(tile),vec2(23.51,68.17)))*1357.4);",
-      "diffuseColor.rgb*=.96+.065*grain-.16*joint;",
+      stone?"diffuseColor.rgb*=mix(vec3(.75,.81,.94),vec3(1.16,1.08,.99),smoothstep(-shrineWidth,shrineWidth,stonePoint.y));":
+        "diffuseColor.rgb*=.96+.065*grain-.16*joint;",
       "float rim=shrineWidth-abs(stonePoint.y);",
       "float brass=1.-smoothstep(.014,.055,min(abs(rim-.72),abs(rim-1.13)));",
       "diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.37,.15),.74*brass);"
@@ -549,7 +552,8 @@ function rcTableauChase(T,scene,tableau,course,land,width,texture){
   const positions=[],colors=[],local=[],basis=[],indices=[],uv=[];
   for(const [i,progress] of tableau.stations.entries())for(const side of [-1,1]){
     const distance=course.distance(progress+(side>0?.037:0));
-    const station=course.point(distance,side*(width+(tableau.kind==="sail"?38:22)));
+    const station=course.point(distance,side*(width+(course.survey?96:tableau.kind==="sail"?38:22)));
+    if(course.survey)station.y+=9;
     if(tableau.kind==="sail")station.y=-5.4;
     if(tableau.kind==="vent")Object.assign(station,land.terrain((distance-course.start)/(course.end-course.start),.56,side));
     const scale=(tableau.kind==="sail"?.74:.82)+.18*Math.sin(i*3+side);
@@ -580,9 +584,11 @@ function rcTableauChase(T,scene,tableau,course,land,width,texture){
     geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
     mat.map=texture(tableau.ember);mat.transparent=true;mat.depthWrite=false;mat.blending=T.AdditiveBlending;mat.forceSinglePass=true;
   }
-  mat.customProgramCacheKey=()=>"course-tableau-"+tableau.kind;
+  mat.customProgramCacheKey=()=>"course-tableau-"+tableau.kind+(course.survey?"-built":"");
   mat.onBeforeCompile=shader=>{
     shader.uniforms.siteTime=clock;
+    if(course.survey)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+      'if(vFogDepth<45.)discard;\n#include <opaque_fragment>');
     shader.vertexShader="uniform float siteTime; attribute vec4 localPoint,siteBasis;\n"+shader.vertexShader.replace("#include <begin_vertex>",
       "#include <begin_vertex>\n{vec3 p=localPoint.xyz,d=vec3(0.);float k=localPoint.w,t=siteTime+siteBasis.w;"+motion[tableau.kind]+
       "transformed+=vec3(d.x*siteBasis.x+d.z*siteBasis.y,d.y*siteBasis.z,-d.x*siteBasis.y+d.z*siteBasis.x);}");
@@ -628,4 +634,184 @@ function rcPassingLight(material,clock,time){
       (time==="night"||time==="dusk"?"diffuseColor.rgb*=mix(vec3(.83,.86,.96),vec3(1.04,1.04,1.09),light);":
       "diffuseColor.rgb*=mix(vec3(.72,.80,.91),vec3(1.12,1.07,.99),light);"));
   };
+}
+
+// 第五話の白兎神域。通常の五会場・五時間帯の画像キャッシュには入れない。
+// 取材中は石の参道。本番と保存した中継には、招待状を手にした人が集まる。
+const rcShintoPrints=(()=>{
+  const images=new Map();
+  function get(key){
+    if(!images.has(key)){
+      const im=new Image();
+      im.src='images/story/late/shinto_'+key+'.webp';
+      images.set(key,im);
+    }
+    return images.get(key);
+  }
+  return race=>{
+    if(!race?.shintoProgram||race.region!=='白兎神域地域')return null;
+    return {road:get('road'),cheer:race.shintoProgram==='final'?get('cheer'):null};
+  };
+})();
+
+function rcShintoHorizon(T,scene,vista,course,texture){
+  // 実況で使う、朝の社から海へ下る横長の原画。逆側でも夜のラパンに切り替えない。
+  const sky=texture(vista),geo=new T.CylinderGeometry(740,740,course.survey?2480:1536,160,1,true);
+  const yaw=course.point(course.distance(1),0).yaw;
+  const uv=geo.attributes.uv,pos=geo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    uv.setXY(i,3.542+3*yaw/Math.PI-6*uv.getX(i),(pos.getY(i)+236)/280);
+  }
+  sky.wrapS=T.MirroredRepeatWrapping;
+  const mat=new T.MeshBasicMaterial({map:sky,side:T.BackSide,fog:false,depthWrite:false});
+  mat.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',[
+      '#include <map_fragment>',
+      'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.81,.85,.92),.19);',
+      'float cap=smoothstep(.88,1.00,vMapUv.y);',
+      'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.36,.72),cap);',
+      'diffuseColor.rgb=mix(vec3(.70,.91,.96),diffuseColor.rgb,smoothstep(-.03,.11,vMapUv.y));'
+    ].join('\n'));
+  };
+  const dome=new T.Mesh(geo,mat);
+  dome.renderOrder=-50;
+  scene.add(dome);
+  return dome;
+}
+
+function rcShintoStands(T,scene,course,width,cheer,texture,invites=[]){
+  // 走路の向こうの階段をコースに沿わせる。カメラ側の手前には席を作らない。
+  const crowd=texture(cheer);
+  crowd.anisotropy=4;crowd.wrapS=T.RepeatWrapping;
+  const cloth=new T.MeshBasicMaterial({map:crowd,alphaTest:.42,color:0xb6b6c5});
+  const wood=new T.MeshStandardMaterial({color:0x582c20,roughness:.72});
+  const brass=new T.MeshStandardMaterial({color:0xf4bd69,roughness:.49,metalness:.38});
+  function bank(start,end,count){
+    const units=count*12,from=course.distance(start),to=course.distance(end);
+    const pier=course.survey?.section((start+end)*.5)===0;
+    const lift=pier?1.65:0;
+    function strip(a,b,material){
+      const xyz=[],uv=[],indices=[];
+      for(let i=0;i<=units;i++){
+        const u=i/units,station=T.MathUtils.lerp(from,to,u);
+        for(const [side,h,v] of [a,b]){
+          const p=course.point(station,-width-side);
+          xyz.push(p.x,p.y+h+lift,p.z);uv.push(u*count,v);
+        }
+        const j=2*i;
+        if(i>0)indices.push(j-2,j,j-1,j,j+1,j-1);
+      }
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+      g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      g.setIndex(indices);g.computeVertexNormals();
+      scene.add(new T.Mesh(g,material));
+    }
+    strip([2.85,-.48,.07],[8.1,7.6,.955],cloth);
+    strip([2.98,-13,0],[2.98,-.20,1],wood);
+    if(pier){
+      // 海岸の観客席は桟橋。潮の上に厚い縁と金具を出し、端から見える木口も塞ぐ。
+      strip([2.93,-1.1,0],[2.93,-.96,1],brass);
+      const sideWood=new T.MeshStandardMaterial({color:0x683822,roughness:.81,side:T.DoubleSide});
+      for(const d of [from,to]){
+        const a=course.point(d,-width-2.98),b=course.point(d,-width-8.1);
+        const g=new T.BufferGeometry();
+        g.setAttribute('position',new T.Float32BufferAttribute([
+          a.x,a.y-1,a.z,b.x,b.y-1,b.z,a.x,a.y+lift-.45,a.z,b.x,b.y+lift+7.1,b.z
+        ],3));
+        g.setIndex([0,1,2,2,1,3]);g.computeVertexNormals();scene.add(new T.Mesh(g,sideWood));
+      }
+      for(let i=0;i<=10;i++){
+        const p=course.point(T.MathUtils.lerp(from,to,i/10),-width-2.65);
+        const peg=new T.Mesh(new T.CylinderGeometry(.19,.23,2.65,7),wood);
+        peg.position.set(p.x,p.y+.47,p.z);scene.add(peg);
+      }
+    }
+    strip([2.79,-.25,0],[2.79,-.13,1],brass);
+  }
+  const specials=course.survey?course.survey.plans.flatMap((plan,i)=>plan.stands.filter(m=>m.ok).map(m=>{
+    const u=course.survey.uAt(i,ShintoWorks.site(m.post));
+    return [u-.012,u+.012];
+  })):[];
+  if(course.survey){
+    for(const [a,b] of specials)bank(a,b,2);
+    bank(-.038,.057,6);
+    bank(.832,1.05,15);
+  }else{
+    bank(-.06,.15,5);
+    bank(.23,.37,4);
+    bank(.59,.70,3);
+    bank(.79,1.095,8);
+  }
+  // 前列と後列で別の速さで旗が揺れる。島で手渡した招待状だけが紙飛行機になって上がる。
+  const seats=[];
+  for(const [a,b] of course.survey?[[-.03,.05],[.84,1.05],...specials]:[[-.04,.14],[.24,.36],[.60,.69],[.8,1.06]]){
+    const n=Math.ceil((b-a)*62);
+    for(let i=0;i<n;i++){
+      const u=a+(i+.37+.23*Math.sin(i*62))/(n)*(b-a),upper=i%3!==1;
+      const spot=course.point(course.distance(u),-width-(upper?6.9:4.26));
+      if(course.survey?.section(u)===0)spot.y+=1.65;
+      seats.push({u,spot,upper,phase:u*78});
+    }
+  }
+  const flag=new T.Shape();
+  flag.moveTo(-.028,-.22);flag.lineTo(.028,-.22);flag.lineTo(.028,.69);
+  flag.lineTo(1.09,.45);flag.lineTo(.96,1.05);flag.lineTo(-.028,1.32);flag.closePath();
+  const clothRed=new T.MeshBasicMaterial({side:T.DoubleSide,color:0xd5292a});
+  const flags=new T.InstancedMesh(new T.ShapeGeometry(flag),clothRed,seats.length);
+  flags.frustumCulled=false;scene.add(flags);
+  const pivot=new T.Object3D(),letters=[];
+  if(invites.length){
+    const fold=new T.BufferGeometry();
+    const tip=[1.45,.19,0],tail=[-.63,0,0],left=[-.82,.36,-.64],right=[-.82,.46,.64],bottom=[-.61,-.42,0];
+    fold.setAttribute('position',new T.Float32BufferAttribute([...left,...tail,...tip,...tail,...right,...tip,...bottom,...tip,...tail],3));
+    fold.setAttribute('color',new T.Float32BufferAttribute([
+      1,.92,.68, .82,.73,.55, 1,1,1, 1,1,.9, 1,1,1, 1,1,1, .46,.44,.47, 1,.94,.9, .79,.66,.56
+    ],3));
+    const paper=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true});
+    for(const [i,id] of invites.slice(0,8).entries()){
+      const u=rcShintoSeat(i),p=course.point(course.distance(u),-width-7.7);
+      const m=new T.Mesh(fold,paper);m.name='招待状 '+id;
+      letters.push({p,m,u});scene.add(m);
+    }
+  }
+  return (seconds,lead,eye)=>{
+    // 逆向きのカメラでは桟敷の裏。客の手を離れて小旗だけが宙に残るのを防ぐ。
+    const facing=p=>(eye.x-p.x)*Math.sin(p.yaw)+(eye.z-p.z)*Math.cos(p.yaw)>1;
+    for(let i=0;i<seats.length;i++){
+      const {u,spot:p,upper,phase}=seats[i];
+      const wave=seconds?Math.sin(4.3*seconds+phase):0;
+      const loud=seconds?1-T.MathUtils.smoothstep(Math.abs(u-lead),0,.056):0;
+      pivot.position.set(p.x,p.y+(upper?5.61:1.94)+.31*loud,p.z);
+      pivot.rotation.set(0,p.yaw+.23*wave,wave*(.26+.39*loud)-.22);
+      pivot.scale.setScalar(facing(p)?.68+.19*Math.abs(Math.sin(phase)):0);
+      pivot.updateMatrix();flags.setMatrixAt(i,pivot.matrix);
+    }
+    flags.instanceMatrix.needsUpdate=true;
+    for(const {p,m,u} of letters){
+      const phase=seconds?Math.sin(3.8*seconds+u*44):0;
+      const rise=seconds?1-T.MathUtils.smoothstep(Math.abs(u-lead),0,.055):.7;
+      m.visible=facing(p);
+      m.position.set(p.x,p.y+5.7+1.72*rise+.29*phase,p.z);
+      m.rotation.set(-.45,p.yaw-.19,.14+.15*phase);
+    }
+  };
+}
+function rcShintoSeat(i){
+  return [1.008,.989,1.024,.972,.945,.927,.893,.868][i];
+}
+function rcShintoGallery(ctx,xAt,h,seconds,lead,invites=[]){
+  for(let i=0;i<Math.min(invites.length,8);i++){
+    const u=rcShintoSeat(i),x=xAt(u);
+    const distance=Math.min(1,Math.abs(lead-u)/.055);
+    const lift=seconds?1-distance*distance*(3-2*distance):.7;
+    const wave=seconds?Math.sin(3.8*seconds+u*44):0;
+    ctx.save();ctx.translate(x,h*(.625-.037*lift+.009*wave));ctx.rotate(-.16-.14*wave);
+    const scale=h*.001;ctx.scale(scale,scale);
+    ctx.beginPath();ctx.moveTo(-19,-10);ctx.lineTo(22,-6);ctx.lineTo(-15,10);ctx.lineTo(-14,1);
+    ctx.closePath();ctx.fillStyle='#fff6de';ctx.fill();ctx.strokeStyle='#6a433066';ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-15,10);ctx.lineTo(22,-6);ctx.lineTo(-9,0);
+    ctx.closePath();ctx.fillStyle='#ae926a';ctx.fill();
+    ctx.restore();
+  }
 }

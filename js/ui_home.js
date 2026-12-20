@@ -374,7 +374,7 @@ function homeQueueArrive(o) {
   _hqKick(o.delay != null ? o.delay : HOME_Q_FIRST);
 }
 
-function renderHome() {
+function renderHome(arrival) {
   const _visit = !state.ui || state.ui.screen !== "home";   // 別の画面から来た（ホームの上での描き直しではない）＝列の数え直し
   state.ui.screen = "home";
   document.body.classList.remove("title-mode");
@@ -386,8 +386,6 @@ function renderHome() {
   app.classList.add("hl-clip");
   const p = state.player;
   if (typeof recomputeAssets === "function") recomputeAssets(state);
-  // ⚔️ 竜帝の戴冠衣：押し戻した瞬間にVN/ポップアップが開いていて見送られた場合の拾い直し（自身が門番）。
-  if (typeof maybeGrantDragonRobe === "function") maybeGrantDragonRobe();
   // ✍️ 紀行の記事：ホーム到着＝一日の息継ぎ。溜まった素材から1本だけ書かれる。
   //   ★モーダルは出さない（progressionのカットインと競合させない）＝紀行タブのドットだけで知らせる。
   if (typeof kikoMaybeWrite === "function") kikoMaybeWrite();
@@ -672,12 +670,12 @@ function renderHome() {
 
   // ── ステージ：ミミの大立ち絵（中央やや右・タップ＝モール）＋竜マスコット＋コメント＋ハート
   const stage = el("div", "hl-stage");
-  const oid = (typeof currentOutfitId === "function") ? currentOutfitId() : "buniqro";
+  const oid = arrival?.fromFifth ? fifthStoryOutfit() : (typeof currentOutfitId === "function") ? currentOutfitId() : "buniqro";
   // 外側=配置（left/translateX）・内側=アイドル演出のtransform先 — 競合させない
   const mimi = el("div", "hl-mimi");
   const mimiIn = el("div", "hl-mimi-in");
   // 基本はデフォルト表情。flipラッパー＝カード回転演出用（アイドルtransformとは分離）
-  const _defSrc = (typeof outfitImg === "function") ? outfitImg(oid, "default") : "";
+  const _defSrc = arrival?.fromFifth ? fifthStorySprite("listening") : (typeof outfitImg === "function") ? outfitImg(oid, "default") : "";
   const _smileSrc = (typeof outfitImg === "function") ? outfitImg(oid, "smile") : "";
   mimiIn.innerHTML =
     "<div class='hl-mimi-flip'><img alt='ミミ' src='" + _defSrc + "' onerror=\"this.onerror=null;this.src='" + _smileSrc + "'\"></div>";
@@ -734,29 +732,18 @@ function renderHome() {
   let primaryChapterOneEntry = false;
   {
     const _epOn = (typeof epilogueOn === "function") && epilogueOn();
-    const _ep = _epOn ? epData() : null;
+
     const _pendingEnding = !!(p.epilogue && p.epilogue.edFlag && (p.shingan?.festival?.version === 2 || p.shingan?.official?.issue))
       && !(typeof getStoryFlag === "function" && getStoryFlag("gameCleared"))
       && typeof ShinganOfficial !== "undefined" && !!(ShinganOfficial.getOutcome(p) || {}).success;
-    let _business = null;
-    try {
-      if (p.shingan?.festival && typeof ShinganFestival !== "undefined" && typeof ShinganFestival.recoveryView === "function")
-        _business = ShinganFestival.recoveryView(ShinganFestival.restore(p));
-    } catch (_) {}
     const _broke = (typeof playerBroke === "function") ? playerBroke() : (p.coins <= 0);   // コイン0、または空腹で走れずごはん代も無い（hunger.js 詰み回避②）
     let _title = null, _cls = "hl-goal", _onclick = null;
     // ★単一行に簡素化（ユーザー指摘＝もっとシンプルに入りきるように）：アイコン＋やること＋常設の▸だけ。
     //   長いときは末尾を…省略し▸は常に残る（flex行で幅を譲る側＝LIVE帯を必ず優先表示）。
-    if (_pendingEnding || (_epOn && (_ep.finalReady || (typeof shinganUnlocked === "function" && shinganUnlocked())))) {
-      // 正式な決戦入口は予想紙の編集・結果画面へ進む。
+    if (_pendingEnding || (_epOn && typeof chapterRead === "function" && chapterRead("5") && (!_broke || p.shingan?.festival?.active))) {
       _cls += " hl-goal--act hl-goal--final";
-      _title = _pendingEnding || _business?.complete ? "🌅 一面の結果とエンディングへ" :
-        _business?.required ? "🏝 次の営業と、島の受渡しを決める" :
-        typeof shinganAllScouted === "function" && !shinganAllScouted() ? "🐉 決戦の取材名簿を見る" : "☄️ 最後の予想紙をつくる";
-      _onclick = () => {
-        if (typeof renderShinganRace === "function") renderShinganRace();
-        else showInfoPopup("最後の一面", "<p>決戦の画面を読み込めませんでした。ページを再読み込みしてから、もう一度開いてください。</p>");
-      };
+      _title = "✦ " + (typeof ShinganFinale !== "undefined" ? ShinganFinale.label(p) : "神眼レースへ");
+      _onclick = () => renderShinganRace();
     } else if (_broke) {
       _cls += " hl-goal--act hl-goal--broke";
       _title = "🙏 無心する";
@@ -778,7 +765,7 @@ function renderHome() {
     } else if (_epOn) {
       const _zone = (typeof epilogueZone === "function") ? epilogueZone() : "mid";
       _cls += " hl-goal--ep hl-goal--ep-" + _zone;
-      _title = "☄️ 絶滅メーターを押し戻す";
+      _title = "島の窓口へ";
       _onclick = () => { if (typeof renderEconomy === "function") renderEconomy(); else if (typeof renderGoals === "function") renderGoals(); };
     } else if (typeof nextGoal === "function") {
       const _ng = nextGoal();
@@ -802,7 +789,20 @@ function renderHome() {
     }
     if (_title) {
       const goalBtn = el("button", _cls);
-      goalBtn.innerHTML = `<span class="hl-goal-t">${(typeof mmGiLead === "function") ? mmGiLead(_title) : _title}</span><span class="hl-goal-caret">▸</span>`;
+      if (_cls.includes("hl-goal--final")) {
+        const step = p.shingan?.festival?.story?.reportStep;
+        const short = { atlas:"島の地図", coast:"八龍探し", welcome:"竜舎", works:"会場づくり", town:"催し", dispatch:"取材", contact:"写真", desk:"読者の声",
+          studio:"試走", trialDesk:"中継席", issue:"夜明け", loom:"赤い旗", vow:"号外", declare:"決戦", race:"本番", photo:"決勝線",
+          lastWing:"応援", verdict:"決着", other:"払戻", farewell:"朝ごはん", return:"観客席", sanctuary:"湖へ", grace:"祈り",
+          tavern:"夜市", supper:"屋台", tide:"桟橋", scrap:"手帖", rush:"配信", cut:"中継", posted:"返信" };
+        const label = _pendingEnding ? "結末へ" : short[step] || (step ? "終章へ" : "島の地図");
+        const pic = el("img", "hl-fifth-icon"); pic.alt = "";
+        pic.src = step === "works" ? "images/story/late/course_desk.webp" : label === "島の地図" ? "images/konron/island_map.webp?v=20260727a" : "images/story/late/crowd.webp";
+        goalBtn.setAttribute("aria-label", label + "　" + _title);
+        goalBtn.title = _title;
+        goalBtn.append(pic, el("span", "hl-goal-t", "５話 "+label), el("span", "hl-goal-caret", "›"));
+        if (arrival?.fromFifth) goalBtn.classList.add("hl-fifth-first");
+      } else goalBtn.innerHTML = `<span class="hl-goal-t">${(typeof mmGiLead === "function") ? mmGiLead(_title) : _title}</span><span class="hl-goal-caret">▸</span>`;
       if (_onclick) goalBtn.onclick = _onclick;
       topRow.appendChild(goalBtn);
       // C4解消：☄️メーターチップの“ホーム初出”時に一度だけ自動説明（従来は島の経済画面でしか出なかった）。
@@ -1010,7 +1010,14 @@ function renderHome() {
     } catch (e) {}
     return out;
   }
+  // 旗を返して部屋へ戻った直後は、今見ていた配信の続きから。
+  const afterStand = arrival?.fromFifth && p.flags?.shrineFlagReturned ? [
+    ["船の二人","#a1d7ea"," 最終の船、間に合ったよ"],
+    ["朝市の店主","#edcb85"," 明日の朝市、何人分仕込めばいい？"],
+    ["マクラ","#f3bce4"," ミミ、坂の映像、残しとくね"]
+  ] : [];
   function _randCm() {
+    if (afterStand.length) { _addCm(...afterStand.shift()); return; }
     // 出会い済みの顧問がたまに登場（雰囲気のみ・表示専用）
     try {
       // ★門番：総資産だけで判定していたため、第5話未読でも総資産1億を超えた瞬間にセレスティアが
@@ -1039,7 +1046,7 @@ function renderHome() {
   // ★流れる視聴者コメントは配信モードのみ（スマホ購入＝SNS解放より前は出さない）。
   //   静かモードはミミの独り言(_banter)と背景・目標だけ＝“配信”はまだ始まっていない、という状態を守る。
   if (broadcast) {
-    _randCm(); setTimeout(_randCm, 900);
+    _randCm(); window._hlTimers.push(setTimeout(_randCm, 900));
     window._hlTimers.push(setInterval(() => {
       if (_hlOff()) return;
       if (Math.random() < 0.7) _randCm();
@@ -1163,7 +1170,7 @@ function renderHome() {
     if (!_flipEl || !_flipImg || _flipping || ex === _exprNow) return;
     if (!_exReady[ex]) return;    // 未ロードなら今回は見送り（次の機会に・ポップ回避）
     _flipping = true;
-    const src = outfitImg(oid, ex);
+    const src = ex === "default" ? _defSrc : outfitImg(oid, ex);
     if (_reduce) { _flipImg.src = src; _exprNow = ex; _flipping = false; return; }
     _flipEl.classList.add("flipping");                         // 0→90°（エッジオンへ）
     setTimeout(() => {
@@ -1174,7 +1181,7 @@ function renderHome() {
     }, FLIP_MS);
   }
   window._hlTimers.push(setInterval(() => {
-    if (_hlOff() || _flipping) return;
+    if (_hlOff() || _flipping || (arrival?.fromFifth && !speech.classList.contains("hidden"))) return;
     if (_exprNow === "default") {
       if (Math.random() < 0.6) _flipTo(_ALT_EX[Math.floor(Math.random() * _ALT_EX.length)]);
     } else {
@@ -1398,6 +1405,12 @@ function renderHome() {
   // 🧭 ホームの順番の列（上の homeQueueArrive）：ミミの一言 → くらしの授与 → 解放の帯・新しい話（progression.js・
   //   ホーム到着1回につき帯1件・toast 1件まで。初出走前は出さない＝FTUE保護）→ 紀行の導入と売上 → 説明、を1つずつ。
   //   最後の知らせが閉じたら、主役のボタンを一度だけ光らせる（_hqCue）。
-  homeQueueArrive({ greet: _doGreet, visit: _visit });
+  // 初回だけは島への入口を指す。通知は次回へ。いつものレースと島めぐりはそのまま。
+  if (arrival?.fromFifth) {
+    speech.classList.add("hl-counter-guide");
+    mimiSay(stage.querySelector(".hl-fifth-first")
+      ? "あの席に、もう一度。島の地図を広げましょうっ！"
+      : "まずは村のみんなに相談しましょう。", 6400);
+  } else if (!arrival?.finaleResume) homeQueueArrive({ greet: _doGreet, visit: _visit });
 }
 

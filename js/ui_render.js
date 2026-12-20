@@ -932,7 +932,7 @@ function playShinganCutin() {
       `<div class="sg-meteors"><i></i><i></i><i></i></div>` +
       `<div class="sg-eye-wrap"><div class="sg-eye"><div class="sg-iris"><div class="sg-pupil"></div></div></div><div class="sg-ring"></div></div>` +
       `<div class="sg-text"><div class="sg-kicker">${_castGi("☄")} 生命淘汰の神眼</div><div class="sg-title">開 眼</div>` +
-        `<div class="sg-sub">竜の「生き残る順番」が、視える——</div></div>` +
+        `<div class="sg-sub">一着でゴールする竜が、視える</div></div>` +
       `<div class="sg-skip">タップでスキップ</div>`;
     const close = () => {
       if (_sgCutinTimer) { clearTimeout(_sgCutinTimer); _sgCutinTimer = null; }
@@ -1017,9 +1017,26 @@ function consultCelestia() {
   const winId = c._fixedResult.entries[0].dragon.id;
   applyCelestiaCollapse(c.oddsResult, winId);   // 単勝・複勝とも最低1.1倍へ
   c._celestiaRevealed = winId;
-  renderRaceDetail(c.race);   // re-render; the consult guard reuses the collapsed odds + fixed forms
+  renderRaceDetail(c.race, { consultation: true });
+  revealAdvice(document.querySelector(".celestia-box.revealed"));
+}
+// 相談を開いたとき、答えが画面下の購入欄に隠れた分だけ送る。
+function revealAdvice(box) {
+  if (!box) return;
+  requestAnimationFrame(() => {
+    if (!box.isConnected || state.ui.screen !== "race_detail") return;
+    const dock = document.querySelector(".bd-slip");
+    const limit = Math.min(innerHeight, dock?.getBoundingClientRect().top ?? innerHeight) - 10;
+    const rect = box.getBoundingClientRect();
+    const delta = Math.min(rect.bottom - limit, rect.top - 166);
+    if (delta > 0) window.scrollBy(0, delta);
+  });
 }
 function celestiaSectionEl() {
+  const festival = state.player?.shingan?.festival;
+  if (festival?.active?.rules === 3 && festival.active.receipt?.success &&
+      (getStoryFlag("gameCleared") || ["dawn", "pier"].includes(festival.story?.step)) &&
+      !state.current?._celestiaRevealed) return null;
   const c = state.current;
   if (!c || !c.race) return null;
   // 解放＝第5話を読んで出会う（advisorMet）or「救済」＝破産3回超で“知らないお姉さん”に出会った（js/epilogue_engine.js）。
@@ -1063,6 +1080,7 @@ function celestiaSectionEl() {
       no.onclick = renderClosed;
       row.appendChild(yes); row.appendChild(no);
       box.appendChild(row);
+      revealAdvice(box);
     };
     renderClosed();
   }
@@ -1089,7 +1107,7 @@ function showStoryArt(ch) {
   //   本文を読むのは全画面リーダー（story_reveal.js）と記事ページの役目。
   //   ここには絵と、その場面の一行だけを置き、読み直しはボタンから渡す。
   ov.innerHTML =
-    `<div class="sv-art">${typeof photoOr === "function" ? photoOr("images/story/" + ch.id + ".jpg", `<span class="sv-sym"><span class="st-seal">${_castGi(cast ? cast.symbol : "🐲")}</span></span>`) : ""}</div>` +
+    `<div class="sv-art">${typeof photoOr === "function" ? photoOr(storyArtPath(ch.id, "thumbnail"), `<span class="sv-sym"><span class="st-seal">${_castGi(cast ? cast.symbol : "🐲")}</span></span>`) : ""}</div>` +
     `<div class="sv-textbox">` +
       `<div class="sv-title">${ch.title || ""}${cast ? ` <span class="sv-cast">— ${cast.name}</span>` : ""}</div>` +
       (ch.scene ? `<div class="sv-scene">${ch.scene}</div>` : "") +
@@ -1422,30 +1440,17 @@ function renderSettings() {
     if (typeof shinganDevUnlock === "function") {
       app.appendChild(el("div", "as-sec", "④ 山場へ直行（神眼レース）"));
       const sgg = el("div", "set-debug");
-      const jump = (label, preset) => {
-        const b = el("button", "set-dbg-b", label);
-        b.onclick = () => {
-          shinganDevUnlock({ replay: true });
-          let sp = null;
-          if (preset && typeof shinganDevPreset === "function") sp = shinganDevPreset(preset);
-          if (typeof saveGame === "function") saveGame();
-          if (typeof Sfx !== "undefined" && Sfx.play) Sfx.play("nav");
-          if (typeof renderShinganRace === "function") renderShinganRace();
-          if (sp) try { console.log("[dev] 神眼プリセット", sp.kind, "差", sp.spread.toFixed(3) + "秒"); } catch (e) {}
-        };
-        return b;
+      const ongoing = !!state.player.shingan?.festival || !!getStoryFlag("gameCleared");
+      const open = el("button", "set-dbg-b", ongoing ? "保存中の終章を開く" : "終章を解放して窓口へ");
+      open.onclick = () => {
+        if (!ongoing) { shinganDevUnlock({ replay: true }); saveGame(); }
+        renderShinganRace();
       };
-      sgg.appendChild(jump("☄️ 解放して直行（能力は初期値）", null));
-      sgg.appendChild(jump("🎯 惜敗の配分で直行（敗北絵）", "near"));
-      sgg.appendChild(jump("🏆 同着の配分で直行（クリア）", "tie"));
+      sgg.appendChild(open);
       app.appendChild(sgg);
-      app.appendChild(el("div", "as-hint2",
-        "第5話既読・到達資産10億・8頭スカウトを付与し、前口上と一枚絵のフラグも戻します（通しで再確認できる）。" +
-        "配分プリセットは押した時点でソルバが解くので、8頭の調整をしても古びません。" +
-        "URLでも：<code>?go=shingan&amp;dev=1</code>（<code>&amp;preset=near</code> / <code>&amp;preset=tie</code>）。" +
-        "<b>本番セーブが終章まで進んだ状態になります</b>ので、確認用のセーブで使ってください。"));
+      app.appendChild(el("div", "as-hint2", "解放すると第5話既読・ポロ発見・八頭の取材済み状態を保存します。確認用のセーブで使ってください。進行中の終章は続きから開きます。"));
     }
-    app.appendChild(el("div", "as-hint2", "※メタ操作のみ（コイン/所持/ランク/物語の解放）。レースの着順・オッズ・配当の計算には触れません。終章メーターも表示専用。"));
+    app.appendChild(el("div", "as-hint2", "※メタ操作のみ（コイン/所持/ランク/物語の解放）。レースの着順・オッズ・配当の計算には触れません。島祭の帳簿はミミの財布と別です。"));
 
     // 🩺 レスポンシブ自己診断（js/devcheck.js）：横溢れ/横向きクリップ/16px未満input/壊れ表示/100vh残存を機械検出。
     if (typeof responsiveSelfCheck === "function") {
@@ -2338,6 +2343,7 @@ function renderRaceSelect() {
   });
   const app = beginScreen();
   app.appendChild(screenHeader("レース選択", "images/race_header.webp"));
+  window.ShinganAtlasUI?.homeward?.(app,"notes");
 
   // ★金欠ガード（2026-08-02・実機プレイ指摘「コイン0でもレースに進めてしまう」）。
   //   賭けられないのにレースを選ばせるのは行き止まり。目立つ一枚を最上部に置き、無心へ送る。
@@ -2633,16 +2639,21 @@ function raceLessonStrip(race, oddsResult) {
   return s;
 }
 
-function renderRaceDetail(race) {
+function renderRaceDetail(race, options = {}) {
   // ★新しいセーブでは、どの入口から来ても先に第1話の出会いを通す（2026-11-23）。サケは「最初から会っている」扱いなのに、
   //   第1話を読まずにレースへ行けたため、名乗る前のサケが名前つきで助言し、初陣祝いは名無しの「門前の女」が渡す
   //   食い違いが出ていた。出会いが済むと ui_story.js がそのまま注目レースの出走表へ送る＝遠回りにならない。
   if (typeof chapterRead === "function" && !chapterRead("1") && !((state.player.completedRaces || 0) > 0)
       && typeof renderStoryChapter === "function") { renderStoryChapter("1"); return; }
   state.ui.screen = "race_detail";
+  if (typeof rcWarmFieldGuide === "function") rcWarmFieldGuide(race);
   // 後回しにした助言が、レース選択を通らずに賭け画面へ来た場合でも、賭ける前に出る（ふつうはレース選択で出し終えている＝何もしない）
-  try { if (typeof flushDeferredEvents === "function") flushDeferredEvents(); } catch (e) {}
-  runEventHooks("afterRaceSelect", { race });
+  // 一着を聞いた後の描き直しは新しい出走ではない。助言や応援を二度発火しない。
+  const redraw = options?.consultation && state.current?.race === race && !!state.current._celestiaRevealed;
+  if (!redraw) {
+    try { if (typeof flushDeferredEvents === "function") flushDeferredEvents(); } catch (e) {}
+    runEventHooks("afterRaceSelect", { race });
+  }
 
   // §09 §12-16 Entry encouragement opportunity (may modify entries).
   state.current = state.current || {};
@@ -2650,8 +2661,8 @@ function renderRaceDetail(race) {
   const _prevRaceId = state.current.race && state.current.race.id;
   if (_prevRaceId !== race.id) { state.current._celestiaRevealed = null; state.current._fixedResult = null; state.current._openAdvisor = null; }
   const _consultActive = !!state.current._celestiaRevealed && _prevRaceId === race.id;
-  const offer = maybeOfferEntryEncouragement(race);
-  if (offer) {
+  const offer = redraw ? state.current._encouragementOverride : maybeOfferEntryEncouragement(race);
+  if (!redraw && offer) {
     state.current._encouragementOverride = offer;
     // queue the story dialogue — 立ち絵つきのセリフ演出で（未ロード時は従来モーダルへ）
     if (typeof Dialogue !== "undefined" && Dialogue.play) {
@@ -2659,12 +2670,12 @@ function renderRaceDetail(race) {
     } else {
       offer.offer.dialogue.forEach(([speaker, text]) => showEvent(speakerLabel(speaker), text));
     }
-  } else {
+  } else if (!redraw) {
     state.current._encouragementOverride = null;
   }
 
   // Compute odds (market simulation).
-  runEventHooks("beforeEntryList", { race });
+  if (!redraw) runEventHooks("beforeEntryList", { race });
   // When Celestia's 神眼 has been consulted this race, REUSE the (collapsed)
   // odds + fixed forms so the reveal stays consistent; otherwise compute fresh.
   const oddsResult = _consultActive ? state.current.oddsResult : simulateMarket(race);
@@ -2677,9 +2688,11 @@ function renderRaceDetail(race) {
   // Tense tag for panyu hook when overpopular favorite has bad fit
   const fav = oddsResult.oddsData.find(o => o.popularityRank === 1);
   const tense = fav && fav.winOdds <= 2.5;
-  runEventHooks("afterEntryList", { race, tags: tense ? ["tense_race"] : [] });
-  runEventHooks("beforeDragonPreview", { race });
-  runEventHooks("afterDragonPreview", { race, tags: tense ? ["tense_race"] : [] });
+  if (!redraw) {
+    runEventHooks("afterEntryList", { race, tags: tense ? ["tense_race"] : [] });
+    runEventHooks("beforeDragonPreview", { race });
+    runEventHooks("afterDragonPreview", { race, tags: tense ? ["tense_race"] : [] });
+  }
 
   const app = beginScreen();
   // ★金欠ガード（2026-08-02）：レース選択と同じ一枚を賭け画面にも。賭けられないまま
@@ -2789,7 +2802,10 @@ function renderRaceDetail(race) {
         `<span class="adv-mark">${locked ? gi("lock") : _castGi(sym)}</span>` +
         `<span class="adv-tab-label">${a.label}</span>` +
         `<span class="adv-tab-name">${name}</span>`;
-      b.onclick = () => setOpen(state.current._openAdvisor === a.key ? null : a.key);
+      b.onclick = () => {
+        setOpen(state.current._openAdvisor === a.key ? null : a.key);
+        if (state.current._openAdvisor) revealAdvice(host);
+      };
       btnByKey[a.key] = b;
       tabRow.appendChild(b);
     });
@@ -4711,7 +4727,25 @@ function drawRecapScreen() {
   const dock = el("div", "rs-dock");
   const raceTalkSlot = el("div", "race-talk-slot");
   raceTalkSlot.id = "race-talk-slot";
-  dock.appendChild(raceTalkSlot);
+  const returnRow = el("div", "sa-race-return");
+  window.ShinganAtlasUI?.homeward?.(returnRow, "notes");
+  if (returnRow.childElementCount) {
+    const back = returnRow.firstChild, keep = app.querySelector(".rj-result .rj-pin");
+    back.textContent = "作戦メモを島へ";
+    if (keep && !keep.disabled && !keep.dataset.full) {
+      const toIsland = back.onclick;
+      back.textContent = "手帖に残して島へ";
+      back.onclick = () => {
+        if (!keep.disabled) keep.click();
+        if (keep.disabled && back.isConnected) toIsland();
+      };
+      keep.addEventListener("click", () => {
+        if (keep.disabled) back.textContent = "✓ 手帖を持って島へ";
+      });
+    }
+    returnRow.prepend(raceTalkSlot);
+    dock.appendChild(returnRow);
+  } else dock.appendChild(raceTalkSlot);
   try {
     const g = c.gainLedger;
     const _net = g ? ((g.hit ? g.payout : 0) - (g.wager || 0) + (g.streakBonus || 0) + (g.featuredBonus || 0) + (g.collectionCoins || 0)) : null;

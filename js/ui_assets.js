@@ -300,7 +300,7 @@ function renderAssets() {
   if (typeof renderEconomy === "function" &&
       ((typeof assetsConceptOpen !== "function") || assetsConceptOpen())) {
     const epOn = (typeof epilogueOn === "function") && epilogueOn();
-    ent.appendChild(entry("🏦", "島の経済", epOn ? "総資産・名声・村の景気… ＋ ☄️絶滅メーターの綱引き" : "総資産・名声・フォロワー・村の景気＝島の経済状態", epOn ? "☄️終章" : "", () => renderEconomy()));
+    ent.appendChild(entry("🏦", "島の経済", epOn ? "総資産・名声・村の景気… ＋ 島の窓口" : "総資産・名声・フォロワー・村の景気＝島の経済状態", epOn ? "☄️終章" : "", () => renderEconomy()));
   }
   // 🏘️ 竜の村＝暮らしレベルの中身（施設ロードマップ・解放竜）。★設定にあった重複カードを撤去した
   //   受け皿。暮らしレベルのカードから自然に降りられる位置に置く。
@@ -738,8 +738,16 @@ function renderLifeCollection() {
   LIFE_ASSETS.forEach(item => {
     const own = isLifeAssetUnlocked(state, item, level);
     const right = item.unlockType === "auto" ? (own ? gi("check") : `Lv${item.unlockAssetLevel}`) : (own ? gi("check") : gi("cart"));
-    const cell = el("div", "as-item " + (own ? "owned" : "lock"),
+    const journal=state.player?.shingan?.festival;
+    const lake=item.id==="holy_blessing"&&own&&journal?.story?.readAloud&&journal.active?.receipt?.success&&
+      journal.active.receipt.provenance==="island-report-v1"&&window.ShinganLake;
+    const cell = el(lake?"button":"div", "as-item " + (own ? "owned" : "lock"),
       `<span class="as-item-ic">${gi(CAT_IC[item.category] || "package")}</span><span class="as-item-nm">${item.name}</span><span class="as-item-tag">${right}</span>`);
+    if(lake){
+      cell.type="button";cell.classList.add("sg-owned");
+      cell.setAttribute("aria-label","聖龍の加護　ダコン湖の記憶を見る");
+      cell.onclick=()=>lake.reopen(state.player,journal.story,cell);
+    }
     if (item.unlockType !== "auto" && !own) {
       cell.classList.add("buyable");
       cell.title = `購入 ${fmtCoins(item.price)}`;

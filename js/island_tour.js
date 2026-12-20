@@ -154,6 +154,17 @@ function _kmTourRecord(id) {
   if (ids.length > 24) ids.splice(0, ids.length - 24);
   const v = kz.visits || (kz.visits = {});
   v[id] = (v[id] || 0) + 1;
+  const spot=typeof KONRON_SPOTS!=="undefined" && KONRON_SPOTS[id];
+  if (spot && kmTourCompanion(spot.cat)==="celestia" && typeof chapterRead==="function" && chapterRead("5")
+      && !state.player.shingan?.festival?.active?.receipt && !state.player.flags?.gameCleared) {
+    const trips=Array.isArray(kz.finaleOutings)?kz.finaleOutings:[];
+    // 旧セーブに残る最後の一か所も引き継ぐ。場所ごとに直近の一枚だけ。
+    if(!trips.length&&kz.finaleWalkId&&kz.finaleWalkId!==id)trips.push({id:kz.finaleWalkId,outfit:kz.finaleWalkOutfit});
+    kz.finaleWalk=spot.name;
+    kz.finaleWalkId=id;
+    if(typeof fifthStoryOutfit==="function")kz.finaleWalkOutfit=fifthStoryOutfit(state.player);
+    kz.finaleOutings=trips.filter(row=>row?.id!==id).concat({id,outfit:kz.finaleWalkOutfit}).slice(-Object.keys(KONRON_SPOTS).length);
+  }
   if (typeof saveGame === "function") saveGame();
   return prev;
 }
@@ -327,10 +338,21 @@ function kmMoveTo(id, opt) {
       bubble: (first && sc) ? null : kmTourBubble(id, first), first: first
     });
     // ★島あそび・予兆は、大写しを作った「あと」に呼ぶ（先に呼ぶと「大写しが閉じるまで待つ」が効かず、会話の順番が逆になる）
-    try { kmTourPlayArrive(id, s, { first: first, prev: prev, companion: kmTourCompanion(s.cat) }); } catch (e) {}
+    try { kmTourPlayArrive(id, s, { first: first, prev: prev, companion: kmTourCompanion(s.cat), deferGift: opt.deferGift }); } catch (e) {}
   }
   setTimeout(() => {
+    if (_kmSpot !== id) return;
     const p = document.getElementById("km-panel");
+    if(opt.mail&&p){
+      const play=p.querySelector('.am-local .am-invite');
+      if(play?.dataset.mail===opt.mail){play.scrollIntoView({block:'center'});return;}
+    }
+    if(opt.observeId&&p){
+      const clue=Array.from(p.querySelectorAll('[data-observe]')).find(el=>el.dataset.observe===opt.observeId);
+      if(clue){clue.scrollIntoView({block:'center'});return;}
+    }
+    const observation = opt.inspectionId && p && Array.from(p.querySelectorAll('.id-inspection')).find(el => el.dataset.case === opt.inspectionId);
+    if (observation) { observation.scrollIntoView({block:"center"}); return; }
     if (p) { try { p.scrollIntoView({ behavior: "auto", block: "start" }); window.scrollBy(0, -56); } catch (e) {} }
   }, 60);
 }
@@ -534,7 +556,7 @@ function kmTourUpdateHereBar() {
 }
 
 // ── 今日いっしょに歩く人（おでかけの画面のチップ）──
-function kmTourPartyStrip() {
+function kmTourPartyStrip(withFaces=false) {
   const wrap = el("div", "kmp");
   const draw = () => {
     const cur = kmTourChoice();
@@ -550,9 +572,49 @@ function kmTourPartyStrip() {
       h += chip(k, KM_TOUR_NAME[k], sub);
     });
     wrap.innerHTML = h + `</div>`;
+    if(withFaces){
+      const roster=wrap.querySelector('.kmp-row');
+      const guest=roster.querySelector('[data-c="celestia"]');
+      if(guest)roster.prepend(guest);
+      for(const chip of roster.querySelectorAll('[data-c]')){
+        const id=chip.dataset.c;
+        if(!KM_TOUR_PARTY.includes(id))continue;
+        const img=new Image();
+        img.alt='';
+        img.src=id==='poro'?'images/dragons/poro.png':'images/cast/stand/'+id+'.webp';
+        chip.querySelector('.kmp-face').replaceChildren(img);
+      }
+    }
     wrap.querySelectorAll(".kmp-chip").forEach(b => {
+      b.setAttribute("aria-pressed",String(cur===b.dataset.c));
+      if(withFaces){
+        const hint=b.querySelector('small').textContent;
+        b.title=hint;
+        if(cur===b.dataset.c)wrap.querySelector('.kmp-h').append(el('small','kmp-tip',hint));
+      }
       b.onclick = () => {
-        kmTourSetChoice(b.getAttribute("data-c")); draw();
+        kmTourSetChoice(b.getAttribute("data-c"));
+        if(wrap.closest('.id-walk')){
+          // 同行を替えただけで再訪の報酬や到着イベントを起こさない。
+          const here=_kmSpot,area=_kmArea,view=_ktCat;
+          state.ui._discoveryTalk=null;
+          renderKonronMap();
+          _kmSpot=here;_kmArea=area;_ktCat=view;
+          _kmRenderPanel();
+          const mark=document.querySelector('.km-stage');
+          if(mark)_kmMarkSel(mark);
+          const local=document.querySelector('.id-walk summary');
+          local?.focus({preventScroll:true});local?.scrollIntoView({block:'center'});
+          return;
+        }
+        if(wrap.closest('.sa-company')){
+          renderKonronMap();
+          document.querySelector('.sa-company summary')?.focus({preventScroll:true});
+          return;
+        }
+        const chosen=b.dataset.c;
+        draw();
+        if(wrap.classList.contains('kmp-after'))wrap.querySelector('[data-c="'+chosen+'"]')?.focus({preventScroll:true});
         if (typeof _kmToast === "function") {
           const c = b.getAttribute("data-c");
           _kmToast(c === "auto" ? "行く先々の案内役が、ついてきてくれる" : c === "solo" ? "今日は、ひとりで歩く" : KM_TOUR_NAME[c] + "と、島をめぐる");
@@ -583,7 +645,16 @@ function kmTourPartyStrip() {
       }
       const mapmod = app && app.querySelector(".kt-mapmod");
       if (mapmod) {
-        mapmod.insertAdjacentElement("beforebegin", kmTourPartyStrip());
+        const company=app.querySelector('.sa-company');
+        if(company){
+          company.append(kmTourPartyStrip(true));
+        }else{
+          // 開催後も散歩は続く。地図に帰っても、隣にいる人を横スクロールの外へ隠さない。
+          const after=typeof chapterRead==='function'&&chapterRead('5')&&kmTourPartyAvailable().includes('celestia');
+          const strip=kmTourPartyStrip(after);
+          if(after)strip.classList.add('kmp-after');
+          mapmod.insertAdjacentElement("beforebegin",strip);
+        }
         const hub = kmTourPlayHub(); if (hub) mapmod.insertAdjacentElement("beforebegin", hub);
       }
       if (stage) kmTourDrawIsland(stage);
@@ -662,7 +733,7 @@ function kmPlayCrest(id, cls) {
 function kmPlayTitle(id, title) { return `<span class="iph-tt">${kmPlayCrest(id, "iph-crest--sm")}${title}</span>`; }
 const KM_PLAY_GATE = {
   shiori:    { spot: "*", rumor: "島に着いたら、案内所でもらえるものがあるらしい",
-    scene: [["narrator", "道ばたの案内所から、日に焼けたおばさんが手まねきした。"], ["narrator", "「島は初めてだろ？ これ持っていきな。毎日ちがうお題が書いてあるから、判を集めるといい」"],
+    scene: [["narrator", "道ばたの案内所から、日に焼けたおばさんが手まねきした。"], ["narrator", "「しおりはもう持ってるかい？　ほら、一冊どうぞ。毎日ちがうお題が書いてあるから、判を集めるといい」"],
             ["mimi", "旅のしおり……！ 判を押す欄が、こんなにたくさん！", "happy"]], gift: "旅のしおり" },
   omiyage:   { spot: "market", rumor: "霧待ち市場の屋台で、旅の人に声をかけるおじさんがいるらしい",
     scene: [["narrator", "湯気の向こうから、屋台のおじさんが小さな包みを放ってよこした。"], ["narrator", "「旅の人は、行った先でひとつずつ持って帰んな。棚が埋まるころには、この島の人間だ」"],
@@ -738,7 +809,8 @@ function kmPlayGiftReveal(d, g) {
 }
 function kmTourPlayArrive(id, s, info) {
   let omen = false; try { omen = _kmStoryOmenArrive(id); } catch (e) {}
-  if (!omen) _kmPlayGateArrive(id);   // 物語の予兆が流れた到着では、手渡しは次の機会に
+  // 予兆や目的のある取材で到着したときは、未開封の島あそびは次の通常訪問に渡す。
+  if (!omen && !info?.deferGift) _kmPlayGateArrive(id);
   IslandPlay.list.forEach(d => { if (!d.arrive || !kmPlayActive(d.id)) return; try { d.arrive(id, s, info); } catch (e) { console.warn("IslandPlay.arrive", d.id, e); } });
 }
 function kmTourPlaySpot(panel, id) {

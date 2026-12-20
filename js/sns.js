@@ -506,8 +506,85 @@ function _snsPlaceReply(source) {
 }
 // A reply refers to the subject selected at publication. Captions are the
 // player's own words and never certify a meal, a visit, or a friendship.
+// 紙の印を見つけた時点で手帖に残る。紀行の完成とは別に、一枚ずつ持ち出せる。
+const SNS_RONDO_ART='images/story/late/rondo_sketches.webp';
+function snsRondoPages(){
+  if(typeof RondoRuins==='undefined'||typeof chapterRead!=='function'||!chapterRead('5'))return [];
+  const notes=RondoRuins.stats(_snsP()?.rondoTrip?.ruins).notes;
+  const pages=[];
+  for(const [index,id] of Object.keys(RondoRuins.rooms).entries()){
+    if(!(notes&(1<<index)))continue;
+    const [name,line]=RondoRuins.finds[index];
+    pages.push({img:SNS_RONDO_ART,ref:{kind:'rondo',id},cap:'ロンド元宮で描いた「'+name+'」。'+line});
+  }
+  return pages;
+}
+function snsRondoReply(subject){
+  const reply={
+    yard:['竜の水番','こんなに小さい足あと！　竜の水のみ場でも、岸から離れたところに小さな跡が残ってるよ。','ryu_mizunomi'],
+    fern:['朝市の木の実売り','わかるよ、試合が始まると殻を割る手が止まるもの。朝市に来たら水甕の印も描いてくれない？','market'],
+    belfry:['夜市の繕い屋','手が触れるところだけ減るの、布も一緒よ。古布屋で繕わずに残した線を探してみて。','furununo'],
+    pool:['棚田の水番','うちの水路でも葉っぱを流すよ。二手に分かれるところで、どこまで行くか見てごらん。','tanada'],
+    stands:['霧港のおばあちゃん','ここなら孫にも見えるね。霧港では木箱に乗りたがるけど、あの箱には空き瓶が入ってるんだよ。','kirimina'],
+    wing:['風見の見張り番','翼の向き、よく見てるね。今度は櫓から、吹き流しと竜の動く順を見比べてみて。','kazami_yagura'],
+    run:['竜舎の餌番','外から抜いた跡、よく見つけたなあ。竜舎で魚をもらった子の帰り道も、気にならないかい？','ryusha'],
+    well:['浜の散歩仲間','影が重なる一瞬、見たかったな。浜の鳥居の下でも、二本の線を見比べてみて。','shiranami'],
+    vault:['霧港の船乗り','戻る方にも足あとか。港でも帰り荷で忙しくなるよ。空き瓶の箱をどこに運ぶと思う？','kirimina']
+  }[subject.id];
+  if(!reply)return null;
+  const [by,back,spotId]=reply;
+  return {by,back,ic:'✎',...(snsRouteOpen(spotId)?{spotId}:{})};
+}
+// Keep the original reply intact. Reconstruct the rest of the conversation
+// from the drawing and the island notebook, for either order of discovery.
+const SNS_RONDO_PAIRS = {
+  yard:['dragon_trace','trace_toes','kazami_yagura','trace_quill','風上の櫓からなら、足を止めたときの翼も見えるよ。','あの子、風がやむのを待ってたのか。明日は水を替える手を止めて、私も待ってみるよ。'],
+  wing:['dragon_trace','trace_quill','ryu_mizunomi','trace_toes','風を待つ足はどっち向き？　水のみ場の手すりを見て。','旗が静かになると、セラムがこっちを向く。ここの見張りが一人増えたね。'],
+  fern:['water','water_jars','tanada','water_fork','甕の水は、棚田のどっちの道から来ると思う？','あの小屋からうちの甕まで、ひと続きだね。水番さんの分の木の実、よけとくよ。'],
+  pool:['water','water_fork','market','water_jars','市場の水甕に下がった札、裏も読んでみて。','今朝も小屋を掃除してきたよ。市場の人に絵を見せたら、札の裏にお礼が書いてあった。'],
+  belfry:['history','cloth_marks','shiranami','gate_seaward','白波の鳥居浜で足元を見てね。布と同じ間隔の線、あるかな。','あの線で潮を読んだんだね。今度この布に針を入れる子にも、浜を見せておくよ。'],
+  well:['history','gate_seaward','furununo','cloth_marks','夜市の古布屋に、浜へ持っていきたい模様があるんだ。','布の線のところまで、今日はもう潮が来たよ。ぜいたくだね、散歩しながら昔の舟を待てるなんて。'],
+  stands:['trade','return_cargo','tsubo_roji','vinegar_crates','箱の行き先は壺小路。あの棚には何が足りないのかねえ。','孫がね、箱を返しに来た人に肩車してもらったの。あの特等席より高いって！'],
+  vault:['trade','return_cargo','tsubo_roji','vinegar_crates','次は赤土の壺小路だ。空き瓶を待ってる人がいるよ。','港で箱を降ろしたらゴールのつもりだった。今度は工房まで走ってみるよ。'],
+  run:['nest','dragon_carry','kazami_yagura','wind_return','風見の櫓からだと、くわえた魚の行き先が見えるよ。','小さい首が二つも！　そりゃあ、毎回あんなに急いで帰るわけだ。']
+};
+function snsRondoThreads(posts) {
+  if(typeof IslandDiscovery==='undefined'||typeof RondoRuins==='undefined'||typeof chapterRead!=='function'||!chapterRead('5'))return [];
+  const player=_snsP(),seen=new Set(),threads=[];
+  const notes=RondoRuins.stats(player?.rondoTrip?.ruins).notes;
+  if(!notes)return [];
+  let book;
+  for(const p of posts||player?.sns?.myPosts?.slice().reverse()||[]){
+    const id=p?.subject?.id;
+    if(p?.subject?.kind!=='rondo'||p.img!==SNS_RONDO_ART||!p.replies?.length||!Object.hasOwn(SNS_RONDO_PAIRS,id)||seen.has(id))continue;
+    const index=RondoRuins.sheetIndex(id);
+    if(index<0||!(notes&(1<<index)))continue;
+    const origin=snsRondoReply(p.subject);
+    if(!origin?.spotId)continue;
+    seen.add(id);
+    book??=IslandDiscovery.normalize(player.islandDiscovery);
+    const [caseId,first,other,second,hint,answer]=SNS_RONDO_PAIRS[id];
+    const found=!!book.findings[caseId];
+    const next=found||book.evidence.includes(first);
+    const spotId=next?other:origin.spotId;
+    const observe=next?second:first;
+    const journal=found||book.evidence.includes(observe);
+    threads.push({id,caseId,first,second,by:origin.by,title:RondoRuins.finds[index][0],found,
+      spotId:journal||!snsRouteOpen(spotId)?null:spotId,observe,journal,
+      text:found?answer:journal?'二か所で見たもの、手帖で見比べてみよう。':next?hint:''});
+  }
+  return threads;
+}
 function snsPersonalPostSubject(ref, img, publishing) {
   if (!ref || typeof ref.id !== 'string') return null;
+  if(ref.kind==='course'&&typeof ShintoNotice!=='undefined')return ShintoNotice.subject(ref,img,publishing);
+  if(ref.kind==='parade'&&typeof StableParadeUI!=='undefined')return StableParadeUI.subject(ref,img,publishing);
+  if(ref.kind==='field'&&typeof ScoutField!=='undefined')return ScoutField.subject(ref,img,publishing);
+  if(ref.kind==='rondo'&&img===SNS_RONDO_ART&&typeof RondoRuins!=='undefined'){
+    const i=RondoRuins.sheetIndex(ref.id);
+    if(i>=0&&(!publishing||snsRondoPages().some(c=>c.ref.id===ref.id)))
+      return {kind:'rondo',id:ref.id,name:RondoRuins.finds[i][0]};
+  }
   if (ref.kind === 'outfit' && typeof OUTFITS !== 'undefined') {
     const outfit = OUTFITS.find(o => o.id === ref.id);
     if (outfit && outfitImg(outfit.id) === img && (!publishing || (currentOutfitId() === outfit.id && outfitOwned(outfit))))
@@ -574,6 +651,10 @@ function snsWaterQuestions() {
   return [water, {...bottles, say:next[2], label:next[0] === 'kirimina' ? '霧港で、帰り荷を見てみる' : '壺小路で、工房の棚を見てみる', spotId:next[0]}];
 }
 function snsFieldReply(subject, place) {
+  if(subject?.kind==='course'&&typeof ShintoNotice!=='undefined')return ShintoNotice.reply(subject);
+  if(subject?.kind==='parade'&&typeof StableParadeUI!=='undefined')return StableParadeUI.reply(subject);
+  if(subject?.kind==='field'&&typeof ScoutField!=='undefined')return ScoutField.reply(subject.id);
+  if(subject?.kind==='rondo')return snsRondoReply(subject);
   let reply, route;
   if (subject?.kind === 'outfit') {
     route = 'cloth'; reply = {by:'夜市の繕い屋',ic:'🧵',back:'「' + subject.name + '」を載せたんだね。私は布を見ると、誰がどこを直して長く着たかが気になるの。'};
@@ -618,6 +699,9 @@ function myPostReplies(post) {
 }
 function addMyPost(text, img, ref) {
   var s = snsData();
+  const backed=ref?.kind==='parade'||ref?.kind==='course';
+  if(backed&&!snsPersonalPostSubject(ref,img,true))return null;
+  const original=backed&&{myPosts:s.myPosts.map(p=>({...p})),myPostSerial:s.myPostSerial,postCount:s.postCount};
   _snsSeparateDuplicatePosts(s);
   var day = _snsDay();
   var post = { id: _snsNextPostId(s, day), text: String(text || "").slice(0, 140), img: img || SNS_CAMERA[0].img, day: day };
@@ -630,7 +714,9 @@ function addMyPost(text, img, ref) {
   s.myPosts.push(post);
   if (s.myPosts.length > 40) s.myPosts = s.myPosts.slice(-40);   // 上限
   s.postCount = (s.postCount || 0) + 1;   // ★2026-12-11 通算の投稿数（上限40で切れない）
-  _snsSave();
+  if(backed){
+    if(!saveGame()){Object.assign(s,original);return null}
+  }else _snsSave();
   // ★2026-12-11 投稿に世界が反応する（event_registry の onSnsPost）。投稿の確定を先に描かせてから鳴らす。
   try { var _pc = s.postCount; setTimeout(function () { if (typeof runEventHooks === "function") runEventHooks("onSnsPost", { post: post, totalPosts: _pc }); }, 600); } catch (e) {}
   return post;

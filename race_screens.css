@@ -686,3 +686,18 @@ body:has(#app .rs-hero) .s4-embers { display: none; }
 .navpop-ic .gi-rankbadge { width: 46px; height: 46px; }
 .mushin-got-ic .gi { width: 56px; height: 56px; }
 .hs-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ff7a6b; box-shadow: 0 0 0 3px rgba(255,122,107,.18); vertical-align: .05em; }
+
+#app details.rj-watch{padding:7px 12px}
+#app .rj-watch summary{cursor:pointer;display:flex;align-items:center;gap:9px;font-size:14px;font-weight:700}
+#app .rj-watch summary:after{margin-left:auto;content:"＋"}
+#app .rj-watch[open] summary:after{content:"−"}
+#app .rj-watch summary img{width:51px;height:40px;object-fit:contain}
+#app .rj-watch-actions button{flex:1;padding:6px 4px}
+#app .rj-replay{display:block;min-height:42px;margin:6px 0;width:100%;font:bold 13px/1.45 sans-serif;color:#d2f3fa;background:#164b60;border-radius:10px;border:1px solid #4ea2b3}
+#app .id-case .rj-watch-routes{padding:10px 4%;color:#45311a;background:#efe7cd}
+#app .id-case .rj-watch-routes p{font-size:14px}
+#app .id-case .rj-watch-routes button{flex:1;font-size:13px;color:#f5efd9;background:#245154;padding:7px 5px}
+
+#app .rb-head .rj-jump{margin:-4px 0 -4px auto;flex:none;padding:5px 9px;color:#d0f6ff;background:#144659;border:1px solid #398599;border-radius:9px;font:700 12px/1.4 sans-serif;min-height:35px;cursor:pointer}
+#app .rb-head .rb-kakutei{flex:none}
+#app .rj-result:focus-within{outline:2px solid #89ced7}

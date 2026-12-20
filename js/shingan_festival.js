@@ -3,9 +3,9 @@
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(
     require("./shingan_economy_lab.js"), require("./shingan_prototype_engine.js"),
-    require("./shingan_trial_bridge.js"), require("./island_discovery.js"), require("./shingan_recovery.js"), require("./island_life_loop.js"), require("./island_care.js"));
-  else root.ShinganFestival = factory(root.ShinganEconomyLab, root.ShinganPrototype, root.ShinganTrialBridge, root.IslandDiscovery, root.ShinganRecovery, root.IslandLifeLoop, root.IslandCare);
-})(typeof globalThis === "object" ?globalThis :this, function (settlement, original, bridge, discovery, recovery, life, care) {
+    require("./shingan_trial_bridge.js"), require("./island_discovery.js"), require("./shingan_recovery.js"), require("./island_life_loop.js"), require("./island_care.js"), require("./shingan_race.js").shinganRun);
+  else root.ShinganFestival = factory(root.ShinganEconomyLab, root.ShinganPrototype, root.ShinganTrialBridge, root.IslandDiscovery, root.ShinganRecovery, root.IslandLifeLoop, root.IslandCare, root.shinganRun);
+})(typeof globalThis === "object" ?globalThis :this, function (settlement, original, bridge, discovery, recovery, life, care, simulate) {
   "use strict";
   const copy = x => JSON.parse(JSON.stringify(x));
   const money = n => Math.round(n * 100) / 100;
@@ -71,7 +71,9 @@
         && p.meals?.eaten?.[e.experience.id] === true && e.completedRace <= (p.completedRaces || 0))
       .sort((a, b) => Number(b.id.slice(7)) - Number(a.id.slice(7))) : [];
     const mealConversation = meals.length ? copy(meals[0]) : null;
-    return {facilities,scouted:taken.scouted,notes:taken.readingNotes.filter(n=>n.completedRace<=(p.completedRaces||0)),
+    const posts=Array.isArray(p.sns?.myPosts)?p.sns.myPosts:[];
+    const posted=kind=>posts.some(post=>post?.source?.version===1&&post.source.kind===kind);
+    return {walk:{food:posted("gourmet"),photo:posted("photo"),callout:p.shingan?.festival?.story?.callout||null,name:typeof p.kurashi?.finaleWalk==="string"?p.kurashi.finaleWalk.slice(0,48):"",broadcast:!!p.makuraPostMemory?.text,race:Number.isSafeInteger(p.epilogue?.firstEvening)&&p.completedRaces>p.epilogue.firstEvening},facilities,scouted:taken.scouted,notes:taken.readingNotes.filter(n=>n.completedRace<=(p.completedRaces||0)),
       discoveries:taken.discoveries,lifeMemory:taken.lifeMemory,mealConversation,care:care.capture(p),sources};
   }
   function legacyRecord(player) {
@@ -149,7 +151,8 @@
   function view(record) {
     const e=record.active;
     const common={version:2,eventId:e?.id || null,revision:record.revision,legacy:record.legacy,history:record.history.map(book=>book.receipt),
-      published:!!e?.receipt,lastResult:e?.receipt || null,recoveryRequired:e?.rules===2,desks,oracle:e ? catalog.find(d=>d.id===e.field.oracleId) : null};
+      published:!!e?.receipt,lastResult:e?.receipt || null,rules:e?.rules,seasonal:[2,3].includes(e?.rules),desks,oracle:e?.field ? catalog.find(d=>d.id===e.field.oracleId) : null};
+    if (e?.rules===3) return copy({...common,...e.snapshot,dragons:catalog,training:e.training,attempts:e.attempts});
     if (!e) return copy({...common,facilities:[],sources:[],notes:[],discoveries:[],lifeMemory:null,dragons:[]});
     const {title,condition,fit}=e.field.course, s=e.snapshot;
     return copy({...common,...s,course:{title,condition},meeting:e.field.meeting,plan:e.plan,
@@ -181,10 +184,19 @@
     const dock=capacity("infra",holiday ? 16:10,2), seats=capacity("race",52,3), water=capacity("public",16,2);
     const tours=Math.min(s.scouted.length,capacity("dragon",0,1));
     const localDemand=(holiday ? 22:18)+tours;
-    const locals=Math.min(localDemand,water+tours,seats-20), visitors=Math.min(visitorDemand,dock,seats-20-locals);
+    // 消灯前の二開催だけの客足。券種・予算・価格・抽選・精算は従来通り。
+    // 島の整備と、油を届けた場所によって戻ってくる顔ぶれが変わる。
+    const quiet=e.market && e.lamp;
+    const regulars=quiet ? 8 : 20;
+    const willingness=quiet ? (holiday?4:8)+tours+(e.lamp==="stall"?2:0)
+      +Math.floor(levels.public/2)+(fieldWork==="public"?2:0) : localDemand;
+    const arrivals=quiet ? (holiday?2:4)+Math.floor(levels.infra/2)+(e.lamp==="pier"?2:0)
+      +(fieldWork==="infra"?2:0)+(source?.kind==="kiko"?3:0) : visitorDemand;
+    const locals=Math.min(localDemand,willingness,water+tours,seats-regulars);
+    const visitors=Math.min(visitorDemand,arrivals,dock,seats-regulars-locals);
     const schedule=desk==="win" ? [[8,0,0],[6,0,0],[4,0,0]] : desk==="place" ?
       [[8,0,0],[3,4,0],holiday?[2,2,0]:[2,6,0]] : [[8,0,0],[2,3,3],holiday?[1,2,6]:[1,4,4]];
-    const segments=[[20,20,"faithful","予言を信じる常連"],[locals,localDemand,"locals","推しのいる島の客"],[visitors,visitorDemand,"visitors","船で訪ねる比較客"]]
+    const segments=[[regulars,20,"faithful",quiet?"単勝を買う常連":"予言を信じる常連"],[locals,localDemand,"locals","推しのいる島の客"],[visitors,visitorDemand,"visitors","船で訪ねる比較客"]]
       .map(([count,potential,id,label],i)=>{
         const [win,place,wide]=schedule[i].map(n=>n*count);
         return {count,potential,away:potential-count,id,label,budgetPerPerson:10,budget:count*10,win,place,wide,shopping:0,unspent:count*10-win-place-wide};
@@ -211,8 +223,23 @@
         directed[type]+=follow; spread(type,list,g[type]-follow,i*3);
       }
     });
+    // 小開催の複勝。票の総数・客別の財布・精算式はそのまま。
+    // 神眼の一頭を買う客、記事に乗る客、自分で探す客を別々に数える。
+    if (e.market && e.plan.place) {
+      // 本当に全員が従う前の二日。払戻率80%で予言の単勝が約1.1倍になる支持率。
+      const sales=segments.reduce((n,g)=>n+g.win,0),backed=Math.round(sales*8/11);
+      bets.win[e.field.oracleId]=backed;
+      spread("win",ids.filter(id=>id!==e.field.oracleId),sales-backed,0);
+      const total=segments.reduce((n,g)=>n+g.place,0);
+      const believers=Math.floor(total*.54);
+      directed.place=Math.floor(total*(e.plan.reach==="pier" ? .15 : .05));
+      bets.place=blank(ids);
+      bets.place[e.field.oracleId]=believers;
+      bets.place[e.plan.place]=directed.place;
+      spread("place",ids.filter(id=>id!==e.field.oracleId),total-believers-directed.place,0);
+    }
     const facts={infra:"船の定員 "+dock+"人。島外の希望者 "+visitorDemand+"人。",
-      race:"会場 "+seats+"席。実来場 "+(20+locals+visitors)+"人。",public:"島民の基本滞在枠 "+water+"人。"+(waterCare?"手入れした運び架は、雨の朝市の地元納入に使う。":""),
+      race:"会場 "+seats+"席。実来場 "+(regulars+locals+visitors)+"人。",public:"島民の基本滞在枠 "+water+"人。"+(waterCare?"手入れした運び架は、雨の朝市の地元納入に使う。":""),
       dragon:"実取材と竜の施設に基づく見学枠 "+tours+"人。",commerce:"売場は "+stalls+"品まで受付。実売 "+sold+"品。",
       industry:"搬入可能 "+stock+"品。原価は実売1品につき0.5コイン。"};
     return {bets,directed,segments,commerce,cost:desks.find(d=>d.id===desk).cost,
@@ -286,12 +313,15 @@
   // The first festival and all earlier attempts belong to the same books.
   // No dividend, unused visitor budget, or hypothetical baseline is spendable.
   function seasonView(books,e,rows,snapshot) {
-    const opening=recovery.opening([...books.map(book=>book.receipt),e.receipt]);
+    const days=e.rules===3 ? e.markets.map((item,day)=>marketReceipt(item,e.island?item.day:day)) : [e.receipt];
+    if(e.rules===3 && (e.island||e.markets[0]?.lamp))days.unshift(dusk());
+    if(e.rules===3 && e.receipt?.success)days.push(e.receipt.other);
+    const opening=recovery.opening([...books.map(book=>book.receipt),...days]);
     return recovery.view(opening,rows,snapshot);
   }
   function recoveryView(record,snapshot) {
     const e=record.active;
-    if(e?.rules!==2 || !e.receipt?.success) return {required:false,complete:false};
+    if(![2,3].includes(e?.rules) || !e.receipt?.success) return {required:false,complete:false};
     return copy(seasonView(record.history,e,e.recoveryPeriods.map(p=>p.receipt),snapshot || e.snapshot));
   }
   function quoteRecovery(record,plan,snapshot) {
@@ -306,7 +336,7 @@
       const meeting=meetings.find(m=>m.id===v.meeting);
       for(const first of ids) {
         const projected={snapshot:s,field:{meeting,oracleId:first},plan:{desk:plan.desk,place:null,wide:[null,null],sourceId:null}};
-        const b=operations(projected,plan.desk,true);
+        const b=operations(projected,plan.desk,e.rules!==3);
         locals=b.segments[1].count; visitors=b.segments[2].count;
         away=b.segments.reduce((sum,g)=>sum+g.away,0);
         for(const second of ids) for(const third of ids) {
@@ -329,11 +359,11 @@
       const field=draw((e.drawSeed^0x79b92341)>>>0,v.period);
       field.meeting=meetings.find(m=>m.id===v.meeting);
       const projected={snapshot:s,field,plan:{desk:plan.desk,place:null,wide:[null,null],sourceId:null}};
-      const b=operations(projected,plan.desk,true), a=account(b,field.order);
+      const b=operations(projected,plan.desk,e.rules!==3), a=account(b,field.order);
       const coin=x=>Math.round(x*1000);
       const pools=Object.fromEntries(Object.entries(a.pools).map(([id,p])=>[id,
         {sales:coin(p.sales),payout:coin(p.payout),houseNet:coin(p.houseNet)}]));
-      race={operatingProfit:coin(a.operatingProfit),order:field.order,oracleId:field.oracleId,meeting:field.meeting.id,
+      race={operatingProfit:coin(a.operatingProfit),order:field.order,oracleId:e.rules===3?null:field.oracleId,meeting:field.meeting.id,
         course:field.course.title,pools,commerceNet:coin(b.commerce.net),cost:coin(b.cost),
         locals:b.segments[1].count,visitors:b.segments[2].count};
     }
@@ -352,10 +382,11 @@
     if (record.sequence!==record.history.length+(record.active ? 1:0)) throw Error("開催の通し番号が一致しません。");
     const books=record.active ? [...record.history,record.active] : record.history;
     for (const [i,e] of books.entries()) {
-      if(![1,2].includes(e.rules) || !Number.isInteger(e.nonce) || e.nonce<0 || e.nonce>4294967295 || e.id!=="festival-"+(i+1)+"-"+e.nonce.toString(36) ||
-        !sameRecord(draw(e.drawSeed,i+1),e.field)) throw Error("開催の抽選記録を照合できません。");
+      if(![1,2,3].includes(e.rules) || !Number.isInteger(e.nonce) || e.nonce<0 || e.nonce>4294967295 || e.id!=="festival-"+(i+1)+"-"+e.nonce.toString(36) ||
+        (e.rules!==3 && !sameRecord(draw(e.drawSeed,i+1),e.field))) throw Error("開催の抽選記録を照合できません。");
       if(i<record.history.length && !e.receipt) throw Error("未発行の過去号です。");
-      if(e.receipt && (issues(e).length || !sameRecord(result(e),e.receipt))) throw Error("発行時の予想と開催会計が一致しません。");
+      if(e.rules===3) verifyTraining(record,e);
+      else if(e.receipt && (issues(e).length || !sameRecord(result(e),e.receipt))) throw Error("発行時の予想と開催会計が一致しません。");
       if(e.rules===1) {
         if(Object.hasOwn(e,"recoveryPeriods")) throw Error("旧号と再建の契約記録が混在しています。");
       } else {
@@ -375,12 +406,266 @@
   }
   function outcome(record) {
     verifySaved(record);
-    if(record.active?.rules===2 && record.active.receipt?.success) {
+    if([2,3].includes(record.active?.rules) && record.active.receipt?.success) {
       const v=recoveryView(record);
-      return copy({...record.active.receipt,daySuccess:true,success:v.complete,
+      return copy({...record.active.receipt,daySuccess:true,success:true,
         recovery:{complete:v.complete,periods:v.history.length,cash:v.cash,debt:v.debt,arrears:v.arrears,reserve:v.reserve}});
     }
     return copy(record.active?.receipt || record.legacy.receipt || null);
   }
-  return {capture,restore,open,view,edit,preview,publish,next,outcome,recoveryView,quoteRecovery,settleRecovery};
+  // 石段から見た夕方。同じ売場、同じ勝者で票の行き先だけを変える。
+  function counter(prophecy) {
+    const e={snapshot:capture({}),field:{meeting:meetings[0],oracleId:"raiou"},plan:{wide:[null,null]}};
+    return {...benchmark(e,prophecy),stakes:operations(e,"win",prophecy).bets.win,dragons:copy(catalog)};
+  }
+  // 全票集中の比較試算とは別に、今夜は売場の客数も減っている。
+  function dusk() {
+    const cost=desks[0].cost;
+    // 11人が8票ずつ。八人がライオウ、三人はまだ自分の推しを選ぶ。
+    const stakes=Object.fromEntries(ids.map(id=>[id,id==="raiou"?64:["goka","souten","fugaku"].includes(id)?8:0]));
+    const win=settlement.settlePool(stakes,["raiou"]);
+    return {dragons:copy(catalog),people:11,stakes,win,cost,operatingProfit:money(win.houseNet-cost)};
+  }
+  function marketReceipt(item,day,desk=item.desk) {
+    return market(item.snapshot,8,day,desk,item.place,item.reach,item.sourceId,item.lamp).receipt;
+  }
+  function market(snapshot,seed,day,desk,place,reach="local",sourceId=null,lamp=null) {
+    if(lamp!==null && !["pier","stall"].includes(lamp))throw Error("灯油の届け先を確認してください。");
+    if (![0,1].includes(day) || !["place","mixed"].includes(desk)) throw Error("小開催の日程と窓口を確認してください。");
+    const field=draw(seed,day+1);
+    field.meeting=meetings[day];
+    if (place && (!ids.includes(place) || place===field.oracleId)) throw Error("予言以外の一頭を選んでください。");
+    if(!["local","pier"].includes(reach) || (sourceId!==null && !snapshot.sources.some(s=>s.id===sourceId))) throw Error("紙面の届け先を確認してください。");
+    const e={snapshot,field,rules:3,market:true,lamp,plan:{desk,place,reach,wide:desk==="mixed" && place?[field.oracleId,place]:[null,null],sourceId,readingId:null}};
+    const b=operations(e,desk,true);
+    return {meeting:copy(field.meeting),course:field.course.title,oracle:field.oracleId,
+      dragons:catalog.map((d,i)=>({...d,fit:field.course.fit[i]})),people:b.segments.reduce((n,s)=>n+s.count,0),
+      directed:b.directed.place,offer:place?settlement.settlePool(b.bets.place,[field.oracleId,place]).odds[place]:null,
+      // 取材前でも見せられる、客の購入予定額と売店の粗利。払戻結果は含めない。
+      budget:{sales:b.segments.reduce((sum,g)=>sum+g.win+g.place+g.wide,0),shopNet:b.commerce.net,
+        oracleOdds:place?settlement.settlePool(b.bets.win,[field.oracleId]).odds[field.oracleId]:null},
+      cost:b.cost,receipt:place?result({...e,id:"market-"+day}):null};
+  }
+  // 決戦の日は一つの開催費と一人一つの財布。神兎の単勝と、別組の複勝を別々に精算。
+  // 島祭の組を固定し、枠に別の八頭を割り当てる。通常戦には出走を挿入しない。
+  const localIds=["rubel","gando","seram","miruka","rosso","baran","momu","raika"];
+  function otherRace(snapshot,tip,reach="local") {
+    const field=draw(16,1);
+    field.meeting=meetings[0];
+    const local=id=>localIds[ids.indexOf(id)];
+    const vendor="rosso",visitor="gando"; // 取材記事を読んだ二人の購入。発走前の画面から同一。
+    if ((tip && !localIds.includes(tip)) || !["local","pier"].includes(reach)) throw Error("別組の出走表を確認してください。");
+    const e={snapshot,field,plan:{desk:"place",place:null,wide:[null,null],sourceId:null}};
+    const b=operations(e,"place",false);
+    const main=b.segments.reduce((s,g)=>s+g.win,0),total=b.segments.reduce((s,g)=>s+g.place,0);
+    const directed=Math.floor(total*(reach==="pier" ? .15 : .05));
+    const choices=localIds.map((id,i)=>({id,fit:field.course.fit[i]}));
+    const view={course:field.course.title,condition:field.course.condition,choices,directed,vendor,visitor};
+    if(!tip)return view;
+    // 全八頭の取材記事を読む客と、ミミの見出しに乗る客。各枠にまず一人ずつ。
+    const stake=Object.fromEntries(localIds.map((id,i)=>[id,Math.floor((total-directed)/8)+(i<(total-directed)%8?1:0)+(id===tip?directed:0)]));
+    const order=field.order.map(local),pool=settlement.settlePool(stake,order.slice(0,2));
+    const hit=order.slice(0,2).includes(tip);
+    const receipt={tip,reach,hit,order,stake,pool,vendor,visitor,main,segments:b.segments,commerce:b.commerce,cost:b.cost,
+      // 神兎の勝負不成立時のみ決算。試走・未決着の挑戦で収支を重ねない。
+      operatingProfit:money(pool.houseNet+b.commerce.net-b.cost)};
+    return {...view,receipt};
+  }
+
+  // 島祭の号外。申込のあった席だけを動かす。通常の竜券・抽選・払戻は使わない。
+  // v1 is immutable once printed. Older editions without an issue keep their original receipt.
+  function readership(snapshot,markets) {
+    const b=otherRace(snapshot,"rubel").receipt;
+    const [regular,local,ship]=b.segments;
+    const hits=[]; markets.forEach((m,i)=>{hits[m.day??i]=marketReceipt(m,m.day??i).predictions.some(p=>p.hit&&p.directedStake>0);});
+    const hasType=k=>snapshot.sources.some(s=>s.kind===k);
+    const m=snapshot.mealConversation?.experience?.name;
+    const visit=snapshot.walk?.name;
+    const groups=[
+      ["stall","朝市の店主",Math.floor(local.place/2),[
+        snapshot.walk?.food&&"Pyogramの食レポ",hits[0]&&"朝市で当たった予想",
+        m&&("一緒に食べた"+m),snapshot.care?.waterCarrier?.cost===300&&"水番の運び架"]],
+      ["pier","船の客",Math.floor(ship.place/2),[
+        snapshot.walk?.photo&&"Pyogramの写真",hits[1]&&"連絡船の日の的中",
+        hasType("kiko")&&snapshot.sources.find(s=>s.kind==="kiko").label,hasType("project")&&snapshot.sources.find(s=>s.kind==="project").label]],
+      ["flag","坂の旗の仲間",Math.floor(regular.win/4),[
+        snapshot.notes.length&&snapshot.notes[0].raceName,visit&&("セレスティアと歩いた"+visit),
+        snapshot.walk?.broadcast&&"マクラと読んだ投稿の反響",snapshot.walk?.race&&"第５話のあとに走ったレース"]]
+    ];
+    return groups.map(([id,name,cap,raw])=>{
+      const reasons=raw.filter(Boolean);
+      if(snapshot.walk?.callout===id)reasons.push("Pyogramで仲間を誘ってくれた人");
+      // Low-history route: every group is accessible. Existing contacts take up the remaining seats.
+      const count=Math.min(cap,Math.floor(cap*.80)+Math.min(5,3*(reasons.length-Number(snapshot.walk?.callout===id)))+(snapshot.walk?.callout===id?5:0));
+      return {id,name,cap,count,reasons};
+    });
+  }
+  function issuePlan(snapshot,markets,issue){
+    const groups=readership(snapshot,markets);
+    const edition=issue?.version===2;
+    if((!edition&&issue?.version!==1)||!Array.isArray(issue.pages)||issue.pages.length!==2||
+      issue.pages[0]?.at===issue.pages[1]?.at||(!edition&&issue.pages[0]?.pick===issue.pages[1]?.pick))
+      throw Error("号外を届ける二か所を確認してください。");
+    if(edition&&(issue.report!==1||!Number.isInteger(issue.reserved)||issue.reserved<0||issue.reserved>18))
+      throw Error("号外の予約部数を確認してください。");
+    if(edition&&issue.returning!==undefined&&!groups.every(g=>Number.isSafeInteger(issue.returning?.[g.id])&&issue.returning[g.id]>=0))
+      throw Error("三日間の予想会の記録を確認してください。");
+    const base=otherRace(snapshot,"rubel").receipt;
+    const segments=base.segments;
+    // Half the local and ferry place allocations are reservations, released if not used.
+    [1,2].forEach((j,i)=>{segments[j].place-=groups[i].cap; segments[j].unspent+=groups[i].cap;});
+    const readers=issue.pages.map(({pick,at,mode})=>{
+      const g=groups.find(x=>x.id===at);
+      if(!g||!localIds.includes(pick)||!["talk","live"].includes(mode))throw Error("号外を確かめてください。");
+      const seg=segments[{stall:1,pier:2,flag:0}[at]];
+      const count=mode==="live"?g.count:Math.floor(g.count*.9);
+      if(at==="flag")seg.win-=count;
+      else seg.unspent-=count;
+      seg.place+=count;
+      const directed=mode==="live"?Math.ceil(count*.9):Math.ceil(count*.25);
+      if(edition&&issue.returning){
+        // 約束して戻った客の票は、各会場がすでに確保した予算の範囲内で動かす。
+        const familiar=Math.min(count-directed,issue.returning[at]);
+        return {...g,pick,mode,count,familiar,directed:directed+familiar};
+      }
+      return {...g,pick,mode,count,directed};
+    });
+    // 号外の上映会に立ち寄る常連。既に売れた分には触れず、残った品と客の残金だけを使う。
+    // 旧号には showing がない。旧号の控えを再計算しても値と項目を変えない。
+    if(issue.report===1 && issue.showing===true){
+      const regular=segments[0],shop=base.commerce;
+      const orders=Math.min(regular.count,regular.unspent,shop.stock-shop.units,shop.stalls-shop.units);
+      regular.shopping+=orders;
+      regular.unspent-=orders;
+      shop.sales+=orders;shop.units+=orders;shop.cost+=orders/2;shop.net+=orders/2;
+    }
+    const total=segments.reduce((s,g)=>s+g.place,0),main=segments.reduce((s,g)=>s+g.win,0);
+    let free=total-readers[0].directed-readers[1].directed;
+    // 取材編の新しい号外だけ。予約をした読者は既に予算を持つ客。
+    // 既存の自由票から最大一部一票を移す。二人の読みが重なる時は同じプールに集まる。
+    if(edition){
+      const count=Math.min(free,issue.reserved);
+      const [a,b]=readers;
+      const lead=a.mode===b.mode?Math.ceil(count/2):a.mode==="live"?count:0;
+      a.reserved=lead;b.reserved=count-lead;
+      a.directed+=a.reserved;b.directed+=b.reserved;
+      free-=count;
+    }
+    // Both broadcasts go out on the same feed. Some of the existing audience switch
+    // their votes to the two headlines. No new wallets or sales are created.
+    const shared=readers.every(g=>g.mode==="live")?Math.floor(free*.60):0;
+    readers[0].directed+=Math.ceil(shared/2);
+    readers[1].directed+=Math.floor(shared/2);
+    free-=shared;
+    const stake=Object.fromEntries(localIds.map((id,j)=>[id,Math.floor(free/8)+(j<free%8?1:0)]));
+    for(const g of readers)stake[g.pick]+=g.directed;
+    // Public information only. Evaluate all possible pairs. The chosen runner need not be among them.
+    const outcomes=[];
+    for(let i=0;i<localIds.length;i++)for(let j=i+1;j<localIds.length;j++){
+      const wins=[localIds[i],localIds[j]];
+      const pool=settlement.settlePool(stake,wins);
+      outcomes.push({wins,pool,net:money(pool.houseNet+base.commerce.net-base.cost)});
+    }
+    for(const g of readers){
+      const pay=outcomes.filter(x=>x.wins.includes(g.pick)).map(x=>x.pool.odds[g.pick]);
+      g.min=Math.min(...pay);g.max=Math.max(...pay);
+    }
+    return {readers,main,total,stake,segments,free,shared,commerce:base.commerce,cost:base.cost,
+      floor:Math.min(...outcomes.map(x=>x.net)),ceiling:Math.max(...outcomes.map(x=>x.net))};
+  }
+  function settleIssue(e) {
+    const plan=issuePlan(e.snapshot,e.markets,e.issue);
+    const old=otherRace(e.snapshot,e.tip,e.reach).receipt;
+    const pool=settlement.settlePool(plan.stake,old.order.slice(0,2));
+    const readers=plan.readers.map(g=>({...g,rate:pool.odds[g.pick]||0}));
+    const operatingProfit=money(pool.houseNet+plan.commerce.net-plan.cost);
+    return {...old,...plan,pool,readers,operatingProfit,
+      supported:readers.some(g=>g.rate>1),sustainable:operatingProfit>=0};
+  }
+  // 撮った走りと記事は同じまま、届け方だけを替えた三通りの編集後記。発走前は開けない。
+  function reviewIssue(e){
+    if(!e?.receipt?.other?.readers||e.issue?.version!==2)throw Error("発行済みの号外と払戻を確認してください。");
+    const source=e.issue;
+    const current=source.showing?"screen":source.pages[0].mode==="live"?"lead":"flag";
+    return ["screen","lead","flag"].map(mode=>{
+      const pages=source.pages.map((p,i)=>({...p,mode:mode===(i===0?"lead":"flag")?"live":"talk"}));
+      const issue={...source,pages,showing:mode==="screen"};
+      const {readers}=mode===current?e.receipt.other:settleIssue({...e,issue});
+      const tips=readers.reduce((v,g)=>v+g.directed,0);
+      const hits=readers.reduce((v,g)=>v+(g.rate>0?g.directed:0),0);
+      return {mode,chosen:mode===current,tips,hits,paid:readers.map(g=>g.rate)};
+    });
+  }
+  function lockIssue(record,snapshot,issue,training,kind){
+    const e=record.active;
+    if(!e||e.rules!==3||e.receipt||!ids.every(id=>snapshot.scouted.includes(id)))throw Error("出走登録を確かめてください。");
+    issuePlan(snapshot,e.markets,issue);
+    return train({...record,active:{...e,issue:copy(issue),snapshot:copy(snapshot),tip:issue.pages[0].pick,
+      reach:issue.pages[0].at==="pier"?"pier":"local"}},training,kind);
+  }
+
+  function trial(training) {
+    if (!training || Object.keys(training).length!==ids.length || ids.some(id=>{
+      const row=training[id];
+      return !Array.isArray(row) || row.length!==5 || row.some(n=>!Number.isInteger(n) || n<0 || n>100);
+    })) throw Error("八頭の練習記録を確認してください。");
+    return simulate(training);
+  }
+  function trainingResult(training,kind,e) {
+    if (!["tan","fuku","wide"].includes(kind)) throw Error("ミミの予想欄を確認してください。");
+    const run=trial(training);
+    if(e.issue) {
+      const other=settleIssue(e);
+      // 新しい取材編では二人の決着と営業成績を分ける。過去に発行済みの号は旧式のまま照合。
+      if(e.issue.report===1)return {provenance:"island-report-v1",kind,draw:run.clear,
+        success:run.clear,other,order:run.rows.map(d=>d.id),times:run.rows.map(d=>d.time)};
+      return {provenance:"island-issue-v1",kind,draw:run.clear,
+        success:run.clear&&other.supported&&other.sustainable,other,
+        order:run.rows.map(d=>d.id),times:run.rows.map(d=>d.time)};
+    }
+    return {provenance:"training-v3",success:run.clear,kind,
+      other:otherRace(e.snapshot,e.tip,e.reach).receipt,
+      order:run.rows.map(d=>d.id),times:run.rows.map(d=>d.time)};
+  }
+  function challenge(record,snapshot,seed,training) {
+    if (record.active || record.legacy.receipt?.success || record.legacy.legacyCleared ||
+        record.story?.step!=="ready" || ids.some(id=>!snapshot.scouted.includes(id))) throw Error("八頭と島の準備を確かめてください。");
+    const {drawSeed,nonce}=seed;
+    const active={rules:3,id:"festival-"+(record.sequence+1)+"-"+nonce.toString(36),nonce,drawSeed,
+      snapshot:copy(snapshot),...(record.story.island?{island:1}:{}),markets:copy(record.story.markets),tip:record.story.tip,reach:record.story.delivery||"local",training:copy(training),attempts:[],receipt:null,recoveryPeriods:[]};
+    const next={...record,sequence:record.sequence+1,revision:record.revision+1,active};
+    verifySaved(next);
+    return next;
+  }
+  function train(record,training,kind) {
+    const e=record.active;
+    if (e?.rules!==3 || e.receipt) throw Error("挑戦の記録を開き直してください。");
+    trial(training);
+    const receipt=kind ? trainingResult(training,kind,e) : null;
+    return {...record,revision:record.revision+1,active:{...e,training:copy(training),receipt}};
+  }
+  function retry(record) {
+    const e=record.active;
+    if (e?.rules!==3 || !e.receipt || e.receipt.success) throw Error("この挑戦は確定しています。");
+    return {...record,revision:record.revision+1,active:{...e,receipt:null,
+      attempts:[...e.attempts,{training:e.training,kind:e.receipt.kind,...(e.issue&&e.receipt.draw?{edition:{snapshot:e.snapshot,tip:e.tip,reach:e.reach,issue:e.issue,markets:e.markets}}:{})}].slice(-20)}};
+  }
+  function verifyTraining(record,e) {
+    if (e!==record.active || !Number.isInteger(e.drawSeed) || e.drawSeed<0 || e.drawSeed>4294967295 ||
+        ids.some(id=>!e.snapshot.scouted.includes(id)) || !Array.isArray(e.attempts) ||
+        e.attempts.some(a=>trainingResult(a.training,a.kind,{...e,issue:null,...a.edition}).success) || (e.receipt && !sameRecord(trainingResult(e.training,e.receipt.kind,e),e.receipt)))
+      throw Error("神眼レースの記録を照合できません。");
+    if(e.issue && (e.issue.pages?.[0]?.pick!==e.tip || !issuePlan(e.snapshot,e.markets,e.issue)))throw Error("掲載した号外を確認してください。");
+    if(!localIds.includes(e.tip)||!["local","pier"].includes(e.reach))throw Error("別組の控えがありません。");
+    trial(e.training);
+    if(e.island===1) {
+      if(e.receipt&&!e.issue||e.markets.length>2||new Set(e.markets.map(x=>x.day)).size!==e.markets.length||
+        e.markets.some(m=>![0,1].includes(m.day)||!marketReceipt(m,m.day)))throw Error("島の予想会の記録を照合できません。");
+      return;
+    }
+    if (e.markets.length!==2) throw Error("島の営業記録が足りません。");
+    if (e.markets.some((item,day)=>!marketReceipt(item,day) || (item.lamp||null)!==(e.markets[0].lamp||null))) throw Error("営業の控えを照合できません。");
+  }
+  return {capture,restore,open,view,edit,preview,publish,next,outcome,recoveryView,quoteRecovery,settleRecovery,
+    counter,dusk,market,marketReceipt,otherRace,readership,issuePlan,reviewIssue,lockIssue,challenge,train,retry};
 });

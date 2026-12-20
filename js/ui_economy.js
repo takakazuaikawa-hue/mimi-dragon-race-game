@@ -76,13 +76,13 @@ function renderEconomy() {
   app.appendChild(_h2);
   app.appendChild(el("div", "as-hint2", "暮らしの資産と、賭場を続けるための帳簿。"));
 
-  if (p.shingan?.festival && typeof ShinganFestival !== "undefined" && typeof ShinganFestival.recoveryView === "function") {
+  if (p.shingan?.festival && getStoryFlag("gameCleared") && typeof ShinganFestival !== "undefined" && typeof ShinganFestival.recoveryView === "function") {
     try {
       const recovery = ShinganFestival.recoveryView(ShinganFestival.restore(p));
       if (recovery.required) {
         const business = el("button", "card isl-entry");
         business.innerHTML = '<span class="isl-entry-ic">' + gi("compass") + '</span><span class="isl-entry-tx"><b>' +
-          (recovery.complete ? "島の営業を立て直した記録" : "次の営業と受渡しを決める") + '</b><small>営業現金 ' +
+          (recovery.complete ? "島の営業を立て直した記録" : "島祭をまた開く・四季の営業") + '</b><small>営業現金 ' +
           _ecoNum(recovery.cash) + ' ／ 借入・未払 ' + _ecoNum(recovery.debt + recovery.arrears) + 'コイン</small></span><span class="isl-entry-go">›</span>';
         business.onclick = () => renderShinganRace(); app.appendChild(business);
       }
@@ -132,7 +132,7 @@ function renderEconomy() {
       const _dv = (typeof islandDevTotal === "function") ? islandDevTotal() + "/" + islandDevMax() : "";
       bd.className = "card isl-entry isl-entry--zones";
       bd.innerHTML = `<span class="isl-entry-ic">${gi("landmark")}</span><span class="isl-entry-tx"><b>島づくり</b>` +
-        `<small>${_tn}　発展度 ${_dv}　・　富を注いで絶滅を押し戻す</small></span><span class="isl-entry-go">›</span>` + _ecoZoneMap(false);
+        `<small>${_tn}　発展度 ${_dv}　・　船や店を整えて島祭に備える</small></span><span class="isl-entry-go">›</span>` + _ecoZoneMap(false);
       bd.onclick = () => renderIslandBuild();
       app.appendChild(bd);
     } else {
@@ -250,34 +250,16 @@ function _finalPrepList() {
   ];
 }
 
-// 終章：絶滅メーター本体（綱引きダイヤル＋？説明＋最終決戦）。ホームのHUDをここへ移設。表示専用。
+// 終章の窓口と取材・島の準備。
 function _ecoExtinctionPanel() {
   if (typeof epSyncOutfits === "function") epSyncOutfits();
-  const e = epData();
-  const dial = epilogueDial().toFixed(2);
-  const prog = epilogueProgress();
-  const zone = (typeof epilogueZone === "function") ? epilogueZone() : "mid";
-  const react = (typeof epilogueDialReaction === "function") ? epilogueDialReaction() : "";
-  const wrap = el("div", "card eco-ext eco-ext--" + zone);
+  const wrap = el("div", "card eco-ext");
   const vista = el("div", "late-vista late-vista--pressure");
-  // 安全域でも決着前の朝は見せない。夜の灯りの強さで押し戻しを表現する。
-  vista.innerHTML = `<img src="images/story/late/island_pressure.webp" alt="星空の下で灯りを守る島" onerror="this.remove()">` +
-    `<span>${e.finalReady ? "積み上げた備えを、本番へ。" : zone === "safe" ? "島の灯りを、明日へつなぐ。" : zone === "doom" ? "それでも、灯りは消さない。" : "この島に、まだ灯りがある。"}</span>`;
+  vista.innerHTML = '<img src="images/story/late/island_pressure.webp" alt="夜の島"><span>島祭の窓口</span>';
   wrap.appendChild(vista);
-  const hud = el("div", "ep-hud ep-hud--" + zone + (react ? " ep-react-" + react : ""));
-  hud.innerHTML =
-    `<div class="ep-hud-top"><span class="ep-hud-ttl">${gi("hourglass")} 絶滅メーター <button class="info-q" title="絶滅メーターって？">？</button></span>` +
-    `<span class="ep-hud-odds">答えの単勝 <b class="ep-dial-num">${dial}</b><span class="ep-dial-x">倍</span></span></div>` +
-    `<div class="ep-dial"><div class="ep-dial-track"><span class="ep-dial-needle" style="left:${prog}%"></span></div>` +
-    `<div class="ep-dial-scale"><span class="ep-tk ep-tk-doom">1.0<small>淘汰</small></span>` +
-    `<span class="ep-tk ep-tk-mid">1.05</span>` +
-    `<span class="ep-tk ep-tk-safe">1.1<small>安全</small></span></div></div>` +
-    `<div class="ep-hud-note">${gi("home")}暮らし・${gi("shirt")}装い・${gi("trophy")}的中が備えを支える。八頭の取材がそろえば、築いた時期を問わず公示へ。島の救済は、本番の予想と会計で確かめる。</div>`;
-  const _q = hud.querySelector(".info-q");
-  if (_q) _q.onclick = (ev) => { ev.stopPropagation(); if (typeof showEpilogueMeterHelp === "function") showEpilogueMeterHelp(); };
-  wrap.appendChild(hud);
-  // I4 決戦の備え：これまでの積み重ねを4つの軸で見せる（カタルシスの提示のみ・最終決戦の発火条件は
-  //   finalReady=メーター0 のまま。ここでゲートはしない）。ラベルは固有名を出さない（R7）。
+  const enter = el("button", "hl-final eco-final", ShinganFinale.label(state.player) + " ▶");
+  enter.onclick = () => renderShinganRace();
+  wrap.appendChild(enter);
   const prep = _finalPrepList();
   const prepDone = prep.filter(function (x) { return x.ok; }).length;
   const pl = el("div", "eco-prep");
@@ -306,18 +288,6 @@ function _ecoExtinctionPanel() {
     };
     trial.appendChild(tryPaper); wrap.appendChild(trial);
   }
-  // ★M3：最終決戦の中身＝神眼レース。メーター押し切り(finalReady) または 総資産10億で解放（shinganUnlocked）。
-  if (e.finalReady || (typeof shinganUnlocked === "function" && shinganUnlocked())) {
-    const fin = el("button", "hl-final eco-final", typeof shinganAllScouted === "function" && !shinganAllScouted()
-      ? gi("paw") + " 決戦の取材名簿を見る ▶" : gi("hourglass") + " 最後の予想紙をつくる ▶");
-    fin.onclick = () => {
-      if (typeof renderShinganRace === "function") renderShinganRace();
-      else showInfoPopup("最後の一面", "<p>決戦の画面を読み込めませんでした。ページを再読み込みしてから、もう一度開いてください。</p>");
-    };
-    wrap.appendChild(fin);
-  }
-  // 初めてメーター詳細を開いた時に一度だけ自動で説明（VN/別ポップ中は次回へ）。
-  if (typeof maybeShowMeterHelpFirstTime === "function") setTimeout(function () { try { maybeShowMeterHelpFirstTime(); } catch (x) {} }, 360);
   return wrap;
 }
 

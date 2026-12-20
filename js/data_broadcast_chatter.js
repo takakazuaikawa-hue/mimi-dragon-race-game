@@ -274,61 +274,61 @@ const BC_CHATTER = [
   { id: "mizu_pun_02", cm: "mizu", topic: "pun", at: "mid", line: "霧が濃いわね。きりがないってこういうことかしら。" },
   { id: "mizu_pun_03", cm: "mizu", topic: "pun", at: "entry", line: "母が今日は辛い煮込みだと言っていたわ。それだけよ。" },
   { id: "mizu_pun_04", cm: "mizu", topic: "pun", at: "mid", line: "屋台の飴が高くて、あたくし飴然としてしまったわ。" },
-  { id: "celestia_dragon_01", cm: "celestia", topic: "dragon", at: "entry", line: "竜の鱗ってね、百年に一度だけ色が深くなるんだよ。ふふ。" },
-  { id: "celestia_dragon_02", cm: "celestia", topic: "dragon", at: "entry", line: "赤翼竜ルベルのご先祖はね、千年前の空を渡ってたんだよ。" },
-  { id: "celestia_dragon_03", cm: "celestia", topic: "dragon", at: "mid", line: "竜って眠るとき、心臓を半分だけ止めるんだよ。器用だよね。" },
-  { id: "celestia_dragon_04", cm: "celestia", topic: "dragon", at: "entry", line: "バランみたいな黒い鱗って、地層のいちばん下の色に似てるんだよ。" },
-  { id: "celestia_dragon_05", cm: "celestia", topic: "dragon", at: "mid", line: "竜の寿命も、星のまたたきくらい。私にはそう見えちゃうんだよね。" },
-  { id: "celestia_dragon_06", cm: "celestia", topic: "dragon", at: "entry", line: "アカネの目ってさ、朝焼けを千回見た子の色をしてるんだよ。" },
-  { id: "celestia_dragon_07", cm: "celestia", topic: "dragon", at: "entry", line: "竜の翼の骨ってね、私たちの指と同じ数だけあるんだよ。ふふ。" },
-  { id: "celestia_dragon_08", cm: "celestia", topic: "dragon", at: "mid", line: "ムラサメの鳴き声って、雨の日だけ低くなるんだよね。不思議。" },
-  { id: "celestia_dragon_09", cm: "celestia", topic: "dragon", at: "mid", line: "竜は千年生きても、名前を忘れないんだよ。律儀だよね。" },
-  { id: "celestia_dragon_10", cm: "celestia", topic: "dragon", at: "mid", line: "ロッソの体温って、溶けた鉄と同じくらいあるんだよ。" },
-  { id: "celestia_course_01", cm: "celestia", topic: "course", at: "entry", region: "グランドクロック地域", line: "この時計塔ね、千年ずっと歯車を回し続けてるんだよ。" },
-  { id: "celestia_course_02", cm: "celestia", topic: "course", at: "mid", region: "ルミナ地域", line: "ルミナの空の色って、潮の満ち引きでちょっとだけ変わるんだよ。" },
-  { id: "celestia_course_03", cm: "celestia", topic: "course", at: "entry", region: "リングロッソ地域", line: "赤と黒の石畳はね、古い誓いの色を写してるんだよ。ふふ。" },
-  { id: "celestia_course_04", cm: "celestia", topic: "course", at: "entry", region: "カルデラ地域", line: "この山の下ではね、百年前の火がまだ眠ってるんだよ。" },
-  { id: "celestia_course_05", cm: "celestia", topic: "course", at: "mid", region: "ミストレイク地域", line: "霧の湖って、千年前の雨をまだ抱えてるんだよね。" },
-  { id: "celestia_course_06", cm: "celestia", topic: "course", at: "mid", region: "ヴェント峡谷地域", line: "峡谷の風はね、地層を削るのに千年かけたんだよ。" },
-  { id: "celestia_course_07", cm: "celestia", topic: "course", at: "entry", region: "ノッテムーンライト地域", line: "月の光って、届くまでにちょっとだけ時間がかかるんだよ。ふふ。" },
-  { id: "celestia_course_08", cm: "celestia", topic: "course", at: "mid", region: "ラパン祭典地域", line: "金の飾りはね、お祭りのたびに一枚ずつ増えるんだよ。" },
-  { id: "celestia_course_09", cm: "celestia", topic: "course", at: "entry", line: "どの走路もね、もとは竜が踏み固めた獣道なんだよ。" },
-  { id: "celestia_course_10", cm: "celestia", topic: "course", at: "mid", line: "石畳のすき間には、百年ぶんの砂が眠ってるんだよ。" },
-  { id: "celestia_island_01", cm: "celestia", topic: "island", at: "entry", line: "この島の名前、山の名前を借りてるんだよ。ふふ。" },
-  { id: "celestia_island_02", cm: "celestia", topic: "island", at: "entry", line: "港の灯りってね、昔は貝殻を並べて作ってたんだよ。" },
-  { id: "celestia_island_03", cm: "celestia", topic: "island", at: "mid", line: "町の井戸はね、島の骨のすき間から水をくんでるんだよ。" },
-  { id: "celestia_island_04", cm: "celestia", topic: "island", at: "entry", line: "島の坂道ってね、竜の背中に合わせて作られてるんだよ。" },
-  { id: "celestia_island_05", cm: "celestia", topic: "island", at: "mid", line: "市場の屋根瓦の色、百年で三回変わったんだよね。" },
-  { id: "celestia_island_06", cm: "celestia", topic: "island", at: "entry", line: "島の南の岬にはね、まだ名前のない岩があるんだよ。" },
-  { id: "celestia_island_07", cm: "celestia", topic: "island", at: "mid", line: "この島、少しずつ沈んでるんだよ。あと一万年は平気だけどね。" },
-  { id: "celestia_history_01", cm: "celestia", topic: "history", at: "entry", line: "この島に人が住みつく前から、竜はここを走ってたんだよ。" },
-  { id: "celestia_history_02", cm: "celestia", topic: "history", at: "entry", line: "最初の走路はね、お祈りのために引いた線だったんだよ。" },
-  { id: "celestia_history_03", cm: "celestia", topic: "history", at: "entry", line: "千年前の島のお年寄りはね、竜の足跡で暦を数えてたんだよ。" },
-  { id: "celestia_history_04", cm: "celestia", topic: "history", at: "mid", line: "大きな噴火が三回あってね、島の形は今のほうが丸いんだよ。" },
-  { id: "celestia_history_05", cm: "celestia", topic: "history", at: "entry", line: "昔の島には橋がなくてね、みんな泳いで渡ってたんだよ。ふふ。" },
-  { id: "celestia_history_06", cm: "celestia", topic: "history", at: "mid", line: "このお祭りの始まりってね、誰も覚えてないんだよ。私もちょっと怪しい。" },
-  { id: "celestia_history_07", cm: "celestia", topic: "history", at: "mid", line: "古い石碑にはね、竜と人が並んで立ってる絵が彫ってあるんだよ。" },
-  { id: "celestia_gourmet_01", cm: "celestia", topic: "gourmet", at: "entry", line: "島の塩はね、千年かけて岩から染み出してきたものなんだよ。" },
-  { id: "celestia_gourmet_02", cm: "celestia", topic: "gourmet", at: "mid", line: "この果物、百年に一度しか実らないんだよ。今日のは違うみたいだけど。" },
-  { id: "celestia_gourmet_03", cm: "celestia", topic: "gourmet", at: "entry", line: "熱いお茶ってね、冷める速さで時間の長さがわかるんだよ。ふふ。" },
-  { id: "celestia_gourmet_04", cm: "celestia", topic: "gourmet", at: "mid", line: "海藻の煮物はね、私いくらでも食べられちゃうんだよ。" },
-  { id: "celestia_gourmet_05", cm: "celestia", topic: "gourmet", at: "entry", line: "島の蜜って、月が出てる夜に採ると澄むんだって。" },
-  { id: "celestia_gourmet_06", cm: "celestia", topic: "gourmet", at: "mid", line: "焼き芋の匂いって、千年前とまるで変わらないんだよね。" },
-  { id: "celestia_gourmet_07", cm: "celestia", topic: "gourmet", at: "mid", line: "冷たい麺をね、ちょっとだけ長めに噛むのが好きなんだ。" },
-  { id: "celestia_life_01", cm: "celestia", topic: "life", at: "mid", line: "私ね、今朝から左の肩がちょっとだけ重いんだよ。ふふ。" },
-  { id: "celestia_life_02", cm: "celestia", topic: "life", at: "entry", line: "星の巡りを数えてたら、朝になっちゃってた。" },
-  { id: "celestia_life_03", cm: "celestia", topic: "life", at: "mid", line: "百年前に借りた本をね、まだ返してないんだよね。" },
-  { id: "celestia_life_04", cm: "celestia", topic: "life", at: "entry", line: "昨日ね、靴ひもが切れちゃったの。千年ぶりだよ。" },
-  { id: "celestia_life_05", cm: "celestia", topic: "life", at: "mid", line: "私の袖ね、風があるとちょっとだけ邪魔なんだよね。" },
-  { id: "celestia_life_06", cm: "celestia", topic: "life", at: "entry", line: "寝るのは短くていいんだ。そのかわり、長く座ってるの。" },
-  { id: "celestia_life_07", cm: "celestia", topic: "life", at: "entry", line: "昔の友だちがね、島を出たきり戻ってこないんだ。まだ待ってるの。" },
+  { id: "celestia_dragon_01", cm: "celestia", topic: "dragon", at: "entry", line: "翼を畳むと鱗の色が変わるんだね。……光のせいか。" },
+  { id: "celestia_dragon_02", dragon: "rubel", cm: "celestia", topic: "dragon", at: "entry", line: "ルベルの赤、あんなに遠くてもわかるんだね。" },
+  { id: "celestia_dragon_03", cm: "celestia", topic: "dragon", at: "mid", line: "眠ってる竜も、夢の中で走るのかな。" },
+  { id: "celestia_dragon_04", dragon: "baran", cm: "celestia", topic: "dragon", at: "entry", line: "ねえ、バランの鱗、黒いところほど光ってない？" },
+  { id: "celestia_dragon_05", cm: "celestia", topic: "dragon", at: "mid", line: "翼の先にまで癖が出るんだね。" },
+  { id: "celestia_dragon_06", dragon: "akane", cm: "celestia", topic: "dragon", at: "entry", line: "アカネ。……ふふ、声に出すと明るい名前だね。" },
+  { id: "celestia_dragon_07", dragon: "poro", cm: "celestia", topic: "dragon", at: "entry", line: "ポロの翼、広げたところを手帖に描くのは大変だね。" },
+  { id: "celestia_dragon_08", dragon: "murasame", cm: "celestia", topic: "dragon", at: "mid", line: "雨の日に呼んでみたい名前だね。ムラサメ。" },
+  { id: "celestia_dragon_09", cm: "celestia", topic: "dragon", at: "mid", line: "自分の竜を呼ぶ時、少し声が高くなるよね。" },
+  { id: "celestia_dragon_10", dragon: "rosso", cm: "celestia", topic: "dragon", at: "mid", line: "ロッソの名前を呼ぶ時、ミミちゃんも声が大きくなるね。" },
+  { id: "celestia_course_01", cm: "celestia", topic: "course", at: "entry", region: "グランドクロック地域", line: "ねえ、あの時計塔の下で待ち合わせてみない？" },
+  { id: "celestia_course_02", cm: "celestia", topic: "course", at: "mid", region: "ルミナ地域", line: "ルミナの空、あなたなら何色の絵の具を使う？" },
+  { id: "celestia_course_03", cm: "celestia", topic: "course", at: "entry", region: "リングロッソ地域", line: "リングロッソの赤って、目を閉じても少し残るよね。" },
+  { id: "celestia_course_04", cm: "celestia", topic: "course", at: "entry", region: "カルデラ地域", line: "カルデラの縁をぐるっと歩いたら、一日かかるかな。" },
+  { id: "celestia_course_05", cm: "celestia", topic: "course", at: "mid", region: "ミストレイク地域", line: "ミストレイク。湖の方から見ると、どんなふうかな。" },
+  { id: "celestia_course_06", cm: "celestia", topic: "course", at: "mid", region: "ヴェント峡谷地域", line: "谷を渡る風、ここまで音が届くよ。" },
+  { id: "celestia_course_07", cm: "celestia", topic: "course", at: "entry", region: "ノッテムーンライト地域", line: "ノッテムーンライト。……ふふ、歌みたいだね。" },
+  { id: "celestia_course_08", cm: "celestia", topic: "course", at: "mid", region: "ラパン祭典地域", line: "ラパンの飾り、あそこにも。……ほんとにお祭りだね。" },
+  { id: "celestia_course_09", cm: "celestia", topic: "course", at: "entry", line: "わたし、一度あの子たちの高さから客席を見たいな。" },
+  { id: "celestia_course_10", cm: "celestia", topic: "course", at: "mid", line: "走路の端っこって、近くで見るとずいぶん広いね。" },
+  { id: "celestia_island_01", cm: "celestia", topic: "island", at: "entry", line: "崑崙島って、船が近づくと山が空を隠すんだね。" },
+  { id: "celestia_island_02", cm: "celestia", topic: "island", at: "entry", line: "霧港の提灯って、波が来ると水の中でほどけるんだね。" },
+  { id: "celestia_island_03", cm: "celestia", topic: "island", at: "mid", line: "町で水をもらったの。あの冷たさ、気持ちよかったな。" },
+  { id: "celestia_island_04", cm: "celestia", topic: "island", at: "entry", line: "ねえ、帰りは屋台のある坂を通ろうよ。遠回り？　知ってる。" },
+  { id: "celestia_island_05", cm: "celestia", topic: "island", at: "mid", line: "市場の人、お釣りを渡すのがすごく速いんだよ。" },
+  { id: "celestia_island_06", cm: "celestia", topic: "island", at: "entry", line: "海を見に行くなら、あなたはどこに行く？" },
+  { id: "celestia_island_07", cm: "celestia", topic: "island", at: "mid", line: "今度は船を見送る側だね。……ちょっと嬉しいな。" },
+  { id: "celestia_history_01", cm: "celestia", topic: "history", at: "entry", line: "ねえ、手帖の最初の一頁、今でも時々開く？" },
+  { id: "celestia_history_02", cm: "celestia", topic: "history", at: "entry", line: "いちばん最初の応援って、どんな声だったんだろう。" },
+  { id: "celestia_history_03", cm: "celestia", topic: "history", at: "entry", line: "一頭の名前を、親子で一緒に呼ぶんだね。" },
+  { id: "celestia_history_04", cm: "celestia", topic: "history", at: "mid", line: "この席の傷、何回ここで応援したらつくのかな。" },
+  { id: "celestia_history_05", cm: "celestia", topic: "history", at: "entry", line: "橋の上で立ち止まると、下からも足音がするの。" },
+  { id: "celestia_history_06", cm: "celestia", topic: "history", at: "mid", line: "お祭りの前の日って、もうお祭りなんだね。" },
+  { id: "celestia_history_07", cm: "celestia", topic: "history", at: "mid", line: "石に残るくらい、何度も同じ場所を通ったんだね。" },
+  { id: "celestia_gourmet_01", cm: "celestia", topic: "gourmet", at: "entry", line: "浜焼き、わたしは端っこがいいな。塩が残ってるところ。" },
+  { id: "celestia_gourmet_02", cm: "celestia", topic: "gourmet", at: "mid", line: "マンゴーが木に生ってるところ、あなたは見たことある？" },
+  { id: "celestia_gourmet_03", cm: "celestia", topic: "gourmet", at: "entry", line: "ミミちゃん、お茶。……ふふ、ふたりとも忘れてた。" },
+  { id: "celestia_gourmet_04", cm: "celestia", topic: "gourmet", at: "mid", line: "あ、あの包み。お昼の分、残してある？" },
+  { id: "celestia_gourmet_05", cm: "celestia", topic: "gourmet", at: "entry", line: "島の蜜、お茶にひとさじだけ入れてみたいな。" },
+  { id: "celestia_gourmet_06", cm: "celestia", topic: "gourmet", at: "mid", line: "……ところでさ。さっきから屋台のいい匂いがするんだけど、あれ何？" },
+  { id: "celestia_gourmet_07", cm: "celestia", topic: "gourmet", at: "mid", line: "麺を食べる時、耳はどうするの？　……器用だね。" },
+  { id: "celestia_life_01", cm: "celestia", topic: "life", at: "mid", line: "わたしの肩、使う？　まだ少し眠そうだよ。" },
+  { id: "celestia_life_02", cm: "celestia", topic: "life", at: "entry", line: "夜の港、見に行こうよ。灯りが水に映るところ。" },
+  { id: "celestia_life_03", cm: "celestia", topic: "life", at: "mid", line: "最後の頁を先に開いちゃうこと、ある？　……あなたも？" },
+  { id: "celestia_life_04", cm: "celestia", topic: "life", at: "entry", line: "歩くの、速いね。……あ、屋台を見つけたんだ。" },
+  { id: "celestia_life_05", cm: "celestia", topic: "life", at: "mid", line: "窓を開けるとね、袖がふくらむの。ほら。" },
+  { id: "celestia_life_06", cm: "celestia", topic: "life", at: "entry", line: "わたし、もう少しここに座っていたいな。" },
+  { id: "celestia_life_07", cm: "celestia", topic: "life", at: "entry", line: "旅先で顔なじみができるの、ちょっとうらやましいな。" },
   { id: "celestia_life_08", cm: "celestia", topic: "life", at: "mid", line: "お湯が沸く音って、いつ聞いてもいいよね。ふふ。" },
-  { id: "celestia_life_09", cm: "celestia", topic: "life", at: "mid", line: "今朝ね、髪を結うのに三回もやり直したんだよ。" },
-  { id: "celestia_life_10", cm: "celestia", topic: "life", at: "entry", line: "島の子たちってね、私を見ると必ず手を振ってくれるんだよ。うれしいよね。" },
-  { id: "celestia_pun_01", cm: "celestia", topic: "pun", at: "mid", line: "竜が立つ。……あれ、私いま何か言っちゃった気がする。ふふ。" },
-  { id: "celestia_pun_02", cm: "celestia", topic: "pun", at: "mid", line: "鱗が光る。光るから、ひかりもの。……違うか。" },
-  { id: "celestia_pun_03", cm: "celestia", topic: "pun", at: "entry", line: "千年を、千年。ふふ。二回言うと長く感じるでしょ？" },
-  { id: "celestia_pun_04", cm: "celestia", topic: "pun", at: "mid", line: "霧が濃い。濃い霧。……私には同じに聞こえるんだけど。" },
+  { id: "celestia_life_09", cm: "celestia", topic: "life", at: "mid", line: "この三つ編み？　ほどくと、少し跡がつくんだよ。" },
+  { id: "celestia_life_10", cm: "celestia", topic: "life", at: "entry", line: "あの子、こっちに手を振ってる。……わたしに？" },
+  { id: "celestia_pun_01", cm: "celestia", topic: "pun", at: "mid", line: "竜に聞かれたよ。……ふふ、褒めててよかったね。" },
+  { id: "celestia_pun_02", cm: "celestia", topic: "pun", at: "mid", line: "あの子、いい脚だね。……うん。屋台に走っていった子。" },
+  { id: "celestia_pun_03", cm: "celestia", topic: "pun", at: "entry", line: "半分こしよう。……あれ、そっちの方が大きいんじゃない？" },
+  { id: "celestia_pun_04", cm: "celestia", topic: "pun", at: "mid", line: "ミミちゃんの耳、実況より半歩早いね。" },
   { id: "unme_dragon_01", cm: "unme", topic: "dragon", at: "mid", line: "竜って寝相が悪いんですって。知らんけど！" },
   { id: "unme_dragon_02", cm: "unme", topic: "dragon", at: "entry", line: "バランは朝が弱いって、ウンメちゃん知ってましたよぉ。" },
   { id: "unme_dragon_03", cm: "unme", topic: "dragon", at: "entry", line: "竜の鱗、爪で弾くといい音がするんですよぉ。たぶん。" },
@@ -457,6 +457,27 @@ function bcChatterLedger() {
   } catch (e) { return { n: 0, used: {}, save: null }; }
 }
 
+// 掲載後、次に担当する解説者が一度だけ絵地図の話をする。台本の雑談枠を使う。
+function bcRondoEntry(who,page){
+  if(!page?.published||!page.wake?.finished||![0,1,2].includes(page.cover))return null;
+  const used=bcChatterLedger().used;
+  const id="rondo_entry_"+who;
+  if(used[id]!=null)return null;
+  const reply={
+    celestia:[
+      page.wake.shoal>1?"ミミちゃん、絵地図の魚、"+page.wake.shoal+"匹。指で追えたよ。":"あの子、絵地図の金の魚のところ、上手に曲がるね。",
+      "ミミちゃん、ほら。あの子の指が、絵地図の橋を跳んだよ。",
+      "絵地図を開いてる子がいるよ。……今日はどっちがポロかな。"
+    ][page.cover],
+    sake:"おい、ミミ。お前の絵地図、子供の指で道んとこだけ擦り切れてるぞ。",
+    makura:"ミミちゃんの絵地図、うちでもやった！　紙舟の方も速いじゃん！",
+    sumika:"ミミ様の絵地図、折り目を伸ばして、大切に持っていらっしゃいましたよ。",
+    mizu:"あの絵地図でひと勝負、ですって。ふふ、あたくしを誘うなんて。",
+    unme:"絵地図の上で指の競走でーす！　女神、もう一回やりたいです！"
+  }[who];
+  return reply?{id,cm:who,topic:"life",at:"entry",line:reply}:null;
+}
+
 // 条件（region / weather / dragon / pace / dist / early / late）がこのレースに合うか
 function bcChatterFits(rec, sit) {
   if (!rec) return false;
@@ -494,6 +515,10 @@ function bcChatterPick(cmKey, at, sit) {
     //   ②未使用の tips は他より先に出す＝各ヒントは早いうちに一度だけ届く
     //   ③一度聞いた tips はほぼ再登場しない（+100000 で実質最後尾。雑談の面白さを主役に戻す）
     if (at === "entry") _bcTipsServedThisRace = false;   // entry は台本1本につき1回＝レースの区切り
+    if(at==="entry"&&sit?.article){
+      const note=bcRondoEntry(cmKey,sit.article);
+      if(note)return note;
+    }
     const pool = BC_CHATTER.filter(r =>
       r.cm === cmKey && r.at === at && bcChatterFits(r, sit) &&
       !(_bcTipsServedThisRace && r.topic === "tips"));

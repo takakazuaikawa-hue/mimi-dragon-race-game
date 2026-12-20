@@ -25,17 +25,27 @@ function dexShow3D(dr) {
   })).then(rig => { if (alive) stop = _dex3dRun(ov, dr, rig, fail); }).catch(() => { if (alive) fail(); });
 }
 
-function _dex3dRun(ov, dr, rig, fail) {
-  const T = window.THREE; if (!T) { fail(); return null; }
-  const cv = ov.querySelector(".dx3-cv");
-  let renderer;
-  try { renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { fail(); return null; }
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  renderer.outputColorSpace = T.SRGBColorSpace;
-  const scene = new T.Scene(), camera = new T.PerspectiveCamera(32, 1, .1, 200);
-  scene.add(new T.HemisphereLight(0xfff0d6, 0x8a8478, 2.2));
-  const sun = new T.DirectionalLight(0xffe4be, 1.6); sun.position.set(-20, 40, 25); scene.add(sun);
-  const textures = [];
+// 図鑑と絵地図で同じ立体の竜を使う。レース用のカメラと描画状態は所有しない。
+function _dexFlap(m,phase,amp){
+      const { bands, coords } = m.wings[0];
+      for (let band = 0; band < bands.length; band++) {
+        const tt = band / (bands.length - 1), wrist = tt * tt * (3 - 2 * tt), wave = phase - .86 * wrist;
+        const swing = wave + .30 * (1 - Math.sin(wave)), recovery = (1 + Math.cos(swing)) * .5;
+        const stroke = amp * (.68 * Math.sin(swing) + .20 * wrist * Math.sin(swing - .92));
+        const flap = .16 + Math.atan(stroke * (.70 + .42 * wrist)), sin = Math.sin(flap), cos = Math.cos(flap);
+        const fold = 1 - amp * .22 * wrist * recovery, incidence = .36 + .17 * (1 - recovery) - .045 * tt;
+        for (const { geo, side } of m.wings) {
+          const attr = geo.attributes.position;
+          for (const i of bands[band]) {
+            const [chord, span] = coords[i], reach = span * 1.15 * fold;
+            const camber = .18 * amp * Math.max(0, reach) * (1 - tt) * (1 - recovery);
+            attr.setXYZ(i, chord - .21 * recovery * amp * span * wrist, reach * sin + camber + chord * incidence, side * reach * cos);
+          }
+        }
+      }
+      for (const { geo } of m.wings) geo.attributes.position.needsUpdate = true;
+}
+function _dexDragonModel(T,scene,textures,dragon,liveRig,closed) {
   function mesh(parent, geo, mat, x = 0, y = 0, z = 0) { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; }
   function texture(canvas) { const tex = new T.CanvasTexture(canvas); tex.colorSpace = T.SRGBColorSpace; textures.push(tex); return tex; }
   function imageMaterial(map) { return new T.MeshBasicMaterial({ map, side: T.DoubleSide, alphaTest: .22 }); }
@@ -45,8 +55,8 @@ function _dex3dRun(ov, dr, rig, fail) {
   const shadows = new T.MeshBasicMaterial({ map: texture(shadowStamp), transparent: true, depthWrite: false });
   // レースの進行（flight）の代わり：歩幅を受け取るだけ・息の色は琥珀
   const flight = { setStride() {}, beat() { return { tint: "amber" }; }, start: 0 };
-  const portraits = (typeof rcLoadRaceFronts === "function") ? rcLoadRaceFronts([dr]) : new Map();
-  let disposed = false, frozenFrame = null;
+  const portraits = (typeof rcLoadRaceFronts === "function") ? rcLoadRaceFronts([dragon]) : new Map();
+
   function createDragon(dr,rig){
     const group=new T.Group();scene.add(group);
     const shadow=mesh(group,new T.CircleGeometry(1,32),shadows,0,.04,0);
@@ -178,8 +188,7 @@ function _dex3dRun(ov, dr, rig, fail) {
     const img=portraits.get(dr.id);
     if(img && RC_CHASE_EYES[dr.id]){
       const attachFace=()=>{
-        if(disposed)return;
-        frozenFrame=null;
+        if(closed())return;
         face=rcChaseHead(T,dr.id,body,img,canvas,rect,b,k,depth,nx,ny,mat,texture);
         rig._profileMuzzle=face.userData.profileMuzzle;
       };
@@ -271,8 +280,24 @@ function _dex3dRun(ov, dr, rig, fail) {
     }
     return {group,body,wings,shadow,footShadows,tailPhase,lungs,heat,outline,legRig,get face(){return face;}};
   }
+  return createDragon(dragon,liveRig);
+}
+
+function _dex3dRun(ov, dr, rig, fail) {
+  const T = window.THREE; if (!T) { fail(); return null; }
+  const cv = ov.querySelector(".dx3-cv");
+  let renderer;
+  try { renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { fail(); return null; }
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(32, 1, .1, 200);
+  scene.add(new T.HemisphereLight(0xfff0d6, 0x8a8478, 2.2));
+  const sun = new T.DirectionalLight(0xffe4be, 1.6); sun.position.set(-20, 40, 25); scene.add(sun);
+  const textures = [];
+  let disposed=false;
+  function texture(canvas) { const tex = new T.CanvasTexture(canvas); tex.colorSpace = T.SRGBColorSpace; textures.push(tex); return tex; }
   let m;
-  try { m = createDragon(dr, rig); } catch (e) { try { console.warn("dex3d", e); } catch (_) {} fail(); return null; }
+  try { m = _dexDragonModel(T,scene,textures,dr,rig,()=>disposed); } catch (e) { try { console.warn("dex3d", e); } catch (_) {} fail(); return null; }
   const ld = ov.querySelector(".dx3-load"); if (ld) ld.remove();
   // 竜の大きさに合わせて、カメラの距離と注視点を決める
   const winged = m.wings.length > 0;
@@ -315,23 +340,7 @@ function _dex3dRun(ov, dr, rig, fail) {
     m.tailPhase.value = reduce ? 0 : t * 1.3;
     if (winged) {
       const phase = reduce ? 1.2 : t * 2.4, amp = .55;
-      const { bands, coords } = m.wings[0];
-      for (let band = 0; band < bands.length; band++) {
-        const tt = band / (bands.length - 1), wrist = tt * tt * (3 - 2 * tt), wave = phase - .86 * wrist;
-        const swing = wave + .30 * (1 - Math.sin(wave)), recovery = (1 + Math.cos(swing)) * .5;
-        const stroke = amp * (.68 * Math.sin(swing) + .20 * wrist * Math.sin(swing - .92));
-        const flap = .16 + Math.atan(stroke * (.70 + .42 * wrist)), sin = Math.sin(flap), cos = Math.cos(flap);
-        const fold = 1 - amp * .22 * wrist * recovery, incidence = .36 + .17 * (1 - recovery) - .045 * tt;
-        for (const { geo, side } of m.wings) {
-          const attr = geo.attributes.position;
-          for (const i of bands[band]) {
-            const [chord, span] = coords[i], reach = span * 1.15 * fold;
-            const camber = .18 * amp * Math.max(0, reach) * (1 - tt) * (1 - recovery);
-            attr.setXYZ(i, chord - .21 * recovery * amp * span * wrist, reach * sin + camber + chord * incidence, side * reach * cos);
-          }
-        }
-      }
-      for (const { geo } of m.wings) geo.attributes.position.needsUpdate = true;
+      _dexFlap(m,phase,amp);
       m.body.position.y = 1.2 + (reduce ? 0 : .12 * Math.sin(phase));
     } else if (m.legRig && typeof rcPoseChaseLegs === "function") {
       _stand(0); m.body.position.y += .9 + (reduce ? 0 : .08 * Math.sin(t * 1.4));   // 立ち姿のまま台座の上にふわり（歩かせると足が地面をすべって見えるため）

@@ -578,6 +578,7 @@ function buildBroadcast(timeline, ctx, opts) {
     region: race.region || "",
     weather: weather ? weather.label : "",
     dragons: (timeline.order || []).slice(),
+    article: opts.article,
     // ★攻略ヒント用の状況（2026-08-02・実機プレイ指摘「実況に当てるための有用なヒントを」）。
     //   ヒントは**その状況のレースでだけ**流す＝雑談が状況に接続していないと浮くため。
     //   値はエンジンの入力そのもの（race_engine.js の paceClassify / race.distance / 区間キー）。
@@ -622,7 +623,8 @@ function buildBroadcast(timeline, ctx, opts) {
   //   ★公正であること：予言は入場時点で分かる情報（人気・脚質）だけで選ぶ。
   //     結果を見てから当たる予言を選んだら、ただのやらせになる。
   const prophecy = (() => {
-    if (!cmt) return null;
+    // セレスティアは観戦に来ている。ほかの解説者と違い、展開を予想して答え合わせをしない。
+    if (!cmt || cmt.key==="celestia") return null;
     const fav = pops[0], rival = pops[1];
     if (!fav) return null;
     if(cmt.key === "mizu"){
@@ -644,8 +646,6 @@ function buildBroadcast(timeline, ctx, opts) {
       sumika:   { target: null,  kind: "frontFades" },
       // 熱で見る → 今日は荒れる、と言う
       makura:   { target: null,  kind: "chaos" },
-      // 俯瞰で見る → 後ろから来た子が主役になる、と言う
-      celestia: { target: null,  kind: "closerWins" },
       // 運で見る → 勘で1頭を名指しする
       unme:     { target: rival || fav, kind: "namedWins" }
     };
@@ -895,7 +895,7 @@ function buildBroadcast(timeline, ctx, opts) {
         dv, "goal");
   }
 
-  // ★予言の答え合わせ。当たれば勝ち誇り、外れれば自爆する。
+  // 見立てを振り返るときも、竜や客席に焦点を戻す。
   //   判定は確定済みの結果を読むだけ（新しい判定は作らない）。
   if (prophecy) {
     const hit = (() => {
@@ -912,8 +912,6 @@ function buildBroadcast(timeline, ctx, opts) {
           })();
         case "chaos":              // 4番人気以下が勝ったか
           return (A.drama && A.drama.popRank >= 4);
-        case "closerWins":         // 後ろから来た竜が勝ったか
-          return (A.drama && A.drama.comeback >= 2);
         case "namedWins":          // 期待した竜が3着以内に来たか
           // ★「勝つ」の断定ではなく「期待できる」なので、判定も甘くする。
           //   1着かどうかで裁くと、解説がプレイヤーの予想と張り合う形になる。
@@ -1086,17 +1084,69 @@ function buildBroadcast(timeline, ctx, opts) {
       const gap=timeline.progressAt(first,p.at)-timeline.progressAt(second,p.at);
       const vars={...p.vars,n1:nameOf(first),n2:nameOf(second),n3:nameOf(third),m:runningMargin(gap)};
       let tpl=p.gapTemplate;
-      if(gap*timeline.distanceMeters>6 && /ぴたり|並走|並んで|離れない|しかない|危ない/.test(tpl)){
+      if(gap*timeline.distanceMeters>6 && /ぴたり|並走|並んで|離れない|しかない|危ない|譲らない/.test(tpl)){
         tpl="{n1}が前。追う{n2}とは{m}です。";
       }
-      p.line=bcFormatLine(tpl,vars);
-      if(!p.line)return;
-      p.lead=first;
+      const known=line=>script.some(row=>row.side===p.side&&row.line===line);
+      for(const choice of [tpl,"{n2}、先頭まで{m}。","先頭{n1}、差は{m}！","{n1}、{n2}、続くのは{n3}。"]){
+        const line=bcFormatLine(choice,vars);
+        if(!line||known(line))continue;
+        p.line=line;p.tpl=choice;p.vars=vars;p.lead=first;break;
+      }
+      if(!p.line||known(p.line))return;
     }
     script.push({tau:p.at,side:p.side,line:p.line,tag:p.tag,hold:p.hold,lead:p.lead,sec:p.sec,
       group:p.group,key:p.key,template:p.tpl,vars:p.vars});
   });
   script.sort((a, b) => a.tau - b.tau);
+  // 長いコースで両欄が静かになる時だけ、中継のその瞬間の位置を短く伝える。
+  // 前の台詞を読み切れて、次の台詞にも食い込まない場所だけ使う。
+  const live=script.filter(x=>!["entry","countdown"].includes(x.tag)&&x.tau<=A.decideTau);
+  const free={call:0,color:0};
+  for(let j=0;j<live.length-1;j++){
+    const prev=live[j],next=live[j+1];
+    free[prev.side]=prev.tau+prev.hold;
+    if((next.tau-prev.tau)*raceSec<=3)continue;
+    // 長い隊列の一文は一度に三頭を詰めず、先頭と追走を別の拍に分ける。
+    if(prev.side==="call"&&(prev.tag==="shape"||prev.tag==="final")&&prev.hold*raceSec>1.55){
+      const split=(prev.tau+next.tau)/2;
+      const atStart=timeline.standingsAt(prev.tau),atSplit=timeline.standingsAt(split);
+      const vars={n1:nameOf(atStart[0]),n2:nameOf(atSplit[1]),n3:nameOf(atSplit[2])};
+      const metres=t=>timeline.distanceRemainingAt(t);
+      const phrases=[
+        ["前は{n1}。","追う{n2}、{n3}！"],
+        ["{n1}が先頭！","続いて{n2}！"],
+        ["先頭、{n1}。","三番手には{n3}。"],
+        ["残り"+metres(prev.tau)+"メートル！","{n2}が二番手。"],
+        ["{n1}が引っ張る！","あと"+metres(split)+"メートル！"],
+        ["先頭{n1}、残り"+metres(prev.tau)+"メートル。","追うのは{n2}、そして{n3}！"]
+      ];
+      const clean=phrases.find(pair=>pair.every(t=>{
+        const line=bcFormatLine(t,vars);
+        return bcHoldTau(line,BC_BEAT.normal,raceSec)<=split-prev.tau&&!script.some(x=>x!==prev&&x.line===line);
+      }));
+      if(clean){
+        const beat=(template,tau,lead)=>{
+          const line=bcFormatLine(template,vars);
+          return {template,tau,line,vars,lead,hold:bcHoldTau(line,BC_BEAT.normal,raceSec),group:"shape",key:"update"};
+        };
+        Object.assign(prev,beat(clean[0],prev.tau,atStart[0]));
+        const chase={side:"call",tag:prev.tag,...beat(clean[1],split,atSplit[0])};
+        script.push(chase);free.call=split+chase.hold;continue;
+      }
+    }
+    const at=Math.max(free.call,(prev.tau+next.tau)/2);
+    if((next.tau-at)*raceSec<1.05)continue;
+    const [first,second,third]=timeline.standingsAt(at);
+    const vars={n1:nameOf(first),n2:nameOf(second),n3:nameOf(third)};
+    for(const template of ["先頭は{n1}！","二番手、{n2}。","{n3}、三番手！","残り"+timeline.distanceRemainingAt(at)+"メートル。"]){
+      const line=bcFormatLine(template,vars),hold=bcHoldTau(line,BC_BEAT.normal,raceSec);
+      if(at+hold>next.tau||script.some(row=>row.line===line))continue;
+      script.push({tau:at,side:"call",tag:"shape",line,template,vars,hold,lead:first});
+      free.call=at+hold;break;
+    }
+  }
+  script.sort((a,b)=>a.tau-b.tau);
   A.dropped = dropped.map(d => ({ tag: d.tag, line: d.line }));   // 何を捨てたかは検証で見る
 
   // ★雑談を「使った」と記録するのは、詰め込みを生き残って画面に出る分だけ。
@@ -1135,7 +1185,7 @@ function showRaceLoading(host, c, onReady) {
   const go = () => {
     if (done) return; done = true;
     clearTimeout(deadline);
-    if(!host.isConnected || state.current!==c)return;
+    if(!host.isConnected || (!c.recording && state.current!==c))return;
     const wrap = host.querySelector(".rcload");
     if (wrap) wrap.remove();
     onReady();
@@ -1143,7 +1193,9 @@ function showRaceLoading(host, c, onReady) {
 
   const box = document.createElement("div");
   box.className = "rcload";
-  const art = rcLoadArtFor(c.race);
+  const art = c.race?.openingPair?null:rcLoadArtFor(c.race);
+  // 第５話では取材映像と同じ地域・時間帯。応援する竜だけを使い、結果は参照しない。
+  const fieldGuide = rcFieldGuide(c);
   box.innerHTML =
     '<div class="rcload-in">' +
       '<div class="rcload-cup">' + (c.race && c.race.cup ? c.race.cup : "レース") + '</div>' +
@@ -1151,28 +1203,36 @@ function showRaceLoading(host, c, onReady) {
       '<div class="rcload-bar"><i></i></div>' +
       '<div class="rcload-note">実況席、準備しています……</div>' +
       // ★下部に一枚絵。素材はすでにあるので、待ち時間を絵で持たせる。
-      (art
+      (art && !fieldGuide
         ? '<div class="rcload-art"><img src="' + art +
           '" alt="" onerror="rcLoadArtRetry(this)"></div>'
         : "") +
     '</div>';
+  if(fieldGuide)box.firstElementChild.append(fieldGuide);
   host.appendChild(box);
   const note = box.querySelector(".rcload-note");
+  if(c.recording&&!c.recording.live)box.querySelector(".rcload-ttl").textContent="取材映像";
   const setNote = (t) => { if (note) note.textContent = t; };
 
   // ── ①放送台本を組み立てる ────────────────────────────────
   // 解説者もここで決めて台本に反映する（走り出してから抽選すると台本と食い違う）。
   const build = () => {
     try {
+      if(c.recording?.desk){
+        c.raceCommentator=typeof availableCommentators==="function"&&availableCommentators().find(d=>d.key==="makura");
+        return;
+      }
       const cmt = (typeof pickCommentator === "function")
         ? pickCommentator(state.player && state.player.lastCommentator) : null;
-      if (cmt) { try { state.player.lastCommentator = cmt.key; } catch (e) {} }
+      if (cmt && !c.recording) { try { state.player.lastCommentator = cmt.key; } catch (e) {} }
       c.raceCommentator = cmt;
       setNote("展開を読み込んでいます……");
       c.broadcastScript = buildBroadcast(c.timeline,
         { race: c.race, bet: c.bet, oddsResult: c.oddsResult,
           raceResult: c.raceResult, trialForms: c.trialForms },
         { commentator: cmt,
+          article: !c.recording && state.player?.rondoTrip?.published && typeof RondoUI!=="undefined"
+            ? RondoUI.read(state.player) : null,
           nameOf: (id) => (typeof commentaryName === "function" ? commentaryName(id) : id) });
     } catch (e) { c.broadcastScript = null; }
   };
@@ -1213,18 +1273,28 @@ function showRaceLoading(host, c, onReady) {
     } catch (e) { cb(); }
   };
 
-  const preloadCourse = cb => {
-    const dir=RC_TIME_DIR[rcRaceTime(c.race)] || "night";
+  const preload = (cb) => {
+    const time=rcRaceTime(c.race),dir=RC_TIME_DIR[time] || "night";
     let settled=false;
     const timer=setTimeout(ready,RC_LOAD_IMG_MS);
     function ready(){
       if(settled)return;
       settled=true;clearTimeout(timer);cb();
     }
+    // 本編カメラの優先順と合わせる。視差素材が揃わない場合だけ一枚絵を待つ。
+    let art;
+    function prepared(){
+      if(settled||done)return;
+      if(art?.ok)return ready();
+      try{
+        const sky=time==="morning"||time==="day"?rcBgForSlug("day",null,ready):rcBgFor(c.race,ready);
+        if(sky)ready();
+      }catch{ready()}
+    }
     try{
-      const art=rcParaFor(c.race,ready,dir);
-      if(!art || art.ok || art.fail)ready();
-    }catch{ready();}
+      art=rcParaFor(c.race,prepared,dir);
+      if(!art || art.ok || art.fail)prepared();
+    }catch{prepared()}
   };
   // Use the loading interval for the real entrants and their course together.
   // The loading illustration is already requested by the img above.
@@ -1239,8 +1309,52 @@ function showRaceLoading(host, c, onReady) {
       setNote("まもなく発走です");
       setTimeout(go,Math.max(0,RC_LOAD_MIN_MS-(Date.now()-started)));
     };
-    preloadCourse(ready);preloadDragons(ready);
+    preload(ready);preloadDragons(ready);
   },0);
+}
+
+let rcGuideSky=null;
+function rcWarmFieldGuide(race){
+  try{
+    if(!race || (!race.openingPair&&(typeof chapterRead!=="function" || !chapterRead("5"))))return;
+    const src="images/racebg_v2_time/"+rcVistaKey(race)+"_L1.webp";
+    if(rcGuideSky?.getAttribute("src")===src)return;
+    rcGuideSky=new Image();
+    rcGuideSky.src=src;
+  }catch{rcGuideSky=null}
+}
+function rcFieldGuide(c) {
+  try{
+    if(!c.race || (!c.race.openingPair&&(typeof chapterRead!=="function" || !chapterRead("5"))))return null;
+    const card=document.createElement("figure");
+    card.className="rc-field-guide";
+    rcWarmFieldGuide(c.race);
+    const view=rcGuideSky;
+    if(!view)return null;
+    rcGuideSky=null;
+    view.alt="";
+    view.onerror=()=>view.remove();
+    card.append(view);
+    const picks=c.race.openingPair||(c.recording?.focus?[c.recording.focus]:(c.bet?.selections||[]).slice(0,2));
+    const names=[];
+    for(const id of picks){
+      const dragon=dragonById(id);
+      if(!dragon)continue;
+      const art=new Image();
+      art.alt="";art.className="rc-subject";
+      art.onerror=()=>art.remove();
+      art.src="images/dragons/"+dragon.id+".png?v="+(id==="poro"?4:RC_DRAGON_ART_V);
+      card.append(art);names.push(dragon.name);
+    }
+    const cap=document.createElement("figcaption");
+    cap.textContent=c.race.region;
+    if(names.length){
+      const title=document.createElement("b");
+      title.textContent=names.join("　");
+      cap.append(title);
+    }
+    card.append(cap);return card;
+  }catch{return null}
 }
 
 // ロード画面の一枚絵。ミミのイラストから毎回ランダムで1枚出す。

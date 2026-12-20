@@ -275,6 +275,8 @@ function pgOpen(spotId, onDone) {
     _pgRun.phase = "result";
     var starStr = "★★★".slice(0, stars) + "☆☆☆".slice(0, 3 - stars);
     var masterpiece = stars >= 3;
+    var canShare = masterpiece && typeof _kmSnsCompose === "function" &&
+      (typeof _kmSnsOk !== "function" || _kmSnsOk());
     var seasonBumped = _pgRun.inSeason && j.key === "good";
     // ★G3-4 傑作☆3の瞬間だけミニアニメ（素材が無ければ何も出ない・☆の判定は不変）
     if (masterpiece && window.MiniClip) setTimeout(function () { MiniClip.play("masterpiece", { ms: 2400 }); }, 120);
@@ -289,19 +291,21 @@ function pgOpen(spotId, onDone) {
           (seasonBumped ? ' ・見頃で昇格' + _pgGi("star") : '') + '</div>' +
         // ★T2 幻の一枚：撮れた時だけ現れる（撮れなかった時は何も言わない＝存在を明かさない）
         (_pgRun.rareGot ? '<div class="pg-rare">' + (_pgGi(_pgRun.rareGot.g || "sparkles") || _pgRun.rareGot.ic) + ' 幻の一枚「' + _pgRun.rareGot.name + '」！<small>' + _pgRun.rareGot.cap + '</small></div>' : '') +
-        (masterpiece ? '<div class="pg-mp-note">' + _pgGi("megaphone") + ' Pyogramが沸いてる。載せてみる？</div>' : '') +
+        (canShare ? '<div class="pg-mp-note">' + _pgGi("megaphone") + ' Pyogramが沸いてる。載せてみる？</div>' : '') +
         '<div class="pg-result-bar">' +
-          (masterpiece ? '<button class="pg-btn pg-btn--sns" data-act="sns">' + _pgGi("megaphone") + ' SNSに載せる</button>' : '') +
+          (canShare ? '<button class="pg-btn pg-btn--sns" data-act="sns">' + _pgGi("megaphone") + ' 投稿する</button>' : '') +
           '<button class="pg-btn" data-act="retry">' + _pgGi("refresh") + ' 撮り直す</button>' +
           '<button class="pg-btn pg-btn--ok" data-act="ok">これでいい</button>' +
         '</div>';
-    var finish = function () {
+    var shot = _pgRun;
+    var finish = function (share) {
+      if (_pgRun !== shot || shot.dead) return;
       var st = stars;
       var rare = _pgRun ? _pgRun.rareGot : null;
       var compOk = _pgRun ? _pgRun.composeOk : false;
       var inSeason = _pgRun ? _pgRun.inSeason : false;
       pgStop();
-      if (onDone) onDone(st, { composeOk: compOk, shutterKey: j.key, rare: rare, inSeason: inSeason });
+      if (onDone) onDone(st, { composeOk: compOk, shutterKey: j.key, rare: rare, inSeason: inSeason, ...(share === true ? { share: true } : {}) });
     };
     ov.querySelector('[data-act="ok"]').onclick = finish;
     ov.querySelector('[data-act="retry"]').onclick = function () {
@@ -310,9 +314,8 @@ function pgOpen(spotId, onDone) {
     };
     var snsBtn = ov.querySelector('[data-act="sns"]');
     if (snsBtn) snsBtn.onclick = function () {
-      // 傑作をSNSへ（既存の投稿フローを流用）。投稿後は☆を確定して閉じる。
-      if (typeof _kmSnsCompose === "function") _kmSnsCompose(spotId, "photo");
-      // ☆記録は閉じる時に。投稿モーダルは別レイヤなので、こちらはokと同じく確定。
+      // 先に撮影を確定して星を保存。写真の下に投稿画面を開かない。
+      finish(true);
     };
   }
 

@@ -60,15 +60,35 @@ const ENDING_VN = [
   ["mimi",      "ミズさんがそれ言うの、ずるいですっ！", "happy"],
   ["sumika",    "ミミ様。お帰りの際は、窓口にもお立ち寄りくださいませ。ご相談がなくても、結構ですので。"],
   ["makura",    "次に気になる名前ができたら、聞かせてね。カメラは、そのあとで！"],
-  ["celestia",  "次はどんな場所に辿り着くのかな。……わたしも、見に行こうかな。"],
-  ["mimi",      "旅先にも来るんですか。じゃあ、お店を探しておきます。", "smile"],
+  ["celestia",  "わたし、賭けはひと休み。しばらくこの町でのんびりするよ。"],
+  ["mimi",      "じゃあ、明日の朝も一緒にあんパン、食べましょうっ！", "smile"],
   { s: "narrator", t: "霧の向こうで船の鐘が鳴った。ミミは、朝の灯りの方へ歩き出す。",
     bg: "images/story/late/island_new_dawn.webp", shot: "island-dawn" }
 ];
 
 function endingSendoff(lastLetter) {
-  if (!lastLetter) return ENDING_VN;
-  return ENDING_VN.flatMap(line => line[0] === "sumika" ? [
+  const afterRace = typeof storyEndingNarrative === "function" && storyEndingNarrative().kind === "training";
+  const report = afterRace && typeof ShinganFinale !== "undefined" && typeof state !== "undefined"
+    ? ShinganFinale.followUp?.(state.player) : "";
+  // 決戦から数日後。島に残るセレスティアに新しい紀行を手渡し、ミミは日帰りの取材へ。
+  const cast = afterRace ? [
+    {s:"narrator",t:"それから何日かたった朝。ミミの鞄には、刷りたての新聞が二部。桟橋で、サケがもう一つ包みを押し込んだ。",bg:"images/story/late/island_new_dawn.webp"},
+    ["sake","隣の島まで取材だってな。船が出る前に食え。"],
+    ["mimi","あんパン！　……二つも？","smile"],
+    ["sake","隣で腹を鳴らすやつがいたら、ひとつやれ。"],
+    ["mizu","あはん。帰りの船、何時になるかしら？"],
+    ["mimi","お昼の便です。……たぶん。あっちの竜たち、練習のあと、どこに行くのかなあって。","listening"],
+    ["mizu","じゃあ、わたしの予想は最終便。"],
+    ["sumika","ミミ様。今朝の紀行を一部、いただけますか？　宿のお客様がお待ちです。"],
+    ["celestia","ミミちゃん、もう一部はわたしの？　町で朝ごはんを食べながら、ゆっくり読もうっと。","smile"],
+    ...(report ? [["mimi",report,"smile", {folio:ShinganFinale.folioTopic(state.player.shingan.festival.story)}]] : []),
+    ["makura","ミミ！　次の子、どんなふうに走ったか、帰ったら一番に聞かせてね！"],
+    ["mimi","はいっ！　最初に、その子の名前から！","smile"],
+    {s:"narrator",t:"ミミは桟橋を駆けた。船の上に、ひとり分、席を空けてくれる人がいた。",bg:"images/story/late/island_new_dawn.webp",shot:"island-dawn"}
+  ] : ENDING_VN;
+  if (!lastLetter) return cast;
+  return cast.flatMap(line => line[0] === "sumika" ? [
+    ...(afterRace ? [line] : []),
     ["sumika", "ミミ様、受取帳の控えをどうぞ。いちばん新しいのは、" + lastLetter.season + "の便りです。"],
     ["narrator", lastLetter.text]
   ] : [line]);
@@ -87,7 +107,7 @@ const STAFF_ROLL = [
   { type: "cast",  from: "STORY_CAST" },
   { type: "gap",   size: "md" },
 
-  { type: "head",  text: "龍舎に迎えた聖龍" },
+  { type: "head",  text: "竜舎に迎えた仲間たち" },
   { type: "cast",  from: "DRAGONS" },
   { type: "gap",   size: "md" },
 
@@ -96,10 +116,10 @@ const STAFF_ROLL = [
   { type: "note",  text: "── ここまでの旅を、もう一度。" },
   { type: "gap",   size: "sm" },
   { type: "image", src: "images/story/1.webp", cap: "第一話　霧の島に拾われて。「まず食え」と竜王女は言った。" },
-  { type: "image", src: "images/story/2.webp", cap: "第二話　オッズは祈りじゃない。市場の歪みに、価値を探す。" },
-  { type: "image", src: "images/story/3.webp", cap: "第三話　住居も食事も名声も。総資産が、再起の土台になる。" },
-  { type: "image", src: "images/story/4.webp", cap: "第四話　当てるだけなら予想、名を覚えさせたら物語。推しの熱が、島を満たす。" },
-  { type: "image", src: "images/story/5.webp", cap: "第五話　勝つ竜が視える旅人と、島の行く末を話した。" },
+  { type: "image", src: "images/story/2.webp", cap: "第二話　ミズさんの手帖には、丸の隣に空欄があった。あの子の走りを、見に行こう。" },
+  { type: "image", src: "images/story/3.webp", cap: "第三話　スミカさんがくれた地図に、帰り道ができた。" },
+  { type: "image", src: "images/story/4.webp", cap: "第四話　「フガク！　あの登り、よく踏ん張ったなあ！」　旗の持ち主の声を、覚えている。" },
+  { type: "image", src: storyArtPath("5"), cap: "第五話　一着が視える人が、わたしと一緒に、声を枯らして応援していた。" },
   { type: "gap",   size: "md" },
 
   // ── あなたの軌跡（プレイヤーの実績で個人化・未取得は ？？？？？？）──

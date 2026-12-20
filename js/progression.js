@@ -386,8 +386,8 @@ function _showStoryCutin(ch) {
   const _title = (typeof chapterTeaseTitle === "function") ? chapterTeaseTitle(ch) : ("第" + ch.id + "話");
   _showUnlockBanner({
     icon: "🎬",
-    title: "新しいエピソード公開",
-    body: `『ミミ、爆走中。』${_title}`,
+    title: ch.id === "ED" ? "番組の最終回が届きました" : "新しいエピソード公開",
+    body: `『ミミ、爆走中。』${ch.id === "ED" ? "決戦を振り返る" : _title}`,
     cta: "読む ▸",
     go: function () { if (typeof renderStory === "function") renderStory(); }
   });

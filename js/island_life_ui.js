@@ -174,10 +174,10 @@
   if (typeof wearOutfit === "function") { const original = wearOutfit; wearOutfit = function (id) { const previousOutfitId = typeof currentOutfitId === "function" ? currentOutfitId() : state.player.outfit; const result = original(id); if (result && result.ok && previousOutfitId !== id) recordIslandLifeEvent({ type: "outfit", outfitId: id, previousOutfitId }); return result; }; }
   if (typeof buyOutfit === "function") { const original = buyOutfit; buyOutfit = function (id) { const result = original(id); if (result && result.ok) recordIslandLifeEvent({ type: "purchase", outfitId: id }); return result; }; }
   // A same-place navigation is a new arrival; panel redraws keep its first echo.
-  if (typeof kmGotoSpot === "function") { const original = kmGotoSpot; kmGotoSpot = function (id) {
+  if (typeof kmGotoSpot === "function") { const original = kmGotoSpot; kmGotoSpot = function (id, opt) {
     state.ui._lifeResponseSpot = null;
     if (enabled() && context().openSpots.includes(id)) { state.ui._lifeArrival = { spotId: id, echo: IslandLifeLoop.placeEcho(state.player.islandLife, id, context()), recorded: false }; }
     state.ui._lifeNavigatingTo = id;
-    try { return original(id); } finally { state.ui._lifeNavigatingTo = null; }
+    try { return original(id, opt); } finally { state.ui._lifeNavigatingTo = null; }
   }; }
 })();

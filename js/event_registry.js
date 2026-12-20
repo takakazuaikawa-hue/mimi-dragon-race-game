@@ -1159,7 +1159,7 @@ registerEvent({
 const _snsMyPosts = () => { try { const s = (state.player || {}).sns; return (s && s.myPosts) || []; } catch (e) { return []; } };
 registerEvent({
   id: "sns_first_post", hook: "onSnsPost",
-  condition: { once: true, test: ctx => ctx && ctx.totalPosts >= 1 && _met("makura") },
+  condition: { once: true, test: ctx => ctx && ctx.totalPosts === 1 && _met("makura") && !(typeof chapterRead==="function" && chapterRead("5")) },
   actions: [
     { type: "dialogue", speaker: "makura", text: "はい通知きた！　初投稿、いまタイムラインの一番上。……ミミちゃん、手、震えてない？" },
     { type: "dialogue", speaker: "mimi", expr: "panic", text: "ふ、震えてます……！　これ、もう島の人に見えてるんですか？" },
@@ -1170,18 +1170,18 @@ registerEvent({
 });
 registerEvent({
   id: "sns_post_5", hook: "onSnsPost",
-  condition: { once: true, test: ctx => ctx && ctx.totalPosts >= 5 && _met("makura") },
+  condition: { once: true, test: ctx => ctx && ctx.totalPosts === 5 && _met("makura") },
   actions: [
-    { type: "dialogue", speaker: "mimi", text: "五枚目、載せました。……並べて見ると、わたし、食べものばっかり撮ってますね。" },
+    { type: "dialogue", speaker: "mimi", text: "五枚目、載せました。……並べて見ると、わたし、こんなところで足を止めてたんですね。" },
     { type: "dialogue", speaker: "makura", text: "それがミミちゃんのチャンネルの色。迷ったら、自分がいちばん長く見てたものを撮ればいいよ。" }
   ]
 });
 registerEvent({
   id: "sns_post_15", hook: "onSnsPost",
-  condition: { once: true, test: ctx => ctx && ctx.totalPosts >= 15 && _met("makura") },
+  condition: { once: true, test: ctx => ctx && ctx.totalPosts === 15 && _met("makura") },
   actions: [
     { type: "dialogue", speaker: "makura", text: "投稿十五本。アーカイブって呼べる量になってきた。昔の投稿にも、まだハートが増えてるの知ってる？" },
-    { type: "dialogue", speaker: "mimi", expr: "surprised", text: "えっ、最初の写真にも……！？　あの日のこと、誰かがいま見てくれてるんですね。" },
+    { type: "dialogue", speaker: "mimi", expr: "surprised", text: "えっ、最初の投稿にも……！？　あの日のこと、誰かがいま見てくれてるんですね。" },
     { type: "dialogue", speaker: "makura", text: "そう。残るってのは、こわいだけじゃないんだよ。" }
   ]
 });

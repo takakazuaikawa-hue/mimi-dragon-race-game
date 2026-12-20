@@ -139,7 +139,7 @@ function shinganRun(abOv) {
   const glazeIdx = R.findIndex(d => d.id === "glaze");   // 居なければ -1＝冷気なしで従来どおり
   const cum = R.map(() => 0);
   let prevRank = R.map(() => 1);
-  const passLog = [];
+  const passLog = [], splits = [];
   for (let s = 0; s < SHINGAN_SEGS.length; s++) {
     const snap = cum.slice();
     const rank = _sgRanks(snap);
@@ -150,12 +150,14 @@ function shinganRun(abOv) {
     }
     prevRank = rank;
     passLog.push(_sgRanks(cum).slice());
+    splits.push(cum.slice()); // 観戦用。区間通過時刻を読み取るだけ。
   }
   const rows = R.map((d, i) => ({ id: d.id, name: _sgName(d.id), ic: d.ic, time: cum[i] }))
     .sort((a, b) => a.time - b.time);
   rows.forEach((r, i) => { r.pos = i + 1; r.gap = r.time - rows[0].time; });
   const spread = rows[2].time - rows[0].time;
-  return { rows, spread, clear: spread <= SHINGAN_TIE, passLog };
+  // 保存済みの帳簿・照合キーに再生データを混ぜない。
+  return Object.defineProperty({ rows, spread, clear: spread <= SHINGAN_TIE, passLog },'splits',{value:splits});
 }
 function _sgName(id) {
   try { const d = DRAGONS.find(x => x.id === id); if (d) return d.name; } catch (e) {}
@@ -360,7 +362,7 @@ function renderShinganLegacyStudy() {
 
   const head = el("div", "sg-head");
   head.innerHTML =
-    `<div class="late-vista late-vista--arena"><img src="images/story/late/arena_before_dawn.webp" alt="夜明けを待つ聖龍レース場" onerror="this.remove()"><span>終章 ─ 最後の舞台</span></div>` +
+    `<div class="late-vista late-vista--arena"><img src="images/story/late/shinto_dawn.webp" alt="夜明けを待つ白兎神域のコース" onerror="this.remove()"><span>終章 ─ 最後の舞台</span></div>` +
     `<div class="sg-title">${_sgG("👁")}神眼レース</div>` +
     `<div class="sg-sub">決着の視える眼に、決着の無い結末を。</div>` +
     `<div class="sg-rule">スカウトしてきた<b>最高クラスの七頭</b>と、<b>相棒のポロ</b>。竜舎で説得して鍛え上げろ。<br>` +
@@ -626,3 +628,5 @@ if (typeof window !== "undefined") {
   window.shinganDevUnlock = shinganDevUnlock;
   window.shinganDevPreset = shinganDevPreset;
 }
+
+if (typeof module === "object" && module.exports) module.exports = {shinganRun};

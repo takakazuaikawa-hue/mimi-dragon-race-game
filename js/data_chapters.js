@@ -213,7 +213,7 @@ var CHAPTERS = [
           st.player.flags.phoneBought = true;
           st.player.makuraPostMemory = { id: "my_" + day + "_1", day, img: outfitImg(DEFAULT_OUTFIT), text: "開発用の装いの記録", reacts: 1 };
         })],
-    teaches: ["終章＝綱引きのルール"],
+    teaches: ["一着を知った後の賭け方", "予言が人と開催に及ぼす影響"],
     budget: { races: [60, 110], minutes: [60, 90] },
     // ★ui_story.js は第5話を導入完了後に epilogueStart() を呼ぶ＝終章が起動する。
     onRead: function () { if (typeof epilogueStart === "function") epilogueStart(); },
@@ -221,13 +221,13 @@ var CHAPTERS = [
     irreversible: ["epilogueStart()＝終章の起動（導入完了後）", "初回導入済み印を保存（出会いの再読は可能）"]
   },
   {
-    id: "EP", storyId: null, phase: 5, title: "終章 ― 絶滅メーターの綱引き",
+    id: "EP", storyId: null, phase: 5, title: "終章 ― 島の灯り",
     // ★終章は章データを持たず epilogue.active だけで表現されている（物語一覧に居場所が無い）。
     gate: function (st) { var e = (_chSt(st).player || {}).epilogue; return !!(e && e.active); },
     adds: [CH_REQ.read(5), CH_REQ.epActive(), CH_REQ.poroFound(), CH_REQ.scoutAll()],
-    teaches: ["押し戻しの4活動", "三枚の予想と読者の違い・二枚以上の的中と開催収支"],
+    teaches: ["予言と窓口の収支", "八頭の育成とミミの予想"],
     budget: { races: [110, 190], minutes: [60, 120] },
-    opensOnEnter: ["☄️絶滅メーター", "🏦島の経済", "⚔️竜帝の戴冠衣（安全ゾーン到達で授与）", "☄️神眼レース"]
+    opensOnEnter: ["三日間の予想屋", "島の取材と公開練習", "神兎大レース"]
   },
   {
     id: "ED", storyId: "ED", phase: 5, title: "エンディング ― 次の物語へ",

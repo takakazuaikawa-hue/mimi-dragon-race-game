@@ -1,0 +1,118 @@
+/* 第五話　三日間の予想屋 */
+.ig{--sea:#123146;--mint:#9eedd1;--gold:#ffdf98;--muted:#c0d3d7;color:#fff7e9;font:14px/1.55 "Yu Gothic",Meiryo,sans-serif;font-variant-numeric:tabular-nums;text-align:left}
+.ig *{box-sizing:border-box}
+.ig-news>b,.ig-news>small{display:block;margin:5px 0}
+.ig-news small{color:#ffcae3}
+.ig-news button{margin-top:8px;width:100%}
+.ig h3{font-size:15px;letter-spacing:.02em;line-height:1.55;margin:13px 0 7px;color:var(--gold)}
+.ig p{margin:6px 0 10px;font-size:13px;line-height:1.6}
+.ig small,.ig .ig-hint{font-size:12px;color:var(--muted)}
+.ig .ig-safe{color:var(--mint)}
+.ig .ig-hand summary{font-size:14px}
+.ig .ig-chosen,.ig .ig-caption-next,.ig-pals small{display:block;margin-top:3px}
+.ig .ig-chosen{padding-left:1.2em;color:var(--mint)}
+.ig-pals{padding:0 2px 6px;font-size:12px;color:var(--mint)}
+.ig-face img[src*="celestia"]{width:265%;top:-2%}
+.ig .ig-wave{margin:8px 0;padding:12px;background:#0d1c2e;border:1px solid #a893775c;border-radius:10px}
+.ig-wave>b,.ig-wave label{color:var(--gold)}
+.ig-wave input{width:100%;accent-color:var(--gold);margin:0;height:34px;cursor:pointer}
+.ig-rates{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 12px}
+.ig .ig-rates button{background:#193648;border:1px solid #547682;color:#fff9de;font-size:12px;border-radius:6px}
+.ig-wave .ig-sim p{color:var(--mint)}
+.ig button{color:inherit;font:inherit;padding:0;margin:0;background:none;border:0;min-height:44px;min-width:0;cursor:pointer;text-align:center;touch-action:manipulation;box-shadow:none;border-radius:0}
+.ig button:focus-visible,.ig summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.ig .ig-band{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;font-weight:bold;text-align:center;margin:0 0 7px;background:#0a1e30;border:1px solid #85c8d433;border-radius:11px;padding:6px 0}
+.ig-band div+div{border-left:1px solid #7fa5ba55}
+.ig-band b,.ig-band small{display:block;line-height:1.45}
+.ig-band b{font-family:Georgia,"Yu Mincho",serif;font-size:21px;letter-spacing:.03em}
+.ig-band div:first-child b{color:var(--gold)}
+.ig .ig-goal{font-size:13px;color:var(--gold);text-align:center;font-weight:bold;letter-spacing:.01em}
+.ig-lead,.ig-clue,.ig-oracle,.ig-top{display:flex;align-items:center;gap:11px;margin:8px 0;white-space:pre-line}
+.ig-face{width:52px;height:56px;position:relative;overflow:hidden;flex:none;border-radius:52% 52% 15px 15px;background:linear-gradient(#73b7ae,#173849)}
+.ig-face img{position:absolute;top:0;left:50%;transform:translateX(-50%);width:220%;max-width:none;height:auto}
+.ig-face img[src*="mob_"]{width:122%;top:-6%}
+.ig .ig-map{position:relative;background:#286d82;isolation:isolate;aspect-ratio:1.46;min-height:231px;overflow:hidden;border-radius:12px;border:1px solid #c5e9e877;margin:12px -5px 0}
+.ig-isle,.ig-photo-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.ig-map:before,.ig-photo:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(150deg,#0b263100 20%,#0b203029 70%,#071725ad)}
+.ig button.ig-pin{position:absolute;isolation:isolate;line-height:1.5;background:#082839f7;color:#fff5d8;padding:6px 8px;border-radius:8px;border:1px solid #bde8e1;box-shadow:0 3px 8px #103243ae;min-width:32%}
+.ig-pin:before{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px #14354d,0 0 0 5px #f0efcfa1}
+.ig-pin b,.ig-pin small,.ig-pin i{display:block}
+.ig-pin b{font-size:15px}
+.ig-pin i{font-size:11px;font-style:normal;color:#75410f;background:#ffe092;margin:-6px -8px 3px;border-radius:7px 7px 0 0;letter-spacing:.08em;font-weight:bold}
+.ig button.ig-hot{border:2px solid #ffe092;background:#43291aef}
+.ig button.ig-hot small{color:#fff5d8}
+.ig-pier{top:4%;left:3%}.ig-pier:before{bottom:-10px;left:18%}
+.ig-flag{right:4%;top:36%}.ig-flag:before{left:-10px;bottom:10%}
+.ig-stall{bottom:4%;left:12%}.ig-stall:before{top:-10px;left:26%}
+.ig-event{padding:11px 12px;margin:-2px 0 10px;background:#ffffff0b;border-bottom:1px solid #87acc84f}
+.ig-event strong,.ig-event small,.ig-event span{display:block}
+.ig-event strong{color:var(--gold);font-size:15px}
+.ig-event span{font-size:13px;margin:3px 0}
+.ig-oracle,.ig-top{gap:7px;background:linear-gradient(100deg,#463d68,#2a2b4b);border:1px solid #ae9edc56;border-radius:12px;font-size:13px;padding:4px 7px}
+.ig-dragon{display:block;width:56px;height:50px;object-fit:contain;flex:none}
+.ig-clue b,.ig-clue small{display:block}
+.ig-clue small{color:var(--mint)}
+.ig-more{color:#dbe9e8;white-space:pre-line}
+.ig-more summary{padding:10px 0;min-height:42px;cursor:pointer;color:var(--gold);border-bottom:1px solid #98c8d42f;font-size:13px;font-weight:bold}
+.ig-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.ig button.ig-horse,.ig button.ig-act,.ig button.ig-ask{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1c374b;border:1px solid #496378;border-radius:9px;line-height:1.45;padding:5px 2px}
+.ig-horse span{font-size:11px;color:#c4d4da}
+.ig-horse .ig-fit{color:var(--mint);font-weight:700}
+.ig .ig-tell{font-size:12px;margin:7px 0;color:#e5e9ec}
+.ig-horse .ig-dragon{width:100%;height:54px}
+.ig-actions,.ig-again{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ig-act b{font-size:14px}.ig-act span{font-size:12px;color:var(--mint)}
+.ig button[aria-pressed=true]{border-color:var(--gold);background:linear-gradient(135deg,#614526,#452b1f);box-shadow:inset 0 0 0 1px var(--gold)}
+.ig button[aria-pressed=true] small{color:#ffe9c2}
+.ig .ig-outlook,.ig-finish{background:#081b2c;border:1px solid #6aa1b844;border-radius:11px;padding:10px;margin:10px 0;text-align:center}
+.ig .ig-outlook p,.ig-finish p{margin:0}
+.ig-votes{display:flex;gap:2px;background:#0c1b2a;overflow:hidden;border-radius:5px;margin:7px 0 3px}
+.ig-votes i{height:8px;background:#a2b1c8}
+.ig-legend{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 6px;font-size:12px;color:#c1cddd;border-bottom:1px solid #9db6c333;padding:1px 0 6px;margin-bottom:7px}
+.ig-votes i:first-child{background:#ffd38a}
+.ig-legend span:first-child{color:#ffd38a}
+.ig-votes i:nth-child(2){background:#be9cfa}
+.ig-legend span:nth-child(2){color:#d6beff}
+@media(max-width:360px){.ig-legend{font-size:11px}}
+.ig-outlook>b,.ig-finish b{color:var(--gold)}
+.ig-pred{display:grid;grid-template-columns:1fr 1fr;margin:6px 0}
+.ig-pred>div+div{border-left:1px solid #aad0d366}
+.ig-pred b{display:block;font-size:18px}
+.ig-pred span{font-size:14px}
+.ig button.ig-send{display:block;width:100%;font-size:15px;font-weight:bold;color:#251a10;background:linear-gradient(#ffe2a2,#e6af53);border-radius:10px;box-shadow:0 3px #a36231;margin:10px 0 6px;padding:12px 8px}
+.ig button.ig-ask{width:100%;padding:9px 5px;margin:7px 0;font-size:13px;overflow-wrap:anywhere}
+
+.ig .ig-photo[hidden],.ig.ig-air .ig-film~*{display:none}
+.ig.ig-air .ig-band{position:relative}
+.ig.ig-air .ig-band>div{visibility:hidden}
+.ig.ig-air .ig-band:before{content:attr(data-live);position:absolute;inset:0;display:grid;place-items:center;color:var(--gold);letter-spacing:.08em}
+.ig-film{display:grid;grid-template-columns:1fr auto;align-items:center;border-radius:12px 12px 0 0;background:#071c2c;overflow:hidden}
+.ig-film canvas{display:block;width:100%;height:auto;grid-column:1/-1}
+.ig-caption{padding:9px 7px 9px 11px;font-size:13px;text-align:left}
+.ig .ig-control{color:var(--gold);border-left:1px solid #cbac7766;font-size:12px;min-width:70px;align-self:stretch}
+.ig.ig-air{min-height:70vh}
+.ig.ig-air .ig-film{box-shadow:0 12px 35px #050f19aa;border-radius:12px}
+.ig-photo{display:flex;justify-content:center;align-items:flex-end;position:relative;isolation:isolate;overflow:hidden;border-radius:12px 12px 0 0}
+.ig-photo:before{background:linear-gradient(0deg,#0b1c30fa,#0b1a3050 63%,#1027412a)}
+.ig-photo>div{width:45%;text-align:center;padding:6px 0 10px}
+.ig-photo .ig-dragon{width:100%;height:107px;filter:drop-shadow(2px 2px 3px #091322aa)}
+.ig-bill{background:#fff1d6;color:#3b2933;margin:0 0 12px;padding:10px 14px 12px;border-radius:0 0 12px 12px}
+.ig-bill strong{display:block;text-align:center;font-family:"Yu Mincho",serif;font-size:18px}
+.ig-table,.ig-stats{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:13px;padding:4px 0;border-top:1px solid #8b633239}
+.ig-table i{font-style:normal;font-weight:bold}
+.ig-stats{color:#884327;font-weight:bold;border-top:0}
+@media(hover:hover){.ig button:hover{filter:brightness(1.17)}}
+@media(prefers-reduced-motion:no-preference){
+  .ig button{transition:background-color .16s,box-shadow .16s,filter .16s}
+  .ig .ig-photo>div{animation:ig-show .45s ease-out backwards}
+  .ig .ig-photo>div:last-child{animation-delay:.24s}
+  @keyframes ig-show{from{opacity:0;transform:translateX(-16px)}}
+}
+@media(max-width:370px){
+ .ig .ig-map{margin-left:-7px;margin-right:-7px}
+ .ig button.ig-pin{padding:6px 5px}.ig-pin i{margin-left:-5px;margin-right:-5px}
+ .ig small,.ig .ig-tell{font-size:11px}
+ .ig-act small{letter-spacing:-.03em}
+ .ig button.ig-horse b,.ig button.ig-pin b{font-size:13px}
+ .ig .ig-goal{font-size:12px}
+}

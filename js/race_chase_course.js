@@ -1,6 +1,8 @@
 /* Geometry shared by the road, runners, scenery and the finish camera.
    Positive lateral offsets go to the right of the local forward vector. */
 function rcChaseCourse(race) {
+  const built=race.shintoRoad&&typeof ShintoWorks!=="undefined"&&ShintoWorks.course(race);
+  if(built)return built;
   const grand = race.region === "グランドクロック地域";
   const straight = 200, radius = 78, bend = Math.PI * radius;
   const length = ({short:420, mid:500, long:590, marathon:680})[race.distance] || 500;
@@ -155,6 +157,21 @@ function rcRaceFlight(race, dragons, rigs, reducedMotion, duration=55) {
     },
     sample(id,p) {
       const plan=plans.get(id);
+      if(course.survey&&!reducedMotion&&plan?.rig?.rig?.parts.some(part=>part.role==="wing")){
+        const {sectionsAt:legs,length}=course.survey;
+        const [water,hill,sky]=legs;
+        // 水面すれすれ → 火口へ → 峡谷を横断。飛ばない子のためには足場が続く。
+        const rise=ShintoWorks.between;
+        const flightHeight=u=>{
+          const coast=rise(u,water.a-.01,water.a+.062)*(1-rise(u,hill.a-.032,hill.a+.046));
+          const soaring=rise(u,hill.a+.055,sky.a+.048)*(1-rise(u,sky.b-.054,.91));
+          const lift=id==="phenix"?3.5*rise(u,sky.b-.085,sky.b)*(1-rise(u,sky.b+.018,.97)):0;
+          const low=id==="glaze"||id==="yomi"?.08:id==="poro"?.78:1.38;
+          return low*coast+plan.metres*1.72*soaring+lift;
+        };
+        const climb=(flightHeight(p+.001)-flightHeight(p-.001))/(.002*length);
+        return {height:flightHeight(p),pitch:Math.atan(climb),stroke:Math.max(-1,Math.min(1,climb*12))};
+      }
       if(reducedMotion || !plan || p<=plan.takeoff || p>=.90 ||
           !plan.rig?.rig?.parts.some(part=>part.role==="wing"))return level;
       const rising=p<plan.crest;

@@ -185,6 +185,16 @@
       get "5"() {
         var seen = typeof castStrangerSeen === "function" && castStrangerSeen();
         const memory = [], player = typeof state !== "undefined" && state.player;
+        const post = player && typeof makuraPostReviewed === "function" && makuraPostReviewed(player)
+          ? makuraPostSubject(player.makuraPostMemory, player) : null;
+        const subject = post && !["text","camera"].includes(post.kind) ? "「" + post.name + "」の投稿" : "ミミちゃんの投稿";
+        // 手帖か記事に残った購入だけを回想する。遭遇しただけなら、走りを言い当てるところは初めて見る。
+        const heard = !player?.flags?._chapter_intro_5 && !!(
+          player?.readingNotes?.some(n=>n?.oracleDragonId && n.selections?.some(d=>d.dragonId===n.oracleDragonId && d.rank===1)) ||
+          player?.kikoArts?.some(a=>a?.oracleDragonId) || player?.kikoMat?.some(m=>m?.d?.oracleTicket?.oracleDragonId));
+        const invited = post?.kind === "dragon" ? subject+"、また返信きたよ。『今度は最後の子まで映して！』だって。"
+          : post ? subject+"、また返信きたよ！　ね、次はあの坂から、最後の子まで撮ってみない？"
+          : "フガクの旗、坂の下からでも見えたよ！　……惜しかったなあ。最後の子まで映したかった。";
         // The chapter has no dated snapshot. On a replay, today's diary may describe a later outing.
         if (player?.islandLife && !player.flags?._chapter_intro_5 && typeof IslandLifeLoop !== "undefined" && typeof MEALS !== "undefined") {
           const outings = IslandLifeLoop.normalize(player.islandLife);
@@ -196,42 +206,56 @@
           if (dish) {
             const lines = {
               again: ["また、これがいい", "次にあそこへ行ったら、もう一度あれを頼みたい。明日も火を入れてくれるつもりで、そう言ったんだ。"],
-              different: ["わたしには、別の方が合いそう", "あのときは、次は何にしようって選べたんです。……灯りが消えてたら、献立の前で迷うこともできないんだ。"],
-              unsure: ["まだ、決めないでおく", "もう少し考えて、また覗きに行けばいいって思ってました。次に行ったとき、灯りが消えてるかもしれないなんて。"]
+              different: ["わたしには、別の方が合いそう", "あのときは、次は何にしようって選べたんです。……お店が閉まったら、献立の前で迷うこともできないんだ。"],
+              unsure: ["まだ、決めないでおく", "もう少し考えて、また覗きに行けばいいって思ってました。次に行ったとき、お店がなくなってるかもしれないなんて。"]
             }[reply.opinion];
             memory.push({ s: "narrator", t: "ミミは自分の手帖を開いた。食べた「" + dish.name + "」の欄に、アヤに返したひと言がある。「" + lines[0] + "」。" },
               { s: "mimi", t: lines[1], e: "default" });
           }
         }
         return [
-          { s: "narrator", t: "石段を上がりきり、ミミは膝に手をついた。手帳を開いていた先客が大きなリュックをずらし、隣を空ける。", bg: "images/bg/shrine.webp" },
-          { s: "mimi", t: "あ、座ってもいいですか。ここまで来るだけで、お腹が……。", e: "default" },
-          { s: "celestia", name: seen ? "あのお姉さん" : "旅の人", t: "どうぞ、下の屋台まで見える席だよ。眺めていると、余計にお腹がすいちゃうけどね。", e: "smile" },
-          { s: "mimi", t: seen ? "前に、お名前を聞きそびれたままでしたね。今日は、教えてもらえますか。" : "ここから、ずっと眺めていたんですか。わたし、ミミといいます。", e: "default" },
-          { s: "celestia", t: seen ? "うん。名前、まだだったね。セレスティア・ブラックメテオ。" : "セレスティア・ブラックメテオ。旅の途中で、少し長居しているんだ。", e: "smile" },
-          { s: "mimi", t: "この頁だけ、何も書いてないんですね。", e: "default" },
-          { s: "celestia", t: "もうない賭場の頁。何を書こうか迷って、そのままにしてしまったの。", e: "sad" },
-          { s: "narrator", t: "セレスティアは折れた紙の角を、指でゆっくり伸ばした。下のレース場から、いくつもの声が届く。" },
-          { s: "mimi", t: "……ここも、そうなるんですか。", e: "default" },
-          { s: "celestia", t: "わたしには、勝つ竜が視える。答えを伝えると、みんなの札が同じ方を向くんだ。", e: "serious" },
-          { s: "narrator", t: "下の馬場で、夕方の組が門に並んだ。石段の手すり越しに、一人の客が「今日は誰が先に帰ってくる？」と声をかけた。" },
-          { s: "celestia", t: "この組なら、ライオウ。……ほら、今の人がもう窓口に着いた。", e: "default" },
-          { s: "narrator", t: "「ライオウの単勝、一枚」「こっちもライオウ」。掲示板の同じ欄に札が重なった。やがて門が開き、雷を引く翼が最初に線を越えた。" },
-          { s: "mimi", t: "……ほんとに、一着。あれだけ札が売れたら、窓口の人も助かるんじゃ……？", e: "default" },
-          { s: "narrator", t: "払い戻しを待つ列は、さっき券を買った列とほとんど同じ長さだった。窓口から「明日の灯油、何缶頼む？」と声がした。「待って。払い戻して、いくら残るか見てから」" },
-          { s: "mimi", t: "買った人に戻る分も、あの箱の中なんだ。札がたくさんあるのと、明日の灯りがつくのは、別なんですね。", e: "default" },
-          { s: "celestia", t: "前の賭場でも、最初はそんな夕方だった。最後に消えたのは、奥の店の灯り。あそこ、夜も開けてくれてたのに。", e: "sad" },
-          { s: "narrator", t: "こんな夕方が何度も続いたら。そう思って目を閉じると、いつもの屋台の前にいた。腰掛けは出ているのに、戸が閉まっている。", place: "夜市", bg: "images/story/late/nightmarket_closed.webp", exit: ["mimi", "celestia"], action: "屋台の戸を叩く" },
-          { s: "narrator", t: "二度、叩いた。いつもなら『座って待ってて』と声がする。今日は返事もなく、戸の脇の鍋は冷たかった。", place: "夜市", se: "shutterKnock" },
-          { s: "narrator", t: "石段を上っても、競技場の門は閉ざされたまま。次の開催日が書かれる掲示板は、白紙だった。", place: "競技場の正門", bg: "images/story/late/arena_closed.webp" },
-          { s: "narrator", t: "石段の下でお玉が鍋に当たった。目を開けると、まだ祠にいた。屋台から『座って待ってて』と声がする。湯気が、石段まで上がっていた。", bg: "images/bg/shrine.webp", se: "ladleTap" },
+          {s:"makura",t:invited,e:"smile",place:"マクラの配信小屋",bg:"images/bg/studio.webp",action:"カメラを持って、坂の席へ"},
+          {s:"celestia",name:seen?"あのお姉さん":"旅の人",t:"ここ、座れるよ！　リュック、どけるね。……あんパン、半分こしよ。",e:"share",react:[{s:"mimi",e:"curious"}],bg:"images/story/late/crowd.webp",place:"第一レース　満員の坂",exit:["makura"]},
+          {s:"mimi",t:seen?"あっ、あのときのお姉さん！　今度こそ、お名前を聞いてもいいですか？":"こっちのほうが大きいですよっ？　わたし、予想屋のミミです。お姉さんは？",e:"curious"},
+          {s:"celestia",t:"セレスティア・ブラックメテオ。ね、あの緑の翼の子、なんていうの？",e:"smile"},
+          {s:"mimi",t:"ロッソですっ。ああっ、もう最後のカーブなのに、まだ六番手！",e:"panic",tableau:"crowd"},
+          {s:"celestia",t:"パン、持ってて。両手で応援したいから。{w:300}……その子、一着になるよ。",e:"whisper",bg:"images/story/late/crowd.webp",action:"ここから！？",interlude:"rosso"},
+
+          {s:"mimi",t:heard?"まただ！　前に一着を教えてもらった、あのときも……！":seen?"あのとき言ってた『一着くらいなら視える』って……今のが！？":"ロッソぉっ！{w:300}……えっ、ええっ！？　なんでわかったんですかっ！？",e:"panic",exit:["makura"],bg:"images/story/late/crowd.webp",react:[{s:"celestia",e:"smile"}],place:"決勝線の先"},
+          {s:"celestia",t:"ミミちゃん、パンがぺちゃんこ。ふふっ。……あれ？　ロッソ、もう一周するの？",e:"smile",tableau:"celestia_seat"},
+          {s:"mob_fan",name:"旗の人",side:"left",img:"images/cast/stand/mob_fan.webp",t:"ミミちゃん、ほら、俺の旗！　振ってみな。向こうの席、見てろよ。",bg:"images/story/late/crowd.webp",exit:["mimi","celestia"],action:"赤い旗を振る"},
+          {s:"mimi",t:"わっ、向こうも！　あっ、ロッソが子どもたちの席の前だけ、うんと低く！",e:"smile",exit:["mob_fan"],lens:"fullFlag",action:"ロッソに手を振る"},
+          {s:"celestia",t:"ほんとだ！　赤い帽子の子、目が合ってる！",e:"smile",tableau:"rosso_lap"},
+          {s:"mimi",t:"あの……次の一着も、わかるんですか？",e:"default",bg:"images/story/late/crowd.webp"},
+          {s:"celestia",t:"うん。誰が先に力尽きて、誰が最後まで残るか。{w:250}これ、一度も外したことないんだ。",interlude:"eye"},
+          {s:"mimi",t:"一度も！？　次と、その次も？　……あのっ、先に紙に書いてください！",e:"panic",action:"二枚預かって、ゴールを待つ",interlude:"letters"},
+
+          {s:"mimi",t:"あの大穴のガンドまでっ！　わたしだったら、ぜんぶ賭けちゃいますよ！？",e:"panic",action:"彼女の買い方は？",interlude:"wager"},
+          {s:"celestia",t:"どの子が勝つかは視えるよ。でも、どこにいくら賭けるかは、わたしの腕だもん。",e:"smile"},
+          {s:"mimi",t:"……明日も、隣に座っていいですか？　パンはわたしが買ってきます！",e:"happy"},
+
+          {s:"makura",t:"ブラックメテオ！？　ミミちゃん、世界最強のギャンブラーとパン食べてたの！？",e:"panic",bg:"images/story/late/crowd.webp",place:"翌日　坂の下の配信席",exit:["celestia","mimi"]},
+          {s:"celestia",t:"ね、わたしも中継に入れて。わたしが一着を言ったあと、みんなはミミちゃんに何を聞くかな。",e:"smile",exit:["makura"]},
+          {s:"mimi",t:"じゃあ、最後の子まで映してくださいっ。マクラさん、お願いします！",e:"smile",action:"マクラに中継の合図を出す"},
+          {s:"makura",t:"六戦、六勝ぉっ！　今の子、八番人気だよ！？　あたし、鳥肌が……！",tableau:"sixth_race",lens:"live",e:"panic",exit:["celestia","mimi"],place:"第六レース　決着"},
+          {s:"celestia",t:"あっ、赤い帽子の子だ！　……ミミちゃん、わたしたちも椅子、半分こしよっか。",tableau:"busy_night",exit:["makura"],place:"その晩　満席の夜市"},
+          {s:"mimi",t:"一着を聞く人の列、石段の下まで……。あっ！　フガクの旗の人だ！",tableau:"queue_flag",place:"一週間後　祠の石段"},
+          {s:"mimi",t:"昨日の練習、見てきましたよっ。今日のわたしの本命は……。",e:"smile",action:"あの人に予想を伝える",interlude:"forecast"},
+          {s:"mob_fan",name:"旗の人",img:"images/cast/stand/mob_fan.webp",side:"left",t:"ごめん、俺の番だ。姉さん、一着は？"},
+          {s:"celestia",t:"この組なら、ライオウ。……あ、ねえ。今日こそ一緒に坂で……。",exit:["mimi","mob_fan"],e:"sad"},
+          {s:"narrator",t:"「ミミちゃん、いつもの席、取っといて！」　赤い旗を渡して、彼は駆けていった。",se:"standBell",action:"旗を預かって、いつもの坂へ",interlude:"cheer"},
+
+          {s:"narrator",t:"返ってきたのは、ミミの声だけだった。",tableau:"empty",bg:"images/story/late/empty.webp",place:"観客席"},
+          {s:"celestia",t:"赤い帽子の子、来てないね。みんな、払戻の窓口だ。船にすぐ乗れるように。",e:"empty",bg:"images/story/late/empty.webp",react:[{s:"mimi",e:"listening"}]},
+          {s:"mimi",t:"あの、ロッソの隣に描いてあるの、どこの屋台ですか？",e:"listening",tableau:"book",bg:"images/story/late/book.webp",se:"unfold"},
+          {s:"celestia",t:"前の島。そこでも一着を教えてたら、賭ける人が減ってね。レース、開けなくなっちゃった。",e:"memory",bg:"images/story/late/empty.webp"},
+          {s:"celestia",t:"いつものお店も閉まっちゃった。……お別れ、言えなかったな。",e:"memory"},
+          {s:"mimi",t:"……もしこの島でも、サケさんのお店が閉まったら……。",e:"default",action:"屋台の戸を叩く"},
+          {s:"narrator",t:"ミミが思い浮かべた帰り道。何度叩いても、返事がない。",se:"shutterKnock",bg:"images/story/late/nightmarket_closed.webp",exit:["mimi","celestia"],place:"ミミの想像　閉まった夜市"},
+          {s:"sake_udada",t:"おーい、二人とも！　座って待ってろ。",se:"ladleTap",bg:"images/bg/nightmarket.webp",place:"今夜の屋台"},
           ...memory,
-          { s: "mimi", t: "その、なくなった賭場で。何を食べたんですか。", e: "default" },
-          { s: "celestia", t: "……食べたもの？　熱いスープを。店の人が、冷めるまで隣に座っていたっけ。", e: "default" },
-          { s: "mimi", t: "それなら、最初の一行は書けますね。賭場の答えじゃなくて、その人のこと。", e: "default" },
-          { s: "narrator", t: "手帳の上で鉛筆が止まった。それから、白かった頁に小さな文字が並び始めた。" },
-          { s: "celestia", t: "この一行が増えても、次の勝者は変わらないよ。……それでも、この島の話を続けたい？", e: "default", react: [{ s: "mimi", e: "panic" }] },
-          { s: "mimi", t: "はい。まだ、書きたいことがあります。下へ降りませんか。お店の灯りが、見えるうちに。", e: "smile" }
+          {s:"celestia",t:"あそこも、熱いスープでね。冷めるまで、お店の人が隣にいてくれたよ。{w:550}……この賭場、壊れないといいな。",e:"empty",exit:["sake_udada"]},
+          {s:"mimi",t:"……このお店で、明日も一緒に食べたいです。",e:"listening",action:"赤い旗を返しに、窓口へ",interlude:"stairs"}
         ];
       },
       "ED": [

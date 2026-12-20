@@ -108,7 +108,8 @@
     var c = castOf(id);
     if (c.mimi) {
       var oid = (typeof currentOutfitId === "function") ? currentOutfitId() : "buniqro";
-      var ex = expr || "smile";
+      // イベント台帳の surprised に対応する衣装差分は panic。存在しない画像を経由しない。
+      var ex = expr === "surprised" ? "panic" : (expr || "smile");
       var oi = (typeof outfitImg === "function") ? outfitImg : function (o, x) { return "images/cast/mimi/mimi_" + o + "_" + x + ".webp"; };
       // ★切り抜き（_cut）の絵は、下の衣装の smile にしか無い（images/cast/mimi/）。以前は全衣装・全表情で毎回
       //   先に _cut を読みにいき、無い組で 404 を出してから落ちていた（Codex 3回め：14種類・55件）。在る組だけ試す。
@@ -134,6 +135,7 @@
       }
       return [c.img];
     }
+    if (id === "system") return []; // 通知の話者には立ち絵がなく、既存の紋を使う。
     return ["images/cast/" + id + ".png"];
   }
 
@@ -299,6 +301,73 @@
     }
     im.src = url;
   }
+  // 独立した一枚絵。表情・衣装の更新は裏で続け、背景が切り替わるまで保持する。
+  function tableauUrl(key) {
+    // 窓口での挑戦は会話の立ち絵と同じ衣装を参照。所持状態には触れない。
+    var id = key === "challenge" ? "challenge_" + fifthStoryOutfit() : key;
+    return "images/story/late/" + id + ".webp";
+  }
+
+  function setTableau(key) {
+    var old = dom.overlay.querySelector(".dlg-plate");
+    if (old) old.remove();
+    dom.overlay.classList.remove("dlg-has-art");
+    if (!key) return;
+    var frame = document.createElement("div");
+    frame.className = "dlg-plate";
+    frame.dataset.scene = key;
+    var canvas = document.createElement("div");
+    var still = new Image();
+    still.alt = key === "challenge" ? "払戻窓口で町と竜を描いた手帖を開き、セレスティアの目を見てかすかに笑うミミ" :
+      key === "book" ? "開いた手帳。左に小さな屋台、右に子どもたちの頭上を飛ぶロッソ" :
+      key === "dusk_hill" ? "雷をまとって先行するライオウ。フガクとソウテンが最後の坂を追い上げる" :
+      key === "sixth_race" ? "中継席で立ち上がり、大逆転を叫ぶマクラ" :
+      key === "busy_night" ? "店も通りも満員の夜市。ひとつの椅子に座った赤い帽子の子とおばあさんが、両手を翼のように広げて笑う" :
+      key === "queue_flag" ? "祠の石段に並ぶ客。赤い旗をたたんで列に加わった常連客の背後に、空いた観客席が見える" :
+      key === "celestia_seat" ? "拍手を止めて、ミミが握りしめたあんパンに気づき、笑うセレスティア" :
+      key === "rosso_lap" ? "ロッソが手すりのすぐそばを飛び、赤い帽子の子と目が合う" :
+      key === "robe_at_stable" ? "夜の竜舎で、赤い旗の青年とおばあさんがミミに戴冠衣を差し出す" :
+      key === "last_stitch" ? "赤い糸を通した針で、戴冠衣に最後の一針を縫う手" :
+      key === "empty" ? "無人の観客席。手すりに赤い旗だけが残っている" : "旗を振る観客で埋まった競技場";
+    still.onload = function () {
+      if (frame.isConnected) { frame.classList.add("loaded"); dom.overlay.classList.add("dlg-has-art"); }
+    };
+    canvas.appendChild(still);
+    if (key === "celestia_seat" && !REDUCE) {
+      var blink = new Image();
+      blink.alt = ""; blink.className = "dlg-seat-closed";
+      blink.src = "images/story/late/celestia_seat_closed.webp";
+      blink.onerror = function () { blink.remove(); };
+      canvas.appendChild(blink);
+    }
+    if (key === "challenge" && !REDUCE) {
+      // 同じ閉眼原画から目元だけを重ね、二人の瞬きのタイミングを分ける。
+      ["celestia", "mimi"].forEach(function (actor) {
+        var lids = new Image();
+        lids.alt = ""; lids.className = "dlg-challenge-" + actor;
+        lids.src = tableauUrl("challenge_closed");
+        lids.onerror = function () { lids.remove(); };
+        canvas.appendChild(lids);
+      });
+    }
+    if (key === "robe_at_stable" && !REDUCE) {
+      var eyes = new Image();
+      eyes.alt = ""; eyes.className = "dlg-flag-closed";
+      eyes.src = tableauUrl("robe_at_stable_closed");
+      eyes.onerror = function () { eyes.remove(); };
+      canvas.appendChild(eyes);
+    }
+    if (key === "empty" && !REDUCE) {
+      var memory = new Image();
+      memory.alt = ""; memory.className = "sj-gone";
+      memory.src = "images/story/late/crowd.webp";
+      memory.onerror = function () { memory.remove(); };
+      canvas.appendChild(memory);
+    }
+    frame.appendChild(canvas);
+    dom.overlay.insertBefore(frame, dom.stage);
+    still.src = tableauUrl(key);
+  }
   function clearBg() {
     if (!dom) return;
     stopBgVideo();
@@ -331,15 +400,15 @@
     for (var i = 0; i < script.length; i++) {
       var l = script[i];
       if (l == null) continue;
-      if (Array.isArray(l)) l = { s: l[0], t: l[1], e: l[2] };
+      if (Array.isArray(l)) l = { s: l[0], t: l[1], e: l[2], folio:l[3]?.folio };
       var t = (l.t != null) ? l.t : l.text;
       if (t == null || t === "") continue;
       // ★演出フィールドは任意（fx=感情アニメ/se=効果音/bg=背景/w=行末の間ms）。既存台本は無指定＝従来どおり。
       // ★img＝その行だけ立ち絵を差し替える（場面限定の衣装。例：温泉回の湯上がり姿）。
       //   通常の解決チェーンの先頭に挿すだけなので、404なら従来の絵へ自動で落ちる。
       out.push({ s: (l.s != null ? l.s : l.speaker), t: String(t), e: (l.e || l.expr), side: l.side,
-        fx: l.fx, se: l.se, bg: l.bg, shot: l.shot, w: l.w, img: l.img,
-        name: l.name, place: l.place, action: l.action, exit: Array.isArray(l.exit) ? l.exit.slice() : [],
+        fx: l.fx, se: l.se, bg: l.bg, tableau: l.tableau, shot: l.shot, w: l.w, img: l.img, lens:l.lens,
+        name: l.name, place: l.place, folio:l.folio, action: l.action, voiceOnly:l.voiceOnly === true, interlude: l.interlude, exit: Array.isArray(l.exit) ? l.exit.slice() : [],
         react: Array.isArray(l.react) ? l.react.map(function (r) { return { s: r.s, e: r.e }; }) : [] });
     }
     return out;
@@ -362,6 +431,16 @@
   //   飛ばした会話も Promise は解決する＝呼び出し側の後処理（フラグ付け等）は通常どおり走る。表示だけ出さない。
   var ticketSeq = 0, skipUpTo = 0, skipGraceUntil = 0;
   var collectingRaceTalk = null, raceTalk = [], raceTalkButton = null;
+  // 第５話の専用立ち絵。表情名から未納品のパスを組み立てない。
+  var fifthPoses = {
+    listen: "images/cast/stand/celestia_listen.webp",
+    coin: "images/cast/stand/celestia_coin.webp",
+    empty: "images/cast/stand/celestia_empty.webp",
+    memory: "images/cast/stand/celestia_memory.webp",
+    share: "images/cast/stand/celestia_share.webp",
+    whisper: "images/cast/stand/celestia_whisper.webp"
+  };
+
   function play(script, options) {
     var lines = normalize(script);
     if (collectingRaceTalk && lines.length) {
@@ -384,7 +463,7 @@
       if (ticket <= skipUpTo) return Promise.resolve();
       // スキップ直後（1.5秒以内）に始まる会話も飛ばす＝結果画面の「借金の話→衣装の贈り物」のように
       //   前の会話が閉じてから次が始まる連続場面で、何度も押させない（実機で確認）。
-      if (Date.now() < skipGraceUntil) return Promise.resolve();
+      if (Date.now() < skipGraceUntil && !options?.encounter) return Promise.resolve();
       return run(lines, options || {});
     });
     return chain;
@@ -446,12 +525,20 @@
       // 直前(出走時)に保留されたセリフがレース開始後に出てしまうのを防ぐ。{force:true}で例外可。
       if (typeof state !== "undefined" && state && state.ui && state.ui.screen === "race_run" && !(options && options.force)) { resolve(); return; }
       queue = lines; idx = 0; opts = options; resolveFn = resolve;
+      if(opts.fifth)global.ShinganCinema?.prepareOpening?.();
       if (opts.preloadBackgrounds) {
         new Set(lines.filter(function (line) { return line.bg && !line.shot; }).map(function (line) { return line.bg; }))
           .forEach(function (id) { var image = new Image(); image.src = backgroundUrl(id); });
       }
       var d = ensureDom();
       d.overlay.classList.toggle("encounter-mode", !!opts.encounter);
+      d.overlay.classList.toggle("dlg-fifth", !!opts.fifth);
+      d.overlay.classList.toggle("dlg-island-pair", !!opts.islandPair);
+      d.overlay.classList.toggle("dlg-finale", !!opts.finale);
+      if (opts.fifth) {
+        new Image().src = "images/story/late/iris04.webp";
+        new Image().src = fifthPoses.listen;
+      }
       d.log.classList.add("hidden"); d.logButton.setAttribute("aria-expanded", "false");
       d.logBody.textContent = "";
       d.episode.textContent = opts.encounter ? opts.encounter.episode || "出会いの場面" : "";
@@ -472,9 +559,11 @@
   function step() {
     var d = dom, line = queue[idx];
     if (!line) { finish(); return; }
+    d.stage.querySelector(".sj-flipbook")?.remove();
+    if(opts.finale && line.folio)global.ShinganJournalUI?.flipbook(d.stage,line.folio);
     var c = castOf(line.s);
     d.progress.textContent = String(idx + 1).padStart(2, "0") + " / " + queue.length;
-    d.place.textContent = opts.encounter ? line.place || opts.encounter.place || "" : "";
+    if (!opts.fifth || !idx || line.place) d.place.textContent = opts.encounter ? line.place || opts.encounter.place || "" : "";
     d.next.classList.toggle("is-action", !!line.action);
     d.next.textContent = line.action || "▼";
     d.next.setAttribute("aria-label", line.action || "会話を進める");
@@ -489,11 +578,33 @@
         sl.img.onload = sl.img.onerror = null;
         sl.img.removeAttribute("src"); sl.img.style.visibility = "hidden";
         sl.id = null; sl.expr = null; sl.has = false;
-        sl.wrap.classList.remove("has", "in", "active", "dim", "sil");
+        sl.wrap.classList.remove("has", "in", "active", "dim", "sil", "dlg-half");
+        delete sl.wrap.dataset.pose;
       });
     });
 
-    if (line.bg || line.shot) setBg(line.bg, line.shot);
+    if (line.bg || line.shot || line.tableau) {
+      if (opts.fifth || opts.finale) setTableau(line.tableau);
+      if (line.bg || line.shot) setBg(line.bg, line.shot);
+    }
+    if (opts.fifth && queue[idx+1]) {
+      var next = queue[idx+1];
+      if (next.tableau === "challenge") new Image().src = tableauUrl(next.tableau);
+      if (next.s === "celestia" && Object.hasOwn(fifthPoses, next.e)) new Image().src = fifthPoses[next.e];
+    }
+    if(opts.fifth && line.interlude==="rosso"){
+      new Image().src="images/story/late/celestia_seat.webp";
+      if(!REDUCE)new Image().src="images/story/late/celestia_seat_closed.webp";
+      new Image().src="images/story/late/rosso_lap.webp";
+    }
+    if(opts.fifth && line.interlude==="wager"){
+      for (const id of ["sixth_race","busy_night","queue_flag","dusk_hill"]) new Image().src="images/story/late/"+id+".webp";
+    }
+    if(opts.fifth && line.interlude==="eye"){
+      new Image().src="images/story/late/celestia_wager.webp";
+      if(!REDUCE)new Image().src="images/story/late/celestia_wager_closed.webp";
+    }
+    if(opts.fifth && global.ShinganFinale?.lens) global.ShinganFinale.lens(d.overlay,line.lens,REDUCE);
     // 相手の言葉を受けた表情。衣装は現在の装いを使い、話者フォーカスは移さない。
     line.react.forEach(function (reaction) {
       if (resolveId(reaction.s) === resolveId(line.s)) return;
@@ -511,8 +622,8 @@
       d.name.style.display = "none";
       d.name.textContent = "";
     } else {
-      setSlot(side, line.s, chooseExpr(line, c), c, line.img);
-      activate(side);
+      if (line.voiceOnly) { dim("left"); dim("right"); }
+      else { setSlot(side, line.s, chooseExpr(line, c), c, line.img); activate(side); }
       var displayName = line.name != null ? String(line.name) : c.name;
       d.name.style.display = displayName ? "" : "none";
       d.name.textContent = displayName || "";
@@ -547,11 +658,28 @@
     id = resolveId(id);
     // ★imgOv も同一判定に含める（衣装だけ変わった行で絵が据え置かれないように）
     var sameOccupant = (sl.id === id && sl.expr === (expr || null) && sl.imgOv === (imgOv || null));
+    sl.wrap.dataset.cast = id;
     sl.id = id; sl.expr = expr || null; sl.imgOv = imgOv || null; sl.has = true;
     sl.wrap.classList.add("has");
     sl.wrap.style.setProperty("--cg", c.color || "#caa24a");
     if (sameOccupant) return; // 同一話者連続なら絵を差し替えない（再フェード回避）
     var chain = imgChain(id, expr);
+    // 第５話の観客席では会話用の寄り。全身で見せる島歩きと共用しない。
+    if (opts.fifth && id === "celestia" && !imgOv && expr !== "sad" && expr !== "serious") {
+      chain.unshift({ src: fifthPoses.listen, pose: "listen" });
+      if (expr !== "listen" && Object.hasOwn(fifthPoses, expr)) chain.unshift({ src: fifthPoses[expr], pose: expr });
+    }
+    if ((opts.fifth || opts.finale) && c.mimi && typeof fifthStorySprite === "function") {
+      var mood = expr === "surprised" ? "panic" : (expr || "default");
+      if (mood === "default") mood = "listening";
+      else if (mood === "curious") mood = "default";  // 差し出されたパンに気づく。手帖は出さない。
+      chain = [fifthStorySprite(mood), fifthStorySprite("default")];
+      // 近景を高密度の画面で拡大する時だけ、同じ構図の２倍原画を使う。
+      if (opts.fifth && global.devicePixelRatio >= 1.5 &&
+          /^images\/cast\/mimi\/mimi_(drajela|jungle|dragonrobe)_(smile|default|happy|panic)\.webp$/.test(chain[0])) {
+        chain.unshift(chain[0].replace(/\.webp$/, ".png"));
+      }
+    }
     if (imgOv) chain = [imgOv].concat(chain);   // 先頭に挿す＝未納品なら従来の絵へ自動で落ちる
     loadInto(sl, chain, c.symbol);
     if (!REDUCE) { sl.wrap.classList.remove("in"); void sl.wrap.offsetWidth; sl.wrap.classList.add("in"); }
@@ -572,7 +700,11 @@
     var token = (sl.token = (sl.token || 0) + 1);   // 途中で次の差し替えが始まったら古い方は捨てる
     function tryNext() {
       if (token !== sl.token) return;
-      if (i >= list.length) { img.style.display = "none"; img.style.visibility = ""; paintSym(symEl, sym); symEl.style.display = ""; sl.wrap.classList.remove("sil"); return; }
+      if (i >= list.length) {
+        img.style.display = "none"; img.style.visibility = ""; paintSym(symEl, sym); symEl.style.display = "";
+        sl.wrap.classList.remove("sil", "dlg-half"); delete sl.wrap.dataset.pose;
+        return;
+      }
       // ★エントリは 文字列 or {src, sil:true}。sil＝シルエット表示（例: 伏線お姉さん＝celestia を暗く落として正体を隠す）
       var entry = list[i], src = (typeof entry === "object" && entry) ? entry.src : entry, sil = !!(entry && entry.sil);
       img.style.display = ""; symEl.style.display = "none";
@@ -582,6 +714,8 @@
         if (token !== sl.token) return;
         img.style.visibility = "";
         sl.wrap.classList.toggle("sil", sil);
+        sl.wrap.classList.toggle("dlg-half", !!entry.pose);
+        sl.wrap.dataset.pose = entry.pose || "";
       };
       img.src = src;
     }
@@ -599,7 +733,8 @@
       sl.img.removeAttribute("src");
       sl.img.style.visibility = "hidden";
       sl.id = null; sl.expr = null; sl.imgOv = null; sl.has = false;
-      sl.wrap.classList.remove("has", "in", "active", "dim", "sil");
+      sl.wrap.classList.remove("has", "in", "active", "dim", "sil", "dlg-half");
+      delete sl.wrap.dataset.pose;
     });
   }
 
@@ -731,7 +866,10 @@
     if (!typing) maybeAuto();
   }
 
+  // 会話の途中で手帖を開くなど、場面を保ったまま操作を待つ。
+  var interlude = null;
   function advance() {
+    if (interlude || !queue) return;
     if (dom && !dom.log.classList.contains("hidden")) return;
     if (typing) { // タイプ中なら一気に表示
       typing = false; clearTimeout(typeTimer);
@@ -747,6 +885,20 @@
       return;
     }
     clearTimeout(autoTimer);
+    var action = queue[idx].interlude;
+    if (action && typeof opts.interlude === "function") {
+      var owner = queue;
+      interlude = owner;
+      Promise.resolve().then(function () { return opts.interlude(action); })
+        .catch(function (err) { console.warn("dialogue interlude", err); })
+        .then(function (extra) {
+          if (queue !== owner) return;
+          interlude = null;
+          if (Array.isArray(extra)) queue.splice(idx + 1, 0, ...normalize(extra));
+          idx++; step();
+        });
+      return;
+    }
     idx++;
     if (idx >= queue.length) finish();
     else step();
@@ -760,11 +912,14 @@
   }
 
   function finish() {
+    interlude = null;
     typing = false; clearTimeout(typeTimer); clearTimeout(autoTimer);
     if (global.Voice && Voice.stop) { try { Voice.stop(); } catch (e) {} }
     clearBg();   // ★背景は台本ごと＝次の無関係な会話に前の場面を持ち越さない
+    dom?.stage.querySelector(".sj-flipbook")?.remove();
+    dom?.overlay.querySelector(".fn-lens")?.remove();
     clearStandees();   // ★立ち絵も同じ理由で空にする（前のキャラを次の会話へ持ち越さない）
-    if (dom) { dom.overlay.classList.add("hidden"); dom.overlay.classList.remove("encounter-mode"); dom.log.classList.add("hidden"); }
+    if (dom) { dom.overlay.classList.add("hidden"); dom.overlay.classList.remove("encounter-mode", "dlg-fifth"); setTableau(); dom.log.classList.add("hidden"); }
     try { document.body.classList.remove("dlg-open"); } catch (e) {}
     document.removeEventListener("keydown", onKey, true);
     var r = resolveFn; resolveFn = null; queue = null;
@@ -772,7 +927,7 @@
   }
 
   function onKey(ev) {
-    if (!dom || dom.overlay.classList.contains("hidden")) return;
+    if (interlude || !dom || dom.overlay.classList.contains("hidden")) return;
     if (!dom.log.classList.contains("hidden")) {
       if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); closeLog(); }
       return;

@@ -49,8 +49,9 @@
     ".edr-voice-by .gi{width:1em;height:1em;vertical-align:-.14em;margin-right:2px}" +
     ".edr-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}.edr-btn .gi{width:16px;height:16px;vertical-align:0}" +
     ".edr-vol .gi{width:18px;height:18px}" +
+    "@media(max-width:360px){.edr-bar .edr-btn{padding-inline:10px;min-height:42px;white-space:nowrap}.edr-bar{gap:6px}}" +
     ".navpop-ic.edr-aud-ic{display:flex;justify-content:center}.navpop-ic.edr-aud-ic .gi{width:44px;height:44px;color:#ffd877}" +
-    ".edr-aud-btns button{min-width:0;padding-left:6px;padding-right:6px;display:inline-flex;align-items:center;justify-content:center;gap:4px}" +
+    ".navpop-btns.edr-aud-btns{flex-wrap:wrap}.navpop-btns.edr-aud-btns button{flex:1 1 118px;min-width:0;padding-left:6px;padding-right:6px;display:inline-flex;align-items:center;justify-content:center;gap:4px}" +
     ".edr-aud-btns .gi{width:1.05em;height:1.05em;vertical-align:0}");
   // ボタンに「線アイコン＋文字」を入れる（文字はこの画面の固定の文言）。
   function edBtn(b, ic, label) { b.innerHTML = (ic ? edG(ic) : "") + (label ? "<span>" + esc(label) + "</span>" : ""); }
@@ -101,6 +102,7 @@
     var out = "";
     if (from === "STORY_CAST") {
       try {
+        if (typeof poroFound === "function" && poroFound()) out += rowHTML("泣き虫竜ポロ", "ミミの相棒", "#ccb0ff");
         var order = ["sake", "mizu", "sumika", "makura", "celestia"];
         for (var i = 0; i < order.length; i++) {
           var s = (typeof STORY_CAST === "object" && STORY_CAST[order[i]]);
@@ -121,7 +123,7 @@
             out += rowHTML(d.name, sub, col, "🐉");
           } else lockedN++;
         }
-        if (lockedN > 0) out += rowHTML("── まだ見ぬ聖龍", "？？？？？？ ×" + lockedN, "#5a5a66");   // 未スカウトはまとめてマスク
+        if (lockedN > 0) out += rowHTML("── まだ竜舎にいない竜", "？？？？？？ ×" + lockedN, "#5a5a66");   // 未スカウトはまとめてマスク
       } catch (e2) {}
     }
     return out;
@@ -142,7 +144,7 @@
         ["完走", run + "戦 " + win + "勝（勝率 " + rate + "％）"],
         ["総資産", fc(p.totalAssets || 0)],
         ["図鑑", dexS + " ／ " + dexT + " 頭"],
-        ["スカウト", scouted + " 頭を龍舎へ"],
+        ["スカウト", scouted + " 頭を竜舎へ"],
         ["所持している衣装", ob + " ／ " + ot + " 着"],
         // ★旧称「村レベル」→「暮らし」。数字だけでなく称号を出す（LIVING_RANKS）。
         ["暮らし", (function(){ var lv = p.villageLevel || (p.village && p.village.level) || 1;
@@ -150,6 +152,8 @@
           return rk ? ("Lv." + lv + "　" + rk.title) : String(lv); })()]
       ];
       if (typeof poroFound === "function" && poroFound()) rows.push(["相棒", "ポロと出会えた"]);
+      var report = typeof storyEndingNarrative === "function" && storyEndingNarrative();
+      if (report && report.kind === "training") rows.push([report.verdict, report.names]);
       var html = "";
       for (var i = 0; i < rows.length; i++) html += rowHTML(rows[i][0], rows[i][1], "#caa24a");
       return html;
@@ -321,7 +325,14 @@
         if (!overlay.querySelector(".edr-finale")) {
           var cF = cfg();
           var artHTML = cF.finBg ? '<div class="edr-finale-art"><img src="' + cF.finBg + '" alt=""></div>' : "";
-          var storyHTML = ((cF.finStory) || []).map(function (s) { return "<p>" + esc(s) + "</p>"; }).join("");
+          var storyHTML = ((cF.finStory) || []).map(function (s) {
+            if (/^[^、。]*竜[^、。]+、[^、。]*竜[^、。]+、[^、。]*竜[^、。]+。$/.test(s)) {
+              return '<p class="edr-finishers">' + s.split("、").map(function (name, i) {
+                return "<span>" + esc(name) + (i < 2 ? "、" : "") + "</span>";
+              }).join("") + "</p>";
+            }
+            return "<p>" + esc(s) + "</p>";
+          }).join("");
           var fnl = document.createElement("div");
           fnl.className = "edr-finale";
           fnl.innerHTML = artHTML + '<div class="edr-finale-tx"><div class="edr-finale-ttl">― 次の物語へ ―</div>' + storyHTML + islandLettersHTML() + discoveryFinaleHTML() + "</div>";
@@ -396,7 +407,8 @@
       var c = cfg();
       var vnOn = c.playVN && !opts.skipVN &&
         (typeof ENDING_VN !== "undefined") && global.Dialogue && Dialogue.play;
-      var chain = vnOn ? Dialogue.play(endingSendoff(islandLetters().at(-1)), { force: true }) : Promise.resolve();
+      var isTraining = vnOn && typeof storyEndingNarrative === "function" && storyEndingNarrative().kind === "training";
+      var chain = vnOn ? Dialogue.play(endingSendoff(islandLetters().at(-1)), { force: true, finale: !!isTraining }) : Promise.resolve();
       return chain.then(function () { return playRoll(); });
     });
   }

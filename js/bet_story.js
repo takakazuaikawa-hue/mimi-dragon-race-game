@@ -27,17 +27,17 @@ const BS_SEG_JP = ["序盤", "中盤", "終盤"];
 function _bsPos(n) { return n === 1 ? "先頭" : n + "番手"; }
 
 // レース中継と同じ区間境界。賭けなかった竜も観察できる。
+function raceSplitTime(timeline, fraction) {
+  for (let step = 1; step <= 400; step++) {
+    if (timeline.leaderProgressAt(step / 400) >= fraction) return step / 400;
+  }
+  return 1;
+}
 function raceSplitRanks(c, id) {
   const timeline = c.timeline || (typeof buildRaceTimeline === "function"
     ? buildRaceTimeline(c.race, c.raceResult, c.oddsResult, c.bet) : null);
   if (!timeline || typeof timeline.standingsAt !== "function") return null;
-  const position = fraction => {
-    let time = 1;
-    for (let step = 1; step <= 400; step++) {
-      if (timeline.leaderProgressAt(step / 400) >= fraction) { time = step / 400; break; }
-    }
-    return timeline.standingsAt(time).indexOf(id) + 1;
-  };
+  const position = fraction => timeline.standingsAt(raceSplitTime(timeline, fraction)).indexOf(id) + 1;
   const early = position(1 / 3), mid = position(2 / 3);
   const final = c.raceResult.entries.find(row => row.dragon.id === id)?.rank;
   return early && mid && final ? { early, mid, final } : null;

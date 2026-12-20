@@ -31,7 +31,7 @@ const RC_LEG_LANDMARKS = {
   yugiri:[.76,-.066,.99,.473,.91,"fold"], yumeji:[.75,-.041,.94,.433,.98,"fold"]
 };
 
-function rcChaseLegs(T,id,body,canvas,rect,b,k,texture,winged){
+function rcChaseLegs(T,id,body,canvas,rect,b,k,texture,winged,cull=false){
   const fit=RC_LEG_LANDMARKS[id];
   if(!fit)return null;
   const [belly,hindX,hindY,foreX,foreY,shape]=fit;
@@ -181,7 +181,16 @@ function rcChaseLegs(T,id,body,canvas,rect,b,k,texture,winged){
   const skin=new T.SkinnedMesh(geo,material);
   body.add(skin);body.updateWorldMatrix(true,true);
   const skeleton=new T.Skeleton(bones);skin.bind(skeleton);
-  skin.frustumCulled=false;
+  skin.frustumCulled=cull;
+  if(cull){
+    // Each joint only rotates. Its rest and posed distances from the origin
+    // are bounded by the chain length, even with every hinge fully extended.
+    geo.computeBoundingSphere();
+    const rest=geo.boundingSphere;
+    const reach=Math.max(...legs.map(({root,hinge,ankle})=>
+      root.position.length()+hinge.position.length()+ankle.position.length()));
+    skin.boundingSphere=new T.Sphere(new T.Vector3(),rest.center.length()+rest.radius+2*reach);
+  }
 
   // Remove the four painted shins below the belly before shaping the torso.
   // The UVs of the moving limbs still point into the uncut, full-resolution art.

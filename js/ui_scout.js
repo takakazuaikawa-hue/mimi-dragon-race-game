@@ -534,34 +534,41 @@ function _scoutWinFx(d) {
 }
 
 // ── 成立＝心を開く → 既存の払い出し ──────────────────────────────────────
-function _scoutCommitFriendship(d) {
+function _scoutCommitFriendship(d, report = false) {
   const e = poroColEntry(d.id);
+  const prev = report ? { ...e } : null;
   const isNew = !e.scouted;
   e.scouted = true; e.seen = true;
-  if (typeof raiseAffection === "function") raiseAffection(d.id, 12);
+  // 仲間、好感度、断章をまとめて一度だけ保存。直前の現地写真は維持。
+  if (typeof raiseAffection === "function") raiseAffection(d.id, 12, false);
+  const lore3 = (typeof dragonLoreUnlock === "function") ? dragonLoreUnlock(d.id, 3, false) : null;
+  if (typeof saveGame === "function" && saveGame() === false && report) {
+    for (const k of ["scouted", "seen", "affection", "loreLv"]) {
+      if (Object.hasOwn(prev,k)) e[k] = prev[k]; else delete e[k];
+    }
+    return null;
+  }
   // Friendships become genuine scouting material for the festival. Contracting
   // a required dragon does not also complete the island's economic rescue.
   // 🎺 新しい竜の当たり音（実ファイル・2026-07-30）。初成立だけ鳴らし、再訪は従来の合成音。
   if (isNew && window.Sfx && Sfx.sting) Sfx.sting("sting-newdragon.mp3");
   else if (window.Sfx && Sfx.play) Sfx.play("legendary");
-  if (typeof saveGame === "function") saveGame();
-  const lore3 = (typeof dragonLoreUnlock === "function") ? dragonLoreUnlock(d.id, 3) : null;
   return { dragon: d, isNew, loreNew: !!lore3 };
 }
-function _scoutWin(receipt) {
+function _scoutWin(receipt, returnTo) {
   const committed = receipt && receipt.dragon ? receipt : _scoutCommitFriendship(_scoutMeetD);
   const d = committed.dragon, isNew = committed.isNew;
   _scoutSess = null;
   _scoutWinFx(d);   // 🎉 成立の祝祭（駆け寄り＋紙吹雪）
   // 📜 断章III「伝承の真相」＝成立の報酬。★全文はここで読ませない＝**無言で解禁**し、
   //   「増えた」1行だけ添える（図鑑をのぞく動機づけ／STALK_TALK_DIRECTIVE §2）。
-  _scoutWinPop(d, isNew, committed.loreNew);
+  _scoutWinPop(d, isNew, committed.loreNew, returnTo);
 }
 
 // 🤝 成立ポップ（ユーザー決裁＝**絵が主役**・4行以内）。
 //   タイトル／大きなスプライト（レア枠リング）／1行のクラス＆気性／断章の1行だけ。
 //   ミミの台詞・重複説明・注意書きは載せない（増やさないこと）。
-function _scoutWinPop(d, isNew, loreNew) {
+function _scoutWinPop(d, isNew, loreNew, returnTo = renderScout) {
   const tier = (typeof stalkTier === "function") ? stalkTier(_scoutMeetLoc, d.id) : 0;
   const T = (typeof STALK_TIER !== "undefined" && STALK_TIER[tier]) ? STALK_TIER[tier] : { nm: "", cls: "t0" };
   const temper = (typeof stalkTemper === "function" && typeof STALK_TEMPER_JA !== "undefined")
@@ -570,7 +577,7 @@ function _scoutWinPop(d, isNew, loreNew) {
   const ov = el("div", "navpop-ov");
   const box = el("div", "navpop infopop scw-pop " + T.cls);
   box.innerHTML =
-    `<div class="navpop-t">${d.name}と ともだちに！</div>` +
+    `<div class="navpop-t"><span>${d.name}と</span> <span style="white-space:nowrap">ともだちに！</span></div>` +
     `<div class="scw-art"><div class="scw-ring"></div><img class="scw-img" alt=""></div>` +   // カードが作れない時の従来表示（下で差し替え）
     `<div class="scw-sub">${T.nm ? `${gi("sparkles")}${T.nm}クラス・` : ""}気性 ${temper}</div>` +
     (loreNew ? `<div class="scw-lore">${gi("scroll")}断章IIIが図鑑に増えた</div>` : "");
@@ -579,7 +586,7 @@ function _scoutWinPop(d, isNew, loreNew) {
   const colBtn = el("button", "secondary scw-col", gi("book") + " 図鑑で見る");
   colBtn.onclick = () => { if (typeof showDragonDetail === "function") showDragonDetail(d.id); };
   const ok = el("button", "navpop-go", "わかった！");
-  const close = () => { ov.remove(); if (!_maybeEightAssembly(isNew)) renderScout(); };
+  const close = () => { ov.remove(); if (!_maybeEightAssembly(isNew, returnTo)) returnTo(); };
   ok.onclick = close;
   btns.appendChild(colBtn); btns.appendChild(ok);
   box.appendChild(btns);
@@ -595,7 +602,7 @@ function _scoutWinPop(d, isNew, loreNew) {
 
 // ── G1: 八竜集結（8頭目成立の夜・1回だけ）───────────────────────────────
 // 表示専用のVN。終章中なら決意、終章前なら予告のトーン（NARRATIVE_DESIGN §6-2）。
-function _maybeEightAssembly(isNew) {
+function _maybeEightAssembly(isNew, returnTo = renderScout) {
   try {
     if (!isNew) return false;
     if (!(typeof scoutedRoster === "function" && scoutedRoster().length >= 8)) return false;
@@ -616,7 +623,7 @@ function _maybeEightAssembly(isNew) {
     if (inEp) script.push(["mimi", "淘汰なんかに、この島は渡さない。{w:400}……その時が来たら、いっしょに走ろうね。", "default"]);
     else script.push(["mimi", "なんだろう。……この子たちとなら、どんな“最後”が来ても、だいじょうぶな気がする。", "smile"]);
     script.push(["narrator", "八竜、そろい踏み。——この夜のことを、島はのちに「集結」と呼ぶ。"]);
-    Dialogue.play(script, { force: true }).then(() => renderScout());
+    Dialogue.play(script, { force: true }).then(() => returnTo());
     return true;
   } catch (err) { return false; }
 }
