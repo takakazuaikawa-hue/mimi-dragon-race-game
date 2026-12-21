@@ -160,3 +160,19 @@
 .se-coast span{font-weight:700;line-height:1.3}
 .se-coast small{font-size:inherit;color:inherit;font-weight:500}
 .se-coast b{white-space:nowrap}
+
+/* 区間を選ぶ間は入口の通過順を一か所に。映像内のリアルタイムの順位は再生中に戻す。 */
+.sb-race[data-shot=pick] .rc-board{visibility:hidden;pointer-events:none}
+.sb-trained{margin-right:6px;padding:1px 4px;background:#ffe59f;color:#412917;border-radius:3px;font:800 11px/1.3 sans-serif}
+.sb-dragon>.sb-trained{position:absolute;right:1px;top:2px;margin:0;font-size:10px}
+.sb-dragon>.sb-mark~.sb-trained{top:20px}
+.sb-rail .sb-route{gap:6px;width:100%;align-items:stretch}
+#app .sb-rail button.sb-from{display:grid;align-content:center;justify-items:center;gap:2px;flex:1;min-width:0;margin:0;border:1px solid #617989;border-radius:10px;padding:6px 2px;background:linear-gradient(#283c58,#122338);color:#ffeeb8}
+#app .sb-rail button.sb-from:active{border-color:#ffdc8f;background:#653c2a}
+.sb-from img{width:100%;height:clamp(35px,7dvh,66px)}
+.sb-from small{font-size:clamp(10px,2.7vw,12px);line-height:1.35}
+.sb-from b{border-top:1px solid #a8bfd05e;margin-top:2px;padding-top:5px;font:800 clamp(10px,2.9vw,13px)/1.35 sans-serif;color:#fff}
+@media(max-width:370px){
+  #app .sb-race .sb-rail .sd-main{font-size:12px;padding-inline:5px}
+  #app .sb-race .sb-rail .sb-tip{font-size:11px}
+}

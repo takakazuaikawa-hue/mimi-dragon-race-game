@@ -62,13 +62,9 @@ function renderScout() {
   const h2 = el("h2", null, gi("search", "sc-h") + "竜スカウト <button class=\"info-q\" title=\"読み合いのルール\">？</button>");
   h2.querySelector(".info-q").onclick = () => showScoutHelp();
   app.appendChild(h2);
-  app.appendChild(el("div", "as-hint2", "竜のうごきを読んで、心を開かせる。"));
-  // 初回だけルールを自動で1回説明（以後は？ボタン）
-  if (typeof getStoryFlag === "function" && !getStoryFlag("_help_scout_seen")) {
-    setStoryFlag("_help_scout_seen", true);
-    if (typeof saveGame === "function") saveGame();
-    setTimeout(() => { try { if (state.ui.screen === "scout") showScoutHelp(); } catch (e) {} }, 450);
-  }
+  h2.querySelector(".info-q").setAttribute("aria-label","竜の近くまで行くには？");
+  const arrived = state.ui.newScoutPlace;
+  delete state.ui.newScoutPlace;
 
   const owned = Object.keys(state.player.collection || {}).filter(id => id !== "poro" && state.player.collection[id] && state.player.collection[id].scouted).length;   // スカウトで仲間にした竜だけ（見ただけの竜は数えない）
   app.appendChild(el("div", "scout-bar", `${gi("home")}龍舎の竜：<b>${owned}</b>頭　｜　${giCoin()} <b>${(state.player.coins || 0).toLocaleString("ja-JP")}</b>`));
@@ -77,8 +73,8 @@ function renderScout() {
     const missing = SHINGAN_ROSTER.filter(r => r.id !== "poro" && !(state.player.collection[r.id] && state.player.collection[r.id].scouted));
     if (missing.length) {
       const report = el("section", "card c4-route scout-report");
-      report.appendChild(el("h3", null, "最後の一面に向けて · 竜の取材便"));
-      report.appendChild(el("p", null, "島の編集部が旅を手配。決戦に走る竜へ会いに行こう。まずは近づき、相手の好きな話題を探す。"));
+      report.appendChild(el("h3", null, "聖龍レースに呼びたい竜"));
+      report.appendChild(el("p", null, "会いたい竜を選ぶと、近くまで送ってもらえる。"));
       const targets = el("div", "scout-report-targets");
       missing.forEach(r => {
         const d = dragonById(r.id); if (!d) return;
@@ -118,9 +114,9 @@ function renderScout() {
       card.onclick = () => scoutEnterLocation(loc.id);
       // 場所の景色＝崑崙の地図と同じ写真（旧＝絵文字＋文字だけで、地図の写真カードと比べて仮組みに見えた）
       if (SCOUT_LOC_PHOTO[loc.id]) { card.classList.add("has-photo"); card.style.setProperty("--ph", `url('images/konron/spots/${SCOUT_LOC_PHOTO[loc.id]}.webp')`); }
-      if (fromHint === loc.id) {
+      if (fromHint === loc.id || arrived === loc.id) {
         card.classList.add("sc-loc--hint");
-        card.insertAdjacentHTML("afterbegin", `<span class="sc-loc-hintb">${gi("paw")}気配のした場所</span>`);
+        card.insertAdjacentHTML("afterbegin", `<span class="sc-loc-hintb">${gi("paw")}${arrived === loc.id ? "新しい旅先" : "気配のした場所"}</span>`);
         hintCard = card;
       }
       grid.appendChild(card);
@@ -555,20 +551,20 @@ function _scoutCommitFriendship(d, report = false) {
   else if (window.Sfx && Sfx.play) Sfx.play("legendary");
   return { dragon: d, isNew, loreNew: !!lore3 };
 }
-function _scoutWin(receipt, returnTo) {
+function _scoutWin(receipt, returnTo, trip) {
   const committed = receipt && receipt.dragon ? receipt : _scoutCommitFriendship(_scoutMeetD);
   const d = committed.dragon, isNew = committed.isNew;
   _scoutSess = null;
   _scoutWinFx(d);   // 🎉 成立の祝祭（駆け寄り＋紙吹雪）
   // 📜 断章III「伝承の真相」＝成立の報酬。★全文はここで読ませない＝**無言で解禁**し、
   //   「増えた」1行だけ添える（図鑑をのぞく動機づけ／STALK_TALK_DIRECTIVE §2）。
-  _scoutWinPop(d, isNew, committed.loreNew, returnTo);
+  _scoutWinPop(d, isNew, committed.loreNew, returnTo, trip);
 }
 
 // 🤝 成立ポップ（ユーザー決裁＝**絵が主役**・4行以内）。
 //   タイトル／大きなスプライト（レア枠リング）／1行のクラス＆気性／断章の1行だけ。
 //   ミミの台詞・重複説明・注意書きは載せない（増やさないこと）。
-function _scoutWinPop(d, isNew, loreNew, returnTo = renderScout) {
+function _scoutWinPop(d, isNew, loreNew, returnTo = renderScout, trip) {
   const tier = (typeof stalkTier === "function") ? stalkTier(_scoutMeetLoc, d.id) : 0;
   const T = (typeof STALK_TIER !== "undefined" && STALK_TIER[tier]) ? STALK_TIER[tier] : { nm: "", cls: "t0" };
   const temper = (typeof stalkTemper === "function" && typeof STALK_TEMPER_JA !== "undefined")
@@ -576,18 +572,34 @@ function _scoutWinPop(d, isNew, loreNew, returnTo = renderScout) {
     : ((typeof poroTemperLabel === "function") ? poroTemperLabel(d) : "—");
   const ov = el("div", "navpop-ov");
   const box = el("div", "navpop infopop scw-pop " + T.cls);
+  const route = trip && window.ScoutTrail?.routes[d.id];
+  const site = route && window.IslandMail?.sites?.[d.id];
+  if (route) box.classList.add("scw-trip");
   box.innerHTML =
     `<div class="navpop-t"><span>${d.name}と</span> <span style="white-space:nowrap">ともだちに！</span></div>` +
     `<div class="scw-art"><div class="scw-ring"></div><img class="scw-img" alt=""></div>` +   // カードが作れない時の従来表示（下で差し替え）
-    `<div class="scw-sub">${T.nm ? `${gi("sparkles")}${T.nm}クラス・` : ""}気性 ${temper}</div>` +
+    (route
+      ? `<div class="scw-sub scw-guide">助っ人　<b>${route[0]}</b><small>${route[1]}</small></div>`
+      : `<div class="scw-sub">${T.nm ? `${gi("sparkles")}${T.nm}クラス・` : ""}気性 ${temper}</div>`) +
     (loreNew ? `<div class="scw-lore">${gi("scroll")}断章IIIが図鑑に増えた</div>` : "");
   const btns = el("div", "navpop-btns");
   // 📖 図鑑は**上に重ねて**開く（閉じれば成立ポップに戻る＝八竜集結の結線を壊さない）。
   const colBtn = el("button", "secondary scw-col", gi("book") + " 図鑑で見る");
-  colBtn.onclick = () => { if (typeof showDragonDetail === "function") showDragonDetail(d.id); };
-  const ok = el("button", "navpop-go", "わかった！");
-  const close = () => { ov.remove(); if (!_maybeEightAssembly(isNew, returnTo)) returnTo(); };
-  ok.onclick = close;
+  colBtn.onclick = () => { if (typeof showDragonDetail === "function") showDragonDetail(d.id,{afterScout:close}); };
+  const withPlace=returnTo?.place;
+  const ok = el("button", "navpop-go", trip && withPlace && withPlace.length<=4 ? "一緒に"+withPlace+"へ" : trip ? "一緒に戻る" : "スカウトへ");
+  const close = (detour) => {
+    if (!ov.isConnected) return;
+    ov.remove();
+    // 図鑑から屋台へ行く時も、まず一緒に帰る。通常スカウトの集結と取材の記録を飛ばさない。
+    const owner=state.player;
+    const resume=typeof detour!=="function"?returnTo:async()=>{
+      await returnTo();
+      if(state.player===owner)detour();
+    };
+    if (!_maybeEightAssembly(isNew, resume)) resume();
+  };
+  ok.onclick = () => close();
   btns.appendChild(colBtn); btns.appendChild(ok);
   box.appendChild(btns);
   ov.appendChild(box);
@@ -595,7 +607,17 @@ function _scoutWinPop(d, isNew, loreNew, returnTo = renderScout) {
   document.body.appendChild(ov);
   // 🃏 竜V2：仲間になった竜のカードが裏→表にめくれる（レア度で光る）。紙吹雪（1.1秒）が終わってからめくる。
   if (typeof tcgFlipReveal === "function") {
-    try { box.querySelector(".scw-art").replaceWith(tcgFlipReveal(d, 1.05)); return; } catch (e) {}
+    try {
+      // 取材の一枚は自分が青いマスに立ったときだけ。図鑑のカードは従来どおり。
+      const photo = site && trip.glimpse && window.ShinganAlbum?.lookout(d.id);
+      const field = site && {
+        photo, place: site.name,
+        buddy: trip.aided ? commentaryName(trip.aided) : "",
+        caption: photo && STALK_REPLIES[d.id]?.[1]
+      };
+      box.querySelector(".scw-art").replaceWith(tcgFlipReveal(d, 1.05, field));
+      return;
+    } catch (e) {}
   }
   if (typeof _scSpriteInto === "function") _scSpriteInto(box.querySelector(".scw-img"), d.id);
 }

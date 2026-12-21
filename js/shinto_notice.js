@@ -68,6 +68,46 @@
     }
     return result;
   }
+  // 返事のあった案内と、いま全員が走る道が同じときだけ、門前町にかかった実物を案内する。
+  // 本番開始時に固定した幟は、あとから届いた投稿では掛け替えない。
+  function currentBanner(ref){
+    const s=current(),d=read(ref);
+    if(!s||!d||!d.m.ok||!same(s.works?.built,d.road)||!root.ShintoWorksUI?.watch)return null;
+    if(state.player.flags?.gameCleared||Array.isArray(s.readersAtPost)||state.player.shingan.festival.active?.receipt)return null;
+    return wishes(s).find(m=>m.id===ref.id&&m.i===d.i);
+  }
+  function response(box,ref){
+    const trip=currentBanner(ref);
+    if(!trip||!root.ShintoStreet?.banner)return;
+    const btn=document.createElement('button');
+    btn.className='kn-ride';btn.type='button';
+    const {canvas,image}=root.ShintoStreet.banner(trip.id);
+    const cloth=document.createElement('canvas');
+    cloth.width=96;cloth.height=256;
+    const copy=()=>cloth.getContext('2d').drawImage(canvas,0,0,96,256);
+    copy();image.addEventListener('load',copy,{once:true});
+    const label=document.createElement('span'),action=document.createElement('b');
+    label.textContent=name(trip.id)+'ののぼりが立った！';
+    action.textContent='門前町まで見に行く　▶';
+    label.append(action);btn.append(cloth,label);
+    btn.onclick=async()=>{
+      if(btn.disabled||!btn.isConnected)return;
+      if(!currentBanner(ref)){
+        btn.disabled=true;action.textContent='門前町の案内が変わりました';return;
+      }
+      btn.disabled=true;
+      try{await root.ShintoWorksUI.watch(trip.id,'返事へ戻る','town')}
+      catch(_){action.textContent='門前町の試走をもう一度　▶'}
+      finally{btn.disabled=false;if(btn.isConnected)btn.focus({preventScroll:true})}
+    };
+    box.classList.add('kn-has-reply');
+    box.append(btn);
+  }
+  // 施工図を下段に、案内したい一頭を上段の窓に刷る。成績で手に入れる写真帳とは別の版画。
+  const plates={
+    raiou:['lagoon',0],glaze:['lagoon',1],fugaku:['ascent',0,.543],goka:['ascent',1,.556],
+    yomi:['gorge',0],souten:['gorge',1],poro:['wave',0],phenix:['wave',1]
+  };
   const images=new Map(),pending=new WeakMap(),cache=new Map();
   function load(src){
     if(!images.has(src)){const im=new Image();im.src=src;images.set(src,im)}
@@ -76,7 +116,9 @@
   async function paint(ref){
     const {plans,i,m,count}=read(ref);
     const paper=load(art),actors=ids.map(id=>load('images/dragons/'+id+'.png'));
-    await Promise.all([paper,...actors].map(im=>im.decode()));
+    const [file,panel,focus=.5]=plates[ref.id];
+    const sheet=load('images/story/late/poster_'+file+'.webp');
+    const ready=await Promise.all([sheet.decode().then(()=>true,()=>false),paper.decode(),...actors.map(im=>im.decode())]);
     const canvas=document.createElement('canvas');canvas.width=1120;canvas.height=1400;
     const c=canvas.getContext('2d');c.imageSmoothingQuality='high';
     c.drawImage(paper,0,0,1120,1400);
@@ -92,6 +134,19 @@
       c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=bg;c.fill();
       c.strokeStyle=stroke;c.lineWidth=3;c.stroke();
     };
+    if(ready[0]){
+      const x=46,y=42,w=1028,h=548;
+      const sh=Math.floor(sheet.naturalHeight/2)-10,sw=Math.min(sheet.naturalWidth,sh*w/h);
+      const sx=Math.max(0,Math.min(sheet.naturalWidth-sw,sheet.naturalWidth*focus-sw/2));
+      c.save();
+      c.shadowColor='#20150b';c.shadowBlur=24;c.shadowOffsetY=8;
+      c.fillStyle='#392218';c.fillRect(x-12,y-12,w+24,h+24);c.restore();
+      c.fillStyle='#d9a453';c.fillRect(x-5,y-5,w+10,h+10);
+      c.drawImage(sheet,sx,Math.floor(panel*sheet.naturalHeight/2)+5,sw,sh,x,y,w,h);
+      // 竜名と場所は、縮小した投稿でも拾える大きさで。
+      const place=W.sections[i].name+'　'+(m.post+1)+'番'+(m.ok?'席':'付近');
+      text(place,560,806,42,trim,670);
+    }
     if(ref.eight===true){
       c.save();c.translate(878,889);c.rotate(-.14);
       coin(0,0,62,'#feefcdeb',scarlet);
@@ -99,7 +154,7 @@
       text('八頭',0,-3,36,scarlet,84);text('開通記念',0,28,21,scarlet,90);
       c.restore();
     }
-    text('聖 龍 レ ー ス　 観 戦 案 内',476,909,44,scarlet,501);
+    text('聖 龍 レ ー ス　観 戦 案 内',ref.eight?464:560,900,55,scarlet,ref.eight?670:810);
     text('神兎大レース　　'+cDistance()+' m　　応援席 '+count+' / 8',560,970,32);
     line([[149,994],[971,994]],trim,2);
     const tones=['#176b80','#a05025','#475587'];
@@ -124,7 +179,7 @@
       c.drawImage(dragon,pos-48,1194,96,72);
       if(star)text('▼',pos,1176,26,scarlet);
     }
-    text(name(m.id)+'　／　'+labels[i],560,1347,44,scarlet);
+    text(name(m.id)+'　／　'+labels[i],560,1347,48,scarlet);
     return canvas;
   }
   function cDistance(){return SHINGAN_SEGS.reduce((v,d)=>v+d.len,0).toLocaleString('ja-JP')}
@@ -165,6 +220,10 @@
     const head=add(bar,'div','kn-head');add(head,'b','','どの子の見せ場を伝える？');
     const back=add(head,'button','kn-close','戻る');back.onclick=()=>dialog.close();
     const list=add(bar,'div','kn-cast'),description=add(bar,'p','kn-caption');
+    description.setAttribute('aria-live','polite');
+    const live=typeof _igCompose==='function'&&typeof broadcastOn==='function'&&broadcastOn();
+    const invite=live&&!p.flags?.gameCleared&&!Array.isArray(current()?.readersAtPost)&&!p.shingan?.festival?.active?.receipt;
+    const note=add(bar,'p','kn-invite');note.hidden=true;
     const controls=add(bar,'div','kn-choices');
     const take=add(controls,'button','kn-save','画像を保存');
     const info=read(first.ref);
@@ -174,8 +233,12 @@
       crop(preview,ref);
       for(const b of list.children)b.setAttribute('aria-pressed',String(b.dataset.id===id));
       const hasSeat=info.plans.some(p=>p.stands.some(m=>m.id===id&&m.ok));
-      description.textContent=hasSeat?wishes(current()).some(m=>m.id===id)?
-        '門前町に'+name(id)+'の幟が立ったよ！':notes[id]:'工事図で'+name(id)+'の応援席をつくろう。';
+      const section=W.sections.findIndex(d=>d.workers.includes(id));
+      const old=wishes(current()).find(m=>m.i===section);
+      note.hidden=!hasSeat||!invite;
+      if(!note.hidden)note.textContent=old?.id===id?'門前町に'+name(id)+'ののぼりが立った！':
+        old?'投稿すると、'+name(old.id)+'ののぼりと交代':'投稿に返事が届くと、門前町にのぼりが立つよ';
+      description.textContent=hasSeat?notes[id]:'工事図で'+name(id)+'の応援席をつくろう。';
     }
     for(const [k,id] of ids.entries()){
       const b=add(list,'button','kn-pal');
@@ -191,11 +254,11 @@
         link.download='聖龍レース観戦案内_'+name(poster.id)+'.png';link.href=canvas.toDataURL('image/png');link.click();
       }catch(_){description.textContent='画像を準備できませんでした。もう一度押してください。'}
     };
-    if(typeof _igCompose==='function'&&typeof broadcastOn==='function'&&broadcastOn()){
+    if(live){
       const share=add(controls,'button','kn-share','Pyogramに投稿');
       share.onclick=()=>_igCompose({course:ref.id,host:dialog,beforePost:()=>p===state.player&&dialog.open&&!conflict&&same(current()?.works?.built,ref.road),afterPost:()=>dialog.close()});
     }
     dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();select(first.ref.id);
   }
-  root.ShintoNotice={photos,subject,reply,wishes,open,crop};
+  root.ShintoNotice={photos,subject,reply,wishes,open,crop,response};
 })(window);

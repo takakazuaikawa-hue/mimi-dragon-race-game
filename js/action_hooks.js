@@ -80,14 +80,14 @@ function actionBacklog() {
   // eatMeal は hunger.js が先にラップしている（課金・満腹・おごり）。その外側に付く。
   if (typeof eatMeal === "function") {
     const _origEat = eatMeal;
-    eatMeal = function (id) {
+    eatMeal = function (id, onSheet) {
       let before = 0; try { before = mealStatsAll().got; } catch (e) {}
       const r = _origEat.apply(this, arguments);
       try {
         const after = mealStatsAll().got;
         if (after > before) {                       // ★初めて食べた品のときだけ鳴らす（再読では鳴らさない）
           const meal = (typeof MEALS !== "undefined") ? MEALS.find(m => m.id === id) : null;
-          fire("onMeal", { id: id, meal: meal, totalEaten: after });
+          fire("onMeal", { id: id, meal: meal, totalEaten: after, onSheet });
         }
       } catch (e) {}
       return r;
@@ -130,40 +130,19 @@ function actionBacklog() {
   // pgOpen(spotId, onDone) の onDone を包む＝呼び元（ui_konron_map）の結線は不変。
   if (typeof pgOpen === "function") {
     const _origPg = pgOpen;
-    pgOpen = function (spotId, onDone) {
+    pgOpen = function (spotId, onDone, options) {
       return _origPg.call(this, spotId, function (stars, detail) {
         try {
           if (stars > 0) fire("onPhoto", { spotId: spotId, stars: stars, detail: detail || null,
-                                           masterpieces: (kz().masterpieces || 0) });
+                                           onSheet: options?.remarks, masterpieces: (kz().masterpieces || 0) });
         } catch (e) {}
         if (typeof onDone === "function") return onDone(stars, detail);
-      });
+      }, options);
     };
   }
 
-  // ── 🏝 スポットに初めて行く ────────────────────────────────────────
-  // spotsSeen（K2の還流台帳）が増えた瞬間を拾う。台帳そのものは触らない。
-  // ★ポーリングではなく、島マップの描画を通るたびに差分を見る（描画は必ず通る）。
-  if (typeof renderKonronMap === "function") {
-    let _lastSeen = null;
-    const _origMap = renderKonronMap;
-    renderKonronMap = function () {
-      const r = _origMap.apply(this, arguments);
-      try {
-        const seen = kz().spotsSeen || {};
-        if (_lastSeen !== null) {
-          Object.keys(seen).forEach(function (id) {
-            if (!_lastSeen[id]) {
-              const s = (typeof KONRON_SPOTS !== "undefined") ? KONRON_SPOTS[id] : null;
-              fire("onSpotVisit", { spotId: id, spot: s, totalSeen: countTrue(seen) });
-            }
-          });
-        }
-        _lastSeen = Object.assign({}, seen);
-      } catch (e) {}
-      return r;
-    };
-  }
+  // 初めての訪問は ui_konron_map.js でスタンプを押した時に通知する。
+  // 次に地図を開く時まで待つと、前の町の会話が次の目的地で始まってしまう。
 
   // ── 🌴 竜をスカウトする ─────────────────────────────────────────────
   if (typeof scoutedRoster === "function") {

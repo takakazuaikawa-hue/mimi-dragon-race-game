@@ -22,9 +22,11 @@
     if(s.i===1)return 4*sin(t*.9+s.seed);
     return (12+4*s.round)*sin(1.6*t+s.seed)+5;
   }
-  function create(i,seed=0,help=false){
+  function create(i,seed=0,help=false,delivered=0){
     if(!W.sections[i]||!Number.isInteger(i))throw Error('施工班が見つかりません。');
-    const s={i,seed,t:0,help,round:0,attempts:0,perfect:0,miss:0,stamp:-10,mode:'hold',started:false};
+    // 二つ目で島に戻った人は三つ目から。三つ届けた後の遊び直しは最初から遊べる。
+    const round=delivered===1||delivered===2?delivered:0;
+    const s={i,seed,t:0,help,round,attempts:0,perfect:0,miss:0,stamp:-10,mode:'hold',started:false};
     load(s);return s;
   }
   function load(s){
@@ -211,7 +213,7 @@
     }
     return !!lead?.hit;
   }
-  function open(i,story,prior,onWin){
+  function open(i,story,prior,onWin,onReturn){
     const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const dlg=document.createElement('dialog');dlg.className='kh';
     dlg.setAttribute('aria-label',places[i]+'の荷運び');
@@ -231,7 +233,7 @@
     const images=['works_'+W.sections[i].id,'works_loads','rondo_turn'].map(k=>{
       const im=new Image();im.src='images/story/late/'+k+'.webp';return im;
     });
-    const s=create(i,Math.random()*2*PI,!!story),sound=k=>root.Sfx?.play(k);
+    const s=create(i,Math.random()*2*PI,!!story,prior),startRound=s.round,sound=k=>root.Sfx?.play(k);
     let ready=false,stopped=false,last=0,pointer=null,from,dragged=false,saved=prior,dirty=true,raf=0,paused=false;
     const keys=new Set();
     const close=()=>{stopped=true;dlg.close()};
@@ -250,7 +252,9 @@
       if(!ready){guide.textContent='荷造り中…';tip.textContent='';return}
       const gift=s.round<saved?'届いた数の記録　'+saved+' / 3':[reward[i]+'をもう一つ置ける','道幅を測ってもらえる','竜の見せ場も測ってもらえる'][s.round];
       add(foot,'small','',gift);
-      releaseButton=action('荷物を離す',drop);
+      // 緑の合図を押した瞬間の振り子で投げる。タップを離すまでに小舟を行き過ぎないように。
+      releaseButton=action('荷物を離す',e=>{if(!e.detail)drop()});
+      releaseButton.onpointerdown=e=>{if(e.isPrimary&&e.button===0)drop()};
     }
     async function success(){
       const score=s.round+1;
@@ -267,7 +271,7 @@
       if(score<3){const more=action('次の荷物へ',()=>{next(s);controls();canvas.focus({preventScroll:true});sound('unfold');last=0;raf=requestAnimationFrame(render)});
         more.title=score===1?'２個目で道幅を測れる':'３個目で見せ場を測れる';
       }
-      else add(foot,'strong','','真ん中　'+s.perfect+' / 3');
+      else add(foot,'strong','',(startRound?'今回の':'')+'真ん中　'+s.perfect+' / '+(3-startRound));
     }
     function drop(){
       if(s.mode!=='hold')return;
@@ -316,7 +320,7 @@
       }
       if(s.mode!=='won')raf=requestAnimationFrame(render);
     }
-    dlg.onclose=()=>{stopped=true;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',rest);dlg.remove()};
+    dlg.onclose=()=>{stopped=true;cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',rest);dlg.remove();onReturn?.(saved)};
     document.addEventListener('visibilitychange',rest);
     document.body.append(dlg);canvas.tabIndex=-1;dlg.showModal();controls();
     Promise.all(images.map(im=>im.decode())).then(()=>{

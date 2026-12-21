@@ -201,6 +201,8 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
   const shrine=festival?.vista==="shinto",shrineTrees=[];
   const shinto=race.shintoProgram&&shrine?rcShintoPrints(race):null;
   let shintoSky=null,terrace=null,frozenFrame=null,routeSky=null,shoreline=null;
+  // 開通飛行の離陸前と記念撮影では描画を止めている。背景が揃ったら一枚だけ描く。
+  const repaintScene=()=>{frozenFrame=null;flight.redrawScenery?.()};
   // 開通飛行は同じ帯を海から市街地まで使う。隠れた区間は頂点を送らず、
   // 写真でカメラを逆に向けた場合もそのフレームの視野に合わせて切り直す。
   // Static indexed course meshes in world coordinates. Keep both views intact for finish photos.
@@ -629,14 +631,13 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
             if(!im)return;
             const load=()=>{
               if(disposed||!im.naturalWidth)return;
-              apply(im);frozenFrame=null;
+              apply(im);repaintScene();
             };
             if(im.complete)load();else im.addEventListener('load',load,{once:true});
           };
           use(shinto.road,im=>{
             // 1枚あたり約12m。カメラが走っても石が動いて見えないようワールド座標で貼る。
-            dirt.map.image=im;dirt.map.repeat.setScalar(28);
-            dirt.map.needsUpdate=true;
+            rcReplaceBackdrop(dirt.map,im);dirt.map.repeat.setScalar(28);
           });
           use(shinto.cheer,im=>{terrace=rcShintoStands(T,scene,course,width,im,texture,race.shintoInvites)});
           for(const u of course.survey?[.014,.026,.04,.827,.835,.86,.91,.945,.961]:[.173,.185,.212,.395,.428,.545,.715,.76,.767]){
@@ -646,8 +647,8 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
           }
         }
         if(course.survey){
-          const surfaces=ShintoRoute.ground(T,dirt,course,texture,festivalClock,()=>{frozenFrame=null},()=>!disposed);
-          shoreline=ShintoRoute.banks(T,scene,course,width,surfaces,festivalClock,texture,()=>{frozenFrame=null},()=>!disposed,registerStrip);
+          const surfaces=ShintoRoute.ground(T,dirt,course,texture,festivalClock,repaintScene,()=>!disposed);
+          shoreline=ShintoRoute.banks(T,scene,course,width,surfaces,festivalClock,texture,repaintScene,()=>!disposed,registerStrip);
         }else rcShrineCliffs(T,scene,course,land,bank.map,festivalClock,texture,time,shrineTrees);
       }
       if(slug==="caldera")rcLavaStrata(bank,festivalClock);
@@ -710,7 +711,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     // ridges around the rest of the circuit without duplicating the active crater.
     if(shinto){
       shintoSky=rcShintoHorizon(T,scene,sky,course,texture);
-      if(course.survey)routeSky=ShintoRoute.horizon(T,shintoSky,course,texture,()=>{frozenFrame=null},()=>!disposed);
+      if(course.survey)routeSky=ShintoRoute.horizon(T,shintoSky,course,texture,repaintScene,()=>!disposed);
     }else if(festival?.vista){
       rcFestivalHorizon(T,scene,art,course,texture);
     }else if(!grandclock){
@@ -1108,13 +1109,13 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       camera.lookAt(target);camera.updateMatrixWorld();
     }
   }
-  function draw(ctx,w,h,degrees,tau,progressAt,standings,directing,photo=false,lowSpec=false,gapLabel="",raceOrder=standings,pressure=0,picks=null,wide=0,equal=null,subject=null,sideShot=false,pendingPhoto=false,print=false){
+  function draw(ctx,w,h,degrees,tau,progressAt,standings,directing,photo=false,lowSpec=false,gapLabel="",raceOrder=standings,pressure=0,picks=null,wide=0,equal=null,subject=null,sideShot=false,pendingPhoto=false,print=false,captionTies=equal){
     const seconds=tau*duration;
     lakeClock.value=seconds;
     festivalClock.value=quietScenery?0:seconds;
     tableau(festivalClock.value);
     const stationary=tau===lastTau;
-    const key=[tau,w,h,subject,sideShot,print,directing?0:degrees,directing,photo,lowSpec,wide,progressAt(standings[0]),progressAt(standings[1]),standings[0],standings[1],raceOrder.indexOf(standings[0]),raceOrder.indexOf(standings[1]),gapLabel,ctx.canvas.width,ctx.canvas.height].join("|");
+    const key=[tau,w,h,subject,sideShot,print,directing?0:degrees,directing,photo,lowSpec,wide,progressAt(standings[0]),progressAt(standings[1]),standings[0],standings[1],raceOrder.indexOf(standings[0]),raceOrder.indexOf(standings[1]),gapLabel,captionTies,ctx.canvas.width,ctx.canvas.height].join("|");
     if(frozenFrame===key)return false;
     let a=degrees*Math.PI/180;
     const points=new Map(), head=progressAt(standings[0]);
@@ -1360,7 +1361,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     // 吊り橋の出口で背後の並走カメラに切り、軒をくぐってから決勝線の横へ戻す。
     // 手動の角度、写真判定と、先頭が直線の終盤に入ってからの中継には干渉しない。
     const streetId=subject||standings[0],routeP=course.survey?progressAt(streetId):head;
-    const streetShot=course.survey&&directing&&!photo&&!quietScenery&&routeP>.802&&routeP<.925&&
+    const streetShot=course.survey&&(directing||souvenir)&&!photo&&!quietScenery&&routeP>.802&&routeP<.925&&
       (souvenir||race.shintoProgram==='practice'||progressAt(raceOrder[0])<.932);
     if(course.survey&&!photo&&!streetShot&&routeP>.19&&routeP<.867){
       clearSlope(target,distanceAt(routeP));
@@ -1389,18 +1390,46 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
         camera.lookAt(target);camera.updateMatrixWorld();
       }
     }
-    if(streetShot){
+    if(streetShot&&souvenir){
+      // 記念写真では通りの先で待ち受ける。角度を一度動かしても、
+      // 同じ竜と軒先が同じ大きさのまま回り込めるよう、手動も同じレンズを使う。
+      const hero=points.get(streetId);
+      const banner=race.shintoBanner;
+      const forSign=banner?.id===streetId;
+      const extra=forSign?T.MathUtils.smoothstep(Math.abs(hero.z),7,17):0;
+      const center=forSign&&streetId!=='poro'?-.37:.62;
+      const radius=(streetId==='poro'?11.85:forSign?15.65:14)+wide*8+4.65*extra;
+      let bearing=directing?(hero.z>0?Math.PI-.79:.79):a;
+      // 返事から飛んだ開通試走だけ。実際の幟の列を竜の尾の外側に収める。
+      // 手動回転後は角度を尊重し、他の竜を追う時や決勝のカメラには触れない。
+      if(directing&&forSign&&Math.abs(routeP-banner.u)<.022){
+        const x=hero.x+center-course.point(course.distance(banner.u)).x;
+        const z=25.6-Math.abs(hero.z),r=Math.hypot(x,z);
+        const edge=Math.atan(.373*(.776-.04*extra));
+        const turn=Math.atan2(x,z)-edge-Math.asin(Math.min(.96,Math.sin(edge)*radius/r));
+        const eased=T.MathUtils.lerp(.79,T.MathUtils.clamp(turn,-.88,.9),1-T.MathUtils.smoothstep(Math.abs(routeP-banner.u),0,.018));
+        bearing=hero.z>0?Math.PI-eased:eased;
+      }
+      const dx=Math.sin(bearing),dz=Math.cos(bearing);
+      const rise=clearRunners(hero,dx,dz,radius,2);
+      const lift=1.8+T.MathUtils.smoothstep(rise,3,17)*6.5;
+      target.copy(hero);target.x+=center;target.y+=2.56+1.65*extra;
+      camera.position.set(target.x+radius*dx,target.y+lift,target.z+radius*dz);
+      camera.fov=2*Math.atan(Math.max(.29,.373/camera.aspect))*180/Math.PI;
+      camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+      draw.angle=Math.round(Math.atan2(dx,dz)*180/Math.PI);
+    }else if(streetShot){
       const hero=points.get(streetId);
       // 橋を降りる背中から、町の二本目の綱を合図に横顔まで回り込む。
       // カメラの軌道は再生位置の関数。竜の進み方と画面上の前後関係は変えない。
       const q=T.MathUtils.smoothstep(routeP,.836,.912);
       const bearing=hero.z>0?-1:1;
-      const radius=(camera.aspect<.75?16.8:13.5)+wide*8-q*2.7+(souvenir?1.65:0);
+      const radius=(camera.aspect<.75?16.8:13.5)+wide*8-q*2.7;
       const yaw=.275+q*1.81,dx=-Math.cos(yaw),dz=bearing*Math.sin(yaw);
       const above=T.MathUtils.smoothstep(routeP,.805,.868);
       const lift=clearRunners(hero,dx,dz,radius,5.2-3.18*above);
       camera.position.set(hero.x+radius*dx,hero.y+lift+2.3,hero.z+radius*dz);
-      target.copy(hero);target.x+=souvenir?.62:4.5-3.7*q;target.y+=2.41;
+      target.copy(hero);target.x+=4.5-3.7*q;target.y+=2.41;
       camera.fov=T.MathUtils.clamp(42/camera.aspect+above*4,45,66)-q*4;
       camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld();
       draw.angle=Math.round(Math.atan2(camera.position.x-target.x,camera.position.z-target.z)*180/Math.PI);
@@ -1441,31 +1470,45 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       const right=Math.max(1.5,leading+4,chasing+4);
       const cx=(left+right)/2,span=Math.max(12,(right-left)*1.15);
       const center=finishTarget.clone().addScaledVector(forward,cx);
-      // 外側二頭の中央に正射影を置く。地を走る竜の上に飛ぶ竜の鼻先が
-      // 重ならないよう、決勝線に沿う三つの撮影高さを画面上の間隔で比べる。
       const trio=course.survey&&equal?.length===3;
-      let slope=.19;
-      let laneDepth=Math.abs(first.clone().sub(second).dot(normal));
+      let slope=.19,side=1;
+      const laneDepth=Math.abs(first.clone().sub(second).dot(normal));
+      let height=5+laneDepth*slope*.5;
       if(trio){
-        const offsets=equal.map(id=>offset.subVectors(points.get(id),finishOrigin).dot(normal));
-        const lo=Math.min(...offsets),hi=Math.max(...offsets);
-        center.addScaledVector(normal,(lo+hi)*.5-lateralFocus);
-        laneDepth=hi-lo;
-        let best=-1;
-        for(const rise of [.145,.26,.46]){
-          const rows=equal.map((id,j)=>points.get(id).y-rise*offsets[j]).sort((a,b)=>a-b);
-          const score=Math.min(rows[1]-rows[0],rows[2]-rows[1])/(10+laneDepth*rise);
-          if(score>best){best=score;slope=rise;}
+        // 決勝線の両側から見た胴の高さを投影する。すぐ後ろの竜も含めて
+        // 上下の重なりが少なく、三頭を大きく収められる位置にレンズを置く。
+        const pack=[];
+        for(const [id,point] of points){
+          offset.subVectors(point,finishOrigin);
+          if(!equal.includes(id)&&Math.abs(offset.dot(forward))>8)continue;
+          const m=models.get(id);
+          pack.push({lane:offset.dot(normal),y:m?m.group.position.y+m.body.position.y:point.y+1.65});
+        }
+        const lanes=pack.map(d=>d.lane);
+        const middle=(Math.min(...lanes)+Math.max(...lanes))*.5;
+        center.addScaledVector(normal,middle-lateralFocus);
+        let best=-Infinity;
+        for(const sign of [1,-1])for(const rise of [.12,.16,.20,.24,.28,.32,.37,.43,.50,.58,.67,.79,.92,1.1]){
+          const rows=pack.map(d=>d.y-sign*rise*(d.lane-middle)).sort((a,b)=>a-b);
+          const length=Math.hypot(1,rise);
+          const half=Math.max(3.9+(rows.at(-1)-rows[0])/(2*length),span/(2*camera.aspect));
+          let gap=3.1;
+          for(let i=1;i<rows.length;i++)gap=Math.min(gap,(rows[i]-rows[i-1])/length);
+          const score=gap/half-.095*rise-(sign<0 ? .011 : 0);
+          if(score>best){
+            best=score;side=sign;slope=rise;height=half;
+            center.y=.4+(rows[0]+rows.at(-1))*.5;
+          }
         }
       }
-      const halfH=Math.max(5+laneDepth*slope*.5,span/(2*camera.aspect));
+      const halfH=Math.max(height,span/(2*camera.aspect));
       photoLens.left=-halfH*camera.aspect;photoLens.right=halfH*camera.aspect;
       photoLens.top=halfH;photoLens.bottom=-halfH;
       const setback=width+Math.max(55,halfH/slope+8);
       photoLens.near=.1;
       photoLens.far=setback*Math.hypot(1,slope)+width+Math.abs(lateralFocus)+8;
       photoLens.updateProjectionMatrix();
-      photoLens.position.copy(center).addScaledVector(normal,setback);
+      photoLens.position.copy(center).addScaledVector(normal,setback*side);
       photoLens.position.y+=setback*slope;photoLens.lookAt(center);
       photoLens.updateMatrixWorld();lens=photoLens;
 
@@ -1569,7 +1612,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
     const callIndex=gapLabel==="先頭交代" || gapLabel==="逆転"?0:1;
     const candidates=bodyBounds.map((body,i)=>{
       const previous=nameplates.get(standings[i]);
-      const label=(picks?.has(standings[i])?"◆ ":"")+(pendingPhoto?"":equal?.includes(standings[i])?"同着 ":raceOrder.indexOf(standings[i])+1+"位 ")+commentaryName(standings[i])+(gapLabel && i===callIndex?"  "+gapLabel:""),width=ctx.measureText(label).width+14;
+      const label=(picks?.has(standings[i])?"◆ ":"")+(pendingPhoto?"":captionTies?.includes(standings[i])?"同着 ":raceOrder.indexOf(standings[i])+1+"位 ")+commentaryName(standings[i])+(gapLabel && i===callIndex?"  "+gapLabel:""),width=ctx.measureText(label).width+14;
       const height=font+7,cx=(body.left+body.right)/2;
       const options=[];
       for(const above of [false,true])for(const shift of [0,-.58,.58]){

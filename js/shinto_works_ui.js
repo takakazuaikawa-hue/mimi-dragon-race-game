@@ -9,6 +9,13 @@
     ['二本の岩柱。風に押される旗を動かそう','風の上流へ旗を引くか、風よけを立てよう。','三頭が翼を広げたまま、峡谷を抜けた！']
   ];
   const tools=['錨を下ろす','石畳を敷く','風をよける'];
+  // 数は同じでも、引いた線によって見える子が入れ替わる。
+  const lostSeat={
+    raiou:'浜を蹴る一歩目が見えない。',poro:'前の子が曲がり角で見えなくなった。',
+    glaze:'翼を並べるには狭くなった。',fugaku:'登りの途中で歩幅が詰まる。',
+    goka:'坂で抜き返す幅がなくなった。',yomi:'風でまっすぐ降りられない。',
+    souten:'前の二頭が岩の陰に入る。',phenix:'橋の手前で翼を広げられない。'
+  };
   const tones=['fieldWater','fieldStone','fieldGuide'];
   const fail={turn:'急カーブ！　隣の目印も寄せてみて。',fold:'翼をたためないよ。両隣も少しずつ動かそう。',scree:'足もとが崩れた！　石畳を敷くか、黄色を回ろう。'};
   function reason(i,p){
@@ -17,12 +24,13 @@
     return ['潮で小島に寄りすぎた！　少し大回りを。','岩が近いよ。道の端まで通れるように。','翼が岩に触れそう！　風上から回り込もう。'][i];
   }
   // 下見で止まった位置に近い目印を示す。道の正解は指定しない。
+  const nearby=t=>W.clamp(Math.round(t*8)-2,0,4);
   function hintFor(d,hit){
-    const j=Math.max(1,Math.min(5,Math.round(hit.t*8)-1));
-    if(hit.issue==='scree')return j+'番の杭の近く。石畳の位置と黄色い地面を見てみよう。';
+    const j=nearby(hit.t)+1;
+    if(hit.issue==='scree')return j+'番のそば。石畳を選んで、固めたい番号をタップ。';
     if(hit.issue==='rock'){
       if(hit.x<13||hit.x>87)return j+'番の'+d.unit+'のあたり。端から少し離そう。';
-      return j+'番の'+d.unit+'の近く。線の中心だけでなく両側に翼の幅もいるよ。';
+      return j+'番の'+d.unit+'を横へ。道のふちが岩に当たってる。';
     }
     return j+'番の'+d.unit+'のあたり。前後の道となめらかにつなげよう。';
   }
@@ -37,7 +45,11 @@
     const label=el('div','kw-label'),head=el('b','','聖龍レースの道をつくる'),total=el('span');
     label.append(head,total);page.append(label,tabs,content);app.append(page);
     const status=el('p','kw-alert');status.hidden=true;status.role='alert';label.after(status);
-    const store=()=>W.read({works});
+    const copies=new Map();
+    works.copies?.forEach((row,i)=>{
+      if(row)copies.set(i,{row,plan:W.survey(i,row)});
+    });
+    const store=()=>W.read({works:{...works,copies:W.sections.map((_,i)=>copies.get(i)?.row)}});
     h.keepDraft(()=>({works:store(),pin:'arena'}));
     // Androidの一部では、キャンバスをなぞった次のタップだけ互換clickが届かない。
     // 同じボタンの上で始まり終わった短いタップに限り、互換イベントを置き換える。
@@ -57,8 +69,6 @@
       if(!tap.b.contains(document.elementFromPoint(t.clientX,t.clientY)))return;
       e.preventDefault();tap.b.click();
     },{passive:false});
-    // 各区間の比較用控え。開通したコースと下書きの保存形式は変えない。
-    const copies=new Map();
     let version=0,checking=false,holding=false;
     function commit(){
       const no=++version;
@@ -82,18 +92,20 @@
     let seated=0;
     function update(){
       const full=W.count(works);
-      head.textContent=full===3?'全線開通　海から門前町へ':'聖龍レースの道をつくる';
+      head.textContent=full===3?'全線開通　海から門前町へ':'聖龍レースの道　'+full+' / 3';
       total.replaceChildren();seats.replaceChildren();seats.hidden=true;
-      if(full===3){
-        const plans=W.plan({works});
+      {
+        // 作る前から、追いかけたい竜の区間へ。座席数に加えるのは本番で使う開通済みの道だけ。
+        const plans=W.sections.map((d,i)=>works.built[i]?W.survey(i,works.built[i]):
+          {stands:W.survey(i,works.drafts[i]).stands.map(m=>({...m,ok:false}))});
         seated=plans.flatMap(d=>d.stands).filter(m=>m.ok).length;
-        const list=button(total,'応援席 '+seated+'/8',()=>{
+        const list=button(total,(full===3?'応援席 ':'完成した席 ')+seated+'/8',()=>{
           if(holding||checking)return;
           seats.hidden=!seats.hidden;list.setAttribute('aria-expanded',String(!seats.hidden));ping('unfold');
         },'kw-count');
         list.disabled=checking;
         list.setAttribute('aria-expanded','false');
-        seats.append(el('b','','見せ場を探しに行く　／　✦ 開通案に席あり'));
+        seats.append(el('b','',full===3?'誰の走りが見たい？　✦ 完成した席':'誰の走りが見たい？　下見して開通すると席ができる'));
         for(const [i,plan] of plans.entries())for(const [k,m] of plan.stands.entries()){
           const spot=button(seats,'',()=>{
             if(holding||checking)return;
@@ -102,13 +114,21 @@
             return commit();
           },'kw-seat');
           spot.dataset.id=m.id;spot.dataset.ready=String(m.ok);
+          if(m.id===s.star)spot.dataset.camera='カメラ';
           spot.append(art(m.id,''),el('b','',n(m.id)),el('small','',(m.ok?'✦ ':'')+W.sections[i].short+' '+(m.post+1)+'番'));
         }
-      }else total.textContent='開通 '+full+' / 3';
+      }
       for(const [i,b] of Array.from(tabs.children).entries()){
         const def=W.sections[i];
         b.setAttribute('aria-pressed',String(i===works.selected));
         b.textContent=(works.built[i]?'✓ ':'')+def.short+'　'+def.name;
+        if(def.workers.includes(s.star)){
+          const sign=el('span','kw-camera');
+          if(typeof gi==='function')sign.innerHTML=gi('camera');
+          sign.append(document.createTextNode(n(s.star)));
+          sign.title='決戦で最初に追う竜';
+          b.append(sign);
+        }
         b.disabled=checking;
       }
     }
@@ -122,23 +142,29 @@
       const field=root.ShintoSurvey.view(canvas,i),pins=el('div','kw-pins');
       const label=el('div','kw-top'),course=el('b'),other=el('span');
       label.append(course,other);
+      const gate=el('span','kw-from',SHINGAN_SEGS[i].name+'から　'+SHINGAN_SEGS[i+1].len+' m');
       const nav=el('div','kw-actions'),answer=el('div','kw-signal'),roster=el('div','kw-crew');
       const hint=el('b'),more=el('small');answer.append(hint,more);answer.role='status';
       const crew=el('div','kw-workers'),comment=el('p','',d.want);
       roster.append(crew,comment);
       const measures=el('p','kw-measures');roster.append(measures);
       let lens=subject;
-      const team=el('b','','見せ場'),portraits=[];crew.append(team);
+      const team=el('b','','見せ場'),portraits=[],windows=[];crew.append(team);
+      board.append(canvas,pins,label,gate);
       for(const id of d.workers){
         const j=portraits.length;
         const subject=button(crew,'',()=>{
           if(checking||holding)return;
-          lens=lens===j?-1:j;
+          trade=null;lens=lens===j?-1:j;
+          active=works.supply[i]>=2&&lens>=0?live.stands[lens].post:-1;
           display();if(built)actions();ping(lens<0?'tick':'unfold');
         },'kw-subject');
         subject.append(art(id,''),el('small','',n(id)));portraits.push(subject);
+        const box=button(board,'',()=>subject.click(),'kw-box');
+        box.dataset.id=id;
+        box.setAttribute('aria-label',n(id)+'の応援席　'+root.ShinganStands.voice(id));
+        windows.push(box);
       }
-      board.append(canvas,pins,label);
       const lower=el('div','kw-lower');
       if(celebrate){
         const sign=el('div','kw-ribbon');
@@ -151,15 +177,16 @@
       const volunteers=root.ShinganStands.helpers(ui,content,i,shots,g=>{
         if(!g||holding||checking||built)return;
         const old=W.copy(row);
-        active=g.j;tool=false;lens=-1;
+        active=g.j;tool=false;
         row.pins[g.j]=g.x;edit(old);
         pins.children[g.j].focus({preventScroll:true});
         if(board.getBoundingClientRect().top<48)board.scrollIntoView({block:'center'});
       });
       content.append(lower,roster);
-      roster.prepend(el('b','',d.team));
+      roster.prepend(el('b','','ミミの手帖　／　'+d.team+'と'));
       let live=W.survey(i,row),built=W.same(row,saved),tool=false,active=-1;
-      let pointer=null,start,anchor,trace,changed=false,manual=false,before,offset;
+      if(subject>=0&&works.supply[i]>=2)active=live.stands[subject].post;
+      let pointer=null,start,anchor,trace,changed=!W.same(row,W.copy(saved)),manual=false,before,offset,trade=null;
       let progress=0,attempt=null,last=-1,dirty=true,wasChanged=false;
       const oldPlan=saved&&W.survey(i,saved);
       function preview(){
@@ -197,33 +224,43 @@
         board.classList.toggle('kw-aiding',tool);
         board.classList.toggle('kw-inspect',working);
         board.classList.toggle('kw-free',live.ok);
-        course.textContent=built?'開通　'+d.name:working?'下見中':d.name+'　'+SHINGAN_SEGS[i+1].len+' m';
+        course.textContent=working?'下見中':'↑ '+SHINGAN_SEGS[i+2].name+'へ';
+        gate.hidden=working;
         const seen=live.stands.filter(m=>m.ok).length;
         team.textContent='見せ場';
         if(!working&&!built)team.textContent+='\n'+seen+'/'+portraits.length;
-        other.textContent=working?'':built||live.ok?'応援席 '+seen+' / '+portraits.length:i===1?'黄　崩れる道':i===0?'潮　→':'横風　→　←';
+        other.textContent=working?'':built||live.ok?(built?'応援席 ':'予定の席 ')+seen+' / '+portraits.length:i===1?'黄　崩れる道':i===0?'潮　→':'横風　→　←';
         for(const [j,b] of Array.from(pins.children).entries()){
           b.style.left=50+row.pins[j]+'%';
+          b.classList.toggle('kw-risk',!!hit&&j===nearby(hit.t)&&!tool&&!holding&&active!==j);
           b.setAttribute('aria-valuenow',row.pins[j]);
           b.setAttribute('aria-valuetext',(row.pins[j]===0?'中央':(row.pins[j]<0?'左':'右')+Math.abs(row.pins[j]))+(W.posts(row).includes(j+1)?' '+d.aid:''));
           b.tabIndex=built||checking?-1:0;
         }
         for(const [k,b] of portraits.entries()){
-          const stand=live.stands[k];
+          const stand=live.stands[k],box=windows[k];
+          box.hidden=!built||!stand.ok||checking;
+          if(!box.hidden){
+            const {x,y}=root.ShintoSurvey.seat(live,stand);
+            box.style.left=x+'%';box.style.top=y+'%';
+            box.setAttribute('aria-pressed',String(lens===k));
+          }
           b.setAttribute('aria-pressed',String(lens===k));
           b.classList.toggle('kw-star',stand.ok);
+          b.classList.toggle('kw-added',trade?.added===stand.id);
+          b.classList.toggle('kw-lost',trade?.lost===stand.id);
           b.setAttribute('aria-label',n(stand.id)+'の見せ場　'+stand.name+(stand.ok?'　席を作れる':'　工夫の余地あり'));
           b.disabled=checking;
         }
         nav.hidden=built;
         const alt=copies.get(i),same=alt&&W.same(row,alt.row);
-        swap.disabled=holding||checking||!!same;
-        swap.textContent=!alt?'案を写す':same?'写し済み':'案を交換';
-        swap.title=alt?'破線の案と入れ替える':'この設営画面で見比べるために残す';
+        swap.disabled=holding||checking;
+        swap.textContent=!alt?'案を控える':same?'控えを外す':'案を交換';
+        swap.title=same?'今の道を残し、重ねる紙だけ外す':alt?'破線の案と入れ替える':'別の用事の後も見比べられるように残す';
         compare.hidden=!alt||built||checking;
         if(alt){
           const names=q=>q.ok?q.stands.filter(m=>m.ok).map(m=>n(m.id)).join('・')||'通行可':'工事中';
-          compare.textContent=same?'破線で残しました。別の道を描いて比べよう。':'破線　'+names(alt.plan)+'　／　今　'+names(live);
+          compare.textContent=same?'別の道を描くと、今の道が破線で残ります。':'破線　'+names(alt.plan)+'　／　今　'+names(live);
         }
         back.disabled=checking||!history.length;reset.disabled=aid.disabled=checking;
         aid.setAttribute('aria-pressed',String(tool));
@@ -231,37 +268,50 @@
         measure();
         const point=live.stands[lens];
         if(tool)help(d.aid+'を置く数字を押そう',works.supply[i]?'二か所まで補強。もう一度押すと外せる。':d.action+'。同じ数字でもう一度外す。');
+        else if(trade&&!holding&&!working&&!built)help('✦ '+n(trade.added)+'の席ができた！',n(trade.lost)+'　'+lostSeat[trade.lost]);
         else if(signature&&scale.length===0)help('ここだけでは幅がとれません','隣の数字を動かすか、'+d.aid+'を置いてみて。');
         else if(signature){
           const bar=scale.find(q=>q.from<=row.pins[active]&&row.pins[active]<=q.to);
           const found=point&&works.supply[i]===3&&bar?.glow;
           const goal=point&&works.supply[i]===3?(scale.some(v=>v.glow)?'金色なら'+n(point.id)+'の応援席に。':'この一本だけでは届かない。隣の数字も動かそう。'):'水色は、この付近を通れる範囲。';
-          help(found?'✦ '+n(point.id)+'の見せ場　'+point.name:bar?'ここは通れそう！':(active+1)+'番を水色の幅へ',
-            found?(live.ok?seen===portraits.length?'全員の応援席がそろう道ですっ！':point.story:reason(i,hit)):goal);
+          const local=bar?'ここは通れそう！':(active+1)+'番を水色の幅へ';
+          const step=point&&!found&&!holding?n(point.id)+'　'+point.name+'　／　':'';
+          help(found?'✦ '+n(point.id)+'の見せ場　'+point.name:step+local,
+            found?(live.ok?seen===portraits.length?'全員の応援席がそろう道ですっ！':point.story:reason(i,hit)):
+              point&&!holding&&(!scale.some(b=>b.glow)||works.supply[i]<3)?point.tip:goal);
         }
-        else if(point&&!working)help(n(point.id)+'　'+point.name+(point.ok?'　✦ 応援席':'')+(!live.ok?'　／　まだ通れない':''),
+        else if(point&&!working)help(n(point.id)+'　'+point.name+(point.ok?'　✦ 応援席':'')+
+          (!live.ok?'　／　'+(nearby(hit.t)+1)+'番の近くが危険':''),
           point.ok?(live.ok?point.story:reason(i,hit)):point.tip);
         else if(built)help(texts[2],seen===portraits.length?
           (seated===8?'八頭みんなの応援席ができた！':d.name+'の応援席がそろった！'):
           seen+' 頭の応援席が完成。竜に触れて見せ場を探そう。');
         else if(!working)help(live.ok?'通れそうですっ！　みんなで下見しよう':changed?reason(i,hit):texts[0],
           live.ok?(seen===portraits.length?'全員の見せ場ができた！　この道なら応援席もそろうよ。':
-            '応援席 '+seen+' / '+portraits.length+'　'+n(live.stands.find(a=>!a.ok).id)+'に触れて、見せ場を探そう。'):changed?hintFor(d,hit):'下から上へ。数字を引くか、道を指でなぞろう。');
-        if(!holding)proposal=volunteers(lens,needsHelp.has(i),live,built||checking);
+            '応援席 '+seen+' / '+portraits.length+'　'+n(live.stands.find(a=>!a.ok).id)+'に触れて、見せ場を探そう。'):changed?hintFor(d,hit):'赤い道を避けてから下見。竜に触れると、見せ場がわかります。');
+        // 選んだ水路と反対側の助っ人印がドラッグ中だけ残ることを防ぐ。
+        proposal=holding?null:volunteers(lens,needsHelp.has(i),live,built||checking);
         const probe=lower.querySelector('.kw-probe');
         if(probe){
           probe.hidden=!live.ok;probe.disabled=checking||holding;
           const test=lower.querySelector('.kw-test');
-          test.textContent=live.ok?(saved?'下見して今の道と比べる':'下見して開通　／　応援席 '+seen+' / '+portraits.length):'みんなで下見に出る';
+          test.textContent=live.ok?(saved?'今の道と比べる':'下見して開通'):'みんなで下見';
+          test.setAttribute('aria-label',live.ok?test.textContent+'　応援席 '+seen+' / '+portraits.length:'みんなで下見に出る');
+          lower.classList.toggle('kw-ahead',live.ok);
         }
         dirty=true;
       }
       const record=(old,alt)=>{if(history.length===24)history.shift();history.push({old,alt})};
       function edit(old,alt){
         if(W.same(row,old))return;
-        record(old,alt);changed=true;live=W.survey(i,row);display();
+        record(old,alt);changed=true;live=W.survey(i,row);
+        const prior=W.survey(i,old);
+        const added=live.stands.find((v,k)=>v.ok&&!prior.stands[k].ok);
+        const lost=live.stands.find((v,k)=>!v.ok&&prior.stands[k].ok);
+        trade=added&&lost&&live.ok&&prior.ok?{added:added.id,lost:lost.id}:null;
+        display();
         const complete=live.ok&&live.stands.every(v=>v.ok);
-        ping(complete&&!W.survey(i,old).stands.every(v=>v.ok)?'fieldBell':tones[i]);commit();
+        ping(complete&&!prior.stands.every(v=>v.ok)?'fieldBell':tones[i]);commit();
       }
       function place(j){
         if(holding||checking)return;
@@ -274,7 +324,7 @@
         if(!history.length||checking||holding)return;
         const previous=history.pop();
         if(previous.alt)copies.set(i,previous.alt);
-        Object.assign(row,previous.old);active=-1;tool=false;
+        Object.assign(row,previous.old);active=-1;tool=false;trade=null;
         changed=!!history.length;live=W.survey(i,row);display();ping('tick');return commit();
       },'kw-undo');
       const reset=button(nav,saved?'開通案へ':'まっすぐ',()=>{
@@ -287,10 +337,13 @@
       const swap=button(nav,'案を写す',()=>{
         if(holding||checking||built)return;
         const alt=copies.get(i),old=W.copy(row);
+        if(alt&&W.same(alt.row,row)){
+          copies.delete(i);display();ping('tick');return commit();
+        }
         copies.set(i,{row:old,plan:live});
         if(alt){
           active=-1;tool=false;Object.assign(row,W.copy(alt.row));edit(old,alt);
-        }else{display();ping('unfold')}
+        }else{display();ping('unfold');return commit()}
       },'kw-swap');
       for(let j=0;j<5;j++){
         const b=el('span','kw-pin');
@@ -313,7 +366,7 @@
       }
       board.onpointerdown=e=>{
         if(checking||built||pointer!=null||e.button!==0||!e.isPrimary)return;
-        const v=point(e);
+        const v=point(e);trade=null;
         if(tool){place(v.j);return}
         board.setPointerCapture(e.pointerId);pointer=e.pointerId;holding=true;
         anchor=start=v;trace=[v];before=W.copy(row);wasChanged=changed;active=v.j;
@@ -344,7 +397,9 @@
         if(e.pointerId!==pointer)return;
         if(e.type==='pointerup')move(e);else Object.assign(row,before);
         if(W.same(row,before))changed=wasChanged;
-        pointer=null;holding=false;active=-1;live=W.survey(i,row);edit(before);display();
+        pointer=null;holding=false;
+        if(e.type!=='pointerup'||!manual||works.supply[i]<2)active=-1;
+        live=W.survey(i,row);edit(before);display();
       }
       board.onpointermove=move;
       board.onlostpointercapture=board.onpointerup=board.onpointercancel=end;
@@ -354,14 +409,15 @@
         lower.replaceChildren();lower.classList.toggle('kw-complete',built&&W.count(works)===3);
         measures.hidden=built||works.supply[i]<2;
         measures.textContent=works.supply[i]===3?'竜を選んで数字を横に引くと、見せ場を残せる所が金色になります。':'数字を横に引くと、そこを通れる範囲が水色になります。';
+        lower.classList.toggle('kw-prep',!built);
         if(!built){
           button(lower,'みんなで下見に出る',()=>{
             if(checking||pointer!=null)return;
-            lens=-1;tool=false;checking=true;attempt=now();progress=0;update();display();ping('fieldGuide');
+            trade=null;lens=-1;tool=false;checking=true;attempt=now();progress=0;update();display();ping('fieldGuide');
             help(d.workers.map(n).join('　'),'道を確かめています');
             lower.firstChild.disabled=lower.lastChild.disabled=true;
           },'sf-primary kw-test');
-          button(lower,'ポロとこの案を飛ぶ　鈴５個',preview,'kw-probe');
+          button(lower,'ポロとこの道を飛ぶ　鈴５個',preview,'kw-probe');
           const job=button(lower,'',()=>{
             if(holding||checking)return;
             root.ShintoHaul.open(i,helpAt[i],works.supply[i],async score=>{
@@ -369,10 +425,26 @@
               const prior=works.supply[i];works.supply[i]=score;
               if(!await commit()){works.supply[i]=prior;return false}
               display();actions();return true;
+            },level=>{
+              if(!board.isConnected||state.player!==p)return;
+              if(level>0){
+                tool=false;active=-1;trade=null;
+                if(level===3&&lens<0)lens=live.stands.findIndex(a=>!a.ok);
+                const missing=live.stands[lens];
+                if(level===3&&missing)active=missing.post;
+                display();
+                const next=level===1?d.aid+'を選んで、固めたい数字を押そう。':
+                  level===2?'数字を引くと、通れる幅が水色になるよ。':
+                  !missing?'竜を選び、数字を引くと、見せ場を残せる場所が金色になるよ。':
+                  scale.some(v=>v.glow)?n(missing.id)+'の席は'+(missing.post+1)+'番の金色の線。':
+                  n(missing.id)+'の席は、一本動かすだけでは届かない。隣も少しずつ。';
+                help(level===1?d.aid+'が二か所に！':level===2?'道幅を測れるようになった！':'見せ場も測れるようになった！',next);
+              }
+              if(board.getBoundingClientRect().top<42)board.scrollIntoView({block:'center'});
             });
           },'kw-haul');
           job.style.setProperty('--works-art','url(images/story/late/works_'+d.id+'.webp)');
-          job.append(el('b','',works.supply[i]?'ポロと運ぶ　'+works.supply[i]+' / 3':'ポロと'+['綱','石材','旗'][i]+'を運ぶ'),
+          job.append(el('b','',works.supply[i]===3?'もう一度運ぶ':works.supply[i]?'ポロと運ぶ　'+works.supply[i]+' / 3':'ポロと'+['綱','石材','旗'][i]+'を運ぶ'),
             el('small','',[d.aid+'をもう一つ','次は道幅を測れる','次は見せ場も測れる','測量班も参加　✓'][works.supply[i]]));
           display();return;
         }
@@ -410,13 +482,17 @@
           }),'kw-flight');
           const title=()=>{
             const line=works.pace?'自己ベスト '+(works.pace[19]/10).toFixed(1)+'秒':
-              works.best?'鈴 '+works.best+'/15　'+(works.company+1)+'頭':'金の輪で仲間を呼ぼう';
+              works.best?'鈴 '+works.best+'/15　'+(works.company+1)+'頭':'十五の鈴を鳴らして町へ';
             fly.replaceChildren(el('b','','ポロと飛ぶ'),el('small','',line));
           };
           title();
-          button(lower,'八頭で試走',()=>testCourse(s.star||'poro'),'kw-preview');
-          button(lower,'観戦案内を刷る',()=>root.ShintoNotice.open(s.star),'kw-print');
-          lower.prepend(announce);
+          const preview=button(lower,'八頭の試走を見る',()=>testCourse(s.star||'poro'),'kw-preview');
+          const print=button(lower,'観戦案内を刷る',()=>root.ShintoNotice.open(s.star),'kw-print');
+          // 開通したら自分の道を飛ぶ／観る。席の顔を押した時だけその席の声を先に見せる。
+          lower.prepend(fly,preview,print,announce);
+          if(lens>=0){
+            const seat=lower.querySelector('.ss-site');if(seat)lower.prepend(seat);
+          }
 
         }
         const inspect=button(lower,d.name+'だけ練習　鈴 5個',()=>root.ShintoFlight.open(store(),trip=>{
@@ -454,7 +530,7 @@
           course.textContent=d.name+'　新しい案';
           other.textContent='下見完了';
           help('八頭とも通れた！','今の道は、変更を決めるまで残ります。');
-          lower.replaceChildren();
+          lower.replaceChildren();lower.classList.remove('kw-prep');
           const box=el('section','kw-compare');
           box.append(el('b','',d.name+'の応援席'));
           for(const [k,m] of live.stands.entries()){
@@ -504,7 +580,7 @@
           if(progress>=hit&&time-attempt>=(reduced?380:2650*hit+420)){finish();if(!live.ok)requestAnimationFrame(draw);return}
         }
         if((dirty||running||(!reduced&&time-last>48))&&(running||!document.querySelector('dialog[open]'))){
-          field.draw(live,reduced?0:time/1000,{active,tool,progress,testing:running,built,lens,scale,proposal,ghost:copies.get(i)?.plan});
+          field.draw(live,reduced?0:time/1000,{active,tool,progress,testing:running,built,lens,scale,proposal,dragging:holding||tool,ghost:copies.get(i)?.plan});
           last=time;dirty=false;
         }
         requestAnimationFrame(draw);
@@ -525,6 +601,17 @@
     // 下見の旗と同じ位置へ、選んだ竜自身が来る時刻から探す。先頭の時計では合わせない。
     const to=t[3]+(t[4]-t[3])*.93;
     const views=C.courseViews(movie,id);
+    if(atSeat==='town'){
+      const rows=root.ShintoStreet.stalls(W.course(movie.race)?.survey||{}).filter(m=>m.id===id);
+      if(!rows.length)throw Error('門前町に案内が届いていません。');
+      const town=views.find(m=>m.town);
+      // 同じ日にほかの区間を紹介していても、その竜の幟がある列を映す。
+      town.p=rows[0].u;town.banner=id;
+      movie.race.shintoBanner={id,u:town.p};
+      movie.race.cup='門前町　開通試走';
+      movie.race.shintoSouvenir=true;
+      return C.show(movie,{focus:id,title:'門前町の開通試走',next,to,notebook:true,views,atSeat,souvenir:true});
+    }
     return C.show(movie,{focus:id,title:'聖龍レース　開通試走',next,to,notebook:true,views,atSeat});
   }
   root.ShintoWorksUI={open,watch};

@@ -167,7 +167,9 @@
         'void main(){',
         ' float y=.5+slope*zoom-v.y;',
         ' float vx=(v.x-.5)*ratio;',
-        ' vec2 base=vec2(.44+vx*min(.618,.80/ratio)+eye.x*.002,.497-y*(y<0.?1.30:.776));',
+        // 真下まで写るカメラでは水底の画像端が引き伸ばされる。波の振幅も含めて水面に収める。
+        ' float lakeScale=min(.776,.488/(.5+slope*zoom));',
+        ' vec2 base=vec2(.44+vx*min(.618,.80/ratio)+eye.x*.002,.497-y*(y<0.?1.30:lakeScale));',
         ' vec3 rgb=texture2D(image,base).rgb;',
         ' if(y>0.){',
         '   float z=eye.y*zoom/max(y,.004);',
@@ -238,7 +240,7 @@
           reflection.setSize(Math.ceil(width*.38),Math.ceil(height*.38));
         }
         cull(s.d);
-        if(map.photo)camera.near=c.radius-1.58;
+        if(map.photo)camera.near=c.near;
         camera.aspect=width/height;camera.fov=360/Math.PI*Math.atan(.5/focal);camera.updateProjectionMatrix();
         camera.position.set(x,y,-d);camera.rotation.set(-pitch,c.yaw||0,0,'YXZ');
         U.eye.value.copy(camera.position);U.travel.value=d;U.slope.value=Math.tan(pitch);
@@ -353,13 +355,13 @@
       if(sky.naturalWidth){
         const width=Math.max(h/.618,w/.80),left=w*.5-width*(.44+c.x*.002);
         const lake=h*(.5-Math.tan(c.pitch)*c.focal),cut=sky.height*.503;
-        const above=h*.503/1.30,below=h*.497/.776;
+        const above=h*.503/1.30,below=Math.max(h*.497/.776,h-lake+1);
         ctx.drawImage(sky,0,0,sky.width,cut,left,lake-above,width,above+1);
         ctx.drawImage(sky,0,cut,sky.width,sky.height-cut,left,lake,width,below);
       }
       const all=[...s.map.posts,...s.map.spans,s.paper];
       const items=s.map.photo?all.filter(p=>!p.l||Math.abs(Math.cos(c.yaw))>.66)
-        .map(p=>({p,z:xy(p.x,0,p.d).z})).filter(q=>q.z>c.radius-1&&q.z<96).sort((a,b)=>b.z-a.z).map(q=>q.p):
+        .map(p=>({p,z:xy(p.x,0,p.d).z})).filter(q=>(q.p===s.paper&&s.pair||q.z>c.near+.58)&&q.z<96).sort((a,b)=>b.z-a.z).map(q=>q.p):
         all.filter(p=>p.d>c.d+1.4&&p.d<s.d+96).sort((a,b)=>b.d-a.d);
       for(const p of items){
         const low=xy(p.x,0,p.d),high=xy(p.x,p.h||0,p.d);
@@ -602,8 +604,29 @@
       if(s.map.photo){
         phase=c.phase=s.flap;t=c.t=s.t;c.yaw=s.yaw;
         c.focal=.94;c.radius=3.94/Math.min(1,w/h);
-        c.pitch=.136;c.x=s.x+c.radius*Math.sin(c.yaw);c.y=s.y+c.radius*Math.tan(c.pitch);
-        c.d=s.d-c.radius*Math.cos(c.yaw);
+        c.pitch=.136;
+        let tx=s.x,ty=s.y,td=s.d,front=0;
+        if(s.pair){
+          // ポロと紙舟を動かさず、カメラだけを二人の間に振る。回り込んだ時も近い方の翼を切らない。
+          const dx=s.paper.x-s.x,dy=.20-s.y,dd=s.paper.d-s.d;
+          const side=dx*Math.cos(c.yaw)+dd*Math.sin(c.yaw);
+          const z=dd*Math.cos(c.yaw)-dx*Math.sin(c.yaw);
+          const f=.40;
+          tx+=dx*f;ty+=dy*f;td+=dd*f;
+          c.pitch=.32;
+          const up=dy*Math.cos(c.pitch)+z*Math.sin(c.pitch);
+          const depth=z*Math.cos(c.pitch)-dy*Math.sin(c.pitch);
+          for(const k of [-f,1-f]){
+            const xPad=k<0?1.40:1.08, yPad=k<0?1.13:.91;
+            const reach=c.focal*Math.max((Math.abs(k*side)+xPad)*2.16*h/w,
+              (Math.abs(k*up)+yPad)*2.51)-k*depth;
+            c.radius=Math.max(c.radius,reach*Math.cos(c.pitch));
+            front=Math.min(front,k*depth);
+          }
+        }
+        c.near=Math.max(.1,c.radius+front-1.58);
+        c.x=tx+c.radius*Math.sin(c.yaw);c.y=ty+c.radius*Math.tan(c.pitch);
+        c.d=td-c.radius*Math.cos(c.yaw);
       }else if(world&&s.t>0&&!canvas.hidden){
         frames++;
         if(frames>3&&frames<=21&&delta>0)mean+=delta;

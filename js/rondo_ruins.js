@@ -466,6 +466,7 @@
         result.stop='pause';break;
       }
     }
+    if(copy.event?.some(e=>e==='sprint'||e==='behind')&&steps.length)result.margin=copy.margin;
     result.wind=copy.wind;
     result.feather=copy.feather;
     if(launch&&!result.stop&&!result.danger){
@@ -475,6 +476,18 @@
       result.launch={from:r.player,targets,free:targets.filter(i=>wind.has(i)||links(r).includes(i))};
     }
     return result;
+  }
+  // 立ち止まる床まで既に引いた線を、飛ぶ一歩に置き換えてみる。
+  // 線の外は探さない。道中に拾う羽根、待ち時間、動く舟も踏み切り時点の状態を使う。
+  function takeoff(run,steps){
+    const at=steps.at(-1);
+    if(!at||at.wait)return null;
+    const probe=fork(run);
+    for(const [k,step] of steps.entries()){
+      if(!step.wait&&flight(probe,at.i))return k;
+      if(!move(probe,step.i,step.fly))break;
+    }
+    return null;
   }
   // 目前の石竜だけを利用。予報の習得前でも、走路を見てから二手で追える。
   function chase(run,blocked){
@@ -688,5 +701,5 @@
     }
     return stats(a);
   }
-  root.RondoRuins={W,H,N,at,X,Y,start,doorL,doorR,altar,last,range,adjacent,rooms,floors,sheetIndex,finds,gifts,stats,count,boatAt,fold,ahead,open,path,layout,create,echoes,rails,pursuit,danger,streams,tailwind,mist,inMist,gateName,preview,pair,links,guardCount,waterPrize,windSteps,assign,flight,unlocked,take,fork,turningPoint,survey,chase,windMap,canLure,soundPath,move,returnHome};
+  root.RondoRuins={W,H,N,at,X,Y,start,doorL,doorR,altar,last,range,adjacent,rooms,floors,sheetIndex,finds,gifts,stats,count,boatAt,fold,ahead,open,path,layout,create,echoes,rails,pursuit,danger,streams,tailwind,mist,inMist,gateName,preview,pair,links,guardCount,waterPrize,windSteps,assign,flight,unlocked,take,fork,turningPoint,survey,takeoff,chase,windMap,canLure,soundPath,move,returnHome};
 })(typeof window==='undefined'?self:window);

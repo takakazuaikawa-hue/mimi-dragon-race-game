@@ -4,9 +4,9 @@
   if (typeof module === 'object' && module.exports) module.exports = api; else root.IslandCare = api;
 })(typeof globalThis === 'object' ? globalThis : this, function (discovery) {
   'use strict';
-  const job = { id: 'waterCarrier', caseId: 'water', cost: 300, spotId: 'tanada', title: '水甕を運ぶ架を、水番と直す',
+  const job = { id: 'waterCarrier', caseId: 'water', cost: 300, spotId: 'tanada', title: '水番の運び架',
     image: 'images/konron/discovery/waterworks.webp',
-    detail: '共同配水小屋にある運び架の留め具と縄を取り替える。水番と、雨の日にも甕を運べるように手入れする。' };
+    detail: '雨で縄が伸びると、甕を一つ降ろすんだ。留め具を一緒に直してくれるかい？' };
   function knows(p) { return !!discovery?.exportDiscoveries(p?.islandDiscovery).some(d => d.caseId === job.caseId); }
   function paid(p) { return knows(p) && p?.islandCare?.version === 1 && p.islandCare.waterCarrier?.cost === job.cost; }
   function capture(p) { return paid(p) ? { waterCarrier: { cost: job.cost } } : null; }
@@ -21,5 +21,23 @@
     if (!v.affordable) return { ok: false, error: '材料代300コインを残せるときに、また水番へ会いに来よう。' };
     return { ok: true, coins: v.remaining, care: { ...(p.islandCare || {}), version: 1, waterCarrier: { cost: job.cost } } };
   }
-  return { job, knows, paid, capture, offer, purchase };
+  // 初めの一杯は、市場の人と交わした記憶。開催の収支や支払い済みの手入れとは切り分ける。
+  const stalls={
+    steam:{name:"蒸し器の屋台",meal:"t_nikuman",topic:"せいろの湯気",
+      reply:"ふたを持ち上げたら、あの水が真っ白い湯気になった。せいろの中は、ふかふかのおまんじゅうでいっぱいだ。",
+      call:"あのときの甕だよ。ほら、せいろの湯気、今日は旗と同じ方になびいてるだろ？"},
+    ice:{name:"かき氷の屋台",meal:"t_kakigori",topic:"透き通った氷",
+      reply:"「昨日の水で出来た氷を見てごらん。今日の一杯も、明日にはこうなるよ」氷の向こうに、提灯が透けて見えた。",
+      call:"今日の氷も、あの棚田の水で作ったんだよ。声が枯れるほど応援した子たちに、今から削ってやるのさ。"}
+  };
+  function firstCup(p){
+    const id=p?.islandCare?.waterCarrier?.first;
+    return paid(p)&&typeof id==="string"&&Object.hasOwn(stalls,id)?{id,...stalls[id]}:null;
+  }
+  function deliver(p,spot,id){
+    if(spot!=="market"||!paid(p)||firstCup(p)||typeof id!=="string"||!Object.hasOwn(stalls,id))return null;
+    const care=p.islandCare;
+    return {...care,waterCarrier:{...care.waterCarrier,first:id}};
+  }
+  return { job, knows, paid, capture, offer, purchase, firstCup, deliver };
 });

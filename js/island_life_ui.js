@@ -38,7 +38,7 @@
     state.ui._lifeArrival.recorded = true;
   }
   function help() {
-    if (typeof showInfoPopup === "function") showInfoPopup("アヤと、おすすめの続き", '<p>気になる寄り道を一つ選び、いつもの食事や着替え、モールの探索で試せます。「またこれがいい」「自分には別が合う」「まだ決めない」――本音で返すと、次のおすすめや現地の挨拶が変わります。</p><p>全部巡る必要はありません。今の服に戻したいとき、食事代が足りないときは見送って大丈夫。料理の味当てだけでは実食にならず、注文して味わった一皿を会話に残します。</p><p>好きになった日常は終章の試遊にも持ち込めます。会話に正解や好感度報酬はありません。</p>');
+    if (typeof showInfoPopup === "function") showInfoPopup("アヤと、おすすめの続き", '<p>気になる寄り道を一つ選び、いつもの食事や着替え、モールの探索で試せます。「またこれがいい」「自分には別が合う」「まだ決めない」――本音で返すと、次のおすすめや現地の挨拶が変わります。</p><p>全部巡る必要はありません。今の服に戻したいとき、食事代が足りないときは見送って大丈夫。料理の味当てだけでは実食にならず、注文して味わった一皿を会話に残します。</p><p>「また、これがいい」と答えると、次に会ったときもアヤが覚えていてくれます。</p>');
   }
   function bindHelp(box) {
     box.querySelector(".il-help").onclick = help;
@@ -50,7 +50,7 @@
   function go(route) {
     state.ui._lifeResponseSpot = null;
     if (route.id === "style") { state.ui._lifeArrival = { spotId: "mall", echo: IslandLifeLoop.placeEcho(state.player.islandLife, "mall", context()), recorded: false }; renderMall(); }
-    else if (typeof kmGotoSpot === "function") kmGotoSpot(route.placeId);
+    else if (typeof kmGotoSpot === "function") kmGotoSpot(route.placeId, { life:true });
   }
   function refresh(host, channel, spotId) {
     const old = host.querySelector(":scope > .island-life"), nextSibling = old && old.nextSibling;
@@ -68,10 +68,14 @@
     const warmMeals = local && a && a.routeId === "warm" && !a.experience && typeof MEALS !== "undefined"
       ? (v.routes.find(r => r.id === "warm")?.mealIds || []).map(id => MEALS.find(m => m.id === id)).filter(m => m && (typeof mealTierUnlocked !== "function" || mealTierUnlocked(m.tier))) : [];
     const freeMeal = typeof hungerFreeMealOk === "function" && hungerFreeMealOk();
+    const noTable = warmMeals.length && !freeMeal && !warmMeals.some(m => (state.player.coins || 0) >= mealPrice(m));
     const mealMenu = warmMeals.length ? '<div class="il-meal-menu"><b>今日は、どの一皿にする？</b><small>所持 ' + ((state.player.coins || 0).toLocaleString("ja-JP")) + 'コイン · 注文は次の画面で</small>' + warmMeals.map(m => {
       const price = typeof mealPrice === "function" ? mealPrice(m) : 0;
       const affordable = freeMeal || (state.player.coins || 0) >= price;
-      return '<button data-life-meal="' + esc(m.id) + '" class="' + (affordable ? '' : 'il-meal-short') + '"><b>' + esc(m.name) + '</b><span>' + (freeMeal ? '今日はおごり' : price.toLocaleString("ja-JP") + 'コイン' + (affordable ? ' · 残り ' + ((state.player.coins || 0) - price).toLocaleString("ja-JP") : ' · 手持ち不足')) + '</span></button>';
+      const title = !mealEaten(m.id) && m.where ? m.scent : m.name;
+      return '<button data-life-meal="' + esc(m.id) + '" class="' + (affordable ? '' : 'il-meal-short') + '"><b>' + esc(title) + '</b><span>' +
+        (m.id === "t_ramen" ? "この屋台　" : "勝ち飯横丁　") +
+        (freeMeal ? '今日はおごり' : price.toLocaleString("ja-JP") + 'コイン' + (affordable ? ' · 残り ' + ((state.player.coins || 0) - price).toLocaleString("ja-JP") : ' · 手持ち不足')) + '</span></button>';
     }).join('') + '</div>' : '';
     if (local && !a && !echo) {
       const route = v.routes.find(r => r.placeId === spotId || spotId === "ura_bistro" && r.id === "quiet"); if (!route) return;
@@ -95,10 +99,15 @@
     box.innerHTML = '<div class="il-person"><span>aya_no_hibi</span><b>常連のアヤ</b><button class="il-help" aria-label="おすすめの会話について">？</button></div>' +
       (echo ? `<div class="il-echo"><small>${esc(echo.title)}</small><p>${esc(echo.body)}</p></div>` : "") +
       (v.notice && (!local || state.ui._lifeResponseSpot === spotId) ? `<div class="il-reply"><small>${esc(v.notice.title)}</small><p>${esc(v.notice.body)}</p></div>` : "") +
-      (a ? `<div class="il-active"><img src="${esc(a.experience && a.experience.image || a.image)}" alt=""><div><small>${a.experience && (a.experience.recalled || a.experience.beforeRecommendation) ? "前の体験を、思い返して" : "いま、気になっている寄り道"}</small><h3>${esc(a.title)}</h3><p>${esc(local && a.experience ? "「『" + a.experience.name + "』、どうだった？」" + (a.experience.recalled || a.experience.beforeRecommendation ? "今日は体験し直した記録ではなく、前の自分を思い返して。" : "") : a.body)}</p></div></div>` +
-        `<button class="il-go" data-life-go="${esc(a.routeId)}">${local && (a.placeId === spotId || spotId === "ura_bistro" && a.routeId === "quiet") ? a.routeId === "style" ? "試着室で、今日の服を選ぶ" : "quiet" === a.routeId ? "塩パスタの味を、確かめる" : "この屋台の一杯を、味わう" : esc(a.placeName) + "へ"} ›</button>` +
+      (a ? `<div class="il-active"><img src="${esc(a.experience && a.experience.image || a.image)}" alt=""><div><small>${a.experience && (a.experience.recalled || a.experience.beforeRecommendation) ? "前の体験を、思い返して" : "いま、気になっている寄り道"}</small><h3>${esc(a.title)}</h3><p>${esc(local && a.experience ? "「『" + a.experience.name + "』、どうだった？」" + (a.experience.recalled || a.experience.beforeRecommendation ? "前に試したときの話でいいよ。" : "") : local ? {
+          warm:noTable ? "「今日はちょっと高いね。モールで着替えて遊ぶのはどう？」" : "「わたしは湯切りの音につられちゃうんだ。どれにする？」",
+          style:"「いつもの服と、もう一着。着てみると案外、気が変わるよ」",
+          quiet:"「ここの塩パスタ、ひと口めより最後のひと口が好きなんだ」"
+        }[a.routeId] : a.body)}</p></div></div>` +
+        (local && (a.experience || warmMeals.length) ? "" : `<button class="il-go" data-life-go="${esc(a.routeId)}">${local && (a.placeId === spotId || spotId === "ura_bistro" && a.routeId === "quiet") ? a.routeId === "style" ? "試着室で、今日の服を選ぶ" : "quiet" === a.routeId ? "塩パスタの味を、確かめる" : "この屋台の一杯を、味わう" : esc(a.placeName) + "へ"} ›</button>`) +
+        (noTable && v.routes.some(r=>r.id === "style") ? '<button class="il-style-free">手持ちの服で試着する　無料 ›</button>' : "") +
         mealMenu +
-        (local && a.routeId === "style" ? '<button class="il-explore">モールの中を、歩いてみる ›</button>' : "") +
+        (local && !a.experience && a.routeId === "style" ? '<button class="il-explore">モールの中を、歩いてみる ›</button>' : "") +
         (a.recentAvailable ? `<button class="il-recall il-recent">${esc(a.recentLabel)}<small>おすすめを選ぶ前の実体験。注文や着替えをし直さず話す</small></button>` : "") +
         (a.recallAvailable ? `<button class="il-recall">${esc(a.recallLabel)}<small>今日は注文や購入をし直さず、前の体験について話す</small></button>` : "") +
         '<div class="il-opinions">' + a.choices.filter(c => c.enabled).map(c => `<button data-life-opinion="${esc(c.id)}"><b>${esc(c.label)}</b>${!local ? `<small>${esc(c.detail)}</small>` : ""}</button>`).join("") + '</div><button class="il-aside">今日は、別の寄り道がしたい</button>' :
@@ -120,9 +129,16 @@
       }
       go(r);
     }; });
+    const free = box.querySelector(".il-style-free");
+    if (free) free.onclick = () => goIslandLifePlace("style");
     box.querySelectorAll('[data-life-meal]').forEach(button => { button.onclick = () => {
       const m = warmMeals.find(m => m.id === button.dataset.lifeMeal);
-      if (m && typeof showMealDetail === "function") showMealDetail(m);
+      if (!m) return;
+      if (m.id !== "t_ramen" && window.JourneyLinks?.visitable("kachimeshi") && typeof kmGotoSpot === "function") {
+        kmGotoSpot("kachimeshi",{meal:m.id,deferGift:true});
+        return;
+      }
+      if (typeof showMealDetail === "function") showMealDetail(m);
     }; });
     const explore = box.querySelector(".il-explore"); if (explore) explore.onclick = () => renderMallRpg();
     const recent = box.querySelector(".il-recent"); if (recent) recent.onclick = () => { commit(IslandLifeLoop.useRecent(state.player.islandLife, context())); refresh(host, channel, spotId); };
@@ -165,8 +181,20 @@
     if (!enabled()) return;
     const a = getView().active; if (!a || !a.experience || a.experience.kind !== "meal") return;
     const button = document.createElement("button"); button.className = "navpop-go il-meal-reply"; button.textContent = "アヤに、この味の感想を伝える";
-    button.onclick = () => { close(); if (typeof broadcastOn === "function" && broadcastOn()) renderSns(); else { const r = getView().routes.find(r => r.id === a.routeId); if (r) go(r); } };
-    host.appendChild(button);
+    button.onclick = () => {
+      close();
+      const ctx = context();
+      if (ctx.currentSpotId && IslandLifeLoop.atRouteSpot(a.routeId, ctx.currentSpotId)) {
+        refreshIslandLifePanels();
+        document.querySelector(".il-opinions")?.closest(".island-life")?.scrollIntoView({block:"center"});
+        return;
+      }
+      const r = getView().routes.find(r => r.id === a.routeId);
+      if (r) go(r);
+    };
+    const goRace = host.querySelector(".meal-go-race");
+    if (goRace) goRace.before(button);
+    else host.appendChild(button);
   };
   window.appendIslandLifePlace = function (host, spotId) { if (state.ui._lifeNavigatingTo && state.ui._lifeNavigatingTo !== spotId) return; arrival(spotId, false); append(host, "in_person", spotId); };
   window.getIslandLifeContext = context;

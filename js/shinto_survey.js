@@ -2,6 +2,11 @@
 (function(root){
   'use strict';
   const W=root.ShintoWorks,{sin,cos,PI}=Math;
+  // 絵の上の応援席と、押せる位置には同じ座標を使う。
+  function seat(report,m){
+    const t=W.site(m.post),q=50+report.curve(t);
+    return {x:q+(q>50?-16:16),y:100-t*100};
+  }
   function view(canvas,section){
     const def=W.sections[section],c=canvas.getContext('2d',{alpha:false});
     const art=new Image();art.src='images/story/late/course_'+def.id+'.webp';
@@ -84,10 +89,10 @@
         }
       }
     }
-    function sail(actor,x,y,t,k){
+    function sail(actor,x,y,t,k,side=1){
       const {id,rig,sprite}=actor,ground=id==='fugaku',h=id==='poro'?6.3:8.6;
       const phase=t*(ground?10:9)+k,heave=ground?0:sin(phase-2.67);
-      c.save();c.translate(x,y);c.scale(.1,.1);
+      c.save();c.translate(x,y);c.scale(.1*side,.1);
       c.beginPath();c.ellipse(0,29,h*7,h*1.85,0,0,PI*2);c.fillStyle='#0a152e6c';c.fill();
       c.translate(0,heave*6);
       if(rig?.ok){
@@ -126,9 +131,19 @@
         if(watch.id==='poro'||watch.id==='souten'){
           paintPath([[track[0].x,100-a*100],[track.at(-1).x,100-b*100]],'#fff99c',.74,[1,1],now*3);
         }
-        const at=a+(b-a)*((now*.47+.45)%1),x=50+report.curve(at);
-        const side=x>50?-1:1;
-        sail(actors[opts.lens],x+side*13,100-at*100,now,opts.lens);
+        // 対象区間の芯を通す。横へ一律にずらすと、迂回した小島の上を走ってしまう。
+        if(!opts.dragging){
+          const phase=(now*.38+.45)%1,at=a+(b-a)*phase;
+          const x=50+report.curve(at),y=100-at*100;
+          const toward=report.curve(Math.min(1,at+.045))-report.curve(Math.max(0,at-.045));
+          const direction=Math.abs(toward)>.4?Math.sign(toward):x>50?-1:1;
+          c.save();
+          c.globalAlpha=W.between(phase,0,.14)*(1-W.between(phase,.87,1));
+          const head=track.filter(q=>q.t<=at&&q.t>=at-.075).map(q=>[q.x,100-q.t*100]);
+          paintPath(head,'#22413999',2.1);paintPath(head,watch.ok?'#fff3aa':'#f1fcff',1.18);
+          sail(actors[opts.lens],x,y,now,opts.lens,direction);
+          c.restore();
+        }
       }
       if(opts.scale?.length){
         // 杭や指先に短い金色の区間が隠れないよう、目盛りは一段上に置く。
@@ -184,7 +199,7 @@
       }
       if(built||testing)for(const [i,m] of report.stands.entries()){
         if(!m.ok||testing&&progress<W.site(m.post))continue;
-        const t=W.site(m.post),q=50+report.curve(t),y=100-t*100,side=q>50?-1:1,x=q+side*16;
+        const {x,y}=seat(report,m);
         const im=actors[i].sprite;
         disc(x,y,6.25,'#322119','#ffe87c',.65);disc(x,y,5.48,'#133f4b','#deb64b',.22);
         if(im.naturalWidth){
@@ -211,5 +226,5 @@
     }
     return {draw,art,actors};
   }
-  root.ShintoSurvey={view};
+  root.ShintoSurvey={view,seat};
 })(window);

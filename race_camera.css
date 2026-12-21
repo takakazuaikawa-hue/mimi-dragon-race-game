@@ -332,3 +332,19 @@
   .rc-stage .rc-winner { top: 4%; }
   .rcw-name { font-size: clamp(26px, 6cqw, 52px); }
 }
+
+/* 二頭とも買ったときにも、発走の瞬間に順位の行で画面を押し下げない。 */
+#app .rc-v2 .rc-meeting .rc-mine.multi .rcm-row{min-height:22px}
+#app .rc-v2 .rc-meeting .rc-mine.multi .rcm-rk{font-size:22px}
+#app .rc-v2 .rc-meeting .rcm-msg{font-variant-numeric:tabular-nums}
+#app .rc-v2 .rc-meeting .rcm-msg b{font-size:12px}
+@media(max-width:375px) and (orientation:portrait) {
+  #app .rc-v2 .rc-meeting{gap:6px;padding-inline:6px}
+  #app .rc-v2 .rc-meeting-title h1{font-size:16px;letter-spacing:.01em}
+  #app .rc-v2 .rc-meeting .rc-live{padding-inline:4px}
+  #app .rc-v2 .rc-meeting .rc-mine.multi .rcm-row{min-height:20px}
+  #app .rc-v2 .rc-meeting .rc-mine.multi .rcm-rk{font-size:20px}
+  #app .rc-v2 .rc-controls .rc-speedgrp .rc-ctl-label{display:none}
+  #app .rc-v2 .rc-controls .rc-speedseg button.rc-spd{min-width:35px;padding-inline:5px}
+  #app .rc-v2 .rc-controls :is(.rc-skip,.rc-log-button){font-size:12px;padding-inline:6px}
+}

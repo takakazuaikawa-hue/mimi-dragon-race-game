@@ -49,7 +49,7 @@ function _gCh2Hint() {
     if (!read1) need.push("📖 第1話を読む");
     if (races < 3) need.push("🏁 あと" + (3 - races) + "戦 走る");
     if (!_gBuniqro()) need.push("🛍️ モールで『ブニクロ普段着』を買う");
-    return need.length ? ("あと：" + need.join(" ／ ")) : "条件はそろった！ 📖物語で第2話を読もう。";
+    return need.length ? need.join(" ／ ") : "条件はそろった！ 📖物語で第2話を読もう。";
   } catch (e) { return "第1話・3戦・モールで普段着を買うと第2話へ。"; }
 }
 // ★第3〜5話のヒントも同じ型で動的化（_gCh2Hint と同じ作法）。
@@ -73,7 +73,7 @@ function _gOpenChapter(id) {
 }
 // 残っている条件だけを並べる共通の言い方（そろったら読みに行く先を指す）。
 function _gChHint(chId, need, reward) {
-  if (need.length) return "あと：" + need.join(" ／ ") + (reward ? "　→ " + reward : "");
+  if (need.length) return need.join(" ／ ") + (reward ? "　→ " + reward : "");
   return "条件はそろった！ 📖物語で第" + chId + "話を読もう。";
 }
 function chapterRaceHint(previous) {
@@ -262,8 +262,8 @@ var GOALS = [
   // ── 序章：生き延びる（静かホーム） ──
   { id: "firstRace",  phase: 1, icon: "🏁", title: "はじめてのレースに出走する", hint: "まずは1戦、走ってみよう。",                 done: function (s) { return (s.player.completedRaces || 0) >= 1; } },
   { id: "firstHit",   phase: 1, icon: "🎯", title: "はじめて的中する",           hint: "1点でも当てると 🐲竜の図鑑 が開く。",     done: function () { return _gFlag("everHit"); } },
-  { id: "firstWin",   phase: 1, icon: "🏆", title: "はじめての勝利をあげる",     hint: "単勝で1着を当てる。",                       done: function (s) { return (s.player.wins || 0) >= 1; } },
-  { id: "firstMeal",  phase: 1, icon: "🍙", title: "屋台のごはんにありつく",     hint: "屋台で1品たべると達成。おなかが減ったら、おでかけ先の屋台へ。", goLabel: "▶ ごはんへ", go: function () { if (typeof renderMeals === "function") renderMeals(); },
+  { id: "firstWin",   phase: 1, icon: "🏆", title: "単勝で、はじめての一着を当てる",     hint: "単勝で1着を当てる。",                       done: function (s) { return (s.player.wins || 0) >= 1; } },
+  { id: "firstMeal",  phase: 1, icon: "🍙", title: "はじめての食事",     hint: "おなかが減ったら、家か屋台で1品食べよう。", goLabel: "▶ ごはんへ", go: function () { if (typeof renderMeals === "function") renderMeals(); },
     done: function () { return typeof mealEatenCount === "function" && mealEatenCount() >= 1; } },
   // ★序章に「初めて自分の服を買う」の段を新設（ユーザー指摘：第2話の一番の関門なのに階段に段が無く、
   //   何をすれば進むのか分からなかった）。判定は第2話ゲート（data_assets.js chapterAvailable "2"）と同一。
@@ -282,7 +282,7 @@ var GOALS = [
   // cast: 未登場のあいだ固有名を伏せる（maskTitle/maskHint に切替）。条件＝総資産・第N話はそのまま残す。
   // ★ヒントは**実際のゲートと一致**させる（旧文は「服を買う」を書いておらず、モールを"結果"と誤読させた）。
   //   残っている条件だけを動的に出す＝いま何をすればいいかが一目で分かる。
-  { id: "readCh2",    phase: 2, icon: "📊", title: "ミズの分析を学ぶ（第2話）", hint: _gCh2Hint, cast: "mizu", maskTitle: "？？？に会う（第2話）", goLabel: "▶ 物語へ", go: function () { _gOpenChapter("2"); },
+  { id: "readCh2",    phase: 2, icon: "📊", title: "ミズの分析を学ぶ（第2話）", hint: _gCh2Hint, cast: "mizu", maskTitle: "夜市での出会い（第2話）", goLabel: "▶ 物語へ", go: function () { _gOpenChapter("2"); },
     directIf: function () { return (typeof chapterAvailable === "function") && chapterAvailable("2"); },
     done: function () { return _gFlag("_chapter_intro_2"); } },
   { id: "changeFit",  phase: 2, icon: "👗", title: "衣装を着替えてみる",         hint: "モールで服を手に入れて着替える。",         done: function () { return _gOutfitCount() >= 2; } },
@@ -290,7 +290,7 @@ var GOALS = [
   { id: "rankUp",     phase: 2, icon: "🏅", title: "ランクを上げる",             hint: "出走と勝利でランク2へ。",                   done: function (s) { return (s.player.rank || 1) >= 2; } },
 
   // ── 第三話：暮らしを立てる ── 🌱くらしツリー・生活資産／2勝で🐲龍舎・竜スカウト ──
-  { id: "readCh3",    phase: 3, icon: "🏠", title: "スミカと総資産（第3話）",   hint: _gCh3Hint, cast: "sumika", maskTitle: "？？？と総資産（第3話）", goLabel: "▶ 物語へ", go: function () { _gOpenChapter("3"); },
+  { id: "readCh3",    phase: 3, icon: "🏠", title: "スミカと総資産（第3話）",   hint: _gCh3Hint, cast: "sumika", maskTitle: "行政窓口の人に会う（第3話）", goLabel: "▶ 物語へ", go: function () { _gOpenChapter("3"); },
     directIf: function () { return (typeof chapterAvailable === "function") && chapterAvailable("3"); },
     done: function () { return _gFlag("_chapter_intro_3"); } },
   // hides:"poro" ＝ 発見前は名前「ポロ」を出さない（命名オチを潰さないため。発見条件の2勝は仕様どおり不変）。
@@ -299,7 +299,7 @@ var GOALS = [
   { id: "oneRoom",    phase: 3, icon: "🛏️", title: "ワンルームへ引っ越す",       hint: "🌳暮らしで、コインを払って引っ越す。",     done: function () { return (typeof roomLevel === "function") && roomLevel() >= 1; } },   // ★実際に引っ越したかで判定（引っ越しはコイン制）
 
   // ── 第四話：配信者になる ── 📱スマホ購入でホーム放送化・SNS解禁 ──
-  { id: "meetMakura", phase: 4, icon: "📣", title: "マクラに会う（第4話）",     hint: _gCh4Hint, cast: "makura", maskTitle: "？？？に会う（第4話）", goLabel: "▶ 第4話へ", go: function () {
+  { id: "meetMakura", phase: 4, icon: "📣", title: "マクラに会う（第4話）",     hint: _gCh4Hint, cast: "makura", maskTitle: "配信席を訪ねる（第4話）", goLabel: "▶ 第4話へ", go: function () {
       if (_gRead("3") && !chapterAvailable("4") && typeof renderChapterThreeJourney === "function") renderChapterThreeJourney();
       else _gOpenChapter("4");
     },
@@ -311,7 +311,7 @@ var GOALS = [
 
   // ── 終章：島を守る ── 全開放（スカウト全ロケ・買い物全品・暮らし全枝・上級グルメ） ──
   // セレスティアは伏線段階（celestiaStrangerSeen）でも本名・☄️・「神眼」を出さない（解禁は第5話＝advisorMet）。
-  { id: "meetCelestia", phase: 5, icon: "🌌", title: "セレスティアの神眼（第5話）", hint: _gCh5Hint, cast: "celestia", maskTitle: "？？？（第5話）", maskHint: _gCh5Hint, goLabel: "▶ 第5話へ", go: function () {
+  { id: "meetCelestia", phase: 5, icon: "🌌", title: "セレスティアの神眼（第5話）", hint: _gCh5Hint, cast: "celestia", maskTitle: "崖の上の出会い（第5話）", maskHint: _gCh5Hint, goLabel: "▶ 第5話へ", go: function () {
       if (_gRead("4") && !chapterAvailable("5") && typeof renderChapterFourJourney === "function") renderChapterFourJourney();
       else _gOpenChapter("5");
     },
@@ -365,19 +365,81 @@ function nextGoal() {
   return null;
 }
 
+// 窓口の表示と実際の行き先を一緒に返す。章が読めるかは常に chapterAvailable で判定する。
+// 予兆は背景写真を見てその場所へ移動する。ボタンだけで到着の印を付けない。
+function chapterDestination() {
+  if (typeof chapterAvailable !== "function") return null;
+  const id = ["1", "2", "3", "4", "5"].find(n => !_gRead(n));
+  if (!id) return null;
+  const p = state.player;
+  const route = (type, label, home, go) => ({ id, type, label, home, go });
+  if (chapterAvailable(id)) {
+    const title = { "1": "レース場の門へ", "2": "夜市で出走表を拾う", "3": "窓口に入る", "4": "配信席をのぞく", "5": "観客席に向かう" };
+    return route("story", "第" + id + "話の出会いへ", "第" + id + "話　" + title[id], () => _gOpenChapter(id));
+  }
+  if (chapterAvailable(id, true) && typeof storyOmenSpot === "function") {
+    const spot = storyOmenSpot(id);
+    const place = spot && typeof KONRON_SPOTS !== "undefined" && KONRON_SPOTS[spot];
+    if (place) return route("place", place.name + "へ行く", "第" + id + "話　" + place.name + "へ", () => {
+      if (typeof kmGotoSpot === "function" && kmGotoSpot(spot)) return;
+      if (typeof renderKonronMap === "function") renderKonronMap();
+    });
+  }
+  if (id === "2" && !_gBuniqro() && typeof buniqroPrice === "function" && p.coins >= buniqroPrice() && (p.completedRaces || 0) > 0) {
+    const fit = GOALS.find(g => g.id === "firstOutfit");
+    if (fit?.go && (!fit.goIf || fit.goIf())) return route("fit", "モールで普段着を見る", "初めての普段着を選ぶ", fit.go);
+  }
+  if (id==="2" && typeof kikoNextOutfit==="function" && kikoNextOutfit()) {
+    const show=()=>{
+      const next=kikoNextOutfit();
+      if (next)showLoginBonus(kikoPayday(),next);
+      else if(typeof renderKiko==="function")renderKiko();
+    };
+    return route("income","紀行の売上で普段着へ","売上を見て、普段着へ",show);
+  }
+  if (id === "4" && !chapterFourEntryMet() && typeof renderChapterThreeJourney === "function")
+    return route("detour", "スミカの地図を開く", "スミカの地図", renderChapterThreeJourney);
+  if (id === "5" && !chapterFiveEntryMet() && typeof renderChapterFourJourney === "function") {
+    const posted = makuraPostReviewed();
+    const count = typeof chapterFiveFieldStatus === "function" ? chapterFiveFieldStatus(p).findings : 0;
+    const hasPosts = p.flags?.phoneBought && typeof myPosts === "function" && myPosts().some(validMakuraPost);
+    const title = !posted ? hasPosts ? "返事を読む" : "マクラの配信席" :
+      count < 2 ? "島の発見 " + count + "/2" : "一戦を手帖へ";
+    return route("detour", posted ? count < 2 ? "次の取材先を探す" : "レースの記録を残す" : "マクラの配信席へ", title, renderChapterFourJourney);
+  }
+  if (typeof playerBroke === "function" && playerBroke()) return route("wallet", "村のみんなを頼る", "村のみんなを頼る", () => renderHome());
+  if (typeof hungryNeedsMeal === "function" && hungryNeedsMeal()) return route("meal", "ごはんを食べる", "次のレースの前に食事", () => renderMeals());
+  const single = id === "3" && !(p.wins > 0);
+  let purpose = "次のレースを選ぶ";
+  if (single) purpose = "単勝で一着を当てたい";
+  else if (id === "2") {
+    if (!p.completedRaces) purpose = "初めての出走表";
+    else if (!_gBuniqro()) {
+      const price = typeof buniqroPrice === "function" ? buniqroPrice() : 1500;
+      purpose = "普段着まであと" + _gAmt(Math.max(0, price - p.coins)) + "コイン";
+    } else if (p.completedRaces < 3) purpose = "夜市まであと" + (3 - p.completedRaces) + "戦";
+  } else if (id === "3") purpose = "ミズの予想と見比べる";
+  else if (id === "4") purpose = "一戦のあと、スタンドの上段へ";
+  else if (id === "5") purpose = "一戦のあと、キビシス崖線へ";
+  return route("race", single ? "単勝の出走表へ" : "次の出走表へ", purpose, () => renderRaceSelect());
+}
+
 // 結果を閉じる前にできる、本編の次の行動。レースだけが残る場合は従来の出走表へ。
 function resultStoryAction() {
   const chapter = nextUnreadChapter();
   if (chapter && ["1", "2", "3", "4", "5"].includes(chapter.id)) {
     return { label: "第" + chapter.id + "話の出会いへ", go: () => renderStoryChapter(chapter.id) };
   }
+  const path = chapterDestination();
+  if (path?.type === "income" && !state.player.flags?.sakeGiftWaiting)return path;
+  if (path?.type === "place") return { ...path, label:"第" + path.id + "話へ　" + path.label };
   const goal = nextGoal();
-  if (goal?.id === "firstOutfit") return { label: "モールで普段着を試す", go: goal.go };
+  if (goal?.id === "firstOutfit") return { label: "モールで普段着を見る", go: goal.go };
   if (_gRead("3") && !_gRead("4") && !chapterFourEntryMet()) {
     return { label: "島で、暮らしを見つけに行く", go: renderChapterThreeJourney };
   }
   if (_gRead("4") && !_gRead("5") && !chapterFiveEntryMet()) {
-    return { label: makuraPostReviewed() ? "島で、次の手掛かりを探す" : "マクラと、島の便りを届ける", go: renderChapterFourJourney };
+    return { label: path?.label || "マクラの配信席へ", go: renderChapterFourJourney };
   }
   return null;
 }

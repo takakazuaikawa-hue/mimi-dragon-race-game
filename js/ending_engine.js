@@ -89,9 +89,19 @@
       case "fin":
         return '<div class="edr-fin">' + esc(b.text) +
           (b.sub ? '<span class="edr-fin-sub">' + esc(b.sub) + "</span>" : "") + "</div>";
-      case "image":
-        return '<div class="edr-image"><img src="' + esc(b.src) + '" alt="">' +
+      case "image": {
+        var still = '<img src="' + esc(b.src) + '" alt="">';
+        var pin = b.kept;
+        if (pin && pin.src) {
+          var angle = ["wide", "tilt", "tight"].includes(pin.angle) ? pin.angle : "wide";
+          var circled = [pin.x,pin.y].every(n => Number.isInteger(n) && n >= 0 && n <= 100);
+          var ink = circled ? '<i class="sm-ink" aria-hidden="true" style="left:'+pin.x+'%;top:'+pin.y+'%"></i>' : '';
+          still = '<div class="edr-still">' + still + '<span class="edr-inset'+(circled?' sm-marked':'')+'" data-angle="' + angle + '">' +
+            '<img src="' + esc(pin.src) + '" alt="' + esc(pin.label) + '">' + ink + '</span></div>';
+        }
+        return '<div class="edr-image">' + still +
           (b.cap ? '<span class="edr-image-cap">' + esc(b.cap) + "</span>" : "") + "</div>";
+      }
       default:
         return "";
     }
@@ -137,14 +147,15 @@
       var fc = (typeof fmtCoins === "function") ? fmtCoins : function (n) { return String(n); };
       var dexT = (typeof DRAGONS !== "undefined") ? DRAGONS.filter(function (d) { return d.id !== "poro"; }).length : 0;
       var dexS = (typeof collectionSeenCount === "function") ? collectionSeenCount() : 0;
-      var scouted = Object.values(p.collection || {}).filter(function (e) { return e && e.scouted; }).length;
+      var scouted = Object.entries(p.collection || {}).filter(function (entry) { return entry[0] !== "poro" && entry[1]?.scouted; }).length;
+      var partner = !!p.flags?.poroFound;
       var ot = (typeof OUTFITS !== "undefined") ? OUTFITS.length : 0;
       var ob = ot && typeof outfitOwned === "function" ? OUTFITS.filter(outfitOwned).length : 0;
       var rows = [
         ["完走", run + "戦 " + win + "勝（勝率 " + rate + "％）"],
         ["総資産", fc(p.totalAssets || 0)],
         ["図鑑", dexS + " ／ " + dexT + " 頭"],
-        ["スカウト", scouted + " 頭を竜舎へ"],
+        ["竜舎の仲間", partner ? "ポロと、スカウトした " + scouted + " 頭" : scouted + " 頭をスカウト"],
         ["所持している衣装", ob + " ／ " + ot + " 着"],
         // ★旧称「村レベル」→「暮らし」。数字だけでなく称号を出す（LIVING_RANKS）。
         ["暮らし", (function(){ var lv = p.villageLevel || (p.village && p.village.level) || 1;
@@ -201,10 +212,45 @@
     return out;
   }
 
-  function buildScrollHTML() {
+  function buildScrollHTML(leaves) {
     var blocks = (typeof STAFF_ROLL !== "undefined" && STAFF_ROLL) || [];
     var html = "";
-    for (var i = 0; i < blocks.length; i++) html += blockHTML(blocks[i]);
+    var omit = false;
+    var memories = leaves.length ? global.JourneyMemories?.chapters?.(state.player) : null;
+    for (var i = 0; i < blocks.length; i++) {
+      var block = blocks[i];
+      if (memories && block.type === "image" && block.chapter && memories[block.chapter]) {
+        // 元の五枚をそのまま使い、実際に見たものだけを余白に挟む。
+        var memory = memories[block.chapter];
+        block = Object.assign({}, block, {cap:memory.cap, kept:memory});
+      }
+      if (leaves.length && block.type === "cast" && block.from === "DRAGONS") {
+        var field = state.player.shingan.festival.active.receipt.order;
+        html += '<div class="edr-eight">' + field.map(function(id) {
+          if (!DRAGONS.some(d => d.id === id)) return "";
+          return '<div><img alt="" src="images/dragons/' + esc(id) + '.png"><span>' + esc(commentaryName(id)) + '</span></div>';
+        }).join("") + '</div>';
+        continue;
+      }
+      if (leaves.length && block.type === "head" && block.text === "竜舎に迎えた仲間たち") {
+        if (state.player.flags?.poroSharedFruit && state.player.flags?.poroFound) {
+          html += '<figure class="edr-berry"><img src="images/story/late/poro_offers.webp" alt="紫の実をくれた仔竜">' +
+            '<img src="images/story/late/poro_shares.webp" alt="半分にした実をほおばるポロ">' +
+            '<figcaption>名前を呼ぶ、ちょっと前。</figcaption></figure>';
+        }
+        html += blockHTML({type:"head",text:"島を駆けた八頭"});
+        continue;
+      }
+      if (leaves.length && block.type === "role" && block.role === "全5話＋エンディング") continue;
+      if (leaves.length && block.type === "head") {
+        if (block.text === "あなたの戦績") {
+          html += '<div class="edr-album"></div>';
+          omit = true;
+        }
+        if (block.text === "SOUND") omit = false;
+      }
+      if (!omit) html += blockHTML(block);
+    }
     return html;
   }
 
@@ -284,7 +330,11 @@
 
       var scroll = document.createElement("div");
       scroll.className = "edr-scroll";
-      scroll.innerHTML = buildScrollHTML();
+      var leaves = [], paused = false, ready = false;
+      try { leaves = window.ShinganJournalUI?.endingPages?.(state.player) || []; }
+      catch (err) { console.warn("Ending album", err); }
+      scroll.innerHTML = buildScrollHTML(leaves);
+      scroll.querySelector(".edr-album")?.append(...leaves);
 
       var secs = Math.max(8, +c.scrollSeconds || 48);
       if (reduceMotion()) {
@@ -298,7 +348,7 @@
       view.appendChild(scroll);
       overlay.appendChild(view);
       // 一枚絵を先読みしてから流し始める＝スクロール中に画像が遅れて入りレイアウトがずれる「ガタガタ」を防ぐ。
-      if (!reduceMotion()) preloadImages(scroll, function () { if (scroll.parentNode) scroll.style.animationPlayState = "running"; });
+      if (!reduceMotion()) preloadImages(scroll, function () { ready = true; if (!paused && scroll.parentNode) scroll.style.animationPlayState = "running"; });
 
       // 🔊 音量ボタン生成（操作バー用・グローバルの音量パネルを開く）。
       function makeVolBtn() {
@@ -314,6 +364,17 @@
       skip.className = "edr-btn edr-skip";
       edBtn(skip, "", "スキップ"); skip.insertAdjacentHTML("beforeend", edG("✕"));
       skip.onclick = function () { finish(); };
+      if (!view.classList.contains("edr-static")) {
+        var pause = document.createElement("button");
+        pause.className = "edr-btn edr-pause";
+        pause.textContent = "一時停止";
+        pause.onclick = function () {
+          paused = !paused;
+          pause.textContent = paused ? "再生" : "一時停止";
+          if (ready) scroll.style.animationPlayState = paused ? "paused" : "running";
+        };
+        bar.appendChild(pause);
+      }
       bar.appendChild(skip);
       bar.appendChild(makeVolBtn());                 // 🔊 エンディング中も音量調整（表示専用）
       overlay.appendChild(bar);
@@ -333,9 +394,27 @@
             }
             return "<p>" + esc(s) + "</p>";
           }).join("");
+          if (leaves.length) {
+            storyHTML = '<p>船が岸を離れた。<br>隣で、旗を抱えた子のお腹が、ぐう。</p>' +
+              '<p>「はいっ。まず、食べてください！」</p>' +
+              '<p>名前を聞く前に、あんパンをひとつ。<br>あの日、サケさんがしてくれたように。</p>' +
+              '<details class="edr-keepsake"><summary>あの日の決着と戦績</summary>' +
+              storyHTML + recordsHTML() + '</details>';
+          }
           var fnl = document.createElement("div");
           fnl.className = "edr-finale";
           fnl.innerHTML = artHTML + '<div class="edr-finale-tx"><div class="edr-finale-ttl">― 次の物語へ ―</div>' + storyHTML + islandLettersHTML() + discoveryFinaleHTML() + "</div>";
+          if (leaves.length) {
+            var album = document.createElement("details");
+            album.className = "edr-keepsake";
+            album.innerHTML = "<summary>ミミの紀行を読み返す</summary>";
+            var film = global.FirstFlight?.filmButton?.(state.player, "紀行に戻る");
+            if (film) album.append(film);
+            album.append(...leaves);
+            var card=global.BayPostcard?.gallery(state.player);
+            if(card)album.append(card);
+            fnl.querySelector('.edr-keepsake').before(album);
+          }
           overlay.insertBefore(fnl, bar);
         }
         bar.innerHTML = "";
@@ -350,7 +429,9 @@
         overlay.classList.add("edr-ended");
       }
 
-      scroll.addEventListener("animationend", finish);
+      scroll.addEventListener("animationend", function (event) {
+        if (event.target === scroll && event.animationName === "edrScroll") finish();
+      });
 
       // スタッフロールBGM（音ありを選んだ時だけ・任意ファイル＝「ある日森の中ドラゴンに出会った」）。
       try {

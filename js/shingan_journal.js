@@ -14,9 +14,26 @@
   function guest(site){
     return {flag:'goka',pier:'yomi',stall:'poro'}[site];
   }
+  // ミミの一枚に収まらなかった子も、現地で一緒に撮った人の一枚なら渡せる。
+  // 並んだ瞬間（単独なら通過）をとらえる条件は変えない。撮り直し後も残すのは撮影の根拠だけ。
+  function sideCredit(d){
+    const s=d.source;
+    if(!d.side||!partner(s)||!s.by||!d.sideBefore)return null;
+    if(s.rondo)return Object.hasOwn(dispatches,s.rondo)&&dispatches[s.rondo][0]===d.crowd?
+      {rondo:s.rondo,by:s.by}:null;
+    return s.where===d.crowd?{volunteer:s.volunteer,by:s.by,where:s.where}:null;
+  }
   function fulfills(site,d){
     const wish=guest(site);
-    return !!wish&&d.shot.caught&&(d.id===wish||!d.shot.solo&&d.shot.rival===wish);
+    return !!(wish&&d.shot.caught&&(d.id===wish||!d.shot.solo&&d.shot.rival===wish||d.side===wish&&sideCredit(d)));
+  }
+  function proof(site,item,round){
+    const shot={id:item.id,round,shutter:item.shutter};
+    if(item.id!==guest(site)&&(item.shot.solo||item.shot.rival!==guest(site))){
+      shot.side=item.side;
+      shot.source=sideCredit(item);
+    }
+    return shot;
   }
   // 頼まれた写真は読者の手元に一枚だけ残る。撮り直しで約束は消さない。
   // 撮影時刻と被写体から読み直し、別の催しの予約数や練習記録は持ち込まない。
@@ -24,7 +41,9 @@
     const d=s.delivered?.[site];
     if(!d||!Number.isInteger(d.round)||!Number.isInteger(d.shutter)||!roster(d.id))return null;
     try{
-      const [page]=pages({town:site,journal:1,cameras:2,clips:[{id:d.id,round:d.round,shutter:d.shutter,live:false}]});
+      const clip={id:d.id,round:d.round,shutter:d.shutter,live:false};
+      if(d.side&&d.source)Object.assign(clip,{side:d.side,source:d.source});
+      const [page]=pages({town:site,journal:1,cameras:2,clips:[clip]});
       return fulfills(site,page)?page:null;
     }catch(_){return null;}
   }
@@ -38,7 +57,7 @@
         try{item=pages({town,journal:1,cameras:2,clips:roll}).find(d=>fulfills(town,d));}
         catch(_){continue;}
       }
-      if(item)given[town]={id:item.id,round:item.round??roll.findIndex(c=>c.id===item.id),shutter:item.shutter};
+      if(item)given[town]=proof(town,item,item.round??roll.findIndex(c=>c.id===item.id));
     }
     return given;
   }
@@ -243,7 +262,7 @@
   }
   // 連載を「書いた」ことは kikoSerial.done の戦数で確かめる。未取材の回を思い出にはしない。
   const letters={
-    s01:['stall','外れ券、まだ取ってあるかい。今晩の分は包んで竜舎に持っていくよ。'],
+    s01:['stall','あののれん、覚えてるかい？　今晩の分は包んで竜舎に持っていくよ。'],
     s02:['flag','掲示板に載る前の、走ってるところ。今度は俺たちが見てくるよ。'],
     s03:['stall','船を待ってる人たちと、屋台を並べたよ。次は何時に通るんだい？'],
     c01:['flag','鐘が鳴ったら俺も空を見るようになった。今日は下から、秒を数えとくよ。'],
@@ -299,8 +318,8 @@
         '外れ。それでも、わたしがこの子に印をつけたのには、理由がある。';
       routes[loc].unshift({note:note.id,title:'予想手帖「'+note.raceName+'」',quote:memo+thought,
         text:'あの日、'+ReadingJournal.reasonLabel(note.reason)+'で選んだ一頭。この子を覚えている人に声をかけた。',
-        reply:note.hit?'あのとき、いっしょに当てたよね。今度も、どこを見てたか教えてよ。':
-          '私もその子を買ってた！　外れたあとで、あんなに話が弾んだの、初めてだったよ。'});
+        reply:note.hit?d.name+'の'+d.rank+'着、手帖で見たよ。今日も、どこを見てたか教えてよ。':
+          d.name+'、あの日は'+d.rank+'着だったのか。外れた日のことも、こうして残してくれたんだね。'});
     }
     if(typeof root.snsRondoThreads==='function'&&typeof state!=='undefined'&&state.player===p){
       for(const t of root.snsRondoThreads()){
@@ -309,6 +328,7 @@
         routes[where].push({rondo:t.id,by:t.by,title:'元宮「'+t.title+'」',quote:t.text,text,reply});
       }
     }
+    root.JourneyMemories?.attach(p,routes);
     return routes;
   }
   function pages(s){
@@ -326,10 +346,35 @@
       // 一頭が通過するのを待っていた人には、その一枚が追い抜きと同じ役割を果たす。
       const read=shot.solo?shot.caught:r.gain>0;
       const demand=1+Number(read)+Number(shot.exact||(!read&&shot.caught));
-      const friends=Number(!!r.source||s.boardHelper===r.crowd);
+      const contact=Object.hasOwn(r,'signalFrom')?r.signalFrom:s.boardHelper;
+      const friends=Number(!!r.source||contact===r.crowd);
       const orders=demand*(r.live?3:1)+friends;
       return {...r,orders,shot,read,demand,friends};
     });
   }
-  root.ShinganJournal={chapters,clippings,partner,lessonNames,splits,improvement,reactions,invitation,photoTeams,guest,fulfills,delivery,offer,rehearse,remember,nearest,notebook,finalPlan,lens,pages};
+  // 最後に練習した町の号以外も、撮影した順とカメラを区別して読み返せる。
+  // 別の号の予約や助っ人は現在の町に合算しない。
+  function otherPrints(s,current=pages(s)){
+    const extra=[];
+    if(!s.atlas||!s.journal||!s.town)return extra;
+    for(const site of ['flag','pier','stall']){
+      const home=s.town===site;
+      const clips=s.albums?.[site]?.clips;
+      if(!home&&!clips?.length)continue;
+      let records;
+      try{records=home?current:pages({town:site,journal:1,cameras:2,clips})}
+      catch(_){continue}
+      for(const [i,d] of records.entries()){
+        const round=d.round??i;
+        function add(second){
+          const key=[site,round,d.id,second?d.side:'',d.stamp||''].join('/');
+          extra.push({...d,round,origin:site,second,photoKey:key});
+        }
+        if(!home)add(false);
+        if(sideCredit(d))add(true);
+      }
+    }
+    return extra;
+  }
+  root.ShinganJournal={chapters,clippings,partner,otherPrints,lessonNames,splits,improvement,reactions,invitation,photoTeams,guest,fulfills,delivery,offer,rehearse,remember,nearest,notebook,finalPlan,lens,pages};
 })(window);

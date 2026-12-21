@@ -117,8 +117,8 @@ const STALK_FIELD = {
     signs: ["灰の上に残った旅人の靴跡を、鼻先で辿っている。", "ミミの靴裏の赤い土を嗅ぎ、火口の向こうへ続く峠道を見た。"] },
   glaze: { start: [3, 2], note: "♡の隣で一手待とう。グレイズが身を伏せた次の一歩だけ、顔の前からも近づける。",
     signs: ["小竜を翼の陰に入れ、ミミにもそこへ来るよう、そっと顎を引いた。", "翼の陰でだけ、小さな声を漏らす。誰かが通ると、すっと口を閉じた。"] },
-  souten: { start: [4, 1], note: "雲越しに動く影を追う。そばで足を止めると、ソウテンは反対の空へ顔を戻す。",
-    signs: ["翼の先で、風に鳴る帆綱と同じ拍子を刻んでいる。", "ミミが一節口ずさむと、帆綱の音を離れ、その旋律に翼を合わせた。"] },
+  souten: { start: [4, 1], note: "続けて歩くと、桟橋に映るミミの影を目で追う。そばで一歩休むと、向こうを向く。",
+    signs: ["翼の先で、風に鳴る帆綱と同じ拍子を刻んでいる。", "帆綱が鳴りやんでも、翼の先でさっきの拍子をとっている。"] },
   yomi: { start: [2, 2], note: "潜ると、泡の方へ浮き上がる。目を閉じたところで、横へ回ろう。",
     signs: ["流木の古い船印を見つけ、入り江の外に顔を向けた。", "島々を描いた航路図に鼻先をのせ、次の港を順に辿っている。"] },
   phenix: { start: [4, 2], note: "尾羽が燃える間は隠れよう。次に上下へ飛ぶか、岩があればその場で向きを変える。",
@@ -577,16 +577,49 @@ function _stalkTalkStart() {
   }
 }
 
+// 取材便では、ミミがどんな言葉をかけるかを選ぶ。好きな話題と手数の決め方は通常便と共通。
+const STALK_WORDS = [
+  "空、見上げてみませんか？", "一緒にごはん、食べます？", "旅の話、聞いてくれますか？",
+  "ここだけの秘密、教えっこです。", "レース、好きですか？", "わたしと一曲、どうですか？"
+];
+const STALK_REPLIES = {
+  raiou: ["角が、また雲のほうを向いた。", "すっと隣に伏せて、同じ空を見上げた。"],
+  goka: ["もう一度、ミミの靴をくんくん。", "二つの靴あとに、大きな足あとが並んだ。"],
+  glaze: ["翼の下で、誰かがくすっと笑った。", "翼が広がった。ミミの足もとまで、涼しい日陰。"],
+  souten: ["帆綱が鳴ると、翼もぱた、ぱた。", "歌い終わったら、今度はソウテンが続きを歌った！"],
+  yomi: ["尾の先が、地図の端をとん、と叩く。", "次の港に、濡れた鼻の跡がついた。"],
+  phenix: ["火の粉の行方が気になるみたい。", "上へ、上へ。翼の風がミミの耳をくすぐる。"],
+  fugaku: ["前脚の隙間が、また少し開いた。", "ミミの手のひらに、小さな虹を映してくれた。"]
+};
+function _stalkBackButton(wrap,s){
+  const top=wrap.querySelector(".stalk-top"),quit=el("button","stalk-quit");
+  const place=s.returnTo?.place;
+  quit.type="button";
+  quit.textContent=s.returnTo?.photoBook?"‹ 写真帳へ":place?(place.length<=4?"‹ "+place+"へ":"‹ 島へ"):s.report?"‹ 地図へ":"← あきらめる";
+  if(place){
+    quit.setAttribute("aria-label",place+"に戻る");
+    quit.title=place+"に戻る";
+  }
+  quit.onclick=()=>{
+    if(_stalk!==s||s.talk?.busy||s.over)return;
+    _stalk=null;
+    (s.returnTo||renderScout)();
+  };
+  top.prepend(quit);
+}
 function _stalkTalkRender() {
   const s = _stalk; if (!s || !s.talk) return;
   const wrap = document.querySelector(".stalk-wrap"); if (!wrap) return;
   const t = s.talk, left = Math.max(0, STALK_TURNS - s.turn);
-  const say = t.say || `${_skGi("🗣")}なにを 話しかける？`;
+  const talk = s.report && STALK_REPLIES[s.d.id];
+  const say = t.say || (talk ? (t.miss.length ? "今度は、なんて言おう？" : "なんて話しかけよう？") : `${_skGi("🗣")}なにを 話しかける？`);
   const showBtns = !s.over && !t.busy;
   let btns = "";
   if (showBtns) {
     btns = t.set.picks.map((ti, pos) => {
       const top = STALK_TOPICS[ti], off = t.miss.indexOf(pos) >= 0;
+      if (talk) return `<button class="stk-topic stk-words${off ? " off" : ""}" data-pos="${pos}"${off ? " disabled" : ""}>` +
+        `<span class="stk-t-ic">${_skGi(top.ic)}</span><b>${STALK_WORDS[ti]}</b></button>`;
       return `<button class="stk-topic${off ? " off" : ""}" data-pos="${pos}"${off ? " disabled" : ""}>` +
         `<span class="stk-t-ic">${_skGi(top.ic)}</span><b>${top.nm}</b>` +
         (off ? `<i class="stk-t-x">ハズレ</i>` : "") + `</button>`;
@@ -597,20 +630,21 @@ function _stalkTalkRender() {
       `<span class="stalk-name">${s.d.name}${STALK_TIER[s.tier].nm ? `<i class="stalk-tier ${STALK_TIER[s.tier].cls}">${_skGi("✨")}${STALK_TIER[s.tier].nm}</i>` : ""}</span>` +
       `<button class="stalk-help info-q" title="記号のいみ">？</button>` +
     `</div>` +
-    `<div class="stalk-talk${t.fx ? " " + t.fx : ""}">` +
+    `<div class="stalk-talk${talk ? " sk-voice" : ""}${t.fx ? " " + t.fx : ""}">` +
       _stalkScene(s) +
       `<div class="stk-stage">` +
         `<div class="stk-ring ${STALK_TIER[s.tier].cls}"></div>` +
         `<img class="stk-drg" alt="">` +
       `</div>` +
       `<p class="stk-observation">${stalkTalkObservation(s.d.id, t.miss.length > 0)}</p>` +
-      `<div class="stk-say">${say}</div>` +
+      `<div class="stk-say" role="status">${say}</div>` +
       `<div class="stk-topics">${btns}</div>` +
     `</div>` +
     `<div class="stalk-foot"><span class="stalk-turn${left <= 5 ? " low" : ""}">${_skGi("👣")} ${left}</span>` +
-      `<span class="stk-cost">${_skGi("🗣")} 1回 話しかけると ${_skGi("👣")}${STALK_TALK_COST}</span></div>`;
+      `<span class="stk-cost">${_skGi("🗣")} 話しかけるたび ${_skGi("👣")} −${STALK_TALK_COST}</span></div>`;
+  if(s.report&&showBtns)_stalkBackButton(wrap,s);
   _scSpriteInto(wrap.querySelector(".stk-drg"), s.d.id);
-  if (s.glimpse && showBtns && window.ShinganAlbum?.lookout) {
+  if (s.glimpse && (showBtns || talk) && window.ShinganAlbum?.lookout) {
     const scene = wrap.querySelector(".stalk-talk");
     scene.classList.add("sk-observed");
     scene.querySelector(".stk-stage").append(ShinganAlbum.lookout(s.d.id));
@@ -626,10 +660,7 @@ function _stalkTalkRender() {
 function _stalkTalkPick(pos) {
   const s = _stalk; if (!s || !s.talk || s.talk.busy || s.over) return;
   s.talk.busy = true;
-  s.talk.say = s.report ? [
-    'いっしょに空、見ませんか？','おなか、すいてます？','わたし、島を旅してるんです。',
-    'ここだけの話、してもいいですか？','レース、好きですか？','ふん、ふふん、ふーん♪'
-  ][s.talk.set.picks[pos]] : "……";
+  s.talk.say = s.report ? "「" + STALK_WORDS[s.talk.set.picks[pos]] + "」" : "……";
   s.turn += STALK_TALK_COST;
   _stalkTalkRender();
   let n = 0;
@@ -656,7 +687,7 @@ function _stalkTalkResult(pos) {
     if (typeof saveGame === "function") saveGame();
   } catch (err) {}
   s.talk.miss = stalkTalkMiss(s.d.id);
-  s.talk.say = "……ちがうみたい";
+  s.talk.say = s.report && STALK_REPLIES[s.d.id] ? STALK_REPLIES[s.d.id][0] : "……ちがうみたい";
   s.talk.fx = "miss";
   _stalkTalkRender();
   try { if (window.Sfx) Sfx.play("click"); } catch (e) {}
@@ -708,7 +739,8 @@ function _stalkWin() {
     retry.focus({preventScroll:true});
     return;
   }
-  if (s.talk) { s.talk.fx = "hit"; s.talk.say = _skGi("🤝") + "心が つうじた！"; _stalkTalkRender(); }
+  const reply = s.report && STALK_REPLIES[s.d.id]?.[1];
+  if (s.talk) { s.talk.fx = "hit"; s.talk.say = reply || _skGi("🤝") + "心が つうじた！"; _stalkTalkRender(); }
   else {
     _stalkRender();
     const host = document.querySelector(".stalk-board");
@@ -735,9 +767,9 @@ function _stalkWin() {
     setTimeout(() => {
       fx.remove();
       if (_stalk !== s || state.ui.screen !== "scout") return;
-      _stalk = null; _scoutWin(receipt, s.returnTo);
+      _stalk = null; _scoutWin(receipt, s.returnTo, s.report ? s : null);
     }, 1550);
-  }, 700);
+  }, reply ? 1780 : 700);
 }
 function _stalkLose() {
   const s = _stalk; if (!s || s.over) return; s.over = true; s.flash = "flee";
@@ -850,7 +882,6 @@ function _stalkRender() {
   if (!status) status = `<span class="stalk-status-idle">${_skGi("🐾")} しずか……</span>`;
   wrap.innerHTML =
     `<div class="stalk-top">` +
-      `<button class="stalk-quit">${s.report ? "‹ 地図へ" : "← あきらめる"}</button>` +
       `<span class="stalk-name">${s.d.name}${STALK_TIER[s.tier].nm ? `<i class="stalk-tier ${STALK_TIER[s.tier].cls}">${_skGi("✨")}${STALK_TIER[s.tier].nm}</i>` : ""}</span>` +
       `<button class="stalk-help info-q" title="記号のいみ">？</button>` +
       `<span class="stalk-pips">${[0, 1, 2].map(i => `<i class="${i < s.alarm ? "on" : ""}">！</i>`).join("")}</span>` +
@@ -889,12 +920,25 @@ function _stalkRender() {
         wrap.append(dlg);dlg.showModal();
       };
       slot.append(view);
-    } else slot.innerHTML = _skGi("📷", "camera") + " 撮影地点";
+    } else {
+      const point = el("button", "sk-mark-shot", _skGi("📷", "camera") + " 場所を見る");
+      point.type = "button";
+      point.onclick = () => {
+        const square = wrap.querySelector(".sk-lens")?.closest(".stalk-cell");
+        if (square) {
+          square.classList.remove("sk-show");
+          void square.offsetWidth;
+          square.classList.add("sk-show");
+        }
+        _stalkBanner(wrap, "青いカメラのマスへ。着いたら自動で撮影", true);
+      };
+      slot.append(point);
+    }
     wrap.querySelector(".stalk-foot").insertBefore(slot,wrap.querySelector(".stalk-wait"));
     const lens = el("span", "sk-shot-hint");
-    lens.innerHTML = _skGi("📷", "camera") + (s.glimpse ? " 撮影済み　♡へ" : s.outing ? " 撮影して♡へ" : " 素顔と話題のヒント");
+    lens.innerHTML = _skGi("📷", "camera") + (s.glimpse ? " 撮影済み　♡で話す" : s.outing ? " 撮影して♡へ" : " 青で写真　♡で話す");
     const line=wrap.querySelector(".stalk-legend span");
-    line.textContent="ミミからなぞる　· 安全　！ 見つかる　♡ 話せる";
+    line.textContent="ミミからなぞる　· 安全　！ 見つかる";
     wrap.querySelector(".stalk-legend").prepend(lens);
   }
   const face = wrap.querySelector(".stalk-drg-img");
@@ -911,7 +955,7 @@ function _stalkRender() {
     });
   }
   wrap.querySelector(".stalk-help").onclick = () => stalkShowHelp();
-  wrap.querySelector(".stalk-quit").onclick = () => { _stalk = null; (s.returnTo || renderScout)(); };
+  _stalkBackButton(wrap,s);
   wrap.querySelector(".stalk-wait").onclick = () => stalkAct("wait");
   wrap.querySelectorAll(".stalk-cell.go").forEach(cell => {
     cell.onclick = () => stalkAct("move",
@@ -932,8 +976,9 @@ function stalkShowHelp() {
   const loc = _stalkGround(_stalk);
   const g = n => _skGi(n);
   showInfoPopup(g("🐾") + " しのびあしの記号",
-    (_stalk?.lookout ? row(_skGi("🐾"), "仲間の先導", "仲間の顔を押すと、今だけの近道が金色に。行き先を選ぶまで手数は減らない。一度の取材で一回だけ。") : "") +
-    (_stalk?.lookout ? row(_skGi("📷","camera"), "青いカメラ", "カメラのマスに入ると自動で一枚。好きな話題を写真から探せる。写真を撮らずに♡へ向かってもいい。") : "") +
+    (_stalk?.lookout ? row(_skGi("🐾"), "道を試す", "ミミを押して、隣のマスを順に選ぼう。「進む」までは何度でもやり直せる。なぞって離すと、安全な道はそのまま歩く。") : "") +
+    (_stalk?.lookout ? row(_skGi("🐾"), "仲間の先導", "顔を選ぶと、ひとっ飛びで行ける場所が光る。近道を使ってから青いカメラで撮ると、別の仲間に一度だけ交代できる。") : "") +
+    (_stalk?.lookout ? row(_skGi("📷","camera"), "青いカメラ", "カメラのマスに入ると自動で一枚。" + (_stalk.outing ? "今回は撮ってから♡で合流しよう。" : "好きな話題を写真から探せる。撮らずに♡へ向かってもいい。")) : "") +
     row("· ！ ♡", "隣のマスへ移った結果", "·なら見つからない。！なら警戒が一つ増える。♡なら今すぐ話せる。" + g("⌛") + "は手数切れ。", "sk-glyph") +
     row('<i class="lg lg-vis"></i>', "黄色いマス", "竜から<b>いま見えている</b>。♡は今の視線で判定する") +
     row('<i class="lg lg-nvis"></i>', "縞と足印", "<b>じっとした場合</b>に新しく見える場所と竜の着地点。動く場合は隣のマスの印を見よう") +
@@ -974,7 +1019,7 @@ function _stalkCoachMaybe(wrap) {
   const s = _stalk, p = state.player;
   if (!s || s.over) return;
   if (!p._stalkCoach) {
-    if (s.turn === 0 && s.report) { _stalkBanner(wrap, 'ミミから道をなぞるか、<i class="lg lg-go"></i>で一歩ずつ', true); return; }
+    if (s.turn === 0 && s.report) { _stalkBanner(wrap, '竜の横の♡へ。青いカメラで好きな話題も分かるよ', true); return; }
     if (s.turn === 0) { _stalkBanner(wrap, '<i class="lg lg-go"></i> をタップで いどう', true); return; }
     if (s.report && s.turn === 1) { _stalkBanner(wrap, "竜の横へ。明るい♡で話せるよ。"); return; }
     if (s.turn === 1) { _stalkBanner(wrap, '<i class="lg lg-vis"></i> は 竜から<b>見えている</b>'); return; }

@@ -1,7 +1,7 @@
 // 前夜の崑崙島。手伝いはどの順でもよく、観客を増やす条件を競走の条件にしない。
 (function(root){
   'use strict';
-  const chapters={atlas:'崑崙島の地図',tavern:'夜市の上映会',supper:'屋台に戻った客',tide:'ふたりの寄り道',scrap:'読みの手帖'};
+  const chapters={atlas:'聖龍レースの準備',tavern:'夜市の上映会',supper:'屋台に戻った客',tide:'ふたりの寄り道',scrap:'読みの手帖'};
   const circuit=['town','dispatch','contact','desk','studio','trialDesk','issue','loom','vow'];
   function gifts(s,m){
     return {pen:!!(m.notes.length||m.walk.race),projector:!!s.screening,
@@ -57,13 +57,23 @@
   function draft(s){
     return Object.fromEntries(draftKeys.map(k=>[k,s[k]??null]));
   }
+  // 旧版の合図は全体で一つ。取材先や応援相手が替わる前にその時の分を各写真に結び付ける。
+  function settleSignal(clips,from){
+    if(!Array.isArray(clips)||clips.every(c=>Object.hasOwn(c,'signalFrom')))return clips;
+    return clips.map(c=>Object.hasOwn(c,'signalFrom')?c:{...c,signalFrom:from||null});
+  }
   function visit(s,site){
     if(!['flag','pier','stall'].includes(site))throw Error('催しを選んでください。');
     const albums={...s.albums};
-    if(s.town)albums[s.town]=draft(s);
+    if(s.town){
+      const here=draft(s);
+      if(s.boardHelper)here.clips=settleSignal(here.clips,s.boardHelper);
+      albums[s.town]=here;
+    }
     const old=albums[site];
     delete albums[site];
     const patch={...draft({}),site,town:site,mate:root.ShinganPress.teams[site].mate,clips:[],cameras:2,albums,...old};
+    if(s.boardHelper)patch.clips=settleSignal(patch.clips,null);
     const next=patch.redo?'dispatch':patch.camp?'studio':patch.lessons?'trialDesk':patch.ticket?'studio':patch.clips?.length?'contact':'dispatch';
     return {next,patch};
   }
@@ -71,12 +81,23 @@
     if(!s.atlas&&s.reportStep)return patch;
     const extra={atlas:1,journal:1,...patch};
     if(circuit.includes(to))extra.paperStage=to;
+    if(Object.hasOwn(patch,'boardHelper')&&patch.boardHelper!==s.boardHelper&&s.clips?.length&&!Object.hasOwn(patch,'clips')){
+      extra.clips=settleSignal(s.clips,s.boardHelper);
+    }
     return extra;
   }
   function node(s,m){
     const ready=m.scouted.length>=8,progress=s.paperStage;
     if(!ready)return 'stable';
     return progress||s.welcome?'arena':'stable';
+  }
+  // 一枚の開催予定表から現在地と各工程の入口を読む。別の進行フラグは立てない。
+  function program(s,m,opened){
+    const count=m.scouted.length,crew=count===8;
+    const resume=circuit.includes(s.paperStage)?s.paperStage:'town';
+    const stage=!crew?'coast':!s.welcome?'welcome':!s.paperStage&&opened<3?'works':resume;
+    const at=stage==='welcome'||stage==='coast'?0:stage==='works'?1:stage==='vow'?3:2;
+    return {stage,at,count,crew};
   }
   // 新しい取材では、撮影順と実際の区間を別に持つ。
   function round(c,i){return Number.isInteger(c?.round)?c.round:i;}
@@ -111,5 +132,25 @@
     }
     return options.sort((a,b)=>a.priority-b.priority)[0]||null;
   }
-  root.ShinganAtlas={chapters,follow,screening,schedule,motor,approach,circuit,gifts,visit,node,round,free};
+  // 他の催しで自分が試した旗だけを持ってこられる。相棒・応援・結果は持ち込まない。
+  // 読者の写真と組が揃う記録だけから、その時の走りを組み直す。
+  function awayPractice(s,id){
+    if(!s.atlas||!s.journal||!id||!s.town)return null;
+    const J=root.ShinganJournal;
+    for(const town of Object.keys(s.albums||{}).reverse()){
+      const old=s.albums[town];
+      if(town===s.town||!['flag','pier','stall'].includes(town)||!old?.clips?.length)continue;
+      try{
+        const place={...s,...old,town,site:town};
+        const pages=J.pages(place);
+        const notes=J.notebook(town,[old.camp,...(old.campNotes||[])],J.offer(place,pages),J.photoTeams(place,pages));
+        const seen=notes.find(row=>row.id===id&&row.lessons.length===2);
+        if(!seen)continue;
+        const plan=J.rehearse(town,id,seen.lessons,seen.club,seen.team);
+        return {town,lessons:seen.lessons.slice(),plan};
+      }catch(_){ /* 古い号で再生できない試走は見送る */ }
+    }
+    return null;
+  }
+  root.ShinganAtlas={chapters,follow,awayPractice,screening,schedule,motor,approach,circuit,gifts,visit,node,program,round,free};
 })(window);

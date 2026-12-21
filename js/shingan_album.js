@@ -61,7 +61,7 @@
     const index=ids.indexOf(id);
     const card=element('div','sp-view');
     const sheet=element('img');
-    sheet.src='images/story/late/'+(snapshot?'lookout_':'album_')+(index<4?'sky':'coast')+'.webp';
+    sheet.src='images/story/late/'+(snapshot?'view_':'album_')+(index<4?'sky':'coast')+'.webp';
     sheet.alt=snapshot?subjects[id]:commentaryName(id)+'　'+scenes[id][0];
     sheet.style.left=index%2?'-103%':'-1%';
     sheet.style.top=index%4>=2?'-103%':'-1%';

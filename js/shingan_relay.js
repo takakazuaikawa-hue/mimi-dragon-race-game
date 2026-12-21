@@ -5,7 +5,7 @@
   const C=root.ShinganCinema;
   const who={flag:'坂の旗の人',stall:'朝市の店主',pier:'連絡船の乗客'};
   const style={escape:'逃げ',front:'先行',mid:'中団',late:'差し',chase:'追い込み'};
-  const titles=['最初のカーブ','勝負どころ','ゴール'];
+  const address={flag:'旗の坂',stall:'朝市',pier:'桟橋'};
   const places=['flag','stall','pier'];
   const nm=id=>commentaryName(id);
   const speak=(s)=>root.Sfx?.play(s);
@@ -42,25 +42,53 @@
     return {site,pair,pick,first,rival:pick===a?b:a,before:prev.indexOf(pick)+1,
       after:ids.indexOf(pick)+1,hit:first===pick,pass:first===b,front:a,back:b};
   }
+  // 完成したカットだけを引き継ぐ。中断中の一組の答えは先に出さない。
+  // 並び順と判定は保存された勝敗を信用せず、同じ録画の同じ時刻から読み直す。
+  function restore(t,roll){
+    const shots=[];
+    for(const d of Array.isArray(roll)?roll.slice(0,3):[]){
+      if(!Number.isInteger(d?.pair))break;
+      const i=shots.length,duo=duels(t,i)[d.pair];
+      if(!duo||duo.a!==d.front||duo.b!==d.back||![duo.a,duo.b].includes(d.pick))break;
+      shots.push(check(t,i,d.pair,d.pick));
+    }
+    return shots;
+  }
+  function markFor(t,i){
+    return i===2?'ゴール':'残り'+t.distanceRemainingAt(windowAt(t,i).end)+'m';
+  }
+  // 予想が外れても、その子が抜いた分も抜かれた分も写真の裏に残す。
+  function pathOf(d){
+    const place=d.site==='pier'?'着':'番手';
+    return nm(d.pick)+'　'+d.before+'番手 → '+d.after+place;
+  }
   const node=(tag,cls,text)=>{
     const d=document.createElement(tag);d.className=cls;
     if(text!==undefined)d.textContent=text;return d;
   };
-  function mount({dlg,host,rail,player,t,recording,exit},memory){
+  function mount({dlg,host,rail,player,t,recording,exit},memory,prior,onCut){
     recording.pairFinish=true;
-    const shots=[],winner=t.crossings[0].id;
-    let phase='lead',i=0,pair=0,now=null,link,report,readout,last='',duo;
+    const shots=restore(t,prior),winner=t.crossings[0].id;
+    let phase='lead',i=shots.length,pair=0,now=null,link,report,readout,last='',duo;
     // 過去の手帖から来たら、接戦のときはその竜を先に。遠くてもボタンから直接追える。
     const remembered=d=>!!memory&&(memory===d.a||memory===d.b);
     function favorite(){
       const k=duels(t,i).findIndex(d=>remembered(d)&&d.gap<=12);
       return Math.max(0,k);
     }
+    if(i===3)return {begin:()=>exit(),result:()=>shots.slice(),tick(){}};
     pair=favorite();
     const btn=(parent,text,fn,cls='')=>{
       const b=node('button',cls,text);b.type='button';b.onclick=fn;parent.append(b);return b;
     };
     dlg.classList.add('s5-live');
+    const meeting=host.querySelector('.rc-meeting');
+    const leave=btn(meeting||dlg,'‹ 中継席へ',()=>exit(),'sd-back');
+    function updateReturn(){
+      const count=shots.length;
+      leave.textContent=count===3?'三本を見る ›':count?'‹ '+count+'本残して戻る':'‹ 中継席へ';
+    }
+    updateReturn();
     rail.className='s5-rail s5-direct';
     const clear=(kind)=>{
       phase=kind;dlg.dataset.shot=kind;rail.replaceChildren();dlg.scrollTop=0;
@@ -83,8 +111,8 @@
     }
     function pause(){
       const options=duels(t,i);duo=options[pair];
-      clear('pick');bar(who[now.site]);
-      rail.append(node('strong','sd-ask',titles[i]+'で、前にいるのは？'));
+      clear('pick');bar(who[now.site]+'へ');
+      rail.append(node('strong','sd-ask',markFor(t,i)+'で、前にいるのは？'));
       const row=node('div','sd-vs');
       rail.append(row);
       for(const [id,pos] of [[duo.a,duo.k],[duo.b,duo.k+1]]){
@@ -107,7 +135,7 @@
       if(phase!=='pick')return;
       clear('run');speak('unfold');
       report=check(t,i,pair,id);
-      bar(titles[i]+'まで');
+      bar(markFor(t,i)+'まで');
       readout=node('strong','sd-ask');rail.append(readout);
       link=node('progress','sd-progress');link.max=1;rail.append(link);
       const tabs=node('div','sd-menu');rail.append(tabs);
@@ -126,13 +154,19 @@
     }
     function finish(){
       if(phase!=='run')return;
+      const firstCut=!shots[i];
       clear('result');shots[i]=report;
+      updateReturn();
+      if(firstCut&&onCut)onCut(shots.slice());
       const d=report;
-      bar(who[now.site]);speak(d.hit?'finish':'unfold');
+      bar(who[now.site]+'へ');speak(d.hit?'finish':'unfold');
       const row=node('div','sd-result'+(d.hit?' good':''));
       const img=node('img','');img.src='images/dragons/'+d.first+'.png';img.alt='';
-      const text=node('div','');text.append(node('b','',nm(d.first)+(d.pass?'、差し切った！':'、譲らなかった！')),
-        node('span','',d.hit?['よしっ！　旗、もう一本！','わっ、お釣り渡すの忘れてた！','みんな、甲板に出てきたよ！'][i]:nm(d.pick)+'を追ったら、'+(d.pass?'後ろから抜かれた……！':'届かなかった……！')));
+      const text=node('div','');
+      text.append(node('b','',nm(d.first)+(d.pass?'、逆転！':'が先！')),
+        node('span','',pathOf(d)));
+      const outcome=node('small','sd-verdict',d.hit?'的中！':'外れ');
+      text.append(outcome);
       row.append(img,text);rail.append(row);
       const tabs=node('div','sd-menu');rail.append(tabs);
       btn(tabs,'↺ 見直す',()=>{phase='pick';choose(d.pick);});
@@ -152,13 +186,23 @@
       }
     }};
   }
-  function play(tape,memory=null){
+  function play(tape,memory=null,prior=[],onCut=null){
     const c=C.ordinary(tape);
-    return C.show(c,{title:'マクラのカメラ',mount:args=>mount(args,memory)});
+    return C.show(c,{title:'マクラのカメラ',mount:args=>mount(args,memory,prior,onCut)});
   }
   function rewatch(tape,shots,i){
     const c=C.ordinary(tape),d=shots[i],{start,end}=windowAt(c.timeline,i);
-    return C.show(c,{focus:d.pick,rival:d.rival,pairFinish:true,from:start,to:end,title:who[d.site]+'の前で',next:'映像を閉じる',endLabel:nm(d.first)+'が前！'});
+    return C.show(c,{focus:d.pick,rival:d.rival,pairFinish:true,from:start,to:end,title:who[d.site]+'へ　／　'+markFor(c.timeline,i),next:'映像を閉じる',endLabel:nm(d.first)+'が前！'});
   }
-  root.ShinganRelay={play,raceTape,check,duels,windowAt,who,rewatch};
+  // 練習に来ると約束した相手を、その人と見た映像にだけ結び直す。
+  function promiseFor(s){
+    if(!s?.aired||!s.tape||!s.boardHelper||!Number.isInteger(s.feature))return null;
+    try{
+      const shots=restore(C.ordinary(s.tape).timeline,s.shots),d=shots[s.feature];
+      if(shots.length!==3||d?.site!==s.boardHelper)return null;
+      return {site:d.site,by:who[d.site],pick:nm(d.pick),rival:nm(d.rival),
+        play:()=>rewatch(s.tape,shots,s.feature)};
+    }catch(_){return null}
+  }
+  root.ShinganRelay={play,raceTape,check,duels,windowAt,who,address,rewatch,restore,markFor,pathOf,promiseFor};
 })(window);

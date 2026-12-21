@@ -23,20 +23,20 @@ var NEXT_SUGGEST = [
 
   // ── レース結果（勝ち）：結果→島時間の結線（M1・最重要の断線だった）──
   { at: "result", weight: 90, icon: "🍽", label: "勝ち飯を食べにいく", sub: "今日の一勝を、うまい飯で締める",
-    cond: function (ctx) { return !!(ctx && ctx.hit); }, go: function () { renderMeals(); } },
+    cond: function (ctx) { return !!(ctx && ctx.hit); }, go: function () { renderMeals(); }, route: "table" },
   { at: "result", weight: 80, icon: "📱", label: "みんなの反応を見る", sub: "配信のファンが騒いでる",
     cond: function (ctx) { return !!(ctx && ctx.hit) && typeof broadcastOn === "function" && broadcastOn(); },
     go: function () { renderSns(); } },
   // ── ✍️ 連載「島ぐらし」（2026-11）：取材に行ける回がある時だけ、結果画面から紀行へ ──
   //   旧「紀行への入口チップ」は weight 60 で一度も表に出ず取り下げた（下のコメント参照）。
   //   今回は**条件がそろった時だけ**（全18回＝1周で最大18度）なので、飯より上に置いても本線を塞がない。
-  //   紀行の画面が「どこへ行くか・何が足りないか」を持っているので、行き先は紀行にする。
+  //   取材が必要な回では現地の執筆欄へ。
   { at: "result", weight: 95, icon: "✍️", label: "連載の取材に出かける", sub: "『島ぐらし』の次の回が、書けそう",
     cond: function () { try { return typeof kikoSerialReady === "function" && kikoSerialReady() && getStoryFlag("kikoStarted"); } catch (e) { return false; } },
-    go: function () { renderKiko(); } },
+    go: function () { renderKiko(); }, route: "serial" },
   // ── レース結果（負け）──
   { at: "result", weight: 90, icon: "🍜", label: "負け飯で立て直す", sub: "負けても腹は減る。明日の一杯へ",
-    cond: function (ctx) { return !(ctx && ctx.hit); }, go: function () { renderMeals(); } },
+    cond: function (ctx) { return !(ctx && ctx.hit); }, go: function () { renderMeals(); }, route: "table" },
   { at: "result", weight: 70, icon: "🌳", label: "くらしツリーに一節", sub: "勝敗の外に、育つものがある",
     cond: function (ctx) {
       try { return !(ctx && ctx.hit) && getStoryFlag("_chapter_intro_3") && lifeTreeStats().readyCount > 0; } catch (e) { return false; }
@@ -46,14 +46,20 @@ var NEXT_SUGGEST = [
   //   weight 78＝勝ち時は勝ち飯/SNSが優先、負け時に負け飯の次で自然に出る（既存の勝ち導線は不変）。
   { at: "result", weight: 78, icon: "🗺", label: "今日走った土地を見にいく", sub: "島の地図で、さっき走った場所を確かめる",
     cond: function () { try { return typeof konronMapUnlocked === "function" && konronMapUnlocked(); } catch (e) { return false; } },
-    go: function () { renderKonronMap(); } },
+    go: function () {
+      const id = window.JourneyLinks?.courseSpot(state.current?.race?.region);
+      if (!id || !kmGotoSpot(id,{deferGift:true})) renderKonronMap();
+    } },
   // ★M3 重複告知の削減：「今日の一枚」は崑崙マップ内のストリップと食事あとの導線で押し出す。
   //   結果画面からも出すと同じミニ発見を3口で告知＝出し過ぎになるので、結果画面からは外した（勝ち飯/SNS/負け飯で十分）。
 
   // ── 食事のあと（M2）：島の一日ループの続き ──
   { at: "meals", weight: 90, icon: "📸", label: "今日の一枚を見にいく", sub: "腹ごしらえのあとは、島さんぽ",
     cond: function () { try { return typeof _kmPhotoMission === "function" && konronMapUnlocked() && (function () { const id = _kmPhotoMission(); return id && !_kmPmDone(id); })(); } catch (e) { return false; } },
-    go: function () { renderKonronMap(); } },
+    go: function () {
+      const id = window.JourneyLinks?.photoHere();
+      if (!id || !kmGotoSpot(id,{picture:true,deferGift:true})) renderKonronMap();
+    } },
   { at: "meals", weight: 70, icon: "🐲", label: "次のレースへ", sub: "おなかも満ちた。さあ勝負",
     cond: function () { return typeof hungerCanRace !== "function" || hungerCanRace(); }, go: function () { renderRaceSelect(); } },
 
@@ -87,7 +93,7 @@ var NEXT_SUGGEST = [
     go: function () { renderKonronGallery(); } },
   { at: "kiko", weight: 96, icon: "🏝️", label: "取材先へ出かける", sub: "連載の次の回は、その場所で書く",
     cond: function () { try { var n = kikoSerialNext(); return !!(n && n.ready && !n.ep.direct); } catch (e) { return false; } },
-    go: function () { try { var n = kikoSerialNext(); if (!(typeof kmGotoSpot === "function" && kmGotoSpot(n.ep.spot))) renderKonronMap(); } catch (e) {} } },
+    go: function () { try { var n = kikoSerialNext(); if (n && window.JourneyLinks) JourneyLinks.serial(n).go(); else if (!(typeof kmGotoSpot === "function" && kmGotoSpot(n.ep.spot))) renderKonronMap(); } catch (e) {} } },
   { at: "kiko", weight: 70, icon: "🐲", label: "次のレースへ", sub: "書いたら、また走る。それが連載",
     cond: function () { return typeof hungerCanRace !== "function" || hungerCanRace(); },
     go: function () { renderRaceSelect(); } },
@@ -115,6 +121,18 @@ function nextSuggestRow(at, ctx) {
     const row = el("div", "nx-row");
     row.appendChild(el("div", "nx-k", "このあとの島時間"));
     cands.forEach(function (s) {
+      if (s.route === "serial" && window.JourneyLinks) {
+        const n = kikoSerialNext();
+        if (n?.ready) {
+          const dest = JourneyLinks.serial(n);
+          s = { ...s, label:n.ep.direct ? "連載 第" + n.no + "回の原稿へ" : dest.name, sub:n.ep.title,
+            go:n.ep.direct ? () => { renderKiko(); document.querySelector(".ks-next")?.scrollIntoView({block:"center"}); } : dest.go };
+        }
+      }
+      if (s.route === "table" && window.JourneyLinks) {
+        const dest = JourneyLinks.mealTrip(!!ctx?.hit);
+        s = { ...s, label:dest.name, sub:dest.detail, go:dest.go };
+      }
       const b = el("button", "nx-chip");
       // ★記号は線アイコン（データの絵文字を ui_icons の一式へ写す・goals.js mmGi）。対応が無ければ記号のまま。
       b.innerHTML = "<span class='nx-ic'>" + ((typeof mmGi === "function") ? ((s.icon === "🐲" && /レース/.test(s.label) && typeof gi === "function") ? gi("race") : mmGi(s.icon)) : s.icon) + "</span>" +

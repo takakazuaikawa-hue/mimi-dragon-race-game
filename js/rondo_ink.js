@@ -54,20 +54,27 @@
     label.textContent=reader?'「ぼくにも、写させて！」':'水の回廊　／　指の跡をたどる';
     btn.append(paper.face,label);host.append(btn);
     let play=0;
+    const reply=()=>{
+      if(!reader)return;
+      label.textContent='「見て！　ぼくのにも翼が出た！」';
+      btn.setAttribute('aria-label',label.textContent+'　もう一度写す');
+    };
     btn.onclick=()=>{
       const token=++play;
       root.Sfx?.play('unfold');
       if(matchMedia('(prefers-reduced-motion:reduce)').matches){
-        btn.classList.toggle('ri-zoom');return;
+        btn.classList.toggle('ri-zoom');reply();return;
       }
       paper.blank();
+      if(reader)label.textContent='「あっ、ここにも線がある！」';
       const start=performance.now(),duration=Math.min(2600,900+seq.length*28);
       let i=0;
       function frame(now){
         if(play!==token||!btn.isConnected)return;
         const end=Math.min(seq.length,1+Math.floor((now-start)/duration*seq.length));
         while(i<end)paper.rub(seq[i++]);
-        if(now-start<duration)requestAnimationFrame(frame);else paper.done();
+        if(now-start<duration)requestAnimationFrame(frame);
+        else{paper.done();reply();}
       }
       requestAnimationFrame(frame);
     };

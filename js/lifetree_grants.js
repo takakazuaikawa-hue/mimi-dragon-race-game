@@ -160,7 +160,7 @@ function lifeGrantShowOne(id, opts) {
     if (!node || typeof showLifeCutin !== "function") return false;
     var quick = !!(opts && opts.quick);
     var cb0 = quick ? document.querySelectorAll(".cb-layer").length : 0;
-    showLifeCutin(node);
+    showLifeCutin(node,g);
     var ov = document.getElementById("lt-cutin");
     if (!ov) return false;
     if (quick) _lgQuick(ov, cb0);
@@ -201,7 +201,7 @@ function lifeGrantCutIn(list, done) {
     _lgMarkSeen(g.id);
     var node = _lgNode(g.node);
     if (node && typeof showLifeCutin === "function") {
-      showLifeCutin(node);
+      showLifeCutin(node,g);
       // 元カットインは自動2.4秒/タップ即閉じ。#lt-cutin が消えるのを見てから次へ（+0.3秒の息）
       var watch = setInterval(function () {
         if (!document.getElementById("lt-cutin")) { clearInterval(watch); setTimeout(next, 300); }

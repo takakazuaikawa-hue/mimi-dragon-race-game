@@ -153,7 +153,8 @@
       if(u>=win)return {call:winners.join('、')+'！',color:winners.length>1?winners.length+'頭、同時に一着です！':'先頭でゴール！',urgent:true};
       const i=t.phaseIndexAt(u),before=t.standingsAt(Math.max(0,u-2/t.durationSecHint));
       const at=focus?order.indexOf(focus):-1,gain=focus?before.indexOf(focus)-at:0;
-      const place=c.run?SHINGAN_SEGS[i].name:['飛び出し','序盤','中盤','勝負どころ','最終直線'][i];
+      const section=c.run?0:Math.min(2,Math.floor(3*t.leaderProgressAt(u)));
+      const place=c.run?SHINGAN_SEGS[i].name:['序盤','中盤','終盤'][section];
       const call=at<0?place+'、'+name(order[0])+'が先頭！':gain>0?name(focus)+'、'+gain+'頭抜いて'+(at?at+1+'番手！':'先頭っ！'):name(focus)+'、'+(at?at+1+'番手！':'先頭ですっ！');
       if(story){
         const prev=t.phaseEndTaus[i-1]||0;
@@ -209,18 +210,32 @@
     wave.onlostpointercapture=wave.onpointercancel=()=>{hand=null;};
     wave.onclick=e=>{e.stopPropagation();if(!e.detail)cheer(1);};
   }
-  function loneFlag(stage,reduce,full=false){
+  function loneFlag(stage,reduce,full=false,offer=null){
     const pole=document.createElement('button');
     pole.type='button';pole.className='fn-lens sj-alone';
     pole.setAttribute('aria-label','もう一度、旗を振る');
     const rod=document.createElement('i');pole.append(rod);stage.append(pole);
+    if(offer){
+      pole.setAttribute('aria-label','赤い旗を振る');
+      pole.classList.add('sj-offer');
+      flagGesture(pole,dir=>{
+        if(!pole.isConnected)return;
+        stage.dataset.swing=String(dir);
+        offer();
+      });
+      return;
+    }
     const bank=document.createElement('span');
     if(full){
-      bank.className='sj-bank sj-far';
+      bank.className='sj-far';
       bank.setAttribute('aria-hidden','true');
-      for(let i=0;i<9;i++){
+      // crowd.webp の観客の手。遠い列から手すりまで同じ画角で切り抜く。
+      const seats=[[22,30,2.8],[16,31,3.2],[20,32,4],[10,32,4],[8,33,5],[14,34,5],
+        [6,38,7],[17,40,6],[10,43,8],[27,44,7],[22,46,9],[30,47,8],
+        [35,50,10],[42,51,8],[55,53,10],[62,54,11],[75,55,10]];
+      for(const [x,y,h] of seats){
         const friend=document.createElement('i');
-        friend.style.left=(3+i*11)+'%';
+        friend.style.cssText='left:'+x+'%;bottom:'+(100-y)+'%;height:'+h+'%;';
         bank.append(friend);
       }
       pole.append(bank);
@@ -233,7 +248,7 @@
       if(full&&last-reply>1000){
         reply=last;
         root.Sfx?.play('cheer');
-        for(const [i,f] of [...bank.children].entries())f.style.setProperty('--k',dir>0?i:8-i);
+        for(const [i,f] of [...bank.children].entries())f.style.setProperty('--k',dir>0?i:bank.children.length-1-i);
         bank.classList.remove('is-cheering');
         void bank.offsetWidth;
         bank.classList.add('is-cheering');
@@ -244,7 +259,8 @@
         {duration:1100,easing:'ease-out'});
     }
     flagGesture(pole,wave);
-    wave(1);
+    wave(Number(stage.dataset.swing)||1);
+    delete stage.dataset.swing;
   }
   function answerAt(section,id){
     if(section===2&&(!id||id==='fugaku'))return 'ばあちゃん！　ほら、ミミちゃんの旗だ！';
@@ -389,7 +405,7 @@
     return views;
   }
   // 竜と会場だけの原寸画像。保存ボタンを押すまで端末には書き込まない。
-  function develop(dlg,frame,keep){
+  function develop(dlg,frame,keep,exit){
     const print=document.createElement('dialog');
     print.className='s5-print';
     print.setAttribute('aria-label','聖龍レースの記念写真');
@@ -413,15 +429,54 @@
       choose.onclick=()=>{
         const shot=root.ShinganJournalUI.coverProof(frame);
         if(!shot){caption.textContent='表紙にできませんでした。写真は保存できます。';return;}
-        keep(shot);
-        caption.textContent='この一枚を持って観客席へ進むと、表紙に選べます';
+        keep(shot,frame);
+        caption.textContent='あとで紀行の表紙に選べます。';
         choose.textContent='選択中';choose.disabled=true;
+        const leave=document.createElement('button');
+        leave.type='button';leave.className='s5-carry';leave.textContent='この一枚を持って判定写真へ';
+        leave.onclick=()=>{print.close();exit();};
+        print.append(leave);
         root.Sfx?.play('unfold');
       };
       controls.append(choose);
     }
     controls.append(save);print.append(caption,frame,controls);
     dlg.append(print);print.showModal();root.Sfx?.play('journalPhoto');
+  }
+  // 決着後の記念撮影だけ、動かしたい竜を画面の上で直接回せる。
+  // 角度スライダーに同じ入力を渡す。縦のスクロールと再生ボタンは残す。
+  function orbitPhoto(host,player){
+    const stage=host.querySelector('.rc-stage');
+    if(!stage)return;
+    let hand=null;
+    stage.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0||e.target.closest('button,input,a'))return;
+      const dial=host.querySelector('[aria-label="観戦角度"]');
+      if(!dial||dial.disabled||!host.querySelector('.rc-chase-surface.is-live'))return;
+      hand={id:e.pointerId,dial,x:e.clientX,y:e.clientY,angle:dial.valueAsNumber,drag:false};
+    });
+    function turn(e){
+      if(!hand||hand.id!==e.pointerId)return;
+      const dx=e.clientX-hand.x;
+      if(!hand.drag){
+        if(Math.abs(dx)<7||Math.abs(dx)<Math.abs(e.clientY-hand.y))return;
+        hand.drag=true;
+        if(stage.hasPointerCapture?.(e.pointerId)===false&&e.type==='pointermove')stage.setPointerCapture(e.pointerId);
+        player.pauseClip();
+      }
+      const angle=Math.round(hand.angle-200*dx/stage.clientWidth);
+      hand.dial.value=String(((angle+180)%360+360)%360-180);
+      hand.dial.dispatchEvent(new Event('input'));
+    }
+    stage.addEventListener('pointermove',turn);
+    for(const kind of ['pointerup','pointercancel','lostpointercapture']){
+      stage.addEventListener(kind,e=>{
+        // タッチ開始時の暗黙の捕捉が子の canvas から移った場合は続行する。
+        if(hand?.id!==e.pointerId||kind==='lostpointercapture'&&e.target!==stage)return;
+        if(kind==='pointerup'&&hand.drag)turn(e);
+        hand=null;
+      });
+    }
   }
   function show(c,opt={}){
     const {next='観客席へ',from=0,to=1}=opt;
@@ -437,7 +492,7 @@
       const crowd=(opt.onCheer||opt.waveAt||opt.waveBook)&&cheerButton(rail,name(focus),opt.onCheer||(()=>{}),opt.harbor,opt.waveBook);
       let answered=false;
       label.textContent=opt.title||c.race.cup;leave.textContent=next;
-      let player,game,closed=false,prev='',drag=false,resume=false,max=from;
+      let player,game,cut,closed=false,prev='',drag=false,resume=false,max=from;
       const exit=err=>{
         if(closed)return;
         closed=true;
@@ -450,6 +505,7 @@
       const monitor=rail.querySelector('.s5-monitor');
       let angles,marks,manual=null;
       const live=!!opt.story;
+      if(c.race.shintoSouvenir)dlg.classList.add('s5-album');
       if(live)dlg.classList.add('s5-onair');
       function direct(u,defer=false){
         const cue=manual?{id:manual,part:'追走'}:cameraCue(t,u,opt.focus,opt.story);
@@ -472,7 +528,7 @@
         for(const m of opt.views){
           const button=document.createElement('button');
           button.type='button';button.className=m.town?'s5-street':m.ok?'s5-viewpoint':'s5-rework';
-          button.title=m.town?'今追っている竜と市街地を走る':name(m.id)+'　'+m.place+'　'+m.title+(m.ok?'　応援席あり':'　工夫できる所');
+          button.title=m.banner?name(m.banner)+'ののぼりの前で止める':m.town?'今追っている竜と市街地を走る':name(m.id)+'　'+m.place+'　'+m.title+(m.ok?'　応援席あり':'　工夫できる所');
           button.setAttribute('aria-label',button.title);
           button.setAttribute('aria-pressed','false');
           if(m.town)button.textContent='町';
@@ -482,7 +538,7 @@
           }
           button.onclick=()=>{
             if(!player||closed)return;
-            const who=m.town?focus:m.id;
+            const who=m.banner||(m.town?focus:m.id);
             let l=from,r=last;
             for(let n=0;n<28;n++){
               const mid=(l+r)/2;
@@ -524,8 +580,8 @@
         strip.append(buttons[0],buttons[1],delta);
         rail.insertBefore(strip,monitor);
         compareAt=u=>{
-          const {was,now,metres,elapsed}=opt.pair.gap(focus,u);
-          const copy=[first+'　'+was+'番手',second+'　'+now+'番手'];
+          const {was,now,wasGoal,nowGoal,metres,elapsed}=opt.pair.gap(focus,u);
+          const copy=[first+'　'+was+(wasGoal?'着':'番手'),second+'　'+now+(nowGoal?'着':'番手')];
           for(let i=0;i<2;i++)if(buttons[i].textContent!==copy[i])buttons[i].textContent=copy[i];
           const diff=metres===0?'同じ位置':second+' '+Math.abs(metres)+'m'+(metres>0?'前':'後ろ');
           const text=elapsed.toFixed(1)+'秒\n'+diff;
@@ -588,7 +644,8 @@
       }
       // 最初の映像は選んだ一頭を追う。区間を見届けたら、同じ時刻からほかの子も追える。
       // 撮った主役・生中継・予約・練習・着順はそのまま。
-      const position=(id,u,order)=>u>=t.byId[id].finishTau?t.byId[id].rank:order.indexOf(id)+1;
+      const resultAt=(id,u)=>t.compareResult?t.compareResult(id,u):u>=t.byId[id].finishTau?t.byId[id].rank:null;
+      const position=(id,u,order)=>resultAt(id,u)??(order.indexOf(id)+1);
       const chooseAngle=()=>{
         if(!player||!angles||angles.open)return;
         const here=player.currentTime,playing=player.playing&&here<last;
@@ -609,7 +666,7 @@
           entry.type='button';entry.dataset.id=id;
           entry.setAttribute('aria-pressed',String(id===focus));
           gain.textContent=opt.pendingPhoto&&here>=t.crossings[0].tau?(now?'ここから':'発走から'):now?here===0?'発走前':(here>=t.byId[id].finishTau?t.byId[id].rank+'着':after.indexOf(id)+1+'番手'):
-            (from?x+'位':'発走')+' → '+y+(last===1?'着':'位');
+            (from?x+'位':'発走')+' → '+y+(resultAt(id,last)?'着':'位');
           if(from&&x>y)gain.className='up';
           copy.append(who,gain);entry.append(portrait,copy);
           entry.onclick=()=>{
@@ -645,7 +702,7 @@
       const tick=(u,ended,playing)=>{
         max=Math.max(max,u);
         if(game){game.tick(u,ended,playing);return;}
-        if(opt.souvenir&&u>=recording.until)recording.until=undefined;
+        if(opt.souvenir&&u>=recording.until)recording.until=last<1?last:undefined;
         const done=ended||u>=last;
         if(marks)for(const b of marks.children){
           const on=String(!playing&&Math.abs(u-Number(b.dataset.at))<.00001);
@@ -662,8 +719,13 @@
           overlook=null;
           rail.querySelector('.s5-overlook [aria-pressed=true]')?.setAttribute('aria-pressed','false');
         }
+        if(cut?.disabled && player && (player.cameraReady||player.cameraUnavailable||u>0))cut.disabled=false;
         if(opt.souvenir&&player&&replay.disabled&&(player.cameraReady||player.cameraUnavailable))replay.disabled=false;
-        if(opt.views&&!done)label.textContent=overlook?overlook.place+'　'+(overlook.town?'駆け抜ける':overlook.title):'下の竜で見せ場へ';
+        if(opt.views&&!done)label.textContent=overlook?overlook.place+'　'+(overlook.banner?name(overlook.banner)+'ののぼり':overlook.town?'駆け抜ける':overlook.title):'下の竜で見せ場へ';
+        if(c.race.shintoSouvenir){
+          dlg.classList.toggle('s5-posing',!playing);
+          if(!playing&&player?.cameraReady)label.textContent=(overlook?.town?'門前町　':'')+'左右になぞると回転';
+        }
         if(compareAt)compareAt(u);
         const order=t.standingsAt(u);
         const rank=focus?position(focus,u,order):null;
@@ -678,10 +740,16 @@
           };
         }
         if(angles&&done&&label.textContent!=='▴ 追う子を替える')label.textContent='▴ 追う子を替える';
-        const text=opt.pendingPhoto&&u>=t.crossings[0].tau?'写真判定中':done&&focus!==opt.focus?name(focus)+'　'+rank+(last===1?'着':'位'):
-          done&&opt.endLabel?opt.endLabel:focus?name(focus)+'　'+(u<=0?'発走前':rank+'番手'):name(order[0])+'　先頭';
+        const passed=focus&&!!resultAt(focus,u);
+        const text=opt.pendingPhoto&&u>=t.crossings[0].tau?'写真判定中':done&&focus!==opt.focus?name(focus)+'　'+rank+(passed?'着':'位'):
+          done&&opt.endLabel?opt.endLabel:focus?name(focus)+'　'+(u<=0?'発走前':rank+(passed?'着':'番手')):name(order[0])+'　先頭';
         if(text!==prev){status.textContent=text;prev=text;}
         leave.classList.toggle('lit',done);
+        if(opt.pendingPhoto){
+          const copy=done?next:'中継を飛ばして\n'+next;
+          if(leave.textContent!==copy)leave.textContent=copy;
+          leave.classList.toggle('s5-ahead',!done);
+        }
         dlg.classList.toggle('s5-held',done&&!playing);
       };
       // 新聞のカメラと最後の声援は選んだ一頭のための映像。別の子が先着しても切らない。
@@ -698,6 +766,7 @@
       }
       let relay=desk(c,focus,opt.story);
       recording.desk=(u,order)=>{
+        if(recording.lastCall && recording.focus===t.crossings.at(-1).id)return recording.lastCall(u);
         if(opt.pair?.final&&u>=to-.00001){
           return {call:name(recording.focus)+'、ここまで！',color:'同じ時間の走りを見比べよう。',urgent:true};
         }
@@ -742,17 +811,31 @@
           relay=desk(c,focus);
         }
         const line=relay(u,order);
+        if(overlook?.banner&&u>=overlook.at&&u<=overlook.until){
+          return {...line,color:'案内を読んだみんなが、'+name(overlook.banner)+'ののぼりを出してくれたよ！'};
+        }
         if(overlook&&!overlook.town&&u>=overlook.at&&u<=overlook.until){
           return {...line,color:overlook.ok?name(focus)+'の応援席だ！　'+overlook.place+'の旗が目印！':overlook.tip};
         }
         return line;
       };
-      dlg.oncancel=e=>{e.preventDefault();exit();};leave.onclick=()=>exit();
+      dlg.oncancel=e=>{e.preventDefault();exit();};
+      leave.onclick=()=>{
+        if(opt.reprint&&opt.exposure&&player&&!closed){
+          // 古い手帖の読者カメラ。再生を止めた所でなく、掲載した竜と時刻で焼き直す。
+          const {at,rival}=opt.exposure;
+          player.followClip(opt.focus,rival,false,true);
+          player.playClip(at,true);
+          const image=player.journalFrame();
+          if(image)opt.reprint(image);
+        }
+        exit();
+      };
       const run=(when,pause=false)=>{
         if(!player)return;
         // 巻き戻し時は先に中継席を合わせる。停止中は次の一コマがなく、
         // 先に描くと直前の相手の実況が残る。
-        if(opt.souvenir)recording.until=undefined;
+        if(opt.souvenir)recording.until=last<1?last:undefined;
         if(live&&!game)direct(when,true);
         player.playClip(when,pause);
         tick(when,when>=last,!pause);
@@ -764,8 +847,10 @@
           if(!player||closed)return;
           // seek し直すと、実況を選んだ人まで応援追走に切り替わってしまう。
           player.pauseClip();
-          const frame=player.journalFrame(1600,true);
-          if(frame)develop(dlg,frame,opt.keep);
+          // マクラの撮影は手帖の確定済み映像だけ。ここで止めた竜を縦に切り取る。
+          const frame=opt.press ? player.journalFrame(640,false) : player.journalFrame(1600,true);
+          if(frame && opt.press)opt.press({dlg, frame, exit, at:player.currentTime, focus, t});
+          else if(frame)develop(dlg,frame,opt.keep,exit);
           else label.textContent='もう一度撮ってね';
         };
       }else replay.onclick=()=>{run(from);dlg.scrollTop=0;};
@@ -774,6 +859,23 @@
       range.oninput=()=>run(time(),true);
       range.onchange=range.onpointercancel=()=>{if(drag&&resume&&time()<last)run(time());drag=false;};
       range.onpointerup=()=>{if(drag)range.onchange();};
+      // 誌面に挟む一瞬を中継から選ぶ。巻き戻しも追走する竜の切り替えも普段どおり。
+      if(opt.clip){
+        cut=document.createElement('button');cut.disabled=true;
+        cut.className='s5-cut';cut.type='button';cut.textContent='ここを切り抜く';
+        rail.classList.add('s5-cutting');leave.before(cut);
+        cut.onclick=()=>{
+          if(!player||closed)return;
+          const was=player.playing;
+          player.pauseClip();
+          const at=player.currentTime;
+          const again=()=>{if(!closed&&was&&at<last)run(at);};
+          const frame=player.journalFrame(480,false);
+          if(!opt.clip({frame,focus,at,dlg,exit,again})){
+            label.textContent='映像が映ったら、もう一度';again();
+          }
+        };
+      }
       if(opt.mount)rail.hidden=true;
       else placeMarks();
       dlg.append(host,rail);document.getElementById('app').append(dlg);dlg.showModal();
@@ -788,6 +890,7 @@
           if(open)recording.openGate=open;
           try{
             player=startRaceCanvas(host,ctx);
+            if(c.race.shintoSouvenir)orbitPhoto(host,player);
             if(opt.neighbor){
               // ふたりで見ている録画では、答えるのは解説席のマクラではなく隣の客。
               for(const role of host.querySelectorAll('.rc-mic-role'))role.textContent='観客席';
@@ -799,7 +902,7 @@
             crowd?.mount(host);
             if(opt.mount){rail.hidden=false;game=opt.mount({dlg,rail,host,recording,player,t,exit});game.begin();return;}
             if((opt.souvenir||opt.atSeat)&&opt.views?.length){
-              const i=opt.views.findIndex(v=>v.id===focus&&!v.town);
+              const i=opt.views.findIndex(v=>opt.atSeat==='town'?v.town:v.id===focus&&!v.town);
               rail.querySelectorAll('.s5-overlook button')[Math.max(0,i)].click();
             }else if(from>0)run(from);
             else if(opt.paused)run(0,true);
@@ -811,10 +914,22 @@
     });
   }
 
-  function opening(){
-    const c=ordinary(firstTape),from=c.timeline.crossings[0].tau*.726;
+  // ロッソの決勝線から先も同じ収録を使う。初見の時点で、ポロの名前を知らない人もいる。
+  function firstRace(){
+    const c=ordinary(firstTape);
+    // 素材の収録番号とは別に、物語の第一レースの時刻・景色で再生する。
+    c.race={...c.race,number:1};
+    return c;
+  }
+  function openingTail(next='今日の席へ'){
+    const c=firstRace(),t=c.timeline,id=t.crossings.at(-1).id;
+    return show(c,{from:t.crossings[0].tau,focus:id,notebook:true,title:'あの日の火竜杯　／　マクラのカメラ',
+      next,endLabel:name(id)+'、ゴール！'});
+  }
+  function opening(onTail){
+    const c=firstRace(),from=c.timeline.crossings[0].tau*.726;
     const first=c.timeline.standingsAt(from)[0];
-    c.race={...c.race,number:1,openingPair:[first,'rosso']};
+    c.race.openingPair=[first,'rosso'];
     let selected=null;
     return show(c,{from,live:true,focus:'rosso',title:'第一レース　／　セレスティアの一着',next:'隣を見る',endLabel:'ロッソ、逆転の一着！',
       mount({dlg,rail,player,t,recording,exit}){
@@ -826,7 +941,13 @@
         const button=(where,text,cls,fn)=>{
           const b=create('button',cls,text);b.type='button';b.onclick=fn;where.append(b);return b;
         };
-        let switchView,rankText,watching=false,progress,leave,last='';
+        const wire=t.crossings[0].tau,tail=t.crossings.at(-1);
+        let switchView,rankText,watching=false,progress,leave,last='',film,rolling=false;
+        recording.lastCall=u=>{
+          const behind=name(tail.id);
+          return u<tail.tau?{call:behind+'、もう少しっ！',color:'最後まで撮るよ、ミミちゃん！',urgent:true}
+            :{call:behind+'、ゴール！',color:'向こうの席、総立ちだよ！',urgent:true};
+        };
         const order=t.standingsAt(from);
         recording.trackDuel=true;
         dlg.classList.add('s5-live','s5-opener');
@@ -847,20 +968,35 @@
           player.followClip('rosso');player.playClip(from,true);dlg.scrollTop=0;
         }
         function follow(id){
-          selected=id;watching=true;last='';
+          selected=id;watching=true;last='';rolling=false;
+          recording.trackDuel=true;
           dlg.dataset.shot='run';
           rankText=create('strong','sd-ask');
           progress=create('progress','sd-progress');progress.max=1;
           const buttons=create('div','sd-menu');
           const other=()=>selected===first?'rosso':first;
           switchView=button(buttons,name(other())+'を見る','',()=>{
-            if(!watching){follow(other());return}
+            if(rolling){follow('rosso');return;}
+            if(!watching){follow(other());return;}
             selected=other();
             recording.focus=selected;
             player.followClip(selected,null,false,true);
             switchView.textContent=name(other())+'を見る';
             root.Sfx?.play('wingRush');
           });
+          film=button(buttons,'最後の子まで撮る','sd-film',()=>{
+            rolling=watching=true;last='';
+            recording.trackDuel=false;
+            recording.portrait=true;
+            dlg.dataset.shot='tail';
+            film.hidden=true;switchView.textContent='↺ ロッソの逆転';
+            leave.textContent='隣を見る';leave.classList.remove('sd-main');
+            player.followClip(tail.id,null,false,true);
+            player.playClip(wire);
+            root.Sfx?.play('wingRush');
+            tick(wire,false);
+          });
+          film.hidden=true;
           leave=button(buttons,'先へ送る','',exit);
           rail.replaceChildren(rankText,progress,buttons);
           recording.until=undefined;
@@ -870,7 +1006,21 @@
         }
         function tick(u,ended){
           if(!watching)return;
-          const wire=t.crossings[0].tau,done=ended||u>=wire;
+          if(rolling){
+            const there=ended||u>=tail.tau;
+            const left=Math.max(1,Math.ceil(t.distanceMeters*(1-t.progressAt(tail.id,u))));
+            const text=name(tail.id)+(there?'、ゴール！　八頭、撮れた！':'　あと'+left+'m！');
+            if(last!==text)rankText.textContent=last=text;
+            progress.value=(u-wire)/(tail.tau-wire);
+            if(there){
+              watching=false;dlg.dataset.shot='caught';
+              leave.classList.add('sd-main');
+              film.textContent='↺ '+name(tail.id);film.hidden=false;
+              onTail?.(tail.id);
+            }
+            return;
+          }
+          const done=ended||u>=wire;
           const positions=t.standingsAt(u),place=positions.indexOf('rosso')+1;
           const gap=Math.round(t.distanceMeters*(t.progressAt(positions[0],u)-t.progressAt('rosso',u)));
           const text=done?'ロッソ、一着！':place===1?'ロッソ、先頭っ！':gap>0?'ロッソ '+place+'番手　先頭まで '+gap+'m':'ロッソ、並んだ！';
@@ -878,7 +1028,8 @@
           progress.value=(u-from)/(wire-from);
           if(done&&leave.textContent!=='隣を見る'){
             watching=false;
-            switchView.textContent='↺ '+name(selected===first?'rosso':first)+'で再生';
+            dlg.dataset.shot='wire';film.hidden=false;
+            switchView.textContent='↺ '+name(selected===first?'rosso':first);
             leave.textContent='隣を見る';leave.classList.add('sd-main');
           }
         }
@@ -914,7 +1065,14 @@
     const to=final&&k===4?Math.min(left.phaseEndTaus[k]/scale,right.phaseEndTaus[k]):Math.min(a.to/scale,b.to);
     let earlier=false;
     const frame=()=>earlier?left:right,time=u=>earlier?u*scale:u;
+    // 映像を切り替えた時に、本番の公式着順を「もしも」の時計へ写さない。
+    const goal=(d,id,u)=>final&&k===4&&u+1e-10>=d.byId[id].finishTau?d.byId[id].rank:null;
     const timeline={...right,
+      compareResult:(id,u)=>goal(frame(),id,time(u)),
+      compareTies(u){
+        const f=frame();
+        return f.leadPackSize>1&&goal(f,f.leadPackIds[0],time(u))?f.leadPackIds:null;
+      },
       progressAt:(id,u)=>frame().progressAt(id,time(u)),
       speedAt:(id,u)=>frame().speedAt(id,time(u))*(earlier?scale:1),
       leaderProgressAt:u=>frame().leaderProgressAt(time(u)),
@@ -923,9 +1081,10 @@
       phaseIndexAt:u=>frame().phaseIndexAt(time(u))
     };
     function gap(id,u){
-      const was=left.standingsAt(u*scale).indexOf(id)+1,now=right.standingsAt(u).indexOf(id)+1;
+      const old=goal(left,id,u*scale),current=goal(right,id,u);
+      const was=old??(left.standingsAt(u*scale).indexOf(id)+1),now=current??(right.standingsAt(u).indexOf(id)+1);
       const metres=Math.round((right.progressAt(id,u)-left.progressAt(id,u*scale))*right.distanceMeters);
-      return {was,now,metres,elapsed:u*seconds};
+      return {was,now,wasGoal:!!old,nowGoal:!!current,metres,elapsed:u*seconds};
     }
     const pair={from,to,focus,gap,timeline,final,select:old=>{earlier=!!old;}};
     pair.play=(next=final?'判定写真へ':'手帖に戻る')=>show({...b.movie,timeline},{from,to,focus,title:SHINGAN_SEGS[k].name+'　見比べ',next,pair});
@@ -961,16 +1120,16 @@
     movie.race.shintoReaders=s.readersAtPost;
     return movie;
   }
-  function final(run,focus,story,archive=false,waveBook=null){
+  function final(run,focus,story,archive=false,waveBook=null,backTo){
     const movie=onCourse(run,story,story.invites||[]);
     const seats=root.ShintoWorks?.course(movie.race)?.survey?.plans.map(plan=>plan.stands.filter(m=>m.ok).map(m=>m.id));
     story={...story,seats,roadside:roadside(movie,story,focus)};
-    return show(movie,{focus,story,waveBook,live:!archive,pendingPhoto:!archive,title:'神兎大レース　／　崑崙島',next:archive?'紀行へ戻る':'写真判定へ',endLabel:'決勝線を通過！'});
+    return show(movie,{focus,story,waveBook,live:!archive,pendingPhoto:!archive,title:'神兎大レース　／　崑崙島',next:archive?(backTo||'紀行へ戻る'):'写真判定へ',endLabel:'決勝線を通過！'});
   }
   function prepareOpening(){
     if(typeof _rcDragonRigV2!=='function')return;
     for(const [id] of firstTape.rows){_rcDragonSprite(id);_rcDragonRigV2(id);}
     if(typeof rcLoadChaseRuntime==='function')rcLoadChaseRuntime().catch(()=>{});
   }
-  root.ShinganCinema={answerAt,answeringFace,keepReply,onCourse,courseViews,flagGesture,loneFlag,watchLine,roadside,cameraCue,highlights,observation,prepareOpening,keepFilms,filmFor,capture,ordinary,festival,preview,comparison,show,opening,clip,final};
+  root.ShinganCinema={answerAt,answeringFace,keepReply,onCourse,courseViews,flagGesture,loneFlag,watchLine,roadside,cameraCue,highlights,observation,prepareOpening,keepFilms,filmFor,agrees,filmOf,capture,ordinary,festival,preview,comparison,show,opening,openingTail,clip,final};
 })(window);

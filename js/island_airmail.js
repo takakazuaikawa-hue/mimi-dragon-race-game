@@ -92,13 +92,44 @@
     s.done=s.win||s.y>H+10||s.x>W+15||s.i>=Hz*7;
     return s;
   }
-  function play(id,code){
+  // 一番近づいた地点だけを上下で比べると、向かい風で戻った機体も「通り過ぎた」ことになる。
+  function miss(site,s){
+    const [gx,gy]=site.goal, high=s.nearest[1]<gy;
+    if(s.nearest[0]<gx-site.radius*1.2&&s.x<gx-site.radius){
+      if(s.vx<0||s.nearest[0]>s.x)return ['風に押し戻された！','旗の近くまで指を伸ばすと、速く飛ぶよ。'];
+      return ['旗の手前に落ちた！','少し上を狙うか、途中で浮かせよう。'];
+    }
+    const near=s.near<site.radius*1.35;
+    return [near?'あと、ほんの少し！':high?'旗の上を通った！':'旗より低かった！',
+      high?'次は低く狙うか、途中で下へ。':'次は高く狙うか、途中で上へ。'];
+  }
+  // 飛行中と後日開いた返事で、同じ一瞬を選ぶ。保存するのは従来通り投げた座標とあおいだ瞬間だけ。
+  function photograph(site,m){
+    const s=m.flight;
+    if(s.i%3===0||s.done)m.path.push([s.x,s.y]);
+    if(s.i%3||s.x<=160||s.x>=760||s.y<=40||s.y>=620)return;
+    const d=dragon(site,s.i/Hz);
+    const score=Math.abs(d.x-500)+Math.abs(s.x-563)*.35+
+      Math.max(0,116-Math.hypot((s.x-d.x)*.56,s.y-d.y))*5+(s.close?0:106);
+    if(d.x>125&&d.x<805&&score<(m.shot?.score??Infinity)){
+      m.shot={x:s.x,y:s.y,vx:s.vx,vy:s.vy,i:s.i,score};
+    }
+  }
+  function play(id,code,record){
     if(!Object.hasOwn(sites,id)||!Array.isArray(code)||code.length!==3||!code.every(Number.isInteger))return null;
     const [x,y,k]=code,site=sites[id];
     if(x<210||x>999||y<1||y>669||Math.abs(k)>Hz*7)return null;
     const s=launch(site,x,y);
-    while(!s.done)fly(site,s,s.i+1===Math.abs(k)?Math.sign(k):0);
+    if(record){record.path=[site.from];record.flight=s;record.shot=null}
+    while(!s.done){
+      fly(site,s,s.i+1===Math.abs(k)?Math.sign(k):0);
+      if(record)photograph(site,record);
+    }
     return (s.puff||0)===k?s:null;
+  }
+  function postcard(id,code){
+    const m={arrived:0};
+    return play(id,code,m)?.win?m:null;
   }
   function read(p,id){
     const code=p?.islandMail?.[id],end=code&&play(id,code);
@@ -115,5 +146,5 @@
     }
     return collection({islandMail});
   }
-  root.IslandMail={sites,Hz,W,H,pairTicks,windAt,dragon,launch,fly,play,read,collection,guests};
+  root.IslandMail={sites,Hz,W,H,pairTicks,windAt,dragon,launch,fly,photograph,postcard,play,read,collection,guests,miss};
 })(window);

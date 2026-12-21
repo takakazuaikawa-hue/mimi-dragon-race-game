@@ -14,6 +14,17 @@
     item.setAttribute('role','img');item.setAttribute('aria-label',G.finds[i][0]);
     item.style.backgroundPosition=(i%3*50)+'% '+(Math.floor(i/3)*50)+'%';return item;
   }
+  // 先に実際に行った一歩と比較する。巻き戻せるのは手帖内の写しだけ。
+  function compareTurn(actual,r){
+    if(!actual||!r||actual.depth!==r.depth||actual.room.turn!==r.room.turn)return '';
+    const delta=(label,n)=>label+(n>0?'＋':'−')+Math.abs(n);
+    const diff=[];
+    if(r.hp!==actual.hp)diff.push(delta('体力',r.hp-actual.hp));
+    if(r.wind!==actual.wind)diff.push(delta('風',r.wind-actual.wind));
+    if(!diff.length&&!!r.feather!==!!actual.feather)diff.push(r.feather?'次の飛行が無料':'無料の飛行を使った');
+    if(!diff.length&&G.unlocked(r.room)!==G.unlocked(actual.room))return G.unlocked(r.room)?'今度は門が開いた':'この時点では門は閉じたまま';
+    return diff.length?'本番との差　'+diff.join('　'):'';
+  }
   function icon(id){
     const i={shell:0,pack:1,moss:2,lens:3,echo:4,swift:5,lamp:6,bell:7,plume:2,breeze:4,apple:1}[id];
     const v=el('span','rd-prize');
@@ -58,6 +69,9 @@
         Math.max(...sprint)>0?best+'は、ぼくの負け。あそこ、どうやって飛んだの？':'門に着いて、ふりむくと、まだミミちゃんとポロが走ってた。'));
     host.append(card);
   }
+  function chaseTime(margin){
+    return margin<0?'足あとが'+(-margin)+'歩先':margin>0?'足あとより'+margin+'歩早い':'ぎりぎり届く！';
+  }
   function mount(host,options){
     const {pause,outfit,stats,persist,leave,success,calm}=options;
     const resources=root.RondoRuinsView.prepare(outfit);
@@ -90,7 +104,7 @@
     let sketching=null,takeoffs=[],alternates=[],afterSketch=null;
     const flash=el('div','rd-effects');
     flash.hidden=true;
-    foot.append(flash,msg,bar,strip,casting);
+    foot.append(msg,bar,strip,casting);
     const outlook=el('aside','rd-outlook');
     world.append(horizon,head,stage,outlook,foot,sheet);host.append(world);
     let run=null,view=null,route=[],focus=-1,air=false,busy=false,dead=false,timer=0,mode='',returnTo=null,ending=false;
@@ -271,6 +285,7 @@
         if(dead)return;
         view?.dispose();stage.replaceChildren();
         view=root.RondoRuinsView.mount(stage,run,outfit,calm,()=>!sheet.hidden||pause(),resources);
+        stage.append(flash);
         const cv=view.surface;cv.tabIndex=0;
         cv.setAttribute('aria-label','元宮の石の床。行き先をタップ、または矢印キーで移動。');
         cv.oncontextmenu=e=>e.preventDefault();
@@ -433,7 +448,7 @@
       wind.textContent=r.feather?'風　無料':'風　'+r.wind+' / 3';
       if(r.match)clockLine(r);
       const lead=hit?'飛ぶなら一歩手前から':n===steps.length&&trial.stop!=='pause'?'ここまで安全':'';
-      const line=report||lead;
+      const line=st.events.some(e=>e==='sprint'||e==='behind')?chaseTime(r.margin):report||lead;
       say('試走 '+n+'歩目　'+action+(line?'　／　'+line:''),hit);
     }
     function toggleRun(){
@@ -528,21 +543,25 @@
     }
     function pickLaunch(){
       if(!sketching)return;
-      if(!sketching.launch){
+      if(sketching.launch){
+        // 着地点を選ぶまでは、元の線も待ち時間も消さない。
+        sketching=sketching.before;
+      }else{
         pauseTrial();
-        if(trial?.index&&trial.fork<trial.steps.length){
-          // 試走中なら表示中の足元から。転んだ場面なら、その直前の安全な床から。
-          const fork=trial.fork;
-          trim(Math.max(0,fork-sketching.wait));
-          sketching.wait=Math.min(sketching.wait,fork);
+        const before=sketching,shown=tracePlan();
+        const splice=trial?.index&&trial.fork<trial.steps.length;
+        if(!splice&&shown.danger?.wait)return say('飛ぶ前にぶつかりそう。待つ歩数を変えてみよう。',true);
+        let fork=splice?trial.fork:shown.steps.length-(shown.danger?1:0);
+        let aim=null;
+        if(!splice&&shown.stop==='pause'){
+          const n=G.takeoff(run,shown.steps);
+          if(n==null)return say('線の途中をタップ。風のあるところから飛んでみよう。');
+          fork=n;aim=shown.steps.at(-1).i;
         }
-        const shown=tracePlan();
-        if(shown.danger?.wait)return say('飛ぶ前にぶつかりそう。待つ歩数を変えてみよう。',true);
-        const clear=shown.steps.filter(st=>!st.wait).length-(shown.danger?1:0);
-        if(shown.stop==='pause')return say('いったん立ち止まる場所です。まずここまで走ろう。');
-        trim(clear);
+        const count=Math.max(0,fork-before.wait);
+        sketching={...before,before,aim,path:before.path.slice(0,count),flights:before.flights.filter(j=>j<count),
+          wait:Math.min(before.wait,fork),launch:true};
       }
-      sketching.launch=!sketching.launch;
       focus=-1;drawPlan();sound('rondoWake',.85);
       view.surface.focus({preventScroll:true});
     }
@@ -550,6 +569,10 @@
       if(sketching.launch){
         const take=tracePlan().launch;
         if(!take?.targets.includes(i))return say('青い床が着地点。緑の床なら追い風に乗れるよ。');
+        const b=sketching.before;
+        const original=G.survey(run,b.path,b.wait,b.flights).steps;
+        sketching.comparison=original.at(-1)?.i===i?{end:i,turns:original.length}:null;
+        delete sketching.before;delete sketching.aim;
         sketching.flights.push(sketching.path.length);
         sketching.path.push(i);
         sketching.launch=false;focus=-1;
@@ -579,21 +602,24 @@
       const shown=tracePlan(),{steps,danger,guard,launch}=shown;
       annotate(shown);setTrial(shown);
       const line=steps.filter(x=>!x.wait).map(x=>x.i);
-      // 待てば続きを通れるとき、元の行き先は点線で残す。
-      if(danger&&line.length<path.length)shown.rest=path.slice(line.length);
+      // 危険で止まるときも、ポロが太陽を取ったり取材で足を止めたりするときも、残りの道は点線で残す。
+      const stopHere=steps.at(-1)?.events.find(e=>e==='note'||e==='partner');
+      if((danger||stopHere)&&line.length<path.length)shown.rest=path.slice(line.length);
+      if(launch&&sketching.aim!=null&&launch.targets.includes(sketching.aim))shown.rest=[sketching.aim];
       if(sketching.danger&&!danger&&line.length)sound('rondoLight',1.25);
       sketching.danger=danger;
       view.aim(line,sketching.launch&&focus>=0?focus:line.at(-1)??run.room.player,false,shown);
       leap.removeAttribute('aria-label');leap.classList.remove('rd-splice');
       leap.setAttribute('aria-pressed',String(sketching.launch));
-      leap.textContent=sketching.launch?'歩く':'飛ぶ';
+      leap.textContent=sketching.launch?'元の道':'飛ぶ';
       depart.disabled=!line.length||!!danger||sketching.launch||shown.stop==='grounded';
       depart.textContent=danger?danger.turn+'歩目 ×':line.length===1&&steps.at(-1).fly?(wait?'待って飛ぶ':'飛ぶ！'):line.length?steps.length+'歩で走る':'走る';
       if(steps.at(-1)?.events.includes('note')&&!danger&&line.length<path.length)depart.textContent=steps.length+'歩で取材';
       delayBtn.textContent=wait?'待つ　'+wait+' 歩 ↻':'待つ　0 歩 ↻';
       delayBtn.setAttribute('aria-label',delayBtn.textContent+'。タップで待ち時間を１歩ずらす');
       if(launch){
-        if(!launch.targets.length)return say('ここでは風が足りない。「歩く」で別の道を探そう。',true);
+        if(!launch.targets.length)return say('風が足りない。「元の道」で踏み切る場所を変えよう。',true);
+        if(shown.rest)return say('点線の先まで飛べる！　降りたい床をタップ。');
         if(run.room.partner&&shown.steps.every(st=>!st.events.includes('partner')))return say('一緒に飛ぶとポロが戻ります。青い床を選んで着地。');
         return say(launch.free.length?'緑なら追い風！　青い床にも飛べます。':'線の先から、青い床へひとっ飛び。着地点を選ぼう。');
       }
@@ -601,14 +627,24 @@
       if(!path.length&&!danger)return say('道をなぞって、飛びたいところで「飛ぶ」。');
       if(danger){
         const what={hit:'石竜とぶつかる',shadow:'影が追いつく',crack:'足場が崩れる',mist:'霧に包まれる'}[danger.cause];
-        const tip=danger.cause==='crack'?'手前から飛び越そう。':danger.cause==='mist'?'霧より先に進もう。':danger.wait?'待つ歩数を変えよう。':'１歩待つ？　それとも飛ぶ？';
+        const tip=danger.cause==='crack'?(run.room.partner?'ポロが戻るまで、ひびをよけよう。':'手前から飛び越そう。'):danger.cause==='mist'?'霧より先に進もう。':danger.wait?'待つ歩数を変えよう。':'１歩待つ？　それとも飛ぶ？';
         return say(danger.turn+'歩目で'+what+'。'+tip,true);
       }
       if(!line.length)return say(shown.stop==='block'?'まだ門が閉まっています。':'待つ間に取材が始まります。');
       if(guard)return say(guard.turn+'歩目で'+(guard.events.includes('waterWard')?'水盤':'貝')+'の守りを使います。');
+      if(Number.isFinite(shown.margin)){
+        const delta=shown.margin;
+        const hint=delta<0?'線の途中から飛んでみる？':'次の飛行が無料になる。';
+        return say(chaseTime(delta)+'　／　'+hint);
+      }
+      if(stopHere&&shown.rest)return say(stopHere==='partner'?'ここでポロが太陽を取る！　点線はその先。':'取材でひと休み。続きは点線の道。');
       const caught=steps.find(st=>st.events.includes('sidestep'));
       if(caught)return say(caught.turn+'歩目、影が石竜にぶつかる！　／　風 '+shown.wind+' / 3');
       if(steps.some(st=>st.fly)){
+        const compare=sketching.comparison;
+        if(compare&&steps.at(-1).i===compare.end&&steps.length<compare.turns){
+          return say((compare.turns-steps.length)+'歩の近道！　着地の風 '+shown.wind+' / 3'+(shown.feather?' ＋ 無料１回':''));
+        }
         const free=steps.filter(st=>st.events.includes('ride')).length;
         return say((free?'追い風に乗る！　':'')+(line.length<path.length?'寄り道まで':'着いたとき')+'　／　風 '+shown.wind+' / 3'+(shown.feather?' ＋ 無料１回':''));
       }
@@ -620,14 +656,14 @@
       if(shown.danger||!shown.steps.length)return;
       // 取材で足を止めても、なぞった道の続きと予定した飛行を消さない。
       const n=shown.steps.filter(v=>!v.wait).length;
-      const rest=shown.steps.at(-1)?.events.includes('note')&&sketching.path.length>n?
+      const rest=shown.steps.at(-1)?.events.some(e=>e==='note'||e==='partner')&&sketching.path.length>n?
         {path:sketching.path.slice(n),flights:sketching.flights.filter(j=>j>=n).map(j=>j-n)}:null;
       stop();afterSketch=rest;takeoffs=shown.steps.map(v=>v.fly);route=shown.steps.map(v=>v.i);focus=route.at(-1);
       view.surface.focus({preventScroll:true});advance();
     }
     const featureHints={bush:'茂みに入ると、影が４歩見失う。',seat:'特等席で「！」が出たら、１歩待って取材しよう。',light:'光の中で１歩待つと、体力＋２と次の飛行が無料。'};
     const discoveries={belfry:'鐘につながった青い風車にポロを飛ばそう。',pool:'紙舟の印を見つけたら、舟遊びもできます。',fern:featureHints.bush,
-      stands:featureHints.seat,well:featureHints.light,wing:'白い鳥の気流で上まで飛べます。３歩ごとに風が移ります。',run:'太陽を拾うと競走開始。光の足あとに負けずに門へ！',vault:'太陽をひとつタップしてポロに任せよう。ミミはもう片方へ！'};
+      stands:featureHints.seat,well:featureHints.light,wing:'緑の上昇気流で上へ！　３歩で風が移る。',run:'太陽を拾うと競走開始。光の足あとに負けずに門へ！',vault:'太陽をひとつタップしてポロに任せよう。ミミはもう片方へ！'};
     function peek(){
       if(!press||!idle())return;
       press.peek=true;
@@ -683,7 +719,22 @@
       history.best=Math.max(history.best,G.count(run.notes));history.rides=Math.max(history.rides,run.rides);
       persist({...history},()=>{});
     }
+    // 同じ層の景色は左右で１枚。門の前で初めて読み込んで絵や道具が途中までしか出ないのを防ぐ。
+    const warm=new Set();
+    function nextPictures(s){
+      if(root.navigator?.connection?.saveData||typeof Image==='undefined'||!s.next||s.depth===G.last)return;
+      const next=new Set(s.next.map(k=>({belfry:'bellboat',pool:'bellboat',fern:'garden',stands:'garden',
+          wing:'flightpath',run:'flightpath',well:'twingate',vault:'twingate'}[k])));
+      for(const file of ['gifts','relics',...next]){
+        if(!file||warm.has(file))continue;
+        const picture=new Image();
+        warm.add(file);picture.decoding='async';picture.fetchPriority='low';
+        picture.src='images/story/late/rondo_'+file+'.webp';
+        picture.decode?.().catch(()=>warm.delete(file));
+      }
+    }
     function branches(s){
+      nextPictures(s);
       outlook.replaceChildren();outlook.classList.toggle('rd-last',s.depth===G.last);
       const road=el('div','rd-road');
       for(let d=1;d<=G.last;d++){
@@ -736,9 +787,10 @@
         s.bridges.length&&!s.pressed&&G.Y(s.player)>G.Y(s.lever)&&G.Y(s.player)-G.Y(s.lever)<5?'風車をタップして橋を下ろす':
         n?'金の太陽を拾う　残り '+n:'風車にポロを飛ばす';
       if(n&&hint.textContent.startsWith('金の太陽'))hint.prepend(mark('sun'));
-      if(s.sprint&&s.startAt!=null)hint.textContent=G.echoes(s).some(q=>q.left>0)?'足あとより先に門へ　／　飛行も使える':'競走はおしまい。好きな門へ';
-      if(s.partner)hint.textContent='ポロはあと'+(s.partner.duration-s.partner.steps)+'歩　／　'+(n===2?'反対の太陽へ':'ミミは門へ');
+      if(s.sprint&&s.startAt!=null)hint.textContent=G.echoes(s).some(q=>q.left>0)?'足あとに追いつこう　／　飛行も使える':'競走はおしまい。好きな門へ';
+      if(s.partner)hint.textContent='ポロはあと'+(s.partner.duration-s.partner.steps)+'歩　／　'+(n===2?'反対の太陽へ':s.bridges.length&&!s.pressed?'橋の手前へ':'ミミは門へ');
       else if(s.kind==='vault'&&n===2)hint.textContent='ポロに任せる太陽を選べる';
+      else if(s.partnerSun!=null&&n===1)hint.textContent='ポロが１つ回収！　もう片方へ';
       wind.textContent=(run.feather?'風　無料':'風　'+run.wind+' / 3')+(s.frost?'　停止 '+s.frost:'');
       flyBtn.setAttribute('aria-pressed',String(air));
       liveScore.hidden=!s.boat;
@@ -798,7 +850,9 @@
       if(G.fold(s).length)return say('金の星が舟の風。１層に１回、風を使わず飛べる！');
       if(forecast?.size)return say(wings()+'　／　羽根の数字だけ待てば、そこまで飛べる。');
       if(s.partner)return say('一緒に飛ぶとポロが戻ります。別々に進むなら飛行をやめよう。');
-      say(G.tailwind(s).size?'緑の矢印なら、追い風でひとっ飛び！':'青い床に着地。風車へは風を使わずに飛べる。');
+      if(G.tailwind(s).size)return say('緑の矢印なら、追い風でひとっ飛び！');
+      if(s.bridges.length&&!s.pressed)return say('青い床に着地。風車へは風を使わずに飛べる。');
+      say((run.feather?'次の１回は風を使わない！　':'')+'青い床をタップ。'+(run.perks.includes('plume')?'渡り羽で４歩先まで。':'３歩先まで飛べる。'));
     }
     // 風車が遠いときは、届く足場を見せる。危険な床にも印が重なるので枠だけを使う。
     function showReach(){
@@ -871,7 +925,7 @@
       if(!G.open(s,i)){
         say(s.floor[i]==='='?'橋が落ちてる！　向こうの風車までポロを飛ばそう。':'その先の床へは、ポロと飛んでいけるかも。');return;
       }
-      chase=[];landing=-1;takeoffs=[];route=G.path(s,s.player,i);
+      afterSketch=null;chase=[];landing=-1;takeoffs=[];route=G.path(s,s.player,i);
       if(!route.length){
         if(G.flight(run,i))return say('「ポロで飛ぶ」で向こうへ渡れそう！');
         return say(s.bridges.length&&!s.pressed?'青い風車まで、ポロを先に飛ばそう。':'反対側から回り込もう。');
@@ -910,6 +964,10 @@
       busy=true;air=false;
       let ms=view.move(from,i,fly,rails,still.room.partner);
       const events=run.event,damaged=s.damage>still.room.damage;
+      // 紙に引いた線と、遠くの床を直接タップしたときの道を同じように扱う。
+      if(!damaged&&run.phase==='play'&&events.some(e=>e==='note'||e==='partner')&&route.length){
+        afterSketch={path:route.slice(),flights:takeoffs.flatMap((v,j)=>v?[j]:[])};
+      }
       signal(events);
       const crossing=rails.filter(r=>!r.eta).map(r=>({...r,gap:r.line-(r.across?G.Y(s.player):G.X(s.player))}))
         .sort((a,b)=>Math.abs(a.gap)-Math.abs(b.gap))[0];
@@ -940,7 +998,7 @@
       else if(events.includes('note')){
         sound('unfold');view.halo(i,'写した！');route=[];
         const n=Object.keys(G.rooms).indexOf(s.kind);
-        say(run.match?'地図の巻物を見つけた！　紙の上での取材です。':s.kind==='fern'?'殻の音で影を誘えます。次の遠征にも１つ持っていこう！':s.kind==='wing'&&!learned()?'風を待つ場所がわかった！　「ポロで飛ぶ」で羽根の数字を探そう。':'「'+G.finds[n][0]+'」を手帖に写した！');
+        say(run.match?'地図の巻物を見つけた！　紙の上での取材です。':s.kind==='fern'?'殻の音で影を誘えます。次の遠征にも１つ持っていこう！':s.kind==='wing'?options.seram?'この翼の先……セラムが風を待ってたときと同じ！':'翼の向きを写した！　飛ぶとき、羽根の数字を探そう。':'「'+G.finds[n][0]+'」を手帖に写した！');
         if(afterSketch){
           interrupted=afterSketch.path;
           say('手帖に写した！　「続き」で残りの道を下見しよう。');
@@ -957,7 +1015,10 @@
       }
       if(events.includes('partner')){
         sound('rondoLight',1.32);view.halo(s.partnerSun,'ポロ！','#adfff4');route=[];
-        if(!damaged)say(G.unlocked(s)?'ポロの光とつながった！　ふたりで門へ！':missing()?'ポロが取った！　あとはミミの太陽です。':'ふたつとも届いた！　あとは橋を下ろそう。');
+        if(!damaged&&afterSketch){
+          interrupted=afterSketch.path;
+          say('ポロが取った！　「続き」でわたしの道を確かめよう。');
+        }else if(!damaged)say(G.unlocked(s)?'ポロの光とつながった！　ふたりで門へ！':missing()?'ポロが取った！　あとはミミの太陽です。':'ふたつとも届いた！　あとは橋を下ろそう。');
       }else if(events.includes('recall')&&!damaged&&!events.includes('unlocked'))say(events.includes('bridge')?'ポロが戻って橋を下ろした！':'ポロと合流！');
       else if(s.partner&&events.includes('sun')&&!damaged)say('わたしのは取れたよ、ポロ！');
       if(s.markers[i]==='basin'||s.features[s.player]==='seat'||s.features[s.player]==='light'||(events.includes('unlocked')&&!(route.length&&!s.sprint&&!s.boat)))route=[];
@@ -969,7 +1030,7 @@
         route=[];say('並んだ！　「舟の風で飛ぶ」で金の太陽までひとっ飛び！');
       }
       if(!route.length)focus=-1;
-      view.aim(route,focus,false);refresh();
+      view.aim(route,focus,false,afterSketch&&interrupted===afterSketch.path?{steps:[],rest:interrupted}:null);refresh();
       if(run.phase==='play'&&(events.includes('note')||events.includes('witness')))preserve();
       timer=setTimeout(()=>{
         if(dead)return;
@@ -1036,6 +1097,20 @@
       page.setAttribute('aria-label',G.finds[i][0]+'を開く');
       page.append(sketch(i));msg.prepend(page);
     }
+    function bookClue(s){
+      if(s.kind==='vault'){
+        if(s.partner)return missing()===2?'反対の太陽へ歩こう。飛ぶとポロが戻ります。':'飛ばずに、ポロが取るのを待とう。';
+        if(missing()===2)return discoveries.vault;
+        if(missing())return s.partnerSun!=null?'ポロがひとつ取った。今度はミミの番！':'あとひとつ。ポロと飛んでいこう。';
+        if(!G.unlocked(s))return '太陽はそろった！　青い風車で橋を下ろそう。';
+        return '';
+      }
+      if(s.kind==='run'&&s.startAt!=null)return G.echoes(s).some(q=>q.left>0)?'門までに足あとに追いつくと、次の飛行が無料。':'競走は終わった。どちらの門でも通れます。';
+      if(s.kind==='belfry'&&s.pressed)return s.frost?'鐘が鳴った。あと'+s.frost+'歩は石竜も影も動かない。':'橋を渡れるようになった。';
+      if(s.kind==='stands'&&s.portrait)return '';
+      if(s.kind==='well'&&s.bridges.length&&!s.pressed&&!missing())return '橋の向こうの青い風車。届く足場を、風車に触れて探せます。';
+      return discoveries[s.kind];
+    }
     function book(){
       if(!idle())return;
       stop();
@@ -1052,13 +1127,14 @@
         const s=run.room;
         const fog=s.night&&s.turn>=s.fog?'紫の霧で毎歩 −１':'霧まで '+Math.max(0,s.fog-s.turn)+' 歩';
         card.append(el('p','',fog+'　／　風の回復まで '+G.windSteps(run)+' 歩'));
-        if(discoveries[s.kind])card.append(el('p','',discoveries[s.kind]));
+        const clue=bookClue(s);
+        if(clue)card.append(el('p','',clue));
         if(learned()){
           const guide=el('div','rd-field');
           const img=options.seram?el('img',''):sketch(G.sheetIndex('wing'));
           if(options.seram){img.src='images/konron/discovery/seram_windwait.webp';img.alt='風を待つ青翼竜セラム'}
           const lines=el('span','');
-          lines.append(el('b','',wings()),el('small','','「ポロで飛ぶ」で羽根のついた数字を探そう。その歩数だけ待つと、遠い床にも追い風で届きます。'));
+          lines.append(el('b','',wings()),el('small','','左下の飛行ボタンで羽根の数字を探そう。その歩数だけ待つと、追い風で遠い床にも届きます。'));
           guide.append(img,lines);card.append(guide);
         }else if(history.attempts>1||run.depth>=2){
           card.append(el('p','rd-learn','遠くまで飛ぶには、どこで風を待つ？　渡り鳥の塔で翼を写すか、島の水のみ場で足あとを調べてみよう。'));
@@ -1099,7 +1175,7 @@
       const home=button(track,'‹',()=>seek(pos-1));home.setAttribute('aria-label','前の一歩');
       track.append(range);
       const next=button(track,'›',()=>seek(pos+1));next.setAttribute('aria-label','次の一歩');
-      const original=button(tools,'元の一歩',()=>test(film[pos].to,film[pos].fly,true),'rd-original');
+      const original=button(tools,'本番を再生',()=>test(film[pos].to,film[pos].fly,true),'rd-original');
       const flight=button(tools,'飛ぶ',toggleFly,'rd-fly');
       // 手帖内の分岐だけを進める。蓄えるのは同じ部屋の直近64手まで。
       const branch=[];
@@ -1172,9 +1248,14 @@
         if(actual&&f.bait>=0)view.throwNut(from,f.bait);
         view.halo(r.room.player,bad?'−１':r.event.includes('guard')?'守り':'無事！',bad?'#ff9271':'#b7ffe8');
         update(r);sound(bad?'rondoSplash':fly?'rondoWake':'rondoStep');
-        hint.textContent=actual?'実際の一歩':'手帖の中で試しています';
+        const recorded=film.find(q=>q.run.room.turn===r.room.turn)?.run||run;
+        hint.textContent=actual?'本番の一歩':compareTurn(recorded,r)||'手帖の中で試しています';
         if(r.phase!=='play')flight.textContent='飛び直す';
-        const desc=why(r.event)||(to===from?'待てた':fly?'飛べた':'進めた');
+        const desc=why(r.event)||(r.event.includes('recall')?'飛んでポロと合流':r.event.includes('sun')?'太陽を取った':to===from?'待てた':fly?'飛べた':'進めた');
+        if(r.phase==='play'&&r.event.includes('recall')&&!bad){
+          say(r.event.includes('sun')?'こちらの太陽は取れた！　ポロが戻ったので、もう一つは向こうに。':'ポロと合流。任せた太陽はまだ向こうだ。');
+          cursor=-1;return;
+        }
         say(r.phase==='lost'?desc+'。「戻す」で一歩前へ。':
           r.phase!=='play'?'門に到着！　この道なら抜けられた。':
           desc+'！　体力 '+r.hp+'、風 '+r.wind+'。次の床も試そう。',bad);
@@ -1303,7 +1384,7 @@
           return true;
         }
         if(k===' '||k==='.'){delay();return true}
-        if(k==='Backspace'){sketching.launch=false;focus=-1;trim(Math.max(0,sketching.path.length-1));drawPlan();return true}
+        if(k==='Backspace'){if(sketching.launch){pickLaunch();return true}focus=-1;trim(Math.max(0,sketching.path.length-1));drawPlan();return true}
         const dir={ArrowLeft:-1,a:-1,ArrowRight:1,d:1,ArrowUp:-G.W,w:-G.W,ArrowDown:G.W,s:G.W}[k];
         if(!dir)return false;
         const from=sketching.path.at(-1)??s.player;
@@ -1344,5 +1425,5 @@
       dead=true;pauseTrial();release();clearTimeout(timer);clearTimeout(effectTimer);pool?.dispose();view?.dispose();world.remove();
     }};
   }
-  root.RondoRuinsUI={mount,sketch,headline};
+  root.RondoRuinsUI={mount,sketch,headline,compareTurn};
 })(window);

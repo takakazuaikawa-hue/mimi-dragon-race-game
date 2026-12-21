@@ -153,30 +153,36 @@ function pgInSeason(spot) {
   } catch (e) { return false; }
 }
 
-// 撮影で使うヒントのガイド（門番：未登場ならミミの直感にフォールバック）。
-function _pgGuideName(spot) {
-  try {
-    var cat = spot.cat;
-    var gid = (typeof KM_GUIDE !== "undefined") ? KM_GUIDE[cat] : null;
-    if (gid && typeof advisorMet === "function" && advisorMet(gid) && typeof castNameSafe === "function") {
-      return castNameSafe(gid);
-    }
-  } catch (e) {}
-  return "ミミの直感";
+// その場で一緒に歩いている相手の助言。ポロのときは、ミミがその様子を見て気づく。
+function pgFieldHint(spot,hint) {
+  const id=typeof kmTourCompanion==="function" ? kmTourCompanion(spot.cat) : null;
+  const words={
+    sake:["もっと引け。端まで入れると、広さがわかるぞ。","どこが気になった？　そこにぐっと寄ってみろ。","傾けてみろ。走りだしそうに見えないか？"],
+    mizu:["すみっこにも、いいものがあるわよ。広く撮ってみて。","あはん。気に入ったところ、もっと大きく見せて。","ちょっと斜めに。ほら、目がすっと流れるわ。"],
+    sumika:["ミミ様。両端の景色も残しませんか？","ここ、近くで見てみとうございます。","ほんの少し傾けると、奥行きが出ますよ。"],
+    makura:["もう一歩下がって。画面いっぱいに島、入れよ！","そこ、寄って寄って！　そう、ドアップ！","カメラ、少し斜めにしてみて。ね、勢い出た！"],
+    celestia:["ミミちゃんの見てる景色、端っこまで見たいな。","そこ、気になるんだ？　もっと近くで見せて。","ね、ちょっと傾けてみて。ふふ、こっちの方が好き。"],
+    poro:["ポロ、もっと後ろから見たいんですか？","ポロ、そんなに顔を近づけたら、鼻がつきますよっ。","あっ、ポロが首をかしげました。わたしも、ちょっと斜めに……。"],
+    solo:["もう一歩下がれば、端まで入りますね。","ここだけ、うんと大きく写したいです。","カメラを少し傾けてみようかな。"]
+  };
+  const who=id && id!=="poro" && typeof KM_TOUR_NAME!=="undefined" ? KM_TOUR_NAME[id] : "ミミ";
+  return {who,text:(words[id]||words.solo)[hint.ans]||hint.line};
 }
 
 // ── 撮影を開く ──────────────────────────────────────────────────────────
 // spotId のスポットで撮影。onDone(stars, detail) を最後に呼ぶ（結線側が☆を記録）。
-function pgOpen(spotId, onDone) {
+function pgOpen(spotId, onDone, options) {
   pgStop();
   var spot = (typeof KONRON_SPOTS !== "undefined") ? KONRON_SPOTS[spotId] : null;
   var src = spot && spot.photo;
   if (!spot || !src) { if (onDone) onDone(0, null); return; }
 
   var day = pgDayKey();
+  var issue=options?.serial && typeof kikoSerialNext==="function" ? kikoSerialNext() : null;
+  var cover=issue && issue.ep.id===options.serial && issue.ep.spot===spotId && !issue.ep.direct ? "第"+issue.no+"回の表紙" : "";
   var hint = pgHint(spotId, day);
   var inSeason = pgInSeason(spot);
-  var guide = _pgGuideName(spot);
+  var guide = pgFieldHint(spot,hint);
   var shootTx = (typeof _kmShootOf === "function") ? _kmShootOf(spotId, spot) : (spot.shoot || "");
   // ★T2 シャッターチャンス：このスポット・この日にチャンスがあるか（門番＝第4話後のお姉さんは advisorMet）。
   var areaId = (typeof _kmAreaOf === "function" && _kmAreaOf(spotId)) ? _kmAreaOf(spotId).id : null;
@@ -200,9 +206,9 @@ function pgOpen(spotId, onDone) {
     ov.innerHTML =
       '<div class="pg-bd"></div>' +
       '<div class="pg-card">' +
-        '<div class="pg-h"><b>' + _pgGi("camera") + ' ' + spot.name + '</b><button class="pg-x" aria-label="やめる">' + (_pgGi("close") || "✕") + '</button></div>' +
+        '<div class="pg-h"><b>' + _pgGi("camera") + ' ' + (cover ? cover + '　' : '') + spot.name + '</b><button class="pg-x" aria-label="やめる">' + (_pgGi("close") || "✕") + '</button></div>' +
         '<div class="pg-step">① どの構図で撮る？' + (inSeason ? '<span class="pg-season">' + _pgGi("star") + ' いまが見頃</span>' : '') + '</div>' +
-        '<div class="pg-hint"><span class="pg-hint-who">' + guide + '</span>「' + hint.line + '」</div>' +
+        '<div class="pg-hint"><span class="pg-hint-who">' + guide.who + '</span>「' + guide.text + '」</div>' +
         (shootTx && shootTx !== "—" ? '<div class="pg-shoot">' + _pgGi("camera") + ' 撮れるもの：' + shootTx + '</div>' : '') +
         '<div class="pg-thumbs">' + thumbs + '</div>';
     ov.querySelector(".pg-x").onclick = function () { pgStop(); if (onDone) onDone(0, null); };
@@ -228,36 +234,46 @@ function pgOpen(spotId, onDone) {
       '<div class="pg-bd"></div>' +
       '<div class="pg-card">' +
         '<div class="pg-h"><b>' + _pgGi("camera") + ' ' + spot.name + '</b><button class="pg-x" aria-label="やめる">' + (_pgGi("close") || "✕") + '</button></div>' +
-        '<div class="pg-step">② シャッター！ 輪が重なった瞬間にタップ</div>' +
+        '<div class="pg-step">② 輪が重なったら、景色かシャッターをタップ</div>' +
         '<div class="pg-view"><span class="pg-view-crop"><img src="' + src + '" alt="" style="transform:' + crop + '"></span>' +
           // ★T2 シャッターチャンス：何が出るかは言わない（！ だけ横切る＝撮ってからのお楽しみ）
           (_pgRun.chance ? '<span class="pg-chance">！</span>' : '') +
           '<span class="pg-target"></span><span class="pg-ring" id="pg-ring"></span></div>' +
         (_pgRun.chance ? '<div class="pg-chance-note">' + _pgGi("sparkles") + ' 何かが横切った…！ いいタイミングで撮れたら？</div>' : '') +
-        '<button class="pg-shot" id="pg-shot">' + _pgGi("camera") + ' いま！</button>';
+        '<button class="pg-shot" id="pg-shot">' + _pgGi("camera") + ' <span>シャッター</span></button>';
     ov.querySelector(".pg-x").onclick = function () { pgStop(); if (onDone) onDone(0, null); };
     var ring = ov.querySelector("#pg-ring");
     var shot = ov.querySelector("#pg-shot");
+    var call=shot.querySelector(":scope > span");
+    shot.setAttribute("aria-label","シャッター");
     var start = _pgNow();
     // 基準リング(=1.0)に重なる時刻。scale(t)=from→to の線形で、1.0 を通る t を求める。
     var frac = (PG_TUNE.ringFrom - 1.0) / (PG_TUNE.ringFrom - PG_TUNE.ringTo);
-    var targetT = start + PG_TUNE.shutterMs * frac;
+    // 読んでいる間に勝手に失敗させない。次の波を待っても判定幅は同じ。
+    var cycle = PG_TUNE.shutterMs + 380;
+    var view = ov.querySelector(".pg-view");
+    var timeInWave = function (t) { return (t - start) % cycle; };
     var fired = false;
 
     function tick() {
-      if (_pgRun.dead) return;
-      var t = _pgNow() - start;
+      if (!_pgRun || _pgRun.dead || fired || !ring.isConnected) return;
+      var t = timeInWave(_pgNow());
       var p = Math.min(1, t / PG_TUNE.shutterMs);
       var sc = PG_TUNE.ringFrom + (PG_TUNE.ringTo - PG_TUNE.ringFrom) * p;
       ring.style.transform = "translate(-50%,-50%) scale(" + sc.toFixed(3) + ")";
-      if (!fired && p >= 1) { fire(_pgNow()); return; }   // 押さずに閉じきった＝自動でぶれ判定
+      ring.style.opacity = p < 1 ? "1" : "0";
+      var inFocus=Math.abs(t-PG_TUNE.shutterMs*frac)<=PG_TUNE.justMs;
+      if (view.classList.contains("pg-in-focus")!==inFocus) {
+        view.classList.toggle("pg-in-focus",inFocus);
+        call.textContent=inFocus?"いま！":"シャッター";
+      }
       _pgRun.raf = requestAnimationFrame(tick);
     }
     function fire(tapT) {
       if (fired || _pgRun.dead) return;
       fired = true;
       if (_pgRun.raf) { try { cancelAnimationFrame(_pgRun.raf); } catch (e) {} }
-      var delta = tapT - targetT;
+      var delta = timeInWave(tapT) - PG_TUNE.shutterMs * frac;
       var j = pgJudgeShutter(delta);
       var stars = pgStars({ composeOk: _pgRun.composeOk, shutterKey: j.key, inSeason: _pgRun.inSeason });
       // ★T2：チャンスがあり、ブレていなければ（ジャスト/グッド）“幻の一枚”成立。
@@ -265,7 +281,8 @@ function pgOpen(spotId, onDone) {
       if (typeof Sfx !== "undefined" && Sfx.play) Sfx.play((stars >= 3 || _pgRun.rareGot) ? "win" : "coin");
       renderResult(stars, j, delta);
     }
-    shot.onclick = function () { fire(_pgNow()); };
+    view.style.cursor = "pointer";
+    shot.onclick = view.onclick = function () { fire(_pgNow()); };
     _pgRun.raf = requestAnimationFrame(tick);
   }
 
@@ -275,11 +292,13 @@ function pgOpen(spotId, onDone) {
     _pgRun.phase = "result";
     var starStr = "★★★".slice(0, stars) + "☆☆☆".slice(0, 3 - stars);
     var masterpiece = stars >= 3;
-    var canShare = masterpiece && typeof _kmSnsCompose === "function" &&
+    var canShare = typeof _kmSnsCompose === "function" &&
       (typeof _kmSnsOk !== "function" || _kmSnsOk());
     var seasonBumped = _pgRun.inSeason && j.key === "good";
     // ★G3-4 傑作☆3の瞬間だけミニアニメ（素材が無ければ何も出ない・☆の判定は不変）
-    if (masterpiece && window.MiniClip) setTimeout(function () { MiniClip.play("masterpiece", { ms: 2400 }); }, 120);
+    if (masterpiece && window.MiniClip) setTimeout(function () {
+      if (_pgRun === shot && _pgRun.phase === "result" && ov.isConnected) MiniClip.play("masterpiece", { ms: 2400 });
+    }, 120);
     ov.innerHTML =
       '<div class="pg-bd"></div>' +
       '<div class="pg-card pg-result' + (masterpiece ? " pg-masterpiece" : "") + '">' +
@@ -287,15 +306,19 @@ function pgOpen(spotId, onDone) {
           ((_pgRun.pickedAngle && _pgRun.pickedAngle.crop) || "scale(1.0)") + '"></span></div>' +
         '<div class="pg-stars">' + starStr + '</div>' +
         '<div class="pg-verdict">' + (masterpiece ? "傑作！" : j.label) +
-          (_pgRun.composeOk ? ' ・構図◎' : ' ・構図…') +
+          (_pgRun.composeOk ? ' ・構図◎' : ' ・今日のお題は「' + PG_ANGLES[_pgRun.ans].ja + '」') +
+          (j.key === "miss" ? (delta < 0 ? ' ・少し早め' : ' ・少し遅め') : '') +
           (seasonBumped ? ' ・見頃で昇格' + _pgGi("star") : '') + '</div>' +
         // ★T2 幻の一枚：撮れた時だけ現れる（撮れなかった時は何も言わない＝存在を明かさない）
         (_pgRun.rareGot ? '<div class="pg-rare">' + (_pgGi(_pgRun.rareGot.g || "sparkles") || _pgRun.rareGot.ic) + ' 幻の一枚「' + _pgRun.rareGot.name + '」！<small>' + _pgRun.rareGot.cap + '</small></div>' : '') +
-        (canShare ? '<div class="pg-mp-note">' + _pgGi("megaphone") + ' Pyogramが沸いてる。載せてみる？</div>' : '') +
+        (typeof _kmPhotoMission==="function" && _kmPhotoMission()===spotId && !_kmPmDone(spotId) ?
+          '<div class="pg-mp-note">'+_pgGi("camera")+(stars>=2?" この写真を残せば、今日の一枚は達成！":" 今日の一枚は★２から。もう一度、輪を狙おう。")+'</div>' : '') +
         '<div class="pg-result-bar">' +
-          (canShare ? '<button class="pg-btn pg-btn--sns" data-act="sns">' + _pgGi("megaphone") + ' 投稿する</button>' : '') +
+          (cover ? '<button class="pg-btn pg-give" data-act="cover">'+cover+'にする</button>' : '') +
+          (canShare ? '<button class="pg-btn pg-btn--sns" data-act="sns">' + _pgGi("megaphone") + ' 投稿へ</button>' : '') +
           '<button class="pg-btn" data-act="retry">' + _pgGi("refresh") + ' 撮り直す</button>' +
-          '<button class="pg-btn pg-btn--ok" data-act="ok">これでいい</button>' +
+          '<button class="pg-btn pg-btn--ok" data-act="ok">' + (options?.pencil ? "島を歩く" : cover ? "保存だけ" : "写真を残す") + '</button>' +
+          (options?.pencil ? '<button class="pg-btn pg-give" data-act="pencil">スミカに見せに行く ›</button>' : '') +
         '</div>';
     var shot = _pgRun;
     var finish = function (share) {
@@ -305,9 +328,11 @@ function pgOpen(spotId, onDone) {
       var compOk = _pgRun ? _pgRun.composeOk : false;
       var inSeason = _pgRun ? _pgRun.inSeason : false;
       pgStop();
-      if (onDone) onDone(st, { composeOk: compOk, shutterKey: j.key, rare: rare, inSeason: inSeason, ...(share === true ? { share: true } : {}) });
+      if (onDone) onDone(st, { angle: shot.pickedAngle?.key, composeOk: compOk, shutterKey: j.key, rare: rare, inSeason: inSeason, ...(share === true ? { share: true } : share === "pencil" ? { pencil: true } : share === "cover" ? { cover: true } : {}) });
     };
     ov.querySelector('[data-act="ok"]').onclick = finish;
+    if (cover) ov.querySelector('[data-act="cover"]').onclick = () => finish("cover");
+    if (options?.pencil) ov.querySelector('[data-act="pencil"]').onclick = () => finish("pencil");
     ov.querySelector('[data-act="retry"]').onclick = function () {
       _pgRun.phase = "compose"; _pgRun.composeOk = false; _pgRun.pickedAngle = null;
       renderCompose();

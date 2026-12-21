@@ -110,6 +110,7 @@
       var oid = (typeof currentOutfitId === "function") ? currentOutfitId() : "buniqro";
       // イベント台帳の surprised に対応する衣装差分は panic。存在しない画像を経由しない。
       var ex = expr === "surprised" ? "panic" : (expr || "smile");
+      if (ex === "listening" || ex === "curious") ex = "default";
       var oi = (typeof outfitImg === "function") ? outfitImg : function (o, x) { return "images/cast/mimi/mimi_" + o + "_" + x + ".webp"; };
       // ★切り抜き（_cut）の絵は、下の衣装の smile にしか無い（images/cast/mimi/）。以前は全衣装・全表情で毎回
       //   先に _cut を読みにいき、無い組で 404 を出してから落ちていた（Codex 3回め：14種類・55件）。在る組だけ試す。
@@ -447,6 +448,7 @@
       const pending = new Promise(function (resolve, reject) {
         collectingRaceTalk.push({
           key: options && options.raceTalkKey,
+          topics: options?.topics || [],
           start: function () {
             play(lines, options).then(resolve, reject);
             return pending;
@@ -469,6 +471,19 @@
     return chain;
   }
 
+  // 結果を何戦か続けたときも、入口に出ていた話だけを開く。
+  function nextRaceTalk(jobs) {
+    return jobs.find(j => j.key === "poro:met") || jobs.find(j => j.key === "poro:appraisal") || jobs[0];
+  }
+  const raceTalkLabels = {
+    debt_intro:"サケと村への借りの話", early_losing_care:"サケと次の買い方を考える",
+    sake_repay:"サケに立て替えた分を返す", assets_intro_sumika:"スミカと帳簿を開く",
+    assets_reveal_mizu:"ミズと資産の話", assets_reveal_sake:"サケと返した分を確かめる",
+    impression_intro_makura:"マクラと投稿の反響を見る", poro_first_place:"ポロの走りをねぎらう",
+    g5_losing_night:"ミズと負けた夜の話", g5_mid_5m:"島の稼ぎの話を聞く",
+    g5_admin_audit:"行政窓口の知らせを読む", x_twist_longshot:"ミズと大穴を振り返る",
+    x_twist_big_loss:"スミカと残金を確かめる"
+  };
   function refreshRaceTalk() {
     if (typeof state === "undefined") return;
     raceTalk = raceTalk.filter(function (offer) {
@@ -491,17 +506,39 @@
       raceTalkButton.innerHTML = (typeof gi === "function" ? gi("comment") + " " : "") + "レース後の話を聞く ▸";
       raceTalkButton.onclick = function () {
         if (state.ui.screen !== "result" && state.ui.screen !== "home") return;
-        const now = Date.now(), queued = [];
+        const now = Date.now(), queued = [], owner = state.player;
+        const ready = offer => offer.player === owner && (state.ui.screen === "home" || offer.at <= now);
+        // The little dragon and the appraisal are promises on the button. Neither
+        // should make the player sit through unrelated, previously offered scenes.
+        const offered = raceTalk.filter(ready).flatMap(o => o.jobs);
+        const selected = nextRaceTalk(offered);
+        if (!selected) return;
+        const together = selected.topics.includes("debt_intro") && offered.some(j => j.key === "firstGift");
         raceTalk = raceTalk.filter(function (offer) {
-          if (offer.player !== state.player || (state.ui.screen === "result" && offer.at > now)) return true;
-          queued.push(...offer.jobs);
-          return false;
+          if (!ready(offer)) return true;
+          offer.jobs = offer.jobs.filter(job => {
+            if (job !== selected && !(together && job.key === "firstGift")) return true;
+            queued.push(job);
+            return false;
+          });
+          return offer.jobs.length > 0;
         });
         refreshRaceTalk();
-        if (queued.length && state.ui.screen === "home") renderRaceTalk();
-        queued.forEach(function (job) { job.start(); });
+        const fromHome = queued.length && state.ui.screen === "home";
+        if (fromHome) renderRaceTalk();
+        const jobs = queued.map(job => job.start());
+        if (fromHome) Promise.allSettled(jobs).then(() => {
+          if (state.player === owner && state.ui.screen === "race_talk" && typeof renderHome === "function") renderHome();
+        });
       };
     }
+    const offered = raceTalk.filter(o => onHome || o.at <= Date.now()).flatMap(o => o.jobs);
+    const which = nextRaceTalk(offered);
+    const gift = which?.key === "firstGift" || (which?.topics.includes("debt_intro") && offered.some(j => j.key === "firstGift"));
+    const label = which?.key === "poro:met" ? "裏手から、小さな羽音がする"
+      : which?.key === "poro:appraisal" ? "仔竜の鑑定書を開く"
+      : gift ? "サケに走りを話す・初陣祝い" : raceTalkLabels[which?.topics[0]] || "レース後の話を聞く";
+    raceTalkButton.innerHTML = (typeof gi === "function" ? gi(gift ? "gift" : "comment") + " " : "") + label + " ▸";
     if (raceTalkButton.parentElement !== host) host.appendChild(raceTalkButton);
   }
 
@@ -535,6 +572,7 @@
       d.overlay.classList.toggle("dlg-fifth", !!opts.fifth);
       d.overlay.classList.toggle("dlg-island-pair", !!opts.islandPair);
       d.overlay.classList.toggle("dlg-finale", !!opts.finale);
+      d.overlay.classList.toggle("dlg-robe", !!opts.robe);
       if (opts.fifth) {
         new Image().src = "images/story/late/iris04.webp";
         new Image().src = fifthPoses.listen;
@@ -560,7 +598,13 @@
     var d = dom, line = queue[idx];
     if (!line) { finish(); return; }
     d.stage.querySelector(".sj-flipbook")?.remove();
-    if(opts.finale && line.folio)global.ShinganJournalUI?.flipbook(d.stage,line.folio);
+    if(opts.finale && line.folio && !opts.folio)global.ShinganJournalUI?.flipbook(d.stage,line.folio);
+    if(typeof opts.folio === "function")opts.folio(d.stage,line.folio,line,function () {
+      // 紙や小道具を直接触ったとき。まだ出ていない文字は先に出す。
+      if(!queue || queue[idx]!==line || !d.log.classList.contains("hidden"))return;
+      if(typing)advance();
+      if(queue && queue[idx]===line)advance();
+    });
     var c = castOf(line.s);
     d.progress.textContent = String(idx + 1).padStart(2, "0") + " / " + queue.length;
     if (!opts.fifth || !idx || line.place) d.place.textContent = opts.encounter ? line.place || opts.encounter.place || "" : "";
@@ -604,7 +648,9 @@
       new Image().src="images/story/late/celestia_wager.webp";
       if(!REDUCE)new Image().src="images/story/late/celestia_wager_closed.webp";
     }
-    if(opts.fifth && global.ShinganFinale?.lens) global.ShinganFinale.lens(d.overlay,line.lens,REDUCE);
+    if(opts.fifth && global.ShinganFinale?.lens) global.ShinganFinale.lens(d.overlay,line.lens,REDUCE,function(){
+      if (queue && queue[idx] === line && d.log.classList.contains("hidden")) advance();
+    });
     // 相手の言葉を受けた表情。衣装は現在の装いを使い、話者フォーカスは移さない。
     line.react.forEach(function (reaction) {
       if (resolveId(reaction.s) === resolveId(line.s)) return;
@@ -675,7 +721,7 @@
       else if (mood === "curious") mood = "default";  // 差し出されたパンに気づく。手帖は出さない。
       chain = [fifthStorySprite(mood), fifthStorySprite("default")];
       // 近景を高密度の画面で拡大する時だけ、同じ構図の２倍原画を使う。
-      if (opts.fifth && global.devicePixelRatio >= 1.5 &&
+      if ((opts.fifth || opts.finale) && global.devicePixelRatio >= 1.5 &&
           /^images\/cast\/mimi\/mimi_(drajela|jungle|dragonrobe)_(smile|default|happy|panic)\.webp$/.test(chain[0])) {
         chain.unshift(chain[0].replace(/\.webp$/, ".png"));
       }
@@ -917,7 +963,10 @@
     if (global.Voice && Voice.stop) { try { Voice.stop(); } catch (e) {} }
     clearBg();   // ★背景は台本ごと＝次の無関係な会話に前の場面を持ち越さない
     dom?.stage.querySelector(".sj-flipbook")?.remove();
+    dom?.stage.querySelector(".ms-reel")?.remove();
+    dom?.stage.querySelector(".pp-scene")?.remove();
     dom?.overlay.querySelector(".fn-lens")?.remove();
+    dom?.overlay.querySelector(".ff-bill")?.remove();
     clearStandees();   // ★立ち絵も同じ理由で空にする（前のキャラを次の会話へ持ち越さない）
     if (dom) { dom.overlay.classList.add("hidden"); dom.overlay.classList.remove("encounter-mode", "dlg-fifth"); setTableau(); dom.log.classList.add("hidden"); }
     try { document.body.classList.remove("dlg-open"); } catch (e) {}

@@ -38,7 +38,11 @@
 .am-invite span small{font-size:11px;color:#c2e9e3}
 .am-invite strong{color:#ffdc95;font-size:13px;white-space:nowrap}
 .am-local{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;margin-bottom:8px}
-.am-local .am-home,.am-local .am-all{flex:1;font-size:13px;color:#ffe6a0}
+.am-local .am-home,.am-local .am-all{flex:1;padding-inline:4px;font-size:13px;color:#ffe6a0;text-wrap:balance}
+.am-local .am-home{white-space:nowrap}
+.am-local:has(.am-near:not([hidden]),.am-portrait) .am-home{flex:0 0 auto}
+.am-local button.am-portrait{flex:0 0 auto;padding-inline:7px;font-size:13px;border-color:#86bea9;color:#dbfff7}
+.am-local button.am-near{min-width:78px;text-wrap:balance}
 .ig-detail .am-route{width:100%;font-size:13px;margin:6px auto}
 @media(max-width:359px){
 .am-invite span b{font-size:12px}.am-invite canvas,.am-invite .am-local-dragon{width:39px}
@@ -69,3 +73,46 @@
 section.am-stand .am-crowd>img{animation:am-welcome 3.8s ease-out both}
 @keyframes am-welcome{from{transform:scale(1.17);transform-origin:62% 28%}to{transform:scale(1)}}
 }
+
+.am-site .am-name{position:absolute;right:4px;top:5px;border-radius:7px;padding:4px 5px;font-style:normal;font-size:11px;color:#fff7df;background:#132634bd}
+.am-site span{left:7px;right:2px;bottom:5px}
+.am-site:after{background:linear-gradient(8deg,#04111afa 3%,#05141ccc 28%,transparent 61%)}
+.am-grid .am-guest{top:1%;height:72%}
+.sr-page .sj-peek button.am-offer{
+  display:flex;gap:5px;align-items:center;min-height:42px;margin-top:7px;width:100%;color:#214a54;
+  border:1px solid #92704366;background:#fff9eec9;box-shadow:none;padding:3px 10px;text-align:left;font-size:13px;
+}
+.am-offer canvas{width:40px;height:32px;flex-shrink:0}
+.am-offer span:last-child{font-size:19px;margin-left:auto}
+.sr-page .sj-peek button.am-offer:is(:hover,:focus-visible){background:#fff;outline:2px solid #9f6421}
+@media(max-width:360px){
+  .am-site .am-name,.am-grid .am-seal{padding:3px;font-size:10px}
+  .am-site b,.am-site small{font-size:12px}
+}
+
+.am-local button.am-near{flex:1;padding-inline:6px;border-color:#e2b75b;color:#fff2c1;background:#255947;font-size:13px}
+.am-book .am-complete{color:#ffe3a1}
+.am-complete b{background:#ffe3a1;border:2px double #e9c071;outline:1px solid #915e23;border-radius:6px;color:#4d2b1a;padding:2px 7px;transform:rotate(-4deg);font-size:18px}
+.am-letter{max-width:510px}
+.am-letter .am-postcard{padding:9px 9px 13px;margin:6px 1px 14px;background:linear-gradient(118deg,#fffdfa,#f7e8ca);color:#462b1e;box-shadow:0 4px 10px #06111775;border-radius:3px;transform:rotate(-.5deg);text-align:left}
+.am-print{position:relative;isolation:isolate}
+.am-print canvas{display:block;width:100%;aspect-ratio:1000/670;border-radius:1px}
+.am-print span{position:absolute;left:7px;bottom:7px;padding:4px 9px;border-radius:3px;background:#111e2ac7;color:#fff1c3;font-size:13px;font-weight:bold}
+.am-postcard p{margin:12px 8px 8px;font-family:"Yu Mincho","Hiragino Mincho ProN",serif;color:#33231f;font-size:clamp(14px,3.9vw,18px);font-weight:bold;line-height:1.7;letter-spacing:.035em}
+.am-postcard small{display:block;margin:5px 6px 0;padding-top:6px;text-align:right;border-top:1px solid #98694150;color:#804529;font-size:13px}
+.am-letter .am-foot button{font-size:clamp(11px,3.25vw,15px);padding-inline:2px}
+@media(max-height:520px) and (orientation:landscape){
+  .am-letter{max-width:870px}
+  .am-letter .am-postcard{display:grid;grid-template-columns:44% minmax(0,1fr);padding-bottom:9px;align-items:center}
+  .am-print{grid-row:span 2}.am-postcard p{font-size:14px}
+}
+
+/* 届け先の景色に、その人の応援する一頭を重ねる。 */
+.am-stand .am-seat .am-place{opacity:.76;filter:brightness(.81)}
+.am-seat .am-cheered{position:absolute;inset:7% 2% 8%;width:96%;height:85%;object-fit:contain;filter:drop-shadow(0 0 2px #050d26) drop-shadow(0 0 3px #fff4c8a1)}
+.am-seat span{bottom:-2px;right:14%;font-size:15px}
+.am-stand .am-seat[aria-pressed=true] .am-place{opacity:1;filter:none}
+section.am-stand .am-voice .am-again{display:inline-block;min-height:38px;width:auto;font-size:12px;line-height:1.35;color:#ffedc1;border:1px solid #dcca9d8c;background:#0c273fbd;box-shadow:none;padding:6px 15px}
+
+.am-pace{position:absolute;left:9px;top:9px;padding:4px 10px;border:1px solid #ffdc7499;border-radius:1.6em;color:#fff2be;pointer-events:none;background:#142536e8;font-weight:bold;font-size:13px;font-variant-numeric:tabular-nums;box-shadow:0 1px 5px #14201f46}
+.am-pace.gold{color:#4b2709;background:#ffdb83}

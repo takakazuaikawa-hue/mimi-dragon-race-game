@@ -20,6 +20,13 @@
  *   data_weather.js (WEATHERS), race_timeline_engine.js (buildRaceTimeline).
  */
 
+// 先に仮の絵で描いた場合、その寸法で WebGL2 の領域が確保済み。
+// 大きさの違う原画が遅れて届いた時だけ、同じ材質のまま領域を取り直す。
+function rcReplaceBackdrop(map,image){
+  if(map.image?.width!==image.width||map.image?.height!==image.height)map.dispose();
+  map.image=image;map.needsUpdate=true;
+}
+
 // Only the race camera needs WebGL. These classic scripts declare functions
 // independently; wait for the whole set before constructing a renderer.
 const rcChaseScripts=new Map();
@@ -29,7 +36,7 @@ function rcLoadChaseRuntime(){
     "js/race_chase_landscape.js?v=20261216stand2",
     "js/race_chase_legs.js?v=20261219stride1",
     "js/race_chase_head.js?v=20261130roster1",
-    "js/race_chase_camera.js?v=20261220rock5"
+    "js/race_chase_camera.js?v=20261221town4"
   ];
   return Promise.all(sources.map(src=>{
     if(!rcChaseScripts.has(src)){
@@ -1823,8 +1830,12 @@ function startRaceCanvas(container, ctx) {
   const [winnerCross] = timeline.crossings;
   // 章内の観戦・録画再生は通常戦の精算や state.current から独立する。
   const recording=ctx.recording;
+  const holdingRunner=()=>recording?.portrait&&!recording.trackDuel&&recording.focus!==winnerCross.id;
   const sharedFirst=recording && timeline.crossings.filter(d=>d.place===1).map(d=>d.id);
   const tied=sharedFirst?.length>1;
+  // 比較上映だけは、表示中の走りに対して同着の札を出す。
+  const sharedAt=tau=>timeline.compareTies?timeline.compareTies(tau):
+    tied&&tau>=winnerCross.tau?sharedFirst:null;
   const firstName=tied?sharedFirst.map(commentaryName).join('・'):commentaryName(winnerCross.id);
   const finishView=()=>{if(recording)return recording.close();stopRacePlayer();if(typeof renderResult==="function")renderResult();};
   const wireGap = timeline.wireGapMeters;
@@ -2199,7 +2210,7 @@ function startRaceCanvas(container, ctx) {
     let amt = 0; try { amt = Math.floor(bet.wager * betOdds(bet, oddsResult)); } catch (e) { amt = 0; }
     const ranks = ids.map(id => pre ? null : (standMap[id] || null));
     const msg = pre ? `${typeL} ${fmtCoins(bet.wager)}コイン → 的中なら ${fmtCoins(amt)}`
-      : exp && exp.inZone ? `いま的中なら <b>+${fmtCoins(amt)}</b>` : (exp ? exp.label : "");
+      : exp && exp.inZone ? `このままなら払戻 <b>${fmtCoins(amt)}</b>` : (exp ? exp.label : "");
     const key = ranks.join(",") + "|" + msg + "|" + (exp && exp.inZone ? 1 : 0);
     if (key === _mineKey) return;
     _mineKey = key;
@@ -2485,6 +2496,16 @@ function startRaceCanvas(container, ctx) {
   try { if (_rcLandMQ && _rcLandMQ.addEventListener) _rcLandMQ.addEventListener("change", () => setTimeout(onResize, 120)); } catch (e) {}
   resize();
   // 着順ボードや操作列が組み上がってから測らないと「余り」が正しく出ない。
+  // 発走して初めて１頭ずつの番手が出る。ワイドの二段や長い名前、
+  // 視点切り替えで増減した行の分も、上下の帯だけを測り直す。
+  let railFit=0;
+  const rails=!recording && typeof ResizeObserver==="function" ? new ResizeObserver(()=>{
+    if(stopped||railFit)return;
+    railFit=requestAnimationFrame(()=>{railFit=0;growToFit();});
+  }):null;
+  if(rails){
+    for(const bar of [wrap.querySelector(".rc-meeting"),controlsEl])if(bar)rails.observe(bar);
+  }
   const initialFit=requestAnimationFrame(growToFit);
   const earlyFit=setTimeout(growToFit,280);
   const lateFit=setTimeout(growToFit,900);
@@ -3200,6 +3221,8 @@ function startRaceCanvas(container, ctx) {
   const RUNOUT_TAU     = 4.6;   // gentle pull-up constant
   const RUNOUT_DUR     = 2.2;   // run-out + post-goal celebration window before the result
   function visProgress(id) {
+    // 見比べは先頭の到達までで止まる。切替前の走者の惰性走行はない。
+    if(timeline.compareResult)return timeline.progressAt(id,S.tau);
     const c = S.crossClock[id];
     if (c != null) {
       const v = S.crossV[id] || 1;
@@ -3671,6 +3694,14 @@ function startRaceCanvas(container, ctx) {
     return Math.max(0,start);
   }
   let cameraMode = ctx.frontPreview ? "chase" : _reduceMotion ? "broadcast" : recording?.focus ? "pick" : "director";
+  // 出走前に自分で印を付けた竜を、券と別にカメラで追う。実況・応援・精算は元の券のまま。
+  const mark = ctx.watchSection?.race===race ? ctx.watchSection : null;
+  const paperPair = !recording && !mark && Array.isArray(ctx.paperPair) ? ctx.paperPair : [];
+  const watchTitle = paperPair.length ? "丸を追う" : "印を追う";
+  const watched = recording ? [] : [...new Set((mark ? [mark.id,mark.other] : paperPair)
+    .filter(id=>id&&timeline.byId[id]))];
+  let watchAt=-1;
+  const viewing=()=>!S.finished && cameraMode==="pick" ? watched[watchAt] : null;
   let stackAngle = ctx.frontPreview ? 90 : 46, pickAngle=null, wide=0;
   let angleDial=null, angleValue=null;
   const chaseSurface=wrap.querySelector(".rc-chase-surface");
@@ -3842,11 +3873,13 @@ function startRaceCanvas(container, ctx) {
       if(cameraMode==="highlight" && playingPass)framed=featuredOrder(standings,[playingPass.id,playingPass.rival]);
       else if(cameraMode==="pick"){
         const picks=standings.filter(id=>betSet.has(id));
-        const pick=bet?.type==="wide"?picks[picks.length-1]:picks[0];
+        const pick=viewing() || (bet?.type==="wide"?picks[picks.length-1]:picks[0]);
+        const other=viewing() && watched[1-watchAt];
         const rank=standings.indexOf(pick);
-        if(rank>=0)framed=featuredOrder(standings,[pick,journalRival||recording?.rival||standings[rank===0?1:rank-1]]);
+        if(rank>=0)framed=featuredOrder(standings,[pick,other||journalRival||recording?.rival||standings[rank===0?1:rank-1]]);
       }
-      const equal=tied && shotTime>=winningCrossing.tau && !(recording?.portrait&&cameraMode==='pick') ? sharedFirst : null;
+      const captionTies=sharedAt(shotTime);
+      const equal=recording?.portrait&&cameraMode==='pick'?null:captionTies;
       if(equal)framed=standings;
       S.breathFocus=framed[0];
       // Frame the third runner when it is actually reeling in second.
@@ -3865,7 +3898,7 @@ function startRaceCanvas(container, ctx) {
       const drawn=chaseCamera(chaseLabels,cw,ch,bearing,shotTime,position,framed,cameraMode==="director"||autoPick||photo||replay,photo,S.lowSpec && !photo && !photoBounds,
         (S.finished && !replay) || photo || equal?"":duelLabel(shotTime,framed),standings,pressure,betSet,
         cameraMode==="chase" || cameraMode==="pick" ? wide : 0,equal,
-        recording?.portrait&&cameraMode==="pick"?recording.focus:null,sideShot,pendingPhoto&&shotTime>=winningCrossing.tau,!!photoBounds?.print);
+        recording?.portrait&&cameraMode==="pick"?recording.focus:null,sideShot,pendingPhoto&&shotTime>=winningCrossing.tau,!!photoBounds?.print,captionTies);
       if(drawn && !S.finished)drawMinimap(chaseLabels);
       if((cameraMode==="director" || autoPick) && Number.isFinite(chaseCamera.angle)){
         stackAngle=chaseCamera.angle;
@@ -3878,7 +3911,7 @@ function startRaceCanvas(container, ctx) {
         return;
       }
       if(photo)return;
-      const ranks = Object.fromEntries(standings.map((id,i)=>[id,i+1]));
+      const ranks = Object.fromEntries(standings.map((id,i)=>[id,captionTies?.includes(id)?1:i+1]));
       updateRaceHud(cam.leaderP,standings,ranks);
       return;
     }
@@ -3956,7 +3989,8 @@ function startRaceCanvas(container, ctx) {
     }
 
     // Keep the venue in the victory shot and clear the course for the winner.
-    if(S.finished && !tied && rcHasDragonSprite(finishOrder[0])){
+    // 手帖で一頭を追っている間は、横中継でも決勝線の姿を残す。通常戦の勝利演出はそのまま。
+    if(S.finished && !tied && !holdingRunner() && rcHasDragonSprite(finishOrder[0])){
       rcDrawWinnerCut(cctx,finishOrder[0],cw/2,ch*.64,Math.max(.22,S.rewardT),cw);
       const ranks=Object.fromEntries(finishOrder.map((id,i)=>[id,i+1]));
       updateRaceHud(leaderP,finishOrder,ranks);
@@ -4375,7 +4409,8 @@ function startRaceCanvas(container, ctx) {
     //   以前はここに最終着順が出ていて、走る前に答えが分かってしまっていた。
     let standings = S.finished ? finishOrder : timeline.standingsAt(S.tau);
     if (_preGo) standings = standings.slice().sort((a, b) => (popRank[a] || 99) - (popRank[b] || 99));
-    const standMap = {}; standings.forEach((id, i) => { standMap[id] = tied && S.tau>=winnerCross.tau && sharedFirst.includes(id) ? 1 : i + 1; });
+    const finishGroup=sharedAt(S.tau);
+    const standMap = {}; standings.forEach((id, i) => { standMap[id] = finishGroup?.includes(id) ? 1 : i + 1; });
 
     // ★世界内イベントポップ（R8-W2・表示のみ）＝順位変動/スパートをその竜の頭上で祝う
     //   （モックの「かわした！」）。レース中のみ・竜ごとクールダウンで騒がしさを抑制。
@@ -4834,7 +4869,7 @@ function startRaceCanvas(container, ctx) {
     if (!S.finished) drawMinimap();   // ゴール後は出さない＝帯の右端に竜の点が固まって見えた
 
     // --- finish dim (so confetti & banner pop) ---
-    if (S.finished) { cctx.fillStyle = "rgba(8,10,20,0.32)"; cctx.fillRect(0, 0, cw, ch); }
+    if (S.finished && !holdingRunner()) { cctx.fillStyle = "rgba(8,10,20,0.32)"; cctx.fillRect(0, 0, cw, ch); }
 
 
     // --- PRE-RACE ATMOSPHERE during the entrance: the arena dims with a quickening
@@ -5199,7 +5234,7 @@ function startRaceCanvas(container, ctx) {
     const slots = doArrange ? boardSlotMap(standings) : null;
     standings.forEach((id, i) => {
       const row = boardRow[id]; if (!row) return;
-      const rank = tied && (S.finished || S.tau>=winnerCross.tau) && sharedFirst.includes(id) ? 1 : i + 1;
+      const rank = standMap[id] || i + 1;
       const prev = boardPrevRank[id];
 
       if (doArrange) {
@@ -5255,7 +5290,7 @@ function startRaceCanvas(container, ctx) {
             row._payShown = true;
             let amt = 0;
             try { amt = Math.floor(bet.wager * betOdds(bet, oddsResult)); } catch (e) { amt = 0; }
-            pay.textContent = amt > 0 ? `いま的中なら +${fmtCoins(amt)}` : "";
+            pay.textContent = amt > 0 ? `このままなら払戻 ${fmtCoins(amt)}` : "";
           }
         } else if (row._payShown !== false) {
           row._payShown = false; pay.textContent = "";
@@ -5500,7 +5535,7 @@ function startRaceCanvas(container, ctx) {
       }
       if (S.goalAge >= goalHold) {
         goalCall.hidden = true;
-        if (!pendingPhoto && winnerEl.hidden) {
+        if (!pendingPhoto && winnerEl.hidden && !holdingRunner()) {
           winnerEl.hidden = false;
           requestAnimationFrame(() => winnerEl.classList.add("on"));
           if (!_reduceMotion) { spawnFirework(cw*.22,ch*.2,"#ffd88d"); spawnFirework(cw*.8,ch*.16,"#fff1b6"); spawnConfetti(S.lowSpec?14:26); }
@@ -5733,7 +5768,7 @@ function startRaceCanvas(container, ctx) {
 
     // close battle "接戦！" when the lead pair runs nose-to-nose on the run-in
     if (S.battleT > 0) S.battleT -= dt;
-    if (standNow.length >= 2 && S.tau > 0.5 && S.tau < 0.985 && S.battleT <= 0) {
+    if (!S.tapeBroken && standNow.length >= 2 && S.tau > 0.5 && S.tau < 0.985 && S.battleT <= 0) {
       const gapTop = timeline.progressAt(standNow[0], S.tau) - timeline.progressAt(standNow[1], S.tau);
       if (gapTop < 0.012) {
         addFloat(cw / 2, ch * 0.30, "接戦！", "#ffffff", true);
@@ -5924,12 +5959,34 @@ function startRaceCanvas(container, ctx) {
 
     const choices=[["broadcast","実況"],["chase","先頭追走"],["director","自動演出"]];
     if(!S.finished && betSet.size)choices.push(["pick","応援追走"]);
+    if(!S.finished && watched.length){
+      choices.push(["watch",watchTitle]);
+      cameras.classList.add("rc-with-watch");
+    }
     if(S.finished && chasePrepared && raceHighlight())choices.push(["highlight","勝負どころ"]);
     if(S.finished && chasePrepared) choices.push(["replay","決着リプレイ"]);
     if(S.finished) choices.push(["photo","決勝写真"]);
     function adjustable(key){return key==="chase" || key==="pick" || key==="director";}
     let wideDial, lensControls;
-    function selectCamera(key){
+    function frameLabel(){
+      if(!race.shintoSouvenir)return;
+      const button=cameras.querySelector('[data-view="pick"]');
+      if(button)button.textContent=pickAngle!==null||wide>0?'構図を戻す':'応援追走';
+    }
+    function watchLabel(){
+      const button=cameras.querySelector('[data-view="watch"]');
+      if(!button)return;
+      const focus=viewing();
+      const switchTo=watched[(watchAt+1)%watched.length];
+      button.textContent=focus?commentaryName(focus)+(watched.length>1?" ⇄":""):watchTitle;
+      const prompt=(focus?commentaryName(focus)+"を追走中　":"")+commentaryName(switchTo)+"を追う";
+      button.title=prompt;button.setAttribute("aria-label",prompt);
+    }
+    function selectCamera(view){
+      const key=view==="watch"?"pick":view;
+      if(view==="watch"||watchAt>=0)chaseCamera?.resetLabels();
+      watchAt=view==="watch"?(watchAt+1)%watched.length:-1;
+      if(key==="pick"&&race.shintoSouvenir){pickAngle=null;wide=0;frameLabel();}
       cameraMode=key;
       replayCaption.hidden=key!=="replay" && key!=="highlight";
       if(!replayCaption.hidden){
@@ -5940,28 +5997,32 @@ function startRaceCanvas(container, ctx) {
       if(S.showLog)renderLog();
       wrap.classList.toggle("rc-photo",key==="photo");
       for(const button of cameras.children){
-        const selected=button.dataset.view===key;
+        const selected=button.dataset.view===view;
         button.classList.toggle("on",selected);
         button.setAttribute("aria-pressed",String(selected));
       }
+      watchLabel();
       angleDial.disabled=wideDial.disabled=!adjustable(key);
       lensControls.classList.toggle("rc-bearing-inactive",angleDial.disabled);
       angleDial.value=String(key==="pick" ? pickAngle ?? stackAngle : stackAngle);
       angleValue.textContent=angleDial.value+"°";
       wideDial.value=String(key==="director" ? 0 : Math.round(wide*100));
-      if(S.finished){
+      // 撮影で時間を止めたままでも切り替えた視点をすぐに見せる。
+      if(S.finished||!S.playing){
         growToFit();draw();
         if(key==="photo" || !replayCaption.hidden)stage.scrollIntoView({block:"start",behavior:"instant"});
       }
     }
     for (const [key,label] of choices) {
-      const b=el("button","rc-spd"+(cameraMode===key?" on":""),label);
+      const selected=key===(viewing()?"watch":cameraMode);
+      const b=el("button","rc-spd"+(selected?" on":""),label);
       b.dataset.view=key;
-      b.setAttribute("aria-pressed",String(cameraMode===key));
+      b.setAttribute("aria-pressed",String(selected));
       b.disabled=cameraUnavailable && key!=="broadcast";
       b.onclick=()=>selectCamera(key);
       cameras.appendChild(b);
     }
+    frameLabel();watchLabel();
     controlsEl.appendChild(cameras);
     {
       const dial = document.createElement("input");
@@ -5975,6 +6036,7 @@ function startRaceCanvas(container, ctx) {
       dial.oninput=()=>{
         stackAngle=dial.valueAsNumber;
         if(cameraMode==="pick")pickAngle=stackAngle;
+        frameLabel();
         if(cameraMode==="director")selectCamera("chase");
         angleValue.textContent=stackAngle+"°";
         if(!S.playing)draw();
@@ -5989,6 +6051,7 @@ function startRaceCanvas(container, ctx) {
       wideDial.setAttribute("aria-label","カメラの引き");
       wideDial.oninput=()=>{
         wide=wideDial.valueAsNumber/100;
+        frameLabel();
         if(cameraMode==="director")selectCamera("chase");
         if(!S.playing)draw();
       };
@@ -6066,8 +6129,10 @@ function startRaceCanvas(container, ctx) {
     let result="";
     if(betResult){
       const verdict=RESULT_TIER[resultTierOf(betResult)].word;
-      const amount=betResult.hit ? "＋"+fmtCoins(betResult.payout) : "−"+fmtCoins(Math.abs(betResult.profit));
-      result=verdict+" "+amount+" コイン";
+      // 払戻には賭金も含まれる。「＋」で足したように見せない。
+      result=verdict+"　"+(betResult.hit
+        ? "払戻 "+fmtCoins(betResult.payout)+(betResult.profit===0?"（収支 ±0）":" コイン")
+        : "−"+fmtCoins(Math.abs(betResult.profit))+" コイン");
     }
     let html='<div class="rc-fs-winner"><span class="rc-fs-wlbl">1着</span><b>'+firstName+'</b>'+
       (result?'<span class="rc-fs-payout">'+result+'</span>':'')+'</div>'+
@@ -6169,6 +6234,7 @@ function startRaceCanvas(container, ctx) {
       for(const [key,b] of Object.entries(boardRow))b.classList.toggle("mine",key===id);
       boardLastArrange=-1;
       if(!keepMode&&!cameraUnavailable && !_reduceMotion)cameraMode="pick";
+      if(!keepMode&&race.shintoSouvenir){pickAngle=null;wide=0;}
       chaseCamera?.resetLabels();
       if(!defer){renderControls();growToFit();draw(Infinity);}
     },
@@ -6186,6 +6252,7 @@ function startRaceCanvas(container, ctx) {
       stopped=true;
       window.Sfx?.stopRaceTakes?.();
       window.Sfx?.stopVenueSignal?.();
+      rails?.disconnect();cancelAnimationFrame(railFit);
       cancelAnimationFrame(initialFit);clearTimeout(earlyFit);clearTimeout(lateFit);clearTimeout(lastFit);clearTimeout(vvTimer);
       if(state.current?.racePlayer===controller)state.current.racePlayer=null;
       if (S.raf) cancelAnimationFrame(S.raf);

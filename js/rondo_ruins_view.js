@@ -513,7 +513,7 @@
         s.doors.forEach((i,j)=>{
           const left=s.sprint[j]-(s.turn-s.startAt);
           if(left>0){
-            const x=coordinates(i)[0]+(j?30:-30),col=j?'#a1fcff':'#ffe194';
+            const x=coordinates(i)[0]+(j?105:-105),col=j?'#a1fcff':'#ffe194';
             g.save();g.beginPath();g.roundRect(x-70,109,140,46,15);g.fillStyle='#031b25ed';g.fill();
             text('あと'+left+'歩',x,133,32,col);g.restore();
           }

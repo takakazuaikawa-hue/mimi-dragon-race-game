@@ -257,7 +257,7 @@ function renderKonronMap() {
   if (!konronMapUnlocked()) {   // 解放前は入口で案内（?go=直行や旧導線でも迷子にしない）
     renderHome();
     if (typeof showInfoPopup === "function") showInfoPopup(kmGi("map") + " おでかけ",
-      `<div class="mm-row"><span class="mm-ic">${kmGi("lock")}</span><div><b>まだ開いていません</b><small>レースで<u>はじめて勝つ</u>と、島のみんなが崑崙島を案内してくれます。</small></div></div>`);
+      `<div class="mm-row"><span class="mm-ic">${kmGi("lock")}</span><div><b>単勝で一着を当てると、島へ</b><small>出走表から、いちばん先にゴールする一頭を選びます。</small></div></div>`, null, window.JourneyLinks ? { label:JourneyLinks.race().name, fn:JourneyLinks.race().go } : null);
     return;
   }
   state.ui.screen = "konron_map";
@@ -294,6 +294,7 @@ function renderKonronMap() {
   const cats = ["all"].concat(Object.keys(KM_CATS).filter(k => Object.keys(KONRON_SPOTS).some(id => KONRON_SPOTS[id].cat === k && _ktImg(KONRON_SPOTS[id]))));
   cats.forEach(k => {
     const t = el("button", "kt-tab" + (k === _ktCat ? " kt-tab--on" : ""), (k === "all") ? (`<span class="km-pict km-pict--all">${kmGi("compass")}</span>すべて`) : (kmCatPict(KM_CATS[k]) + KM_CATS[k].name));
+    t.dataset.cat = k;
     t.onclick = () => { _ktCat = k; tabs.querySelectorAll(".kt-tab").forEach(x => x.classList.remove("kt-tab--on")); t.classList.add("kt-tab--on"); _ktRenderRail(); };
     tabs.appendChild(t);
   });
@@ -310,7 +311,7 @@ function renderKonronMap() {
       st.innerHTML = `<span class="km-pm-ic">${kmGi("scroll")}</span>` +
         `<span class="km-pm-tx"><b>連載 第${_sn.no}回の取材先：${_ssp.name}</b>` +
         `<small>${_sar ? kmAreaGi(_sar) + " " + _sar.name + "エリア ・ " : ""}着いたら、その場で書ける</small></span><span class="km-pm-go">▸</span>`;
-      st.onclick = () => kmGotoSpot(_sn.ep.spot);
+      st.onclick = () => kmGotoSpot(_sn.ep.spot,{serial:_sn.ep.id,deferGift:true});
       app.appendChild(st);
     }
   } catch (e) {}
@@ -322,12 +323,13 @@ function renderKonronMap() {
       const _pmDone2 = _kmPmDone(_pmId);
       const _pmArea = _kmAreaOf(_pmId);
       const strip = el("button", "km-pm" + (_pmDone2 ? " done" : ""));
+      strip.dataset.mission = _pmId;
       strip.innerHTML = `<span class="km-pm-ic">${_pmDone2 ? kmGi("check") : kmGi("camera")}</span>` +
         `<span class="km-pm-tx"><b>今日の一枚：${KONRON_SPOTS[_pmId].name}</b>` +
-        `<small>${_pmDone2 ? "撮影ずみ！ また明日、別の一枚。" : (_pmArea ? kmAreaGi(_pmArea) + " " + _pmArea.name + "エリア ・ 見に行くと達成" : "見に行くと達成")}</small></span>` +
+        `<small>${_pmDone2 ? "達成！　もう一枚撮る" : (_pmArea ? kmAreaGi(_pmArea) + " " + _pmArea.name + "エリア ・ " : "") + "★２以上の写真を撮る"}</small></span>` +
         `<span class="km-pm-go">${_pmDone2 ? "" : "▸"}</span>`;
       strip.onclick = () => {
-        if (typeof kmMoveTo === "function") { kmMoveTo(_pmId); return; }
+        if (typeof kmMoveTo === "function") { kmMoveTo(_pmId,{picture:true,deferGift:true}); return; }
         _kmArea = _pmArea ? _pmArea.id : null; _kmSpot = _pmId; _kmRenderPanel();
         const p = document.getElementById("km-panel");
         if (p) { try { p.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} }
@@ -358,7 +360,7 @@ function renderKonronMap() {
   app.appendChild(_ktSectionHead("地図でさがす", "エリアのピンから、その地区のスポットと施設へ。"));
   const mapmod = el("div", "kt-mapmod");
   const stage = el("div", "km-stage");
-  stage.innerHTML = `<img class="km-mapimg" src="images/konron/island_map.webp?v=20260727a" width="4096" height="2751" alt="崑崙島 観光ジオラマ地図" decoding="async">`;
+  stage.innerHTML = `<img class="km-mapimg" src="images/konron/island_map_small.webp" fetchpriority="high" onerror="this.onerror=null;this.src='images/konron/island_map.webp?v=20260727a'" width="4096" height="2751" alt="崑崙島 観光ジオラマ地図" decoding="async">`;
   KONRON_AREAS.forEach(a => {
     const pin = el("button", "km-areapin", `<span class="km-areapin-dot">${kmAreaGi(a)}</span><span class="km-areapin-lbl">${a.name}</span>`);
     pin.style.left = a.mx + "%"; pin.style.top = a.my + "%"; pin.style.setProperty("--pc", a.color);
@@ -396,7 +398,7 @@ function renderKonronMap() {
   const gline = el("button", "kt-toKiko", `${kmGi("book")} 島の読み物（歴史・文化・食・竜・地理）は <b>紀行の #島さんぽ</b> に集めました ▸`);
   gline.onclick = () => { state.ui._kikoBack = true; renderKonronGuide(); };
   app.appendChild(gline);
-  app.appendChild(el("div", "kt-note", "※「おでかけ」は表示専用です（レースの着順・オッズ・配当には影響しません）。"));
+
   // M2：島の一日ループの出口（観光→次のレース／SNS未読）。docs/GAME_EXPERIENCE_DESIGN §3。
   try { const _nx = (typeof nextSuggestRow === "function") && nextSuggestRow("konron"); if (_nx) app.appendChild(_nx); } catch (e) {}
   const back = el("button", "kt-back", "← ホームへ戻る"); back.onclick = () => renderHome();
@@ -418,7 +420,7 @@ function kmGotoSpot(id, opt) {
     const foldedMap = destination && destination.closest("details");
     if (foldedMap) foldedMap.open = true;
     const stage = document.querySelector(".km-stage"); if (stage) _kmMarkSel(stage);
-    setTimeout(() => { const p = document.getElementById("km-panel"); if (p) { try { p.scrollIntoView({ behavior: "auto", block: "start" }); window.scrollBy(0, -64); } catch (e) {} } }, 80);
+    setTimeout(() => { const p = document.getElementById("km-panel"); if (p) { try { p.scrollIntoView({ behavior: "auto", block: "start" }); scrollPlayAreaBy(-64); } catch (e) {} } }, 80);
     return true;
   } catch (e) { return false; }
 }
@@ -428,7 +430,7 @@ function renderKonronGuide() {
   if (!konronMapUnlocked()) {   // Ⓑ 親konron_mapと同じ条件でゲート（島がロック中はガイドも閉じる）。
     renderHome();
     if (typeof showInfoPopup === "function") showInfoPopup(kmGi("map") + " おでかけ",
-      `<div class="mm-row"><span class="mm-ic">${kmGi("lock")}</span><div><b>まだ開いていません</b><small>レースで<u>はじめて勝つ</u>と、崑崙島を巡れるようになります。</small></div></div>`);
+      `<div class="mm-row"><span class="mm-ic">${kmGi("lock")}</span><div><b>まだ開いていません</b><small><u>単勝で一着を当てる</u>と、崑崙島を巡れます。</small></div></div>`,null,window.JourneyLinks?{label:JourneyLinks.race("単勝の出走表へ").name,fn:JourneyLinks.race().go}:null);
     return;
   }
   // ★IA統合（ユーザー決裁・2026-07-31）：「崑崙ガイドブックのページの情報は、紀行と統合した方が
@@ -485,7 +487,7 @@ function renderKonronGallery() {
   if (!konronMapUnlocked()) {   // Ⓑ 親konron_mapと同じ条件でゲート（島がロック中はギャラリーも閉じる）。
     renderHome();
     if (typeof showInfoPopup === "function") showInfoPopup(kmGi("map") + " おでかけ",
-      `<div class="mm-row"><span class="mm-ic">${kmGi("lock")}</span><div><b>まだ開いていません</b><small>レースで<u>はじめて勝つ</u>と、崑崙島の写真を集められます。</small></div></div>`);
+      `<div class="mm-row"><span class="mm-ic">${kmGi("lock")}</span><div><b>まだ開いていません</b><small><u>単勝で一着を当てる</u>と、崑崙島の写真を集められます。</small></div></div>`,null,window.JourneyLinks?{label:JourneyLinks.race("単勝の出走表へ").name,fn:JourneyLinks.race().go}:null);
     return;
   }
   state.ui.screen = "konron_gallery";
@@ -499,7 +501,34 @@ function renderKonronGallery() {
     if (s.gourmet) items.push({ id: id, kind: "gourmet", label: s.name + "・グルメ", src: s.gourmet, open: open });
   });
   const total = items.length, got = items.filter(it => it.open).length;
-  app.appendChild(_ktSectionHead(kmGi("camera") + " フォトコレクション", `崑崙島で撮った景色＆ご当地グルメ。行ける場所が増えると集まる（タップで鑑賞${_kmSnsOk() ? "＆SNS投稿" : ""}）。<b>${got} / ${total}</b> 枚 収集。`));
+  app.appendChild(_ktSectionHead(kmGi("camera") + " フォトコレクション", `タップして鑑賞${_kmSnsOk() ? "・投稿" : ""}。`));
+  const last=state.player.kurashi?.latestPhoto;
+  const photos=items.filter(it=>it.open && it.kind==="photo" && _kmPhotoStar(it.id))
+    .sort((a,b)=>Number(b.id===last)-Number(a.id===last) || _kmPhotoStar(b.id)-_kmPhotoStar(a.id));
+  if(photos.length){
+    const mine=el("div","kgal-mine");
+    for (const it of photos) {
+      const id=it.id;
+      for (const shot of (state.player.kurashi.placeShots?.[id] ? [true,false] : [false])) {
+        const f=_kmFraming(id,"photo",shot);
+        if(!f && shot)continue;
+        const cell=el("button","kgal-take");
+        const note=shot?"直近":state.player.kurashi.placeShots?.[id]?"ベスト":"";
+        cell.type="button";
+        cell.innerHTML=`<span class="km-shot-frame"><img src="${it.src}" alt="" loading="lazy" style="transform:${f?.crop||"none"}"></span><b>${it.label}</b><small>${note} ${"★".repeat(f?.stars||_kmPhotoStar(id))}　${f?.ja||""}</small>`;
+        cell.onclick=()=>_kmOpenPhoto(id,"photo",shot);
+        mine.append(cell);
+      }
+    }
+    app.append(_ktSectionHead("わたしが撮った写真","撮影した場所ごとに、直近とベストを残します。"),mine);
+  } else {
+    const id=_kmPhotoMission();
+    if (id) {
+      const take=el("button","kt-back","今日の一枚を撮る　"+KONRON_SPOTS[id].name+"　›");
+      take.onclick=()=>kmGotoSpot(id,{picture:true,deferGift:true});app.append(take);
+    }
+  }
+  app.appendChild(_ktSectionHead("島の案内写真",`行ける場所の景色と名物　<b>${got} / ${total}</b>`));
   const grid = el("div", "kgal-grid");
   items.forEach(it => {
     const cell = el("button", "kgal-cell" + (it.open ? "" : " kgal-cell--locked"));
@@ -512,7 +541,10 @@ function renderKonronGallery() {
       cell.setAttribute("data-id", it.id); cell.setAttribute("data-kind", it.kind);
       cell.onclick = () => _kmOpenPhoto(cell.getAttribute("data-id"), cell.getAttribute("data-kind"));
     } else {
-      cell.innerHTML = `<span class="kgal-q">${kmGi("camera")}</span>`;
+      const hint=_kmTierRequirement(KONRON_SPOTS[it.id].tier);
+      cell.innerHTML = `<span class="kgal-q">${kmGi("lock")}</span>`;
+      cell.setAttribute("aria-label",hint+"で開く");
+      cell.onclick=()=>_kmToast(hint+"で開きます");
     }
     grid.appendChild(cell);
   });
@@ -579,6 +611,7 @@ function renderKonronTravelNote() {
   _kmGrantTravelOutfit();                                    // 条件を満たしていれば開いた時に授与
 
   app.appendChild(el("h2", "kt-h2", kmGi("notebook") + " 旅ノート"));
+  window.SumikaMap?.mount(app,true);
   const tt = _kmTravelTitle();
   const kz = (state.player || {}).kurashi || {};
   const rares = Object.keys(kz.raresPhoto || {}).length;
@@ -597,11 +630,13 @@ function renderKonronTravelNote() {
   KONRON_AREAS.forEach(a => {
     const r = _kmAreaRecord(a);
     if (r.total === 0) return;                               // 写真スポットが無いエリアは載せない
-    const card = el("div", "tn-area" + (r.done ? " done" : ""));
+    const card = el("button", "tn-area" + (r.done ? " done" : ""));
+    card.type="button";
+    card.dataset.area = a.id;
     card.style.setProperty("--tnc", a.color || "#888");
     const pct = Math.round(r.stamp / r.total * 100);
     card.innerHTML =
-      `<div class="tn-area-h"><span class="tn-area-ic">${kmAreaGi(a)}</span><b>${a.name}</b>` +
+      `<div class="tn-area-h"><span class="tn-area-ic">${kmAreaGi(a)}</span><b>${a.name}　›</b>` +
         (r.done ? `<span class="tn-badge">制覇</span>` : `<span class="tn-pct">${pct}%</span>`) + `</div>` +
       `<div class="tn-bar"><i style="width:${pct}%"></i></div>` +
       `<div class="tn-stats">` +
@@ -609,7 +644,10 @@ function renderKonronTravelNote() {
         `<span>★ 傑作 <b>${r.master}</b></span>` +
         (r.eatTotal ? `<span>${kmGi("meal")} 実食 <b>${r.eats}/${r.eatTotal}</b></span>` : "") +
       `</div>`;
-    card.onclick = () => { _kmArea = a.id; _kmSpot = null; renderKonronMap(); setTimeout(() => { try { _kmRenderPanel(); } catch (e) {} }, 60); };
+    card.onclick = () => {
+      renderKonronMap();
+      if (state.ui.screen === "konron_map") kmMoveToArea(a.id);
+    };
     app.appendChild(card);
   });
 
@@ -656,6 +694,18 @@ function _kmPhotoOf(s, kind) { return (kind === "gourmet") ? s.gourmet : s.photo
 function _kmPhotoCap(s, kind) { return (kind === "gourmet") ? (kmGi("meal") + " " + s.name + "のご当地グルメ") : (s.line || s.name); }
 // スポットから入れる施設（食べ歩き・モール・レース…）の入口。label＝ボタンの文／open＝いま入れるか／hint＝まだのときの理由。
 //   ★詳細カードと写真の鑑賞ビューアの両方がここを読む（文と解放条件を1か所に＝ずれない）。入口が無いスポットは null。
+function _kmSpotActivity(id,s,open) {
+  if(!open)return _kmTierRequirement(s.tier);
+  const course=s.region && window.JourneyLinks?.courseInfo(s.region);
+  if(course)return course.locked?"見学可　投票はランク"+course.min+"から":"出走表を見る　ランク"+course.min;
+  const portal=_kmPortalInfo(s);
+  const eat=(typeof KM_SPOT_MEALS!=="undefined")&&KM_SPOT_MEALS[id]?.length;
+  if(eat)return "ここで食べる　"+eat+"品";
+  if(id==="kirimina")return typeof kmPlayUnlocked==="function"&&kmPlayUnlocked("fishing")?"釣りをする":"釣り竿を借りる";
+  if(id==="ohzuba")return "写真の場所あて";
+  if(portal?.open)return {renderRaceSelect:"出走表",renderScout:"竜スカウト",renderSns:"SNS",renderMall:"ショッピング",renderMeals:"食べ歩き"}[portal.fn]||s.time;
+  return (s.time&&s.time!=="—"?"見頃　"+s.time:"景色を撮る");
+}
 function _kmPortalInfo(s) {
   if (!s || !s.portal || typeof window[s.portal] !== "function") return null;
   const labelMap = { renderMeals: kmGi("food") + " 食べ歩きへ", renderMall: kmGi("bag") + " ショッピングへ", renderRaceSelect: kmGi("flag") + " レースへ", renderSns: kmGi("megaphone") + " SNSへ", renderScout: kmGi("paw") + " 竜スカウトへ" };
@@ -667,6 +717,11 @@ function _kmPortalInfo(s) {
   };
   // ★renderMall の文はモール側の解放条件（mallUnlocked）と同じにする
   const lockHint = { renderMall: "服が一着買えるだけ稼ぐと開く", renderSns: "配信を始めると開く", renderScout: "相棒と出会うと開く" };
+  const course=s.region && window.JourneyLinks?.courseInfo(s.region);
+  if (course) {
+    const broke=typeof playerBroke==="function" && playerBroke();
+    return {fn:s.portal,open:true,notice:course.hint,label:kmGi(broke?"hand":"flag")+" "+(broke?"村で支度を整える":course.label)};
+  }
   let open = true;
   if (gate[s.portal]) { try { open = !!gate[s.portal](); } catch (e) { open = false; } }
   return { fn: s.portal, label: labelMap[s.portal] || "▶ ひらく", open: open, hint: lockHint[s.portal] || "まだ開いていない" };
@@ -688,17 +743,35 @@ function _kmOpenMeibutsu(spotId) {
   ov.querySelector('[data-act="x"]').onclick = close;
   ov.querySelector(".km-viewer-img").onclick = close;
 }
-function _kmOpenPhoto(spotId, kind) {
+// 鑑賞・投稿のプレビューも、シャッターを押したときと同じ構図。
+function _kmFraming(id,kind,shot=false) {
+  const kz=state.player.kurashi, stars=_kmPhotoStar(id);
+  if(kind!=="photo" || !stars || typeof PG_ANGLES==="undefined")return null;
+  const take=shot && kz?.placeShots?.[id];
+  const recent=take && Number.isInteger(take.stars) && take.stars>=1 && take.stars<=stars;
+  const key=recent ? take.angle : kz?.photoAngles?.[id];
+  const frame=PG_ANGLES.find(a=>a.key===key);
+  return frame ? {...frame,stars:recent?take.stars:stars} : null;
+}
+function _kmUsePortal(id) {
+  const s=KONRON_SPOTS[id], link=_kmPortalInfo(s);
+  if(!link?.open)return;
+  window.JourneyLinks?.remember("spot",id);
+  if(s.region && window.JourneyLinks?.filterCourse(s.region))return;
+  window[link.fn]();
+}
+function _kmOpenPhoto(spotId, kind, shot=false, edition=null) {
   const s = KONRON_SPOTS[spotId]; const src = s && _kmPhotoOf(s, kind); if (!src) return;
+  const framing = edition || _kmFraming(spotId,kind,shot);
   document.querySelectorAll(".km-viewer").forEach(v => v.remove());   // 既存ビューアーを先に消す（重ね開き→閉じても前の画像が残る不具合の修正）
   const ov = el("div", "km-viewer");
   const _pt = _kmPortalInfo(s);
   ov.innerHTML =
     `<div class="km-viewer-bd"></div>` +
     `<div class="km-viewer-stage"><img class="km-viewer-img" src="${src}" alt="${s.name}"></div>` +
-    `<div class="km-viewer-cap"><b>${s.name}</b><span>${_kmPhotoCap(s, kind)}</span></div>` +
+    `<div class="km-viewer-cap"><b>${s.name}${framing?"　"+"★".repeat(framing.stars)+" "+framing.ja:""}</b><span>${_pt?.notice || _kmPhotoCap(s, kind)}</span></div>` +
     `<div class="km-viewer-bar">` +
-      (_kmSnsOk() ? `<button class="km-vbtn km-vbtn--sns" data-act="sns">${kmGi("megaphone")} SNSに投稿</button>` : ``) +
+      (!edition && _kmSnsOk() ? `<button class="km-vbtn km-vbtn--sns" data-act="sns">${kmGi("megaphone")} SNSに投稿</button>` : ``) +
       // ★写真を見たあと、その場所の施設へ進める（2026-11-13）。おでかけの写真カード（「都会のリゾートで買う」等）は
       //   押すとこの鑑賞だけが開き、モールへ行く口が無かった（通しプレイで発覚）。入れる施設があるスポットだけ出す。
       (_pt && _pt.open ? `<button class="km-vbtn km-vbtn--go" data-act="go">${_pt.label}</button>` : ``) +
@@ -706,23 +779,33 @@ function _kmOpenPhoto(spotId, kind) {
       `<button class="km-vbtn" data-act="x">✕ 閉じる</button></div>`;
   document.body.appendChild(ov);
   const img = ov.querySelector(".km-viewer-img");
-  img.onclick = () => img.classList.toggle("km-zoomed");
+  if (framing) {
+    const crop=el("span","km-shot-frame");
+    img.replaceWith(crop);
+    crop.append(img);
+    img.style.transform=framing.crop;
+    img.onclick=()=>crop.classList.toggle("km-zoomed");
+  } else img.onclick = () => img.classList.toggle("km-zoomed");
   const close = () => ov.remove();
   ov.querySelector(".km-viewer-bd").onclick = close;
   ov.querySelector('[data-act="x"]').onclick = close;
   const snsB = ov.querySelector('[data-act="sns"]');
-  if (snsB) snsB.onclick = () => _kmSnsCompose(spotId, kind);
+  if (snsB) snsB.onclick = () => _kmSnsCompose(spotId,kind,shot,close);
   const goB = ov.querySelector('[data-act="go"]');
   const visitB = ov.querySelector('[data-act="visit"]');
-  if (visitB) visitB.onclick = () => { close(); kmGotoSpot(spotId); };
-  if (goB) goB.onclick = () => { close(); const fn = window[_pt.fn]; if (typeof fn === "function") fn(); };
+  if (visitB && state.ui.screen === "konron_map" && _kmSpot === spotId) {
+    visitB.textContent = "この場所でできること";
+    visitB.onclick = () => { close(); if (!_kmReturnToPlace(spotId)) kmMoveTo(spotId, {quiet:true}); };
+  } else if (visitB) visitB.onclick = () => { close(); kmGotoSpot(spotId); };
+  if (goB) goB.onclick = () => { close(); _kmUsePortal(spotId); };
 }
 // SNS（ぴょこったー）へコメント付きで投稿。sns.js の addMyPost(text,img) を使う＝タイムラインに流れる。
-function _kmSnsCompose(spotId, kind, afterClose) {
+function _kmSnsCompose(spotId, kind, shot=false, onSent) {
   const s = KONRON_SPOTS[spotId]; const src = s && _kmPhotoOf(s, kind); if (!src) return;
   if (!_kmSnsOk()) { _kmToast(kmGi("phone") + " スマホを手に入れると投稿できます"); return; }   // 二重の守り（呼ばれても通さない）
   document.querySelectorAll(".km-compose").forEach(v => v.remove());   // 既存の投稿モーダルを先に消す（同種の重ね開き対策）
-  const ref = { spotId, kind };
+  const ref = { spotId, kind, shot };
+  const framing = _kmFraming(spotId,kind,shot);
   const verifiedCaption = typeof snsPlacePostCaption === "function" ? snsPlacePostCaption(ref, src) : null;
   const def = verifiedCaption || (kind === "gourmet" ? `${s.name}の、気になる一皿📸` : `${s.name}、気になる景色📸`);
   const cm = el("div", "km-compose");
@@ -730,22 +813,29 @@ function _kmSnsCompose(spotId, kind, afterClose) {
     `<div class="km-compose-bd"></div>` +
     `<div class="km-compose-card">` +
       `<div class="km-compose-h">${kmGi("megaphone")} Pyogramに投稿</div>` +
-      `<img class="km-compose-thumb" src="${src}" alt="">` +
+      `<span class="km-compose-frame"><img class="km-compose-thumb" src="${src}" alt="" style="transform:${framing?.crop||'none'}"></span>` +
       `<textarea class="km-compose-ta" maxlength="140" rows="3">${def}</textarea>` +
       `<div class="km-compose-bar"><button class="km-vbtn" data-act="cancel">やめる</button>` +
       `<button class="km-vbtn km-vbtn--sns" data-act="send">投稿する</button></div></div>`;
+  cm.restoreFocus=document.activeElement;
   document.body.appendChild(cm);
   const close = () => {
     if (!cm.isConnected) return;
     cm.remove();
-    if (afterClose) afterClose();
+    if (cm.restoreFocus?.isConnected) cm.restoreFocus.focus({preventScroll:true});
   };
   cm.querySelector(".km-compose-bd").onclick = close;
   cm.querySelector('[data-act="cancel"]').onclick = close;
   cm.querySelector('[data-act="send"]').onclick = () => {
     const txt = (cm.querySelector(".km-compose-ta").value || "").trim() || def;
     const post = addMyPost(txt, src, ref);
+    if (!post) {
+      cm.querySelector(".km-compose-h").textContent="写真を保存できません。空き容量を確認して、もう一度。";
+      return;
+    }
     close();
+    if (onSent) onSent();
+    if (typeof _igMyPostDetail==="function") _igMyPostDetail(post);
     if (post?.source?.kind === "photo" && post.source.photoStars >= 2 && typeof chapterRead === "function" &&
         chapterRead("5") && !state.player.flags?.gameCleared && !state.player.shingan?.festival?.active) {
       const helper = Object.values(window.ShinganStands?.workers(state.player) || {})
@@ -755,7 +845,7 @@ function _kmSnsCompose(spotId, kind, afterClose) {
         return;
       }
     }
-    _kmToast(post && post.replies && post.replies.length ? kmGi("megaphone") + " 投稿しました。近所の人からSNSに返事が届いたよ" : kmGi("megaphone") + " Pyogramに投稿しました！");
+    if (typeof _igMyPostDetail!=="function") _kmToast(kmGi("megaphone") + " Pyogramに投稿しました！");
   };
 }
 function _kmToast(msg) {
@@ -798,6 +888,10 @@ function _kmShootOf(id, s) {
   return base;
 }
 function _kmStampText(id, txt) {
+  if (id === "makemeshi" && typeof kikoSerialDone === "function" && kikoSerialDone("s01")) {
+    const first=window.FirstFlight?.forArticle(state.player);
+    if(first)return first.hit?"紀行 第1回　当たり券じゃ、麺はひと玉でした。":"紀行 第1回　あの外れ券で、麺がひと玉、増えました。";
+  }
   if (id !== "ryusha") return txt;
   let found = false;
   try { found = (typeof poroFound === "function") && !!poroFound(); } catch (e) { found = false; }
@@ -807,15 +901,15 @@ function _kmStampText(id, txt) {
 // K3-A3: 章→舞台スポットの対応（表示のみ）。[章配列, 日報風キャプション]
 const KM_STAMP = {
   tanryu:     [[1], "第1話——すべては、はじめての一枚の券から。"],
-  makemeshi:  [[1], "第1話——負けた夜の一杯が、再起の出発点だった。"],
+  makemeshi:  [[1], "第1話　初めてのレースのあと、湯気を目印に見つけた屋台。"],
   market:     [[2], "第2話——ミズの言う“市場のほんとう”は、この湯気の中に。"],
-  mall:       [[2], "第2話——開店祝いはサケから。ミミ、はじめての衣装選び。"],
+  mall:       [[2], "第2話　ミミが初めての普段着を探した試着室。"],
   kachimeshi: [[3], "第3話——暮らしが根を張りはじめた頃、祝いの串はここで。"],
   ryusha:     [[3], "第3話——泣き虫の子竜と出会った、竜たちの森。"],
   oshigoods:  [[4], "第4話——配信の時代。推しの旗が、観客席を埋めていく。"],
-  uroko:      [[4], "第4話——バズった夜は、湯けむりでクールダウン。"],
-  kibishis:   [[5], "終章——空がいちばん近い場所で、彼女は“天井”を見上げた。"],
-  dakon:      [[5], "終章——島の奥に眠るものが、静かに目を覚ます。"],
+  uroko:      [[4], "第4話　ひと風呂浴びた竜も、湯あがりには顔を出す。"],
+  kibishis:   [[5], "第5話　日が暮れると、ここから走路に沿って灯りがともるのが見える。"],
+  dakon:      [[5], "第5話　霧の切れ間に、火山が逆さに映る。"],
   racecourse: [[6], "そして今日も——聖龍が駆け、島は笑う。"]
 };
 
@@ -841,8 +935,9 @@ function _kmPhotoStar(id) {
 //   ・ベスト☆を更新（表示専用メタ）
 //   ・今日の一枚ミッションは「☆2以上」で達成（訪問だけの自動達成をやめ、遊びにする）
 //   ・☆3＝傑作は還流（傑作カウント）＋パネル再描画で金の☆に
-function _kmStartShoot(id) {
+function _kmStartShoot(id, options) {
   if (typeof pgOpen !== "function" || !id || !KONRON_SPOTS[id]) return;
+  const remarks = [];
   pgOpen(id, function (stars, detail) {
     try {
       if (!stars) return;                          // やめた（撮らなかった）＝何も起きない
@@ -850,6 +945,14 @@ function _kmStartShoot(id) {
       const ps = kz.photoStars || (kz.photoStars = {});
       const prev = ps[id] || 0;
       if (stars > prev) ps[id] = stars;            // ベスト更新
+      if (Number.isInteger(stars) && stars>=1 && stars<=3 && ["wide","tight","tilt"].includes(detail?.angle)) {
+        const shots=kz.placeShots || (kz.placeShots={});
+        if (stars >= prev) {
+          (kz.photoAngles || (kz.photoAngles = {}))[id] = detail.angle;
+          delete shots[id];
+        } else shots[id]={stars,angle:detail.angle};
+        kz.latestPhoto=id;
+      }
       // 傑作の累計（旅ノート/SNS/日報が後で拾う・表示専用メタ）
       if (stars >= 3 && prev < 3) kz.masterpieces = (kz.masterpieces || 0) + 1;
       // ✍️ 紀行の素材：☆2以上の一枚は「絶景回／散歩回」のネタになる（写真そのものが記事に載る）
@@ -877,18 +980,43 @@ function _kmStartShoot(id) {
       // 今日の一枚：☆2以上で達成
       if (_kmPhotoMission() === id && stars >= 2 && !_kmPmDone(id)) {
         kz.pmDay = _kmDayKey(); kz.pmSpot = id;
+        const daily=document.querySelector(".km-pm[data-mission]");
+        if (daily?.dataset.mission === id) {
+          daily.classList.add("done");
+          daily.querySelector(".km-pm-ic").innerHTML=kmGi("check");
+          daily.querySelector(".km-pm-tx small").textContent="達成！　もう一枚撮る";
+        }
         if (typeof _kmToast === "function") _kmToast(kmGi("camera") + " 今日の一枚、いただき！");
       }
       if (typeof saveGame === "function") saveGame();
     } catch (e) {}
+    if(options?.serial && detail?.cover){
+      // 必ずいま撮った構図で。前の最高記録はアルバムに残る。掲載は本文を選んだ後。
+      const frame=_kmFraming(id,"photo",true);
+      if(frame && frame.stars===stars && frame.key===detail.angle &&
+          typeof kikoSetSerialCover==="function" && kikoSetSerialCover(options.serial,frame)){
+        window.Sfx?.play("unlock");
+      }else _kmToast("表紙を保存できませんでした。写真を選んでもう一度お試しください。");
+    }
     _kmRenderPanel();                              // ☆表示を更新
-    if (detail?.share && _kmSnsOk()) {
-      const owner = state.player;
-      _kmSnsCompose(id, "photo", () => {
-        if (state.player === owner) _kmOfferDish(id);
-      });
-    } else _kmOfferDish(id);
-  });
+    if(options?.serial && !detail?.share) {
+      const row=document.querySelector("#km-panel .ks-frame");
+      row?.scrollIntoView({block:"center"});
+      row?.querySelector(".ks-frame-pick")?.focus({preventScroll:true});
+    }
+    const shutter=document.querySelector("#km-panel .km-shoot-btn");
+    if (stars && remarks.length && shutter && !detail?.pencil) {
+      const aside=el("div","km-photo-comments");
+      appendJourneyVoices(aside,remarks);
+      (document.querySelector("#km-panel .sm-visit") || shutter.closest(".km-roll") || shutter).after(aside);
+    }
+    if (detail?.pencil && stars && window.SumikaMap) {
+      SumikaMap.afterShot(id,stars,detail);
+    } else {
+      if(!options?.serial&&!detail?.share)_kmOfferDish(id);
+      if (detail?.share && _kmSnsOk()) _kmSnsCompose(id,"photo",!!state.player.kurashi?.placeShots?.[id]);
+    }
+  }, { ...options, remarks });
 }
 
 // ★出会いの設計・グルマン段（2026-08-02）：撮った流れで、その店の一皿に誘う。
@@ -900,25 +1028,12 @@ function _kmOfferDish(spotId) {
     const m = mealAtSpot(spotId); if (!m) return;
     if (typeof mealTierUnlocked === "function" && !mealTierUnlocked(m.tier)) return;   // まだ開いていない段
     if (typeof mealUnlocked === "function" && mealUnlocked(m)) return;                 // もう解いた品
-    const ov = document.createElement("div"); ov.className = "navpop-ov";
-    const box = document.createElement("div"); box.className = "navpop";
-    const close = () => ov.remove();
-    box.innerHTML =
-      '<h3 class="navpop-h">' + kmGi("meal") + ' ついでに一皿</h3>' +
-      '<p class="navpop-sub">カメラをしまっていたら、奥から声がかかった。<br>' +
-      "「写真より、こっちのほうが早いよ。……食べてく？」</p>" +
-      '<div class="km-dish"><span class="km-dish-ic">' + m.icon + "</span>" +
-      '<span class="km-dish-nm">' + m.name + "</span></div>";
-    const btns = document.createElement("div"); btns.className = "navpop-btns";
-    const go = document.createElement("button");
-    go.className = "navpop-ok"; go.textContent = "いただきます";
-    go.onclick = () => { close(); showMealDetail(m); };   // ★引数は品オブジェクト（idではない）
-    const no = document.createElement("button");
-    no.className = "navpop-cancel"; no.textContent = "また今度";
-    no.onclick = close;
-    btns.appendChild(go); btns.appendChild(no); box.appendChild(btns);
-    ov.appendChild(box); ov.onclick = e => { if (e.target === ov) close(); };
-    document.body.appendChild(ov);
+    const camera=document.querySelector("#km-panel .km-shoot-btn");
+    if (!camera || camera.dataset.shoot!==spotId) return;
+    const go=el("button","jl-side-talk km-snack",kmGi("meal")+" お店からいい匂い。"+m.name+"を見ていく ›");
+    go.type="button";
+    go.onclick=()=>showMealDetail(m,{fromSpot:spotId});
+    (camera.closest(".km-roll") || camera).after(go);
   } catch (e) {}
 }
 // エリアの写真スポット進捗（seen/total）。total=0のエリアは対象外。
@@ -931,7 +1046,7 @@ function _kmAreaProg(area) {
 }
 
 // ===== 到着ミニVN（NARRATIVE_DESIGN §5＝観光の旅行体験化）=========================
-// 初訪問のスタンプ押印と同時に、カテゴリ担当のガイドと3〜4行の掛け合い。背景はそのスポットの実写真
+// 到着先で自分から声をかけると、散歩相手とその土地の話。背景はそのスポットの実写真
 // （bg:にパス指定＝dialogue.js のクロスフェード背景）。構成はフリ→ボケ（ガイドの職業病）→ミミのツッコミ→
 // 写真/グルメへの誘い。★門番: 未登場の顧問はミミ（＋発見済みならポロ）の二人旅にフォールバック（fail-closed）。
 // ★T3 観光スポット⇄スカウトロケの対応表（C4解消：ryusha 1点経由だった結線を“面”に広げる）。
@@ -1044,11 +1159,8 @@ function _kmArrivalScript(id, s, cat) {
     closer
   ];
 }
-// ♨️ ウロコトロ温泉郷＝ミズとの湯けむり回。★終章（三頭同着）の伏線をここで一度だけ渡す。
-//   もとは小イベントを「12戦」で開けていたが、きっかけが唐突だった。**初めて温泉に来た日の
-//   出来事**にすると、話の入り（平和だね〜 → 平和といえば）が自然につながる。
-//   ★ミズ未登場のうちは発火させない（fail-closed）。その場合は通常の到着VNを出し、
-//     ミズの話は次に来たときに回す＝初回に会えていなくても取り逃さない。
+// ♨️ ウロコトロ温泉郷＝ミズとの湯けむり回。終章につながるが、頭数は伏せる。
+//   ミズと出会った後なら何度目の訪問でも、ミミから誘って入れる。
 //   ここで setStoryFlag("onsenDeadheatHeard") を立て、小イベント側（読み返し用）の解放条件にする。
 function _kmOnsenMizuScript(s) {
   const bg = s.photo;
@@ -1059,59 +1171,115 @@ function _kmOnsenMizuScript(s) {
   const mimi = (t, e) => ({ s: "mimi", t: t, e: e || "smile", img: MI });
   const mizu = (t) => ({ s: "mizu", t: t, img: MZ });
   return [
-    { s: "narrator", t: "♨️ ウロコトロ温泉郷。湯けむりの向こうで、湖の灯りが揺れている。", bg: bg },
-    mimi("ふあぁ……とける……。ミズさん、ここ、さいっこうです……。"),   // ★hopは付けない（浸かってるのに跳ねる）
-    mizu("でしょう。あたくし、月に一度は来るのよ。……ほら、肩まで浸かりなさいな。"),
-    mimi("はーい。……ん〜〜〜っ、平和だね〜。", "happy"),
-    mizu("……ほんと。平和だわ〜。"),
-    { s: "narrator", t: "しばらく、湯の音だけがしていた。" },
-    // ★この島の掟：当たりが同着なら配当は 1.0倍（元返し）。「同着は竜の名誉にも勝敗にも
-    //   ならない」という古い言い伝えから。★頭数には触れさせない——三頭同着が前代未聞である
-    //   ことが薄れるため（最終決戦のマクラ「神兎大レース史上、初」を殺さない）。
+    { ...mimi("ふあぁ……とける……。ミズさん、ここ、さいっこうです……。"), bg },
+    mizu("あはん。ほら、肩まで浸かりなさいな。"),
+    mimi("はーい。……ん〜〜っ、平和ですねぇ。", "happy"),
     mizu("……平和といえば。むかし、一着がならんだ日があってね。"),
-    mimi("ならんだ？　……写真判定、ってやつですか。", "panic"),
-    mizu("その写真判定でも、分けられなかったの。——同着よ。"),
+    mimi("写真判定でも、わからなかったんですか？"),
+    mizu("ええ。同着よ。"),
     mimi("……じゃあ、配当ってどうなるんですか？"),
-    mizu("1.0倍。……賭けたぶんが、そのまま返ってくるだけ。"),
+    mizu("1.0倍。自分で賭けたぶんが、そのまま返ってくるの。"),
     mimi("えっ。当てたのに、増えないんですか。"),
-    mizu("ええ。この島の決まりなの。……同着はね、竜の名誉にも、勝敗にもならないから。"),
+    mizu("この島の決まりなの。……同着はね、竜の名誉にも、勝敗にもならないから。"),
     { s: "narrator", t: "ミズが湯をすくって、ぱしゃりと落とした。" },
-    mizu("勝った竜も、負けた竜も、いない。……だからその日は、だれも勝たないし、だれも負けないの。"),
+    mizu("勝った竜も、負けた竜も、いない。"),
     mimi("……なんか、やさしいですね。それ。"),
-    mizu("そうね。……あたくしも、きらいじゃないわ。"),
-    { s: "narrator", t: "湯けむりが、ゆっくりと湖のほうへ流れていった。" }
+    mizu("そうね。……あたくしも、きらいじゃないわ。")
   ];
 }
-function _kmMaybeOnsenDeadheat(id, s) {
-  try {
-    if (id !== "uroko") return false;
-    if (!(window.Dialogue && Dialogue.play)) return false;
-    if (!(typeof advisorMet === "function" && advisorMet("mizu"))) return false;   // 未登場なら次回へ回す
-    const kz = state.player.kurashi || (state.player.kurashi = {});
-    if (kz.onsenDeadheatSeen) return false;
-    kz.onsenDeadheatSeen = 1;
-    if (typeof setStoryFlag === "function") setStoryFlag("onsenDeadheatHeard", true);
-    if (typeof saveGame === "function") saveGame();
-    Dialogue.play(_kmOnsenMizuScript(s), { force: true });
-    return true;
-  } catch (e) { return false; }
+
+function _kmCanSoak(id) {
+  return id==="uroko" && typeof advisorMet==="function" && advisorMet("mizu");
 }
-function _kmPlayArrival(id, s, cat) {
-  try {
-    if (!(window.Dialogue && Dialogue.play)) return;
-    const kz = state.player.kurashi || (state.player.kurashi = {});
-    const seenVN = kz.arrivalSeen || (kz.arrivalSeen = {});
-    if (seenVN[id]) return;   // 到着VNはスポットごとに1回だけ（2回目からは静かに）
-    // ♨️温泉の初訪問はミズの湯けむり回を優先（ミズ未登場なら下の通常VNへ落ちる）
-    if (_kmMaybeOnsenDeadheat(id, s)) { seenVN[id] = 1; if (typeof saveGame === "function") saveGame(); return; }
-    seenVN[id] = 1; if (typeof saveGame === "function") saveGame();
-    // ★G7：絶景スポットの初訪問後は「知らないお姉さん」の代替カメオ（破産しない上手い人向け・
-    //   第4話既読＋未遭遇のみ発火＝epilogue_engine.maybeStrangerVista が全条件を持つ）。
-    const arrival=_kmArrivalScript(id, s, cat);
-    Dialogue.play(arrival,{islandPair:arrival.some(line=>line.s==='celestia')}).then(function () {
-      try { if (cat === "view" && typeof maybeStrangerVista === "function") maybeStrangerVista(); } catch (e2) {}
-    });
-  } catch (e) {}
+function _kmMaybeOnsenDeadheat(id, s) {
+  if (!_kmCanSoak(id) || !window.Dialogue?.play || Dialogue.isOpen?.()) return;
+  const p=state.player;
+  Dialogue.play(_kmOnsenMizuScript(s),{force:true,islandPair:true}).then(()=>{
+    if(state.player!==p) return;
+    const kz=p.kurashi || (p.kurashi={});
+    if(kz.onsenDeadheatSeen) return;
+    kz.onsenDeadheatSeen=1;
+    if(typeof setStoryFlag==="function")setStoryFlag("onsenDeadheatHeard",true);
+    if(typeof saveGame==="function")saveGame();
+    if(_kmSpot===id) _kmBindVisit(document.getElementById("km-panel"),id,s);
+  });
+}
+function _kmSpotTalk(id,s,reveal=false) {
+  if (typeof kmTourCompanion!=="function" || !window.Dialogue?.play || !s.photo) return null;
+  const g=kmTourCompanion(s.cat);
+  // 初めての湯けむり回は、相手をおまかせにした日か、ミズを誘った日だけ景色からも開く。
+  const spa=reveal && _kmCanSoak(id) && !state.player.kurashi?.onsenDeadheatSeen &&
+    (kmTourChoice()==="auto" || g==="mizu");
+  const speaker=spa?"mizu":g;
+  const title=spa?"ミズと温泉に入る":g==="poro"?"ポロとひと休み":g?KM_TOUR_NAME[g]+"と話す":"少し眺める";
+  const face=speaker?'<span class="km-visit-face"><img src="'+kmTourFace(speaker)+'" alt=""></span>':kmGi("footprints");
+  const here=document.querySelector("#km-panel .km-talk-host");
+  const label=face+'<span>'+title+'</span>';
+  const open=()=>{
+    if (!here?.isConnected || _kmSpot!==id || state.ui.screen!=="konron_map" || Dialogue.isOpen?.()) return;
+    if (spa) return _kmMaybeOnsenDeadheat(id,s);
+    _kmPlayArrival(id,s,s.cat);
+  };
+  return {label,open};
+}
+function _kmBindVisit(panel,id,s) {
+  const host=panel?.querySelector(".km-talk-host");
+  if (!host) return;
+  const talk=_kmSpotTalk(id,s);
+  if (!talk) return;
+  host.replaceChildren();
+  const b=el("button","jl-side-talk",talk.label);
+  b.type="button";b.onclick=talk.open;
+  host.append(b);
+  if (kmTourPartyAvailable().length) {
+    const picker=el("details","km-visit-choice");
+    const summary=el("summary","","散歩相手");
+    picker.append(summary,kmTourPartyStrip(true,()=>_kmRefreshParty(id)));
+    picker.ontoggle=()=>{if(picker.open)picker.scrollIntoView({block:"nearest"});};
+    host.append(picker);
+  }
+  if (_kmCanSoak(id)) {
+    const bath=el("button","km-visit-spa",kmGi("heart")+" ミズと温泉に入る"+(state.player.kurashi?.onsenDeadheatSeen?"　↻":"　›"));
+    bath.type="button";bath.onclick=()=>_kmMaybeOnsenDeadheat(id,s);
+    host.append(bath);
+  }
+}
+function _kmRefreshParty(id) {
+  // 島の見出しと現地の会話をそろえる。立ち寄った回数、島あそびの手渡しはそのまま。
+  if (_kmSpot!==id || state.ui.screen!=="konron_map") return;
+  const view=_ktCat,area=_kmArea;
+  const old=document.getElementById("km-panel");
+  const gifts=old.querySelectorAll(".jl-local-gift");
+  const words=old.querySelectorAll(".jl-stamp-voice,.km-areacomp");
+  const photos=old.querySelector(".km-photo-comments");
+  state.ui._discoveryTalk=null;
+  renderKonronMap();
+  if(state.ui.screen!=="konron_map")return;
+  const tab=Array.from(document.querySelectorAll(".kt-tab")).find(t=>t.dataset.cat===view);
+  if (view!=="all") tab?.click();
+  _kmSpot=id;_kmArea=area;
+  _kmRenderPanel();
+  const panel=document.getElementById("km-panel");
+  if(panel.closest("details"))panel.closest("details").open=true;
+  (panel.querySelector(".km-local-menu")||panel.querySelector(".km-card-head"))?.after(...gifts);
+  panel.querySelector(".km-rally")?.after(...words);
+  if (photos) (panel.querySelector(".sm-visit") || panel.querySelector(".km-roll") || panel.querySelector(".km-shoot-btn"))?.after(photos);
+  const mark=document.querySelector(".km-stage");
+  if(mark)_kmMarkSel(mark);
+  const local=panel.querySelector(".jl-side-talk");
+  local?.focus({preventScroll:true});local?.scrollIntoView({block:"center",behavior:"instant"});
+}
+function _kmPlayArrival(id,s,cat) {
+  if (!window.Dialogue?.play || Dialogue.isOpen?.()) return;
+  const arrival=_kmArrivalScript(id,s,cat);
+  if (!arrival?.length) return;
+  const kz=state.player.kurashi || (state.player.kurashi={});
+  const seen=kz.arrivalSeen || (kz.arrivalSeen={});
+  seen[id]=1;
+  const pair=arrival.some(line=>line.s==="celestia");
+  if(pair && typeof kmTourRememberOuting==="function")kmTourRememberOuting(id);
+  if(typeof saveGame==="function")saveGame();
+  Dialogue.play(arrival,{islandPair:true});
 }
 
 // ★N5: スポット↔グルメ直結（NARRATIVE_DESIGN W4）。ここに1行足すだけで「ここで食べる」が増える。
@@ -1121,7 +1289,7 @@ const KM_SPOT_MEALS = {
   jigoku_mushi:  ["t_nikuman", "t_amazake"],   // 蒸し場＝せいろの蒸しもの＋温泉郷の甘酒
   yakuso_sato:   ["s_curry"],                  // 森の里のまかない＝薬草をきかせた「村の名もなきカレー」（島のどこでも食べられなかった一皿）
   ura_bistro:    ["g_pasta"],   // ★T3 隠し席＝パスタの店の奥（発見条件の料理をここでも食べられる）
-  market:        ["t_nikuman", "t_kakigori"],
+  market:        ["t_nikuman", "t_kakigori", "t_ikayaki", "t_corn"],
   kachimeshi:    ["t_yakitori", "t_dote"],
   makemeshi:     ["t_ramen"],
   jogai:         ["t_dog", "g_gyoza"],
@@ -1158,16 +1326,104 @@ function _kmMealHtml(spotId) {
       } else if (m.quiz) {
         rows += `<button class="km-eat quiz" data-meal="${m.id}"><span class="ke-ic">${got ? kmGi("check") : kmGi("help")}</span><span class="ke-nm">${m.icon || "🍽"} ${m.name}</span><small>${got ? "この一皿を味わう・読み返す" : "ひと口の味から、食材を当てる"}</small></button>`;
       } else {
-        rows += `<button class="km-eat" data-meal="${m.id}"><span class="ke-ic">${got ? kmGi("check") : kmGi("meal")}</span><span class="ke-nm">${m.icon || "🍽"} ${m.name}</span><small>${got ? "おかわりする" : "はじめての実食！"}</small></button>`;
+        const price = hungerFreeMealOk() ? "今日はおごり" : mealPrice(m).toLocaleString("ja-JP") + "コイン";
+        const title = !got && m.where ? m.scent || "まだ知らない一皿" : m.icon + " " + m.name;
+        rows += `<button class="km-eat" data-meal="${m.id}"><span class="ke-ic">${got ? kmGi("check") : kmGi("meal")}</span><span class="ke-nm">${title}</span><small>${price} ›</small></button>`;
       }
     });
     if (!rows) return "";
     return `<div class="km-eats"><div class="km-eats-t">${kmGi("meal")} ここで食べる</div>${rows}</div>`;
   } catch (e) { return ""; }
 }
-function _kmRenderPanel() {
+// 場所ごとの入口は、実際にこのパネルにある操作から組む。
+// 調査が何件あっても、その下にある食事・レース・撮影・釣りを探し回らせない。
+function _kmLocalMenu(panel,id) {
+  const head=panel.querySelector(".km-card-head");
+  if (!head) return;
+  const menu=el("nav","km-local-menu");
+  menu.setAttribute("aria-label",KONRON_SPOTS[id].name+"でできること");
+  const q=css=>panel.querySelector(css);
+  const add=(icon,label,target,direct=false,desc="")=>{
+    if(!target||target.disabled)return;
+    const b=el("button","km-local-key",kmGi(icon));
+    const tx=el("span","");tx.textContent=label;b.append(tx);
+    if(desc){const hint=el("small","");hint.textContent=desc;b.append(hint);}
+    b.type="button";
+    b.onclick=()=>{
+      if (_kmSpot!==id || !target.isConnected || target.disabled) return;
+      const closed=target.closest("details:not([open])");
+      if(closed)closed.open=true;
+      if(direct){target.click();return;}
+      const spot=target.closest(".km-eats,.ipspot,.km-serial,.id-observe,.km-content,.km-where-h") || target;
+      const block=spot.offsetHeight>Math.min(400,innerHeight*.5)?"start":"center";
+      spot.classList.remove("km-local-arrived");
+      spot.getBoundingClientRect();
+      spot.classList.add("km-local-arrived");
+      spot.scrollIntoView({block});
+      const focus=spot.matches("button")?spot:spot.querySelector("button:not(:disabled),summary");
+      focus?.focus({preventScroll:true});
+    };
+    menu.append(b);
+  };
+  const menuRows=panel.querySelectorAll(".km-eats .km-eat");
+  const only=menuRows.length===1 && menuRows[0].matches("button") ? menuRows[0] : null;
+  const offer=only?.querySelector("small")?.textContent || "";
+  if(menuRows.length)add("meal","食べる",only||q(".km-eats"),!!only,only ? offer.includes("おごり")?"おごり":offer.includes("コイン")?offer.split("コイン")[0]+"枚":"味見" : menuRows.length+"品");
+  add("hand","店番",q(".yp-visit"),true,"たこ焼き");
+  const go=q(".km-go");
+  if (go && !(go.dataset.portal==="renderMeals" && menuRows.length)) {
+    const info={
+      renderMall:["bag","買い物"],renderSns:["megaphone","SNS"],
+      renderRaceSelect:["flag","出走表"],renderScout:["paw","スカウト"],renderMeals:["meal","食べ歩き"]
+    }[go.dataset.portal];
+    if(info)add(...info,q(".km-course-condition")||go,!q(".km-course-condition"));
+  }
+  const serial=q(".km-serial");
+  if(serial)add("notebook","連載",serial,false,"取材メモ");
+  const paper=q(".rh-invite");
+  if(paper){
+    add("flag","舟遊び",paper,true,"赤い帽子");
+    add("notebook","舟と競走",q(".rd-port"),true,"絵地図");
+  }else add("notebook","ロンド元宮",q(".km-rondo-host .ro-invite"),true);
+  add("mail","絵はがき",q(".bp-offer"),false,"十八枚目");
+  const clue=q(".id-observe:not(.collected)")||q(".id-observe");
+  if(clue){
+    const count=panel.querySelectorAll(".id-observe:not(.collected)").length;
+    add("search","調べる",clue,false,count?"手掛かり "+count:"見直す");
+  }
+  const lens=q(".km-shoot-btn");
+  add("camera","撮影",lens,true,lens?.querySelector("small")?.textContent||"");
+  add("fish","釣り",q(".ipfishing-spot"),true);
+  const mail=q(".am-local");
+  if(mail){
+    add("mail",mail.querySelector('.am-invite[data-sent="yes"]')?"紙飛行機":"招待状",mail,false);
+    add("paw","竜に会う",q(".am-near:not([hidden])"),true);
+  }
+  add("map","となりへ",q(".kmn"),false);
+  if(menu.children.length)head.after(menu);
+}
+
+function _kmReturnToPlace(id) {
+  if (typeof _kmSpot==="undefined" || _kmSpot!==id) return false;
+  const head=document.querySelector("#km-panel .km-card-head");
+  if(!head || !head.getClientRects().length)return false;
+  head.scrollIntoView({block:"start",behavior:"instant"});
+  scrollPlayAreaBy(-78);
+  return true;
+}
+
+function _kmRenderPanel(options) {
   const panel = document.getElementById("km-panel"); if (!panel) return;
 
+  const up=()=>{
+    const area=_kmAreaOf(_kmSpot);
+    if(area)_kmArea=area.id;
+    _kmSpot=null;
+    _kmRenderPanel();
+    if(typeof _kmShowMapPanel==="function")_kmShowMapPanel(panel);
+    else panel.scrollIntoView({behavior:"instant",block:"start"});
+  };
+  const hasBack=window.IslandWays?.context?.(panel,_kmSpot,_kmArea,up);
   // ① スポット詳細（写真カード＋ポータル）
   if (_kmSpot && KONRON_SPOTS[_kmSpot]) {
     const s = KONRON_SPOTS[_kmSpot];
@@ -1178,6 +1434,7 @@ function _kmRenderPanel() {
     // 現章がそのスポットの舞台なら日報風バッジを出す（表示のみ・KONRON_SPOTS本体は不変）。
     // K2（暮らし還流）：写真を見た記録＝表示専用メタ。還流台帳 k_spots8/k_spots20 と
     // 日報の文化面小イベントがこのカウントに反応する（docs/KURASHI_STORY_WEAVE.md B）。
+    const firstWords = [];
     let _stampNew = false, _areaComp = null;   // H4/H5: 押印・エリア制覇（今日の一枚は撮影側=_kmStartShootが担当）
     if (open && s.photo) {
       try {
@@ -1191,12 +1448,11 @@ function _kmRenderPanel() {
         // ★T1：今日の一枚は「訪問＝自動達成」をやめ、撮影で☆2以上を撮ると達成に変更（_kmStartShoot）。
         //   達成通知は撮影側の toast に一本化（ここではバナーを出さない＝二重告知を避ける）。
         if (_stampNew) { if (typeof saveGame === "function") saveGame(); }
-        // ★初訪問＝到着ミニVN（ガイドとの掛け合い・スポット写真を背景に）。パネル描画後に少し遅らせて再生。
-        //   ★大写しが開いていれば、閉じてから会話を始める（重ねない）。
-        if (_stampNew) { const _aid = _kmSpot, _as = s; setTimeout(() => (typeof kmAfterReveal === "function" ? kmAfterReveal(() => _kmPlayArrival(_aid, _as, _as.cat), 250) : _kmPlayArrival(_aid, _as, _as.cat)), 0); }
-        // ♨️ ミズの湯けむり回は「初訪問」に限定しない。初回にミズが未登場だと永久に見られなく
-        //   なるため、2回目以降の入湯でも取りこぼしを拾う（内部で一度きりガード済み）。
-        else if (_kmSpot === "uroko") { const _us = s; setTimeout(() => (typeof kmAfterReveal === "function" ? kmAfterReveal(() => _kmMaybeOnsenDeadheat("uroko", _us), 250) : _kmMaybeOnsenDeadheat("uroko", _us)), 0); }
+        // 初訪問の言葉は、その場所に押したスタンプのそばへ。別の場所に着いてから話さない。
+        if (_stampNew && typeof runEventHooks === "function") {
+          runEventHooks("onSpotVisit",{spotId:_kmSpot,spot:s,totalSeen:Object.keys(seen).length,onSheet:firstWords});
+        }
+        // 声をかける操作は現地と到着写真に置く。到着時には会話を予約しない。
         // ★K1 初訪問の実地稽古（高所エリア＝ジム／civic＝ボランティア／読み物あり＝読書会）
         if (_stampNew && typeof FieldStats !== "undefined") {
           const _ar = _kmAreaOf(_kmSpot);
@@ -1208,21 +1464,22 @@ function _kmRenderPanel() {
     }
     panel.style.setProperty("--kmc", c.color);
     let body = (open && s.photo) ? _kmSpotPhotoBanner(_kmSpot, s) : _kmZoomBanner(area);
-    if (area && area.spots.length > 1) body += `<button class="km-areaback" data-back="1">← ${area.name}</button>`;
+    if (!hasBack && area && area.spots.length > 1) body += `<button class="km-areaback" data-back="1">← ${area.name}の地図</button>`;
     body += `<div class="km-card-head">${kmCatPict(c, "km-pict--lg")}` +
       `<div class="km-card-id"><b>${s.name}</b><small>${c.name}${s.time && s.time !== "—" ? "・" + s.time : ""}</small></div></div>`;
+    if (open && s.photo) body += '<div class="km-talk-host"></div>';
     if (open && (_kmSpot==='rondo'||_kmSpot==='dadake'||_kmSpot==='kirimina')) body += '<div class="km-rondo-host"></div>';
     if (open) body += '<div class="km-life-host"></div>';
     if (open) body += '<div class="km-discovery-host"></div>';
     // ✍️ 連載「島ぐらし」の取材先（kiko_serial.js）。条件がそろっていれば、ここで書ける。
-    //   まだなら「取材先」の札だけ（何が足りないかは紀行の画面が教える＝ここでは告知を重ねない）。
+    //   下見なら、その場からまだ済ませていないことへ。
     try {
       if (open && typeof kikoSerialNext === "function") {
         const _sn = kikoSerialNext();
         if (_sn && _sn.ep.spot === _kmSpot && !_sn.ep.direct) {
           body += _sn.ready
             ? `<button class="km-serial" data-serial="${_sn.ep.id}"><span class="km-serial-k">連載　島ぐらし</span><b>第${_sn.no}回を、ここで書き上げる</b><small>${_sn.ep.memo}</small></button>`
-            : `<div class="km-serial wait"><span class="km-serial-k">連載　島ぐらし</span><b>第${_sn.no}回の取材先</b><small>${_sn.needs[0] || ""}</small></div>`;
+            : `<div class="km-serial wait" data-preview="${_sn.ep.id}"><span class="km-serial-k">連載　島ぐらし　／　下見</span><b>第${_sn.no}回の取材先</b><small>${_sn.needs[0] || ""}</small></div>`;
         }
       }
     } catch (e) {}
@@ -1245,6 +1502,12 @@ function _kmRenderPanel() {
           `<span class="km-rally-seal">${kmGi("camera")}</span>` +
           `<span class="km-rally-t">${_stampNew ? "スタンプを押した！" : "スタンプ済み"}</span>` +
           `<b>${_seenN} / ${_totalN}</b></div>`;
+        if (firstWords.length) {
+          for (const talk of firstWords) for (const line of talk.lines) {
+            const who = line.s === "narrator" ? "" : ((typeof KM_TOUR_NAME!=="undefined" && KM_TOUR_NAME[line.s]) || (typeof speakerLabel === "function" ? speakerLabel(line.s) : ""))+"　";
+            body += '<p class="jl-stamp-voice">' + who + line.t + '</p>';
+          }
+        }
         // H5: エリア制覇のバナー（一度きりの瞬間演出）。今日の一枚の達成通知は撮影側 toast に一本化。
         if (_areaComp) body += `<div class="km-areacomp">${kmGi("trophy")} ${kmAreaGi(_areaComp)} ${_areaComp.name}エリア、制覇！<span>島の写真帳に「制覇の証」が刻まれた。</span></div>`;
       }
@@ -1253,23 +1516,30 @@ function _kmRenderPanel() {
       body += `<div class="km-card-lock">${kmGi("lock")} <b>${_kmTierRequirement(s.tier)}</b>で、この場所を訪ねられます。</div>`;
     } else {
       body += `<div class="km-card-line">${s.line}</div>`;
+      if (s.cat === "view" && typeof kmCanVisitLookout === "function" && kmCanVisitLookout()) {
+        const caption = _kmSpot === "kibishis" ? "日暮れまで、ここで待ってみる" : "キビシス崖線まで足を延ばす";
+        body += '<button type="button" class="jl-lookout"><b>夜のレース場を見下ろす</b><small>' + caption + '　›</small></button>';
+      }
       const _shoot = _kmShootOf(_kmSpot, s);   // ★門番経由（未登場の顧問名を「撮れるもの」に出さない）
       if (_shoot && _shoot !== "—") body += `<div class="km-card-shoot">${kmGi("camera")} 撮れるもの：${_shoot}</div>`;
       // ★T1: 撮影ミニゲーム（photo保持スポットのみ）。過去のベスト☆を添えて「もっといい一枚」を誘う。
       if (s.photo && typeof pgOpen === "function") {
         const _bestStar = _kmPhotoStar(_kmSpot);
+        const recent = _bestStar && _kmFraming(_kmSpot, "photo", true);
         const _starTx = _bestStar ? `<span class="km-shoot-best">${"★".repeat(_bestStar)}${"☆".repeat(3 - _bestStar)}</span>` : `<span class="km-shoot-best none">未撮影</span>`;
-        body += `<button class="km-shoot-btn${_bestStar >= 3 ? " master" : ""}" data-shoot="${_kmSpot}">${kmGi("camera")} 撮影する${_starTx}</button>`;
+        const take = `<button class="km-shoot-btn${_bestStar >= 3 ? " master" : ""}" data-shoot="${_kmSpot}">${kmGi("camera")} ${recent ? "もう一枚" : "撮影する"+_starTx}</button>`;
+        body += !recent ? take : `<div class="km-roll"><button type="button" class="km-open-shot" data-kept="${_kmSpot}"><span class="km-shot-frame"><img src="${s.photo}" alt="" style="transform:${recent.crop}"></span><span><b>写真を見る</b><small>${recent.ja}　${"★".repeat(recent.stars)}</small></span></button>${take}</div>`;
       }
       // ★T3 スカウト結線：地形が重なるスポットにだけ「竜の気配」チップ（スカウト解放後のみ＝fail-closed）。
       if (KM_SCOUT_HINT[_kmSpot] && typeof poroScoutUnlocked === "function" && poroScoutUnlocked()) {
         body += `<button class="km-scout-hint" data-scout="${KM_SCOUT_HINT[_kmSpot]}">${kmGi("paw")} この辺りで竜の気配…<span>竜スカウトへ</span></button>`;
       }
       body += _kmContentHtml(_kmSpot);   // 見どころ／名物／豆知識（作りこみ）
-      if (s.gourmet) body += `<button class="km-gourmet" data-gourmet="${_kmSpot}"><img src="${s.gourmet}" alt="" decoding="async"><span>${kmGi("meal")} ご当地グルメ・タップで鑑賞／投稿</span></button>`;   // s.id は常にundefined（同種バグ・上のdata-photoと同じ原因）
+      if (s.gourmet) body += `<button class="km-gourmet" data-gourmet="${_kmSpot}"><img src="${s.gourmet}" alt="" decoding="async"><span>${kmGi("meal")} ご当地グルメ・タップで鑑賞${_kmSnsOk()?"／投稿":""}</span></button>`;   // s.id は常にundefined（同種バグ・上のdata-photoと同じ原因）
       body += _kmMealHtml(_kmSpot);   // ★N5: ここで食べる（スポット↔MEALS直結）
       const _pi = _kmPortalInfo(s);
       if (_pi) {
+        if(_pi.notice)body+='<div class="km-course-condition">'+kmGi("lock")+" "+_pi.notice+"</div>";
         body += _pi.open
           ? `<button class="km-go" data-portal="${_pi.fn}">${_pi.label}</button>`
           : `<div class="km-card-lock">${kmGi("lock")} ${_pi.label}は、${_pi.hint}。</div>`;
@@ -1292,46 +1562,51 @@ function _kmRenderPanel() {
     if (typeof kmTourBindAreaMap === "function") kmTourBindAreaMap(panel);
     if (typeof kmTourBindNearby === "function") kmTourBindNearby(panel);
     if (open && typeof kmTourPlaySpot === "function") kmTourPlaySpot(panel, _kmSpot);   // 島あそび（釣り・顔なじみ・おみやげ…）
+    const evening = panel.querySelector(".jl-lookout");
+    if (evening) evening.onclick = kmVisitLookout;
+    _kmBindVisit(panel,_kmSpot,s);
+    if(open&&_kmSpot==="ennichi")window.StallKitchen?.card(panel.querySelector(".km-eats"));
+    if (open) _kmLocalMenu(panel,_kmSpot);
     const bk = panel.querySelector(".km-areaback");
-    if (bk) bk.onclick = () => { _kmSpot = null; _kmRenderPanel(); };
+    if (bk) bk.onclick = up;
+    const preview=panel.querySelector(".km-serial[data-preview]");
+    if(preview){
+      const next=kikoSerialNext();
+      const target=next&&!next.ready&&next.ep.id===preview.dataset.preview&&window.JourneyLinks?.serial(next);
+      if(target){
+        const prepare=el("button","secondary km-serial-prepare");
+        prepare.textContent=target.name+" ›";prepare.onclick=target.go;preview.append(prepare);
+      }
+    }
     const ser = panel.querySelector("button.km-serial");
+    if (_kmSpot==="rg_clock" && open && window.GrandClock) {
+      const card=ser||preview;
+      if(card)card.before(GrandClock.mount());
+      else panel.querySelector(".km-shoot-btn")?.before(GrandClock.mount());
+    }
+    if((ser||preview)&&typeof kikoMountFrames==="function")kikoMountFrames(ser||preview,kikoSerialNext());
     if (ser) ser.onclick = () => { if (typeof _kikoWriteAndOpen === "function") _kikoWriteAndOpen(ser.getAttribute("data-serial")); };
     const go = panel.querySelector(".km-go");
-    if (go) go.onclick = () => { const fn = window[go.getAttribute("data-portal")]; if (typeof fn === "function") fn(); };
+    if (go) go.onclick = () => _kmUsePortal(_kmSpot);
     const ph = panel.querySelector(".km-photo");
     if (ph) ph.onclick = () => _kmOpenPhoto(ph.getAttribute("data-photo"), "photo");
     const gm = panel.querySelector(".km-gourmet");
     if (gm) gm.onclick = () => _kmOpenPhoto(gm.getAttribute("data-gourmet"), "gourmet");
     const sh = panel.querySelector(".km-shoot-btn");
     if (sh) sh.onclick = () => _kmStartShoot(sh.getAttribute("data-shoot"));
+    const kept = panel.querySelector(".km-open-shot");
+    if (kept) kept.onclick = () => _kmOpenPhoto(kept.dataset.kept, "photo", true);
+    window.SumikaMap?.atSpot(panel,_kmSpot,sh?.closest(".km-roll") || sh);
     // ★T3 竜の気配→スカウトへ（場所は state.ui.scoutFrom 経由で渡し、renderScout がそのカードを印つきで目立たせる）
     const sc = panel.querySelector(".km-scout-hint");
     if (sc) sc.onclick = () => { try { state.ui.scoutFrom = sc.getAttribute("data-scout"); } catch (e) {} if (typeof renderScout === "function") renderScout(); };
-    // ★N5: ここで食べる＝その場実食（初実食はミミの実食コメントVN）。クイズ品はごはん画面へ。
+    // 注文前に店のおごり、価格、所持金、回復量を見て選べる。味当ても同じ場所に戻る。
     panel.querySelectorAll(".km-eat[data-meal]").forEach(function (b) {
       b.onclick = function () {
         const mid = b.getAttribute("data-meal");
         const m = (typeof MEALS !== "undefined") && MEALS.find(function (x) { return x.id === mid; });
         if (!m) return;
-        // ★名物あては、その料理を開いた状態でごはん画面へ。
-        //   これまで renderMeals() を呼ぶだけで、押した名物とは無関係の
-        //   一覧が出ていた（どれを押しても同じ＝押した意味が無い）。
-        //   その料理が属する段のタブに合わせてから、詳細を開く。
-        if (m.quiz) {
-          if (typeof renderMeals === "function") {
-            if (typeof _mealTab !== "undefined" && m.tier) _mealTab = m.tier;
-            renderMeals();
-          }
-          if (typeof showMealDetail === "function") showMealDetail(m);
-          return;
-        }
-        const first = !((typeof mealEaten === "function") && mealEaten(mid));
-        if (typeof eatMeal === "function") eatMeal(mid);   // hungerラップ経由（課金/満腹/おごり）
-        // 実食が成立した初回だけ、ミミのコメントを一言（満腹/金欠で不成立なら eaten 不変＝出ない）
-        if (first && (typeof mealEaten === "function") && mealEaten(mid) && window.Dialogue && Dialogue.play && m.react) {
-          Dialogue.play([{ s: "mimi", t: m.react, e: "happy" }]);
-        }
-        _kmRenderPanel();
+        if (typeof showMealDetail === "function") showMealDetail(m, { fromSpot:_kmSpot });
       };
     });
     return;
@@ -1350,17 +1625,28 @@ function _kmRenderPanel() {
         (_apr.total > 0
           ? `<small class="km-area-prog${_acomp ? " comp" : ""}">${_acomp ? kmGi("trophy") + " 制覇の証" : kmGi("camera") + " " + _apr.got + "/" + _apr.total}</small>`
           : `<small>タップでスポットへ</small>`) +
-        `</div><div class="km-chips">`;
+        `</div><div class="km-chips km-places-list">`;
       const _seenMap = ((state.player || {}).kurashi || {}).spotsSeen || {};
       let _serialSpot = null; try { const _sn2 = (typeof kikoSerialNext === "function") && kikoSerialNext(); if (_sn2 && !_sn2.ep.direct) _serialSpot = _sn2.ep.spot; } catch (e) {}
-      area.spots.forEach(id => {
+      const nearby = area.spots.filter(id=>!KONRON_SPOTS[id]?.region);
+      const away = area.spots.filter(id=>KONRON_SPOTS[id]?.region);
+      let other=false;
+      nearby.concat(away).forEach(id => {
         const s = KONRON_SPOTS[id]; if (!s) return;
         if (!_kmHiddenOk(id)) return;   // ★T3 隠しスポット＝条件を満たすまで存在ごと見せない
         const c = KM_CATS[s.cat] || KM_CATS.port;
         const open = _kmSpotOpen(s);
         const _stamped = open && s.photo && _seenMap[id];
+        if (s.region&&!other) {
+          body+='<div class="km-outside">'+kmGi("flag")+' 島各地の走路</div>';
+          other=true;
+        }
+        const activity=_kmSpotActivity(id,s,open);
+        const tag=id===_serialSpot?"取材先":_stamped?kmGi("camera"):"";
         body += `<button class="km-chip${open ? "" : " km-chip--locked"}${_stamped ? " km-chip--seen" : ""}" data-spot="${id}" style="--cc:${c.color}">` +
-          `<span class="km-chip-ic">${open ? kmGi(c.ic) : kmGi("lock")}</span>${s.name}${_stamped ? `<span class="km-chip-st">${kmGi("camera")}</span>` : ""}${id === _serialSpot ? `<span class="km-chip-pen">取材先</span>` : ""}</button>`;
+          ((open&&s.photo)?'<img src="'+s.photo+'" alt="" loading="lazy">':'<span class="km-chip-ic">'+kmGi(open?c.ic:"lock")+'</span>')+
+          '<span class="km-place-summary"><b>'+s.name+'</b><small>'+activity+'</small></span>'+
+          (tag?'<span class="km-chip-st">'+tag+'</span>':'')+'</button>';
       });
       body += `</div>`;
       panel.innerHTML = body;
@@ -1373,5 +1659,5 @@ function _kmRenderPanel() {
   }
 
   // ③ 既定
-  panel.innerHTML = `<div class="km-hint">${kmGi("pin")} エリアのピンをタップすると、その地区のスポットと施設が見られます。</div>`;
+  panel.innerHTML = '<div class="km-hint">'+kmGi("pin")+" 行きたい地区を選ぶ</div>";
 }

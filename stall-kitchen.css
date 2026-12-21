@@ -1,0 +1,158 @@
+/* 縁日の屋台。縦長の原画の奥が客席、手前がカウンター。 */
+.yp-shop {
+  --ink:#2b150d;--paper:#ffefd1;--accent:#ffdc88;
+  --slab:min(90cqw,calc(62dvh - 56px),390px);
+  container-type:inline-size;
+  color:var(--paper);background:#27150f;
+  width:min(470px,100vw);max-width:100vw;
+  height:100dvh;max-height:100dvh;
+  margin:auto;padding:0;border:0;box-sizing:border-box;
+  overflow:hidden auto;overscroll-behavior:contain;
+  isolation:isolate;box-shadow:0 20px 64px #0007;
+  font-family:inherit;line-height:1.45;
+}
+.yp-shop[open]{display:block}
+.yp-shop::backdrop{background:#0a121bee;backdrop-filter:blur(4px)}
+.yp-shop *,.yp-visit,.yp-boat{box-sizing:border-box}
+.yp-shop [hidden]{display:none!important}
+.yp-shop button,.yp-visit{color:inherit;letter-spacing:0;font:inherit;border:0;background:none;border-radius:0;padding:0;cursor:pointer;box-shadow:none;outline-offset:2px;touch-action:manipulation}
+.yp-shop :is(button,.yp-top button):focus-visible,.yp-visit:focus-visible{outline:3px solid #fff;z-index:20}
+.yp-frame{display:flex;flex-direction:column;min-height:100%;position:relative}
+.yp-window{position:relative;height:clamp(136px,min(35dvh,73cqw,100dvh - var(--slab) - 162px - env(safe-area-inset-bottom)),320px);overflow:hidden}
+.yp-window>img{position:absolute;left:0;bottom:0;transform:translateY(50%);width:100%;height:auto;pointer-events:none}
+.yp-window:after{content:"";position:absolute;inset:0;background:linear-gradient(#20060099,transparent 36%,transparent 89%,#4514088a);pointer-events:none}
+.yp-top{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:max(env(safe-area-inset-top),9px) 11px 3px}
+.yp-title{font:bold clamp(15px,4.4cqw,21px)/1.3 "Yu Mincho","Hiragino Mincho ProN",serif;flex:1;text-shadow:1px 1px 3px #250800,0 0 6px #2b0801;text-align:center;color:#fff9e5}
+.yp-shop .yp-top button{min-height:38px;padding:4px 11px;color:var(--paper);background:#281408e0;border:1px solid #ffd48090;border-radius:19px;font:700 13px/1 system-ui;box-shadow:0 1px 8px #3515004d}
+.yp-shop .yp-top .yp-help{width:38px;padding:0}
+.yp-shop .yp-top .yp-slow[aria-pressed=true]{background:#f3cf8b;color:#4a2208}
+.yp-work{
+  position:relative;display:flex;flex-direction:column;flex:1;align-items:center;justify-content:space-evenly;gap:7px;
+  padding:0 8px max(env(safe-area-inset-bottom),11px);
+  background:linear-gradient(#21060012,#2c0c0175 66%,#210e08 95%),url(images/konron/spots/ennichi_counter.webp) center bottom/100% 200% no-repeat;
+}
+.yp-order{width:min(98%,405px);display:flex;justify-content:center;gap:9px;position:relative;z-index:1;margin-top:-16px}
+.yp-ticket{display:flex;flex:1;align-items:center;justify-content:center;gap:4px;padding:7px 5px;border-radius:4px 4px 12px 12px;box-shadow:0 4px 9px #37170480,inset 0 0 0 2px #ffffeb87,inset 0 -4px #ad4e1519;background:linear-gradient(148deg,#ffefc6,#ffe4b9 35%,#ecc58e);color:#4e2113;font:bold min(3.5cqw,15px)/1.3 "Yu Mincho",serif}
+.yp-ticket+.yp-ticket{color:#792315}
+.yp-ticket strong{font-weight:900;white-space:nowrap}
+.yp-ticket .yp-ball{width:min(9cqw,36px);border-radius:50%;box-shadow:0 1px 3px #571c01ad}
+.yp-ticket:nth-child(2) .yp-ball{rotate:32deg}
+.yp-ticket:has(i:nth-child(5)){display:grid;grid-template-columns:repeat(4,1fr);place-items:center;gap:2px}
+.yp-ticket:has(i:nth-child(5)) strong{grid-column:1/-1}
+.yp-ticket:has(i:nth-child(5)) .yp-ball{width:min(7.5cqw,32px)}
+.yp-ticket .yp-empty{filter:sepia(.8);opacity:.28;box-shadow:0 0 0 1px #4b1e00}
+.yp-ball{display:block;aspect-ratio:1;pointer-events:none;background-image:url(images/meals/takoyaki_pan.webp);background-size:300% 300%;background-position:0 0}
+.yp-ball[data-pic="1"]{background-position:50% 0}
+.yp-ball[data-pic="2"]{background-position:100% 0}
+.yp-ball[data-pic="3"]{background-position:0 50%}
+.yp-ball[data-pic="4"]{background-position:50% 50%}
+.yp-ball[data-pic="5"]{background-position:100% 50%}
+.yp-ball[data-pic="6"]{background-position:0 100%}
+.yp-ball[data-pic="7"]{background-position:50% 100%}
+.yp-ball[data-pic="8"]{background-position:100% 100%}
+.yp-grid{width:var(--slab);aspect-ratio:1;position:relative;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  background:#0d0907;padding:7px;border-radius:12px;border:3px solid #413a31;
+  box-shadow:inset 0 1px 2px #ebbb81,0 3px #161311,0 8px 11px #180500ba,0 11px 2px #942e08,0 10px 13px #ed5916}
+.yp-grid,.yp-finish,.yp-shop .yp-hole,.yp-shop .yp-piece{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+.yp-shop .yp-hole{display:grid;place-items:center;position:relative;perspective:450px;isolation:isolate}
+.yp-hole .yp-ball{width:100%;border-radius:5%;background-color:var(--ink);filter:brightness(1.04)}
+.yp-hole:nth-child(2n) .yp-ball[data-pic="0"]{transform:rotate(180deg)}
+.yp-hole[data-op="set"] .yp-ball{filter:brightness(1.2) saturate(.72)}
+.yp-hole[data-op="crisp"] .yp-ball{filter:brightness(.94) saturate(1.07)}
+.yp-hole[data-op="clear"] .yp-ball{filter:brightness(.69) saturate(.69)}
+.yp-hole small{display:block;position:absolute;bottom:6%;background:#2a140ce0;border:1px solid #fff7;border-radius:13px;padding:1px 7px;font:bold clamp(11px,3.25cqw,14px)/1.55 system-ui;color:#fff2d3;pointer-events:none;box-shadow:0 2px 3px #33100155}
+.yp-hole small:empty{display:none}
+.yp-hole[data-op="flip"] small{background:#fff4c8;color:#642608;border-color:#fcce87}
+.yp-hole[data-op="clear"] small{color:#ffb68c}
+.yp-hole:after{content:"";position:absolute;pointer-events:none;inset:2%;border-radius:50%}
+.yp-hole[data-op="flip"]:after{box-shadow:inset 0 0 0 2px #ffe990,inset 0 0 12px #fff4bf99}
+.yp-hole.yp-smoke:before{content:"";position:absolute;top:-14%;inset-inline:33%;height:78%;border-radius:50%;background:linear-gradient(#392115ae,#8178727a);filter:blur(5px);z-index:2;pointer-events:none}
+.yp-hole.yp-smoke:after{box-shadow:inset 0 0 0 3px #ff5945,inset 0 0 13px #db400d}
+.yp-shop .yp-held:after,.yp-shop .yp-target:after{box-shadow:inset 0 0 0 3px #b6ffee}
+.yp-shop .yp-held .yp-ball{transform:scale(.93)}
+.yp-hint{width:min(96%,401px);text-align:center;padding:5px 4px;border-radius:9px;color:#fff3d7;text-shadow:0 1px 5px #180a05;font-size:clamp(12px,3.5cqw,15px);font-weight:bold;background:#361806ba;line-height:1.5}
+.yp-prize{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px}
+.yp-prize img{width:53px;height:37px;border:1px solid #ffdf9e7a;border-radius:7px;object-fit:cover}
+.yp-prize span{display:grid;line-height:1.45}.yp-prize small{color:#f3d5ac}
+.yp-wall{position:absolute;inset:0;overflow:auto;background:#1e0d06da;z-index:4;display:grid;place-items:center;padding:12px}
+.yp-list{width:min(340px,100%);background:var(--paper);color:var(--ink);border-radius:15px;padding:18px 15px;box-shadow:0 5px 18px #0005}
+.yp-list>b{display:block;padding-bottom:12px;text-align:center}
+.yp-example{display:flex;align-items:center;gap:9px;padding:6px 0;border-top:1px solid #b0855c55;line-height:1.5;font-size:13px}
+.yp-example i{height:46px;border-radius:50%}
+.yp-list p{font-size:13px;line-height:1.7}
+.yp-shop :is(.yp-resume,.yp-buttons button){border-radius:12px;min-height:46px;padding:9px 12px;width:100%;font-weight:800;font-size:15px;color:#46210b;background:linear-gradient(#ffe7a9,#edb353);box-shadow:0 3px 0 #985723,0 6px 14px #23090047}
+.yp-shop .yp-resume{background:#572818;color:var(--paper)}
+.yp-shop .yp-buttons{display:flex;gap:10px;width:min(95%,358px)}
+.yp-shop .yp-buttons button.yp-again{color:var(--paper);background:#36251ded;font-size:14px;border:1px solid #f4cc87;box-shadow:none}
+.yp-shop button:not(.yp-hole):active{transform:translateY(1px);filter:brightness(1.12)}
+.yp-flavors{display:flex;gap:6px;width:min(100%,375px)}
+.yp-shop .yp-choose{display:flex;align-items:center;justify-content:center;gap:3px;border-radius:25px;flex:1;min-height:45px;padding:6px 1px;background:#230e09d9;font-size:clamp(12px,3.3cqw,15px);font-weight:bold;box-shadow:0 2px 9px #220c0088}
+.yp-choose[aria-pressed="true"]{background:var(--paper);color:var(--ink);outline:2px solid #ee9614}
+.yp-choose i{width:min(30px,8cqw);border-radius:50%}
+.yp-finish,.yp-boat{display:grid;gap:1px;background:repeating-linear-gradient(2deg,#f6ce96 0,#f9dca5 3px,#f3ce97 5px,#ffe5ac 7px);padding:4% 8%;border-radius:20% 20% 27% 27% / 12% 12% 72% 72%;border-bottom:7px solid #db9d56;box-shadow:0 8px 12px #271002a8,inset 0 0 12px #703e1788,inset 0 0 0 2px #fff3c2}
+.yp-finish{width:min(63cqw,31dvh,255px);grid-template-columns:repeat(2,1fr);transform:rotate(-3deg)}
+.yp-finish[data-count="8"]{grid-template-columns:repeat(4,1fr);width:min(94cqw,57dvh,400px)}
+.yp-finish .yp-ball,.yp-boat .yp-ball{width:100%;border-radius:50%;box-shadow:0 2px 8px #452207b8;scale:1.06}
+.yp-piece:nth-child(even) i,.yp-boat i:nth-child(even){rotate:56deg}
+.yp-piece:nth-child(3n) i,.yp-boat i:nth-child(3n){rotate:-82deg}
+.yp-boat{grid-template-columns:repeat(4,1fr)}
+.yp-frame[data-phase="served"] .yp-window{height:max(11dvh,80px)}
+.yp-frame[data-phase="served"] .yp-window>img{transform:translateY(83%)}
+.yp-print{position:relative;max-width:min(96%,390px);width:47dvh;background:#fff5dd;padding:8px;transform:rotate(-2deg);box-shadow:0 6px 18px #210b038a}
+.yp-print>img{display:block;width:100%;aspect-ratio:1;object-fit:cover;object-position:50% 39%}
+.yp-print .yp-boat{position:absolute;bottom:16%;left:16%;width:68%;transform:rotate(5deg)}
+.yp-print>strong{display:block;padding:8px 0 3px;color:#522a17;text-align:center;font-family:serif}
+.yp-tip,.yp-reply,.yp-sent{color:#fff2dd;letter-spacing:.01em;font-size:clamp(13px,3.7cqw,16px);font-weight:bold;text-shadow:0 1px 6px #130904;margin:0;text-align:center;text-wrap:balance}
+.yp-sent{color:#ffe5a2}
+button.yp-visit{width:100%;display:flex;align-items:center;justify-content:space-between;gap:4px;border:1px solid #f7dca990;border-radius:11px;text-align:left;padding:12px;min-height:72px;background:linear-gradient(100deg,#1f0c03e8,transparent 65%,#210e0799),url(images/konron/spots/ennichi_counter.webp) center 30%/cover;color:#fff4db;box-shadow:inset 0 -9px 18px #1b0b0761;text-shadow:0 1px 4px #190803;margin:9px 0}
+.yp-visit strong{font:800 16px/1.5 "Yu Mincho",serif}.yp-visit small{background:#261000cb;padding:5px 9px;border-radius:16px;font-size:12px;color:#ffdd99}
+@media(prefers-reduced-motion:no-preference){
+.yp-hole[data-op="flip"] small{animation:yp-bob .86s infinite alternate ease-in-out}
+.yp-hole.yp-smoke:before{animation:yp-rise .85s infinite both ease-out}
+.yp-frame[data-phase="dress"] .yp-finish,.yp-print{animation:yp-serve .36s ease-out}
+@keyframes yp-bob{to{transform:translateY(-7px)}}
+@keyframes yp-rise{from{opacity:.5;transform:translateY(7px)}to{opacity:0;transform:translateY(-28px) translateX(10px)}}
+@keyframes yp-serve{from{opacity:.6;translate:0 30px}to{opacity:1;translate:0 0}}
+}
+@media(max-height:700px){
+.yp-window{height:25dvh}
+.yp-work{gap:5px;padding-bottom:6px}
+.yp-shop .yp-top button{min-height:34px;padding:5px 8px}
+.yp-order{margin-top:-3px}
+.yp-grid{padding:4px}
+.yp-shop .yp-top .yp-help{width:34px}
+.yp-shop .yp-hint{padding:3px}
+}
+@media(max-height:600px){
+.yp-shop{--slab:min(84cqw,46dvh)}
+.yp-ticket{padding:4px}
+.yp-work{gap:4px}
+.yp-shop .yp-top{padding-top:4px}
+}
+
+.dp-tasting .dp-alt{display:block;font-size:12px;text-align:center;margin:5px 2px;color:#f4d7a6}
+.dp-tasting .dp-cook{width:100%;display:block;margin:8px auto 0;padding:9px 4px;background:linear-gradient(90deg,#210d04ef,#20080399),url(images/konron/spots/ennichi_counter.webp) 50% 31%/cover;border-radius:10px;border:1px solid #c99a68b3;font-size:clamp(12px,3.4vw,14px);font-weight:bold;color:#fff6e1;cursor:pointer;text-shadow:0 1px 3px #1c0e08}
+.dp-cook small{display:block;font-size:11.5px;color:#ffe7b9;margin-top:3px}
+.dp-tasting .dp-only{padding:14px 4px;border:1px solid #fdd488}
+
+/* 舟に盛った玉だけ外周の鉄を外す。タップする鉄板には熱の輪郭を残す。 */
+:is(.yp-finish,.yp-boat,.yp-example,.yp-ticket,.yp-choose) .yp-ball[data-pic="4"]{background-size:376% 376%;background-position:49.7% 47.8%}
+:is(.yp-finish,.yp-boat,.yp-example,.yp-ticket,.yp-choose) .yp-ball[data-pic="5"]{background-size:374% 374%;background-position:94.4% 47.5%}
+:is(.yp-finish,.yp-boat,.yp-example,.yp-ticket,.yp-choose) .yp-ball[data-pic="7"]{background-size:375% 375%;background-position:50.6% 92%}
+:is(.yp-finish,.yp-boat,.yp-example,.yp-ticket,.yp-choose) .yp-ball[data-pic="8"]{background-size:364% 364%;background-position:95.7% 93%}
+:is(.yp-finish,.yp-boat) .yp-ball{box-shadow:inset -5px -5px 12px #390d008f,inset 3px 4px 9px #ffda724a,0 3px 7px #481d05cd}
+.yp-share,.yp-shop button.yp-share{display:flex;flex-wrap:nowrap;width:100%;align-items:center;justify-content:center;gap:10px;min-height:42px;border-radius:11px;background:#3a261ce0;border:1px solid #ffd57b79;color:#fff5db;font-size:13px;font-weight:700;cursor:pointer}
+.yp-shop button.yp-share{width:min(95%,358px)}
+.yp-share .yp-boat{width:86px;padding:4px 7px;border-bottom-width:3px}
+.yp-shop .ig-compose button.navpop-go,.yp-shop .ig-compose button.navpop-cancel{font:700 14px/1.3 system-ui;color:#46210b;background:linear-gradient(#ffeba9,#eaba63);padding:10px;border-radius:10px;min-height:43px}
+.yp-shop .ig-compose button.navpop-cancel{background:#273944;color:white}
+[data-yatai]{position:relative;background-position:50% 39%!important;background-size:cover!important;isolation:isolate}
+.ig-cp-prev[data-yatai],.ig-post-imgwrap[data-yatai]{aspect-ratio:1!important}
+.ig-post-imgwrap[data-yatai] .ig-post-img{object-position:50% 39%;object-fit:cover;height:100%;width:100%}
+[data-yatai]>.yp-boat{position:absolute;left:16%;bottom:6%;width:68%;pointer-events:none;transform:rotate(4deg);padding:3% 6%;z-index:1}
+.ig-cell .yp-boat,.ig-cp-thumb .yp-boat{border-bottom-width:2px}
+.ig-cell .yp-ball,.ig-cp-thumb .yp-ball{box-shadow:0 1px 1px #481d0599}
+@media(prefers-reduced-motion:no-preference){
+.yp-hole .yp-first{animation:yp-turn 2.4s infinite ease-in-out}
+@keyframes yp-turn{0%,70%,100%{transform:none}80%{transform:rotate(22deg) scale(.93)}90%{transform:rotate(-11deg) scale(.96)}}
+}

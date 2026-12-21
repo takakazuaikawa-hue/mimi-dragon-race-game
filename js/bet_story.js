@@ -47,6 +47,12 @@ function raceSplitRanks(c, id) {
 function _bsPickMine(c, hit) {
   const sel = (c.bet && c.bet.selections) || [];
   const ordered = c.raceResult.entries;
+  // ワイドのもう一頭を自分で決めたなら、その走りを手帖と区間リプレイの主役にする。
+  const taught = c._celestiaRevealed || c.oddsResult?.oddsData?.find(o => o._celestia)?.dragonId;
+  if (c.bet?.type === "wide" && taught && sel.includes(taught)) {
+    const own = ordered.findIndex(e => e.dragon.id !== taught && sel.includes(e.dragon.id));
+    if (own >= 0) return own;
+  }
   const idx = sel.map(id => ordered.findIndex(e => e.dragon.id === id)).filter(i => i >= 0);
   if (!idx.length) return -1;
   return hit ? Math.min.apply(null, idx) : Math.max.apply(null, idx);
@@ -97,9 +103,9 @@ function appendRaceStudyPreview(host, race) {
   if (!choice) return false;
   const { origin, target, phase, dragon, reference, runner } = choice;
   const box = el("section", "bd-lesson race-study-preview");
-  box.appendChild(el("b", "", raceStudyName(dragon) + "を「" + raceStudyTerrain(target, phase) + "」で見る"));
-  const link = dragon === reference ? "同じ竜が出走。" : "前走の" + raceStudyName(reference) + "と同じ「" + STYLE_LABEL[reference.style] + "」の竜。";
-  box.appendChild(el("p", "", link + " 前走は「" + raceStudyTerrain(origin, phase) + "」。" + raceStudyPositions(runner, phase) + "を、今日の走りと見比べよう。券で選ぶ竜は自由。"));
+  box.appendChild(el("b", "", raceStudyName(dragon) + "　今度は「" + raceStudyTerrain(target, phase) + "」"));
+  const link = dragon === reference ? "" : raceStudyName(reference) + "と同じ「" + STYLE_LABEL[reference.style] + "」。";
+  box.appendChild(el("p", "", link + " 前走「" + raceStudyTerrain(origin, phase) + "」は " + raceStudyPositions(runner, phase)));
   host.appendChild(box);
   return true;
 }
@@ -109,7 +115,7 @@ function raceStudyPositions(split, phase) {
   if (phase === "mid") return "序盤" + split.early + "位 → 中盤" + split.mid + "位、最終" + split.final + "着";
   return (phase === "early" ? "序盤" + split.early : "中盤" + split.mid) + "位 → " + split.final + "着";
 }
-function raceStudyName(dragon) { return dragon.id === "poro" && !poroFound() ? "泣き虫の竜" : dragon.name; }
+function raceStudyName(dragon) { return dragon.id === "poro" && !poroFound() ? (typeof PORO_UNNAMED !== "undefined" ? PORO_UNNAMED : "ちび紫竜") : dragon.name; }
 
 function appendRaceStudyResult(host, current) {
   const comparison = current.raceStudy;
@@ -119,8 +125,18 @@ function appendRaceStudyResult(host, current) {
   if (!after && !choices.length) return;
   const box = el("section", "race-study-result");
   if (after && comparison.target.id === current.race.id) {
-    box.appendChild(el("h3", "", "同じ脚質、違うコースでの走り"));
-    box.appendChild(el("p", "", "前走の" + raceStudyName(comparison.reference) + "は" + raceStudyPositions(comparison.runner, comparison.phase) + "。今回の" + raceStudyName(comparison.dragon) + "は" + raceStudyPositions(after, comparison.phase) + "。"));
+    box.appendChild(el("h3", "", comparison.reference===comparison.dragon ?
+      raceStudyName(comparison.dragon)+"　前の一戦と見比べる" : "同じ脚質、違うコースでの走り"));
+    const lineup=el("div","jl-before-now");
+    for(const [place,who,terrain,trace] of [
+      ["前走",comparison.reference,comparison.origin,comparison.runner],
+      ["今回",comparison.dragon,comparison.target,after]
+    ]) {
+      const cell=el("div","");
+      cell.append(el("small","",place+"　"+raceStudyTerrain(terrain,comparison.phase)),el("b","",raceStudyName(who)),el("span","",raceStudyPositions(trace,comparison.phase)));
+      lineup.append(cell);
+    }
+    box.append(lineup);
   }
   if (choices.length) {
     const details = el("details", "");
@@ -128,8 +144,8 @@ function appendRaceStudyResult(host, current) {
     details.appendChild(el("summary", "", "次の一戦で、どの走りを見比べる？"));
     choices.forEach(({ target, phase, dragon, reference, runner }) => {
       const from = runner.role === "winner" ? "勝った" : "券で選んだ";
-      const label = from + raceStudyName(reference) + (dragon === reference ? "を再び見る" : "と同じ脚質の" + raceStudyName(dragon) + "を見る");
-      const button = el("button", "secondary", label + " · " + raceStudyTerrain(target, phase));
+      const label = from + raceStudyName(reference) + (dragon === reference ? "" : "と同じ脚質の" + raceStudyName(dragon));
+      const button = el("button", "secondary", label + "　「" + raceStudyTerrain(target, phase) + "」の出走表へ　›");
       button.onclick = () => {
         if (state.current !== current || state.player.lastRaceStudy !== record) return;
         state.ui.raceStudy = { raceId: target.id, dragonId: dragon.id, count: record.count };
@@ -226,25 +242,57 @@ function _bsBuild(c) {
   // 返事の中では呼び名（「赤翼竜ルベル」→「ルベル」。実況・順位表と同じ切り方）。
   const short = (String(d.name).match(/竜(.+)$/) || [])[1] || d.name;
   return {
-    hit, name: short, fullName: d.name, rank, need, a, b, f, key, move,
+    hit, id:d.id, name: short, fullName: d.name, rank, need, a, b, f, key, move,
     sec: secs[key].name, stat: secs[key].stat, shine, shineKey,
     style, pace, pop: od.popularityRank || 0, collapse: !!my.collapse
   };
 }
 
 // 理由（kan/data/tell/value）への返事を1〜2文で。読めなければ null。
+// 出走表で気になった場所、またはミズと丸をつけたときの区間。
+// 印は観戦用。払戻・記帳・着順の判定には使わない。
+function betWatchPhase(c, id) {
+  if (!id || !c?.race || c._celestiaRevealed === id) return -1;
+  const view = c.watchSection;
+  if (view?.race === c.race && (view.id === id || view.other === id) && [0,1,2].includes(view.index)) return view.index;
+  const sheet = c.mizuSheet;
+  return sheet?.raceId === c.race.id && sheet.selected === id
+    ? ["early","mid","late"].indexOf(sheet.tested?.phase) : -1;
+}
+
+function betWatchLine(c, s, j) {
+  const phase = ["early","mid","late"][j];
+  const terrain = getSection(phase, c.race[phase])?.label || BS_SEG_JP[j];
+  const place = [s.a,s.b,s.f];
+  const end = j === 2 ? s.f + "着" : _bsPos(place[j]);
+  const head = s.name + "、" + terrain + "で";
+  if (j === 0) return head + (s.a === 1 ? "先頭に立った！" : end + "につけた。");
+  const gain = place[j-1] - place[j];
+  if (gain > 0) return head + _bsPos(place[j-1]) + "から" + end + "へ。" + gain + "頭抜き！";
+  if (gain < 0) return head + _bsPos(place[j-1]) + "から" + end + "まで後退。";
+  return head + _bsPos(place[j-1]) + "を守った" + (j === 2 ? "ままゴール！" : "。");
+}
+
 function reasonReplyLine(c, key) {
   const known = c?._celestiaRevealed || c?.oddsResult?.oddsData?.find(o => o._celestia)?.dragonId;
   if (known && c?.betResult && c.bet?.selections?.includes(known)) {
-    if (c.bet.type === "wide") return c.betResult.hit
-      ? "一着の予言を聞いて組んだワイドが的中。もう一頭に選んだ竜も、三着以内へ届いた。"
-      : "一着は予言で確かめたが、選んだ組合せは届かなかった。もう一頭の走りを振り返ろう。";
-    return c.betResult.hit
-      ? "一着の予言を聞いて選んだ札が的中。教わった答えと払戻を、今回の記録に残そう。"
-      : "一着の予言を聞いて選んだ札。結果と払戻を、この券の記録で確かめよう。";
+    if (c.bet.type === "wide") {
+      const own = c.race && betStoryOf(c);
+      if (own && own.id !== known) {
+        const j = betWatchPhase(c, own.id);
+        return "一着は予言どおり。自分で選んだ" + betWatchLine(c, own, j >= 0 ? j : own.key);
+      }
+      return c.betResult.hit ? "一着は予言どおり。自分で選んだもう一頭も三着以内に入った。" : "一着は予言どおり。もう一頭は三着に届かなかった。";
+    }
+    if (!c.betResult.hit) return "一着の予言を聞いて選んだ券。払戻を確かめよう。";
+    return c.betResult.profit === 0
+      ? "予言どおりに的中。１コイン未満は切り捨てで、戻ったのは賭けた分だけ。"
+      : "予言どおりに的中。教わった一着を記録した。";
   }
   const s = betStoryOf(c);
   if (!s) return null;
+  const observed = betWatchPhase(c, s.id);
+  if (observed >= 0) return betWatchLine(c, s, observed);
   const core = `${s.sec}で${s.move}`;
   const popTxt = s.pop ? `${s.pop}番人気の` : "";
   if (key === "kan") {
@@ -255,13 +303,12 @@ function reasonReplyLine(c, key) {
   }
   if (key === "data") {
     const q = s.stat ? `〈${s.stat}〉が問われる` : "";
-    return s.hit ? `数字どおり。${q}${s.sec}で、${s.name}が${s.move}。`
-                 : `数字は裏目。${q}${s.sec}で、${s.name}は${s.move}。`;
+    return `${q}${s.sec}で、${s.name}が${s.move}。`;
   }
   if (key === "tell") {
     const who = (s.style ? s.style + "の" : "") + s.name;
     return s.hit ? `展開を読み切った。${s.pace ? s.pace + "ペースのなか、" : ""}${who}が${core}。`
-                 : `展開が違った。${s.pace ? s.pace + "ペースで、" : ""}${who}は${core}。`;
+                 : `${s.pace ? s.pace + "ペースで、" : ""}${who}は${core}。`;
   }
   if (key === "value") {
     return s.hit ? `${s.pop >= 3 ? "うまみを拾った。" : "狙いどおり。"}${popTxt}${s.name}が${core}。`
@@ -275,7 +322,8 @@ function reasonReplyLine(c, key) {
 function betStoryTraceHtml(c, reasonKey) {
   const s = betStoryOf(c);
   if (!s) return "";
-  const k = (reasonKey === "kan" && !s.hit) ? s.shineKey : s.key;
+  const j = betWatchPhase(c, s.id);
+  const k = j >= 0 ? j : (reasonKey === "kan" && !s.hit) ? s.shineKey : s.key;
   // 区間の地形名を添える＝予想画面のコースの図と同じ名前で「その区間でどう動いたか」が読める（2026-11-26・表示のみ）
   const _sec = i => { try { const ph = ["early", "mid", "late"][i]; const s2 = (typeof getSection === "function" && c.race) ? getSection(ph, c.race[ph]) : null; return s2 && s2.label ? `<small class="rsr-sec">${s2.label}</small>` : ""; } catch (e) { return ""; } };
   const cell = (i, lb, v) => `<span class="rsr-tr${k === i ? " key" : ""}">${lb} <b>${v}</b>${_sec(i)}</span>`;
@@ -294,6 +342,8 @@ function missReasonLine(c) {
     const need = c.bet.type === "win" ? 1 : 3;          // 何着以内が必要だったか
     const my = ordered[myIdx], nm = my.dragon.name, rank = myIdx + 1, gap = rank - need;
     if (gap <= 0) return "";
+    if (c.bet.type === "win" && rank <= 3)
+      return nm + "は" + rank + "着。単勝はあと" + gap + "頭。複勝なら３着以内で的中。";
     //   失速（collapse）はここでは言わない＝上の返事が「脚が止まり」と区間つきで言う（二重にしない）。
     if (gap === 1) return `${nm} は${rank}着。あと1頭ぶん、届かなかった。`;
     if (gap === 2) return `${nm} は${rank}着。惜しいところまでは来ていた。`;

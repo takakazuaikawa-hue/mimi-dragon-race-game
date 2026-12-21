@@ -49,31 +49,118 @@
   function travel(id,close){
     if(!active()||!launchable(id))return;
     const spot=A.sites[id].spot;
-    if(!kmGotoSpot(spot,{mail:id,deferGift:true}))return;
+    const mailAction=A.read(state.player,id)||locked(state.player)?'紙飛行機を構える':'招待状を構える';
+    if(!kmGotoSpot(spot,{mail:id,mailAction,deferGift:true}))return;
+    root.ShinganJournalUI?.focusScout?.(state.player,id);
     close?.();
   }
   function route(host,id,close){
     if(!active()||!launchable(id))return;
     const s=A.sites[id];
-    const b=button(host,'am-route',s.name+'へ　›',()=>travel(id,close));
+    const hit=A.read(state.player,id);
+    const text=locked(state.player)||hit?.pair?'で紙飛行機を飛ばす':hit?'で竜と並走に挑戦':'に招待状を届ける';
+    const b=button(host,'am-route',s.name+text+'　›',()=>travel(id,close));
     b.dataset.mail=id;return b;
+  }
+  function offer(host,id){
+    if(!active()||locked(state.player)||!launchable(id)||A.read(state.player,id))return;
+    const b=button(host,'am-offer','',()=>travel(id));
+    b.dataset.mail=id;
+    const sheet=mk('canvas');sheet.width=104;sheet.height=82;sheet.setAttribute('aria-hidden','true');
+    V.plane(sheet.getContext('2d'),51,41,-.42,1,.91);
+    b.append(sheet,mk('span','',A.sites[id].person+'を招待する'),mk('span','','›'));
+  }
+  function meetButton(host,p,id,close,cls='am-main'){
+    if(locked(p)||id==='poro'||!stalkReportTarget(id))return;
+    const join=button(host,cls,commentaryName(id)+'に会う',()=>{
+      if(state.player!==p||!stalkReportTarget(id))return;
+      // 島の現地でスカウトを始めた時は、取材の地図と島の地図を取り違えない。
+      // 招待状の一覧からは別の竜も選べるので、相手の所在地でなく実際の出発点を覚える。
+      const from=state.ui.screen==='konron_map'&&typeof _kmSpot==='string'&&
+        typeof kmTourHere==='function'&&kmTourHere()===_kmSpot?_kmSpot:null;
+      const local=from&&KONRON_SPOTS[from],mail=local&&ids.find(key=>A.sites[key].spot===from);
+      const restore=local?()=>state.player===p&&kmGotoSpot(from,{quiet:true,deferGift:true,mail}):null;
+      close?.();
+      const leave=()=>{
+        if(state.player!==p)return;
+        root.ShinganJournalUI?.focusScout?.(p,id);
+        if(shinganScouted(id)&&root.ScoutField?.bookReturn)return root.ScoutField.bookReturn(p,id,restore)();
+        if(restore?.())return;
+        renderShinganRace();
+      };
+      if(local)leave.place=local.name;
+      stalkReportDepart(id,leave,true);
+    });
+    join.dataset.meet=id;
+    return join;
+  }
+  function mapButton(host,p,id,close){
+    if(locked(p)||p.shingan?.festival?.story?.reportStep!=='coast')return;
+    return button(host,'am-main','取材地図へ',()=>{
+      if(state.player!==p)return;
+      close();
+      root.ShinganJournalUI?.focusScout?.(p,id);
+      renderShinganRace();
+    });
+  }
+  function reply(p,award,boardDlg){
+    const {id,code,pair}=award,site=A.sites[id];
+    const m=A.postcard(id,code);
+    if(state.player!==p||!m)return;
+    const story=p.shingan?.festival?.story;
+    const invited=!locked(p)||A.guests(story).some(item=>item.id===id);
+    const dlg=modal(site.person+(invited?'からの返事':'との一枚'),'am-letter');
+    const card=mk('article','am-postcard'),still=mk('canvas');
+    still.setAttribute('role','img');
+    still.setAttribute('aria-label',site.name+'で飛ばした紙飛行機と'+commentaryName(id));
+    const photo=mk('div','am-print');
+    photo.append(still,mk('span','',pair?'★ '+commentaryName(id)+'と並走':site.title));
+    card.append(photo,mk('p','',invited?site.answer:site.hint),mk('small','',site.name+'　／　'+site.person));
+    const foot=mk('section','am-foot');
+    const close=()=>{dlg.close();boardDlg.close()};
+    button(foot,'am-review','飛行を再生',()=>start(id,()=>{},code));
+    if(launchable(id))button(foot,'am-retry',pair?'また飛ばす':'★ 並走に挑戦',()=>travel(id,close));
+    if(!meetButton(foot,p,id,close))mapButton(foot,p,id,close);
+    dlg.append(card,foot);
+    document.body.append(dlg);dlg.showModal();sound('unfold');
+    const view=V.create(still,id),startAt=performance.now();
+    // 竜の翼と背景の読み込みを待つ間だけ描画し直す。開き直してもゲーム内の時刻は進めない。
+    let playing=0,stage=0;
+    const show=()=>{
+      if(!dlg.open)return;
+      const complete=view.bg.complete&&(view.rig?.ok||!view.rig&&view.portrait.complete);
+      const ready=complete?3:view.bg.complete&&view.portrait.complete?2:1;
+      if(ready!==stage){view.paint(m,1.6);stage=ready}
+      if(!complete&&performance.now()-startAt<3500)playing=requestAnimationFrame(show);
+    };
+    dlg.addEventListener('close',()=>cancelAnimationFrame(playing),{once:true});
+    show();
   }
   function board(){
     if(!active()||document.querySelector('.am-book[open]'))return;
     const p=state.player,done=A.collection(p),count=done.length;
     const dlg=modal(locked(p)?'紙飛行機で島めぐり':'神兎大レースの招待状','am-map');
     const intro=mk('section','am-summary');
-    intro.append(mk('b','',count+' / 8'),mk('span','',locked(p)?'もう一度、あの風に乗ろう。':'赤い旗まで届けよう。受け取った人が、客席に来てくれる。'));
+    const all=count===ids.length;
+    const message=locked(p)?'飛んだ日の写真を見たり、また飛ばしに行けます。':
+      all?'八人から返事が届いた！　写真を開いてみよう。':
+      count?'赤い旗まで飛ばすと客席に来てくれる。届いた所には返事が！':'赤い旗まで届けよう。受け取った人が、客席に来てくれる。';
+    if(all)intro.classList.add('am-complete');
+    intro.append(mk('b','',count+' / 8'),mk('span','',message));
     const grid=mk('section','am-grid');
     dlg.append(intro,grid);
     for(const id of ids){
       const site=A.sites[id],open=launchable(id),award=done.find(d=>d.id===id);
-      const b=button(grid,'am-site','',()=>travel(id,()=>dlg.close()));
-      b.disabled=!open;b.dataset.mail=id;
+      const b=button(grid,'am-site','',()=>award?reply(p,award,dlg):travel(id,()=>dlg.close()));
+      b.disabled=!open&&!award;b.dataset.mail=id;
       const caption=mk('span');
-      caption.append(mk('small','',open?commentaryName(id):'島めぐりで解放'),mk('b','',site.name));
+      caption.append(mk('small','',open?site.person:'島めぐりで解放'),mk('b','',site.name));
+      b.append(mk('i','am-name',commentaryName(id)));
       b.append(image(site.art||KONRON_SPOTS[site.spot].photo,'am-place'),image('images/dragons/'+id+'.png','am-guest'),caption);
-      if(award)b.append(mk('strong','am-seal',award.pair?'★ 並走':'✓ 到着'));
+      if(award){
+        b.append(mk('strong','am-seal',award.pair?'★ 並走':'✓ 到着'));
+        b.setAttribute('aria-label',site.person+'の'+(locked(p)?'写真':'返事')+'を開く　'+commentaryName(id)+(award.pair?'と並走':''));
+      }
     }
     document.body.append(dlg);dlg.showModal();
   }
@@ -92,7 +179,7 @@
     if(!id||!active()||!launchable(id))return;
     const p=state.player,site=A.sites[id];
     const wrap=mk('div','am-local');
-    const cta=button(wrap,'am-invite','',()=>start(id,render));
+    const cta=button(wrap,'am-invite','',null);
     const title=mk('span'),who=mk('small'),line=mk('b'),flag=mk('strong');
     title.append(who,line);
     cta.dataset.mail=id;
@@ -100,14 +187,33 @@
     const render=()=>{
       const hit=A.read(p,id);
       who.textContent=site.person+'　／　'+(hit?.pair?'★ '+commentaryName(id)+'と並走':site.title);
-      line.textContent=hit?'もう一度飛ばす':locked(p)?'紙飛行機で遊ぶ':'紙飛行機の招待状';
+      line.textContent=hit&&!hit.pair?'紙飛行機で並走に挑戦':hit?'もう一度飛ばす':locked(p)?'紙飛行機で遊ぶ':'紙飛行機の招待状';
+      cta.dataset.sent=hit?"yes":"no";
       flag.textContent=hit?'✓　›':'飛ばす ›';
     };
     render();
     if(!locked(p)&&!host.querySelector('.sa-homeward')){
       button(wrap,'am-home','‹ 第５話の地図',()=>renderShinganRace());
     }
-    button(wrap,'am-all','島の配達先　›',board);
+    const invites=button(wrap,'am-all','',board);
+    const near=meetButton(wrap,p,id,null,'am-near');
+    if(!near&&shinganScouted(id)&&root.ScoutField){
+      const shot=root.ScoutField.album(p)[id];
+      const place=()=>state.player===p&&kmGotoSpot(spot,{quiet:true,deferGift:true,mail:id});
+      const peek=button(wrap,'am-portrait',shot||id==='poro'?'写真帳':'写真を撮る',()=>{
+        if(state.player!==p)return;
+        if(!shot&&id!=='poro')return root.ScoutField.revisit(id,root.ScoutField.bookReturn(p,id,place));
+        root.ScoutField.open(p,id,true,place);
+      });
+      peek.setAttribute('aria-label',commentaryName(id)+(shot||id==='poro'?'の写真帳を開く':'を撮りに行く'));
+    }
+    const fill=()=>{
+      const count=A.collection(p).length;
+      invites.textContent=(count===ids.length?(locked(p)?'写真':'みんなの返事'):'島の配達先')+'　'+count+'/8 ›';
+      if(near)near.hidden=!!shinganScouted(id);
+    };
+    fill();
+    cta.onclick=()=>start(id,()=>{render();fill()});
     host.append(wrap);
   }
   function start(id,refresh=()=>{},code=null){
@@ -116,11 +222,25 @@
     const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const dlg=modal(site.name+'　／　'+commentaryName(id),'am-game');
     const screen=mk('div','am-screen'),canvas=mk('canvas','am-view');
-    canvas.tabIndex=0;canvas.setAttribute('aria-label','赤い旗へ飛ばす。矢印で狙い、空白キーで放す。飛行中は上下キーで一度あおぐ。');
+    canvas.tabIndex=0;canvas.setAttribute('aria-label',replay?'招待状が'+site.person+'に届いた日の再生':'赤い旗へ飛ばす。矢印で狙い、空白キーで放す。飛行中は上下キーで一度あおぐ。');
     const view=V.create(canvas,id);
     const caption=mk('div','am-live'),instructions=mk('div','am-help'),footer=mk('section','am-foot');
     caption.role='status';
-    screen.append(canvas);dlg.append(screen,caption,instructions,footer);
+    const meter=mk('div','am-pace'),guest=commentaryName(id);
+    meter.hidden=true;meter.setAttribute("aria-hidden","true");
+    screen.append(canvas,meter);dlg.append(screen,caption,instructions,footer);
+    // 一通目の目的は配達。返事を読んでから、同じ風で竜を追いかけられる。
+    let chase=!replay&&!!A.read(p,id);
+    const progress=s=>Math.min(100,Math.floor(100*s.longest/A.pairTicks));
+    function track(s){
+      if(replay||!s.longest&&!chase)return;
+      const mark=progress(s);
+      if(meter.hidden||meter.dataset.step!==String(mark)){
+        meter.hidden=false;meter.dataset.step=mark;
+        meter.classList.toggle('gold',!!s.pair);
+        meter.textContent=s.pair?'★ 並走！':'並走 '+mark+'%';
+      }
+    }
     const m={flight:null,aim:site.goal.slice(),previous:null,path:[]};
     let pointer=null,loop=0,last=0,debt=0,time=0,paintAt=-1,speed=1,paused=false;
     const tap=(text,fn,cls='')=>button(footer,cls,text,fn);
@@ -132,7 +252,8 @@
       paused=false;pointer=null;screen.querySelector(".am-got")?.remove();
       m.previous=m.flight?m.path:null;
       m.flight=null;m.guess=null;m.pitch=null;m.path=[];m.pulse=null;
-      say(after?'赤い旗へ、ひと飛び！':'赤い旗へ、招待状を届けよう！',site.hint);
+      meter.hidden=true;
+      say(chase?guest+'と半秒並んで、赤い旗へ！':after?'赤い旗へ、ひと飛び！':site.person+'へ。赤い旗を狙おう！',site.hint);
       footer.replaceChildren();
       const arrow=mk('span','am-gesture','画面で狙って、指を離す');
       footer.append(arrow);
@@ -156,7 +277,8 @@
       screen.querySelector(".am-got")?.remove();m.pulse=null;m.shot=null;m.flight=A.launch(site,...m.aim);m.path=[site.from];m.previous=null;
       debt=0;last=performance.now();sound('unfold');
       footer.replaceChildren();
-      say(replay?'あの日の航跡':'飛行中に、一度だけ風を送れる',commentaryName(id)+'と半秒並ぶと、金の紙飛行機に。');
+      if(replay)say('あの日の航跡',site.person+'に届けた、'+commentaryName(id)+'の招待状。');
+      else say('飛行中に、一度だけ風を送れる',commentaryName(id)+'と半秒並ぶと、金の紙飛行機に。');
       if(!replay){
         tap('↑ 浮かす',()=>pulse(-1),'am-gust');
         tap('↓ 下げる',()=>pulse(1),'am-gust');
@@ -177,14 +299,13 @@
         if(replay){m.flight=null;fire()}else reset();
       };
       if(!s.win){
-        const high=s.nearest[1]<site.goal[1];
-        const delta=Math.round((s.near-site.radius)/site.radius*100);
-        say(delta<35?'あと、ほんの少し！':high?'旗の上を通った！':'旗より低かった！',
-          high?'次は低く狙うか、途中で下へ。':'次は高く狙うか、途中で上へ。');
+        const [miss,how]=A.miss(site,s);
+        say(miss,s.pair?'並べたよ！　'+how:how);
         sound('tick');
         tap('軌道を残して、もう一度',retry,'am-main');
         return;
       }
+      meter.hidden=true;
       if(!replay&&!save(p,id,s)){
         say('まだ記録できていません',conflict?'ほかの保存を読み直してください。':'保存先を確認し、もう一度保存できます。');
         if(!conflict)tap('もう一度保存',()=>arrive(s),'am-main');
@@ -192,25 +313,18 @@
       }
       if(!replay)refresh();
       sound(s.pair?'bigwin':'coin');
-      const guest=commentaryName(id);
-      say((s.pair?'★ '+guest+'と並走！　':'')+'届いた！',site.person+'「'+(after&&!replay?'また来てくれたんだね！':site.answer)+'」');
+      const sent=!replay&&!after?A.collection(p).length:0;
+      const status=sent===ids.length?'八人に届いた！':sent?'届いた！　'+sent+' / 8':'届いた！';
+      const answer=site.person+'「'+(after&&!replay?'また来てくれたんだね！':site.answer)+'」';
+      const hint=s.longest?'いちばん長く並んだのは '+(s.longest/Hz).toFixed(2)+'秒。'+(s.puff?'次はあおぐ瞬間を変えてみよう。':'上下の風で高さを合わせよう。'):'まだ少し遠いね。'+guest+'のすぐそばを飛ぶと、金の輪が伸びるよ。';
+      if(chase&&!s.pair)say('旗に届いた！　並走 '+progress(s)+'%',hint);
+      else say((s.pair?'★ '+guest+'と並走！　':'')+status,answer);
+      if(!replay)chase=true;
       tap(replay?'再生する':s.pair?'もう一度飛ばす':'★ 並走に挑戦',retry);
       if(!replay){
-        const target=!after&&id!=='poro'&&stalkReportTarget(id);
-        if(target){
-          const join=tap(guest+'に会う',()=>{
-            if(state.player!==p||!stalkReportTarget(id))return;
-            dlg.close();
-            const back=()=>{
-              if(state.player!==p)return;
-              renderShinganRace();
-              if(shinganScouted(id))root.ScoutField?.open(p,id,back);
-            };
-            stalkReportDepart(id,back,true);
-          },'am-main');
-          join.dataset.meet=id;
-        }
-        tap('ほかの島民へ',()=>{dlg.close();board()},target?'':'am-main');
+        const close=()=>dlg.close();
+        const onward=meetButton(footer,p,id,close)||mapButton(footer,p,id,close);
+        tap(sent===ids.length?'返事を見る':'ほかの島民へ',()=>{close();board()},onward?'':'am-main');
       }
       const dot=mk('div','am-got',s.pair?'★':'✓');
       screen.append(dot);
@@ -230,19 +344,11 @@
           if(puff&&replay)m.pulse=[s.x,s.y,puff];
           A.fly(site,s,puff);
           if(puff&&m.pulse)m.pulse[2]=0;
-          if(s.i%3===0||s.done)m.path.push([s.x,s.y]);
-          // 両方が画面に収まり、紙と竜が重ならない時点の記念写真を一枚だけ残す。
-          if(s.i%3===0&&s.x>160&&s.x<760&&s.y>40&&s.y<620){
-            const d=A.dragon(site,s.i/Hz);
-            const score=Math.abs(d.x-500)+Math.abs(s.x-563)*.35+
-              Math.max(0,116-Math.hypot((s.x-d.x)*.56,s.y-d.y))*5+(s.close?0:106);
-            if(d.x>125&&d.x<805&&score<(m.shot?.score??Infinity)){
-              m.shot={x:s.x,y:s.y,vx:s.vx,vy:s.vy,i:s.i,score};
-            }
-          }
-          if(!paired&&s.pair){sound('journalPhoto');caption.textContent='★ '+commentaryName(id)+'と並んだ！'}
+          A.photograph(site,m);
+          if(!paired&&s.pair){sound('journalPhoto');say('★ '+guest+'と並んだ！',replay?'あの日の航跡':'あとは赤い旗へ！')}
           debt--;
         }
+        track(s);
         if(s.done)arrive(s);
       }
       const idle=!s||s.done;
@@ -307,17 +413,21 @@
     shot.alt='朝の神域。客席に、赤い兎印の紙飛行機が上がった。';
     const line=mk('div','am-voice'),row=mk('div','am-seats');
     const tickets=[];
+    line.setAttribute('aria-live','polite');
     function show(selected){
       const {id,code}=selected;
       line.replaceChildren(mk('small','',A.sites[id].person+'　／　'+commentaryName(id)+'の応援席'),mk('b','',shouts[id]));
-      if(archive)button(line,'am-again','この便を再生　▷',()=>start(id,()=>{},code));
+      if(active()){
+        const again=button(line,'am-again',archive?'この便を再生　▷':selected.pair?'★ 並んで飛んだ日　▷':'招待状が届いた日　▷',()=>start(id,()=>{},code));
+        again.setAttribute('aria-label',A.sites[id].person+'への招待状を再生');
+      }
       tickets.forEach((b,i)=>b.setAttribute('aria-pressed',String(list[i]===selected)));
     }
     for(const item of list){
       const site=A.sites[item.id];
       const b=button(row,'am-seat','',()=>{show(item);sound('unfold')});
-      b.dataset.letter=item.id;b.setAttribute('aria-label',site.person);
-      b.append(image(site.art||KONRON_SPOTS[site.spot].photo,''));
+      b.dataset.letter=item.id;b.setAttribute('aria-label',site.person+'　'+commentaryName(item.id)+'の応援席'+(item.pair?'　並走':''));
+      b.append(image(site.art||KONRON_SPOTS[site.spot].photo,'am-place'),image('images/dragons/'+item.id+'.png','am-cheered'));
       if(item.pair)b.append(mk('span','','★'));
       tickets.push(b);
     }
@@ -326,5 +436,5 @@
     host.append(wrap);
     return true;
   }
-  root.IslandMailUI={active,travel,board,entry,route,place,start,audience};
+  root.IslandMailUI={active,travel,offer,board,entry,route,place,start,audience};
 })(window);

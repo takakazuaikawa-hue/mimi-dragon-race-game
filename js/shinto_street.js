@@ -64,7 +64,7 @@
       const im=asset(id),map=texture(im.naturalWidth?im:document.createElement('canvas'));
       map.anisotropy=4;
       if(!im.naturalWidth)im.addEventListener('load',()=>{
-        if(alive()){map.image=im;map.needsUpdate=true;refresh()}
+        if(alive()){rcReplaceBackdrop(map,im);refresh()}
       },{once:true});
       return map;
     });

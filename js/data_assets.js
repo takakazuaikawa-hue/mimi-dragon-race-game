@@ -429,7 +429,7 @@ const STORY_CAST = {
   sumika:   { key: "sumika",   name: "スミカ・ラグナ",               tag: "行政秘書",     level: 2, gives: "生活を立て直す土台", focus: "生活・住居・総資産",    color: "#6ac06a", symbol: "🏠",
               consult: "賭けは水物。ですが、屋根と食事は帳簿に残ります。……ミミ様の欄が埋まっていくのを見るのが、わたくしの楽しみでして。" },
   makura:   { key: "makura",   name: "マクラ・クラウン・バズーカー", tag: "配信者",       level: 3, gives: "声を届ける力",     focus: "観客・実況・熱狂",      color: "#caa44a", symbol: "🎤",
-              consult: "同接は数字、歓声は熱、名前は記憶。三つ揃って、はじめて“いい日”だ。……なに真面目な顔してんだ、おれが。" },
+              consult: "あたしの配信、同接がいちばん跳ねたの、ここ！　……聞こえる？　坂の下からずっとフガクって叫んでる子。" },
   celestia: { key: "celestia", name: "セレスティア・ブラックメテオ", tag: "世界の天井",   level: 4, gives: "世界の大きさ",     focus: "神眼・淘汰・市場の歪み", color: "#9a6ad0", symbol: "☄️",
               // ※神眼1.1倍の“説明”はここでは書かない（D6＝レース詳細のセレスティア台詞1本＋メーターヘルプに集約済み）
               consult: "高いところから見てるとね、勝ち負けって天気に似てるんだよ。……ところでさ。下の屋台の、あの匂いって何？" }
@@ -499,11 +499,13 @@ function chapterFourLifeStatus(player = state.player) {
   const outing = local && local.completedRace <= (player.completedRaces || 0) ? local : null;
   const findings = player.islandDiscovery && typeof IslandDiscovery !== "undefined"
     ? IslandDiscovery.exportDiscoveries(player.islandDiscovery).length : 0;
+  const photo = typeof SumikaMap !== "undefined" && SumikaMap.first(player) || null;
   const requirements = [
-    { id: "outing", label: "寄り道で実際に試したことを、現地でアヤに話す", done: !!outing, count: outing ? 1 : 0, target: 1 },
+    { id: "photo", label: "自分で撮った写真に丸をつけ、窓口のスミカに見せる", done: !!photo, count: photo ? 1 : 0, target: 1 },
+    { id: "outing", label: "試した感想を現地でアヤに話す", done: !!outing, count: outing ? 1 : 0, target: 1 },
     { id: "finding", label: "島で気になったことを調べ、発見を1件確かめる", done: findings > 0, count: findings, target: 1 }
   ];
-  return { ready: requirements.some(item => item.done), outing, findings, requirements };
+  return { ready: requirements.some(item => item.done), photo, outing, findings, requirements };
 }
 function chapterFourEntryMet(st = state) {
   return assetsPeak(st) >= storyUnlockAt("4") || chapterFourLifeStatus(st.player).ready;
@@ -534,6 +536,16 @@ function makuraPostSubject(post, player = state.player) {
     const source = post.source, spot = Object.hasOwn(spots, source.spotId) && spots[source.spotId];
     return source.version === 1 && spot && ["photo", "gourmet"].includes(source.kind) && spot[source.kind] === post.img
       ? { name: spot.name, kind: source.kind } : null;
+  }
+  if (post.subject?.kind === "proposal") {
+    if(typeof IslandDiscovery==="undefined")return null;
+    const letter=IslandDiscovery.planLetter(player.islandDiscovery,post.subject.id,post.subject.planId);
+    return letter?.img===post.img ? {name:letter.ref.name,kind:"proposal"} : null;
+  }
+  if (post.subject?.kind === "raceFrame") {
+    if (typeof MakuraCamera === "undefined") return null;
+    const shot = MakuraCamera.subject(player, post.subject, post.img);
+    return shot && {name:shot.name,kind:"raceFrame"};
   }
   const dishes = typeof MEALS === "undefined" ? [] : MEALS;
   if (post.subject?.kind === "meal") {
@@ -602,9 +614,9 @@ function chapterAvailable(chId, ignoreOmen) {
 // 解放の人間向け条件テキスト（次號予告・目標ヒント用）。固有名は出さない（未登場ゲートR7）。
 function chapterUnlockHint(chId) {
   switch (String(chId)) {
-    case "2":  return "第1話を読み、数戦こなして「ブニクロ普段着」を買うと解禁";
+    case "2":  return "第1話を読み、合計3戦を終えてモールで「ブニクロ普段着」を買う";
     case "3":  return "単勝を通算1回的中し、第2話を読んだあとに1戦走る。島で次の話の気配を見つける";
-    case "4":  return "第3話のあと1戦走り、寄り道で試したことを現地でアヤに話すか、島の発見を1件確かめる。到達最高資産100万でも読めます。";
+    case "4":  return "第3話のあと1戦。スミカに写真を見せる、アヤに現地で感想を話す、島の発見を1件確かめる、のどれか一つ。最高資産100万でも読めます。";
     case "5":  return "第4話のあと1戦走り、自分の投稿への反応をマクラと読む。島で発見2件と予想手帖か竜の取材を重ねるか、到達最高資産1億で島の次の出来事へ。";
     case "ED": return "第5話を読み、最終決戦をクリアすると解禁";
     default:   return "";
@@ -663,8 +675,8 @@ const STORY_RACE_VOICE = {
   sumika:   { assets: "勝っても負けても、帰る部屋と温かい食事。……それが、明日も賭けられる理由です。",
               race: "無理のない賭金でしたら、負けは経費です。……帳簿にはそう書きます。",
               consult: "ミミ様、ご相談は何なりと。書類はこちらで巻きますので。" },
-  celestia: { race: "答えを知ってる賭けと、答えを探す賭け。……楽しいのは、後のほうだよ。",
-              consult: "上から見てるとね、レース場って、いちばん星に似てるの。……で、今日は何が知りたいの？" }
+  celestia: { race: "わたし、あの坂の歓声が好き。",
+              consult: "隣、空いてるよ。今日は何が知りたいの？" }
 };
 function storyVoiceLine(key, ctx) {
   const v = STORY_RACE_VOICE[key];

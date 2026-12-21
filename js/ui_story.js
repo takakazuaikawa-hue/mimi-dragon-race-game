@@ -114,6 +114,12 @@ function renderStory() {
     `身ひとつで島に流れ着いたバニー娘が、竜レースで人生を取り返すまで。` +
     `本人も知らなかった舞台裏を、<b>5人の証言</b>と未公開映像で追う。島で重ねた出会いと体験が、次の物語につながる。`;
   news.appendChild(lead);
+  if (window.FirstFlight) {
+    news.appendChild(FirstFlight.replayButton(state.player));
+    const first = FirstFlight.filmButton(state.player, "物語へ戻る");
+    if (first) news.appendChild(first);
+  }
+  const path = typeof chapterDestination === "function" ? chapterDestination() : null;
 
   // EPISODES（章一覧）＝話数カード
   news.appendChild(_newsRubric(`EPISODES <span class="news-rub-n">本編・全${STORY_CHAPTERS.length}話</span>`));
@@ -126,9 +132,11 @@ function renderStory() {
     //   「セレスティア・ブラックメテオ／世界の天井／神眼」が未読のまま露出＝R3違反）。
     //   未読の記事は「読める」ことだけ伝え、寄稿者の名・顔・記号・肩書・章題（章題にも名が入る）は伏せる。
     const unlocked = (typeof chapterAvailable === "function") ? chapterAvailable(ch.id) : (total >= storyUnlockAt(ch.id));   // 「読める」か（前章既読＋実績・正本）
+    const route = !unlocked && path?.id === ch.id ? path : null;
     const met = _csMet(ch.cast);                      // 出会ったか（しきい値 AND その章を読んだ・R1）
     const cast = STORY_CAST[ch.cast];
-    const art = el("button", "news-art" + (unlocked ? "" : " locked"));
+    const art = el("button", "news-art" + (route ? " ff-next-story" : unlocked ? "" : " locked"));
+    art.disabled = !unlocked && !route;
     // テーマ色も門番経由（未登場は無彩色）。解禁済みでも未読なら寄稿者はまだ他人＝色でも正体を出さない。
     if (cast) art.style.setProperty("--na", _csColor(ch.cast));
     const photo = !unlocked
@@ -139,14 +147,14 @@ function renderStory() {
         : `<span class="news-photo-s"><span class="sym">${cast ? _csSeal(ch.cast) : `<span class="st-seal">${_emo2gi("🎬")}</span>`}</span></span>`;
     // EP番号＝カードの主役（Netflix式の話数導線）。EDはFINAL。
     const epNo = ch.id === "ED" ? "FINAL" : `EP.${String(_ci + 1).padStart(2, "0")}`;
-    const kicker = !unlocked ? `${epNo} ─ COMING SOON`
+    const kicker = route ? `${epNo} ─ 次の出会いへ` : !unlocked ? `${epNo} ─ COMING SOON`
       : met ? `${epNo} ─ ${cast ? cast.tag : (ch.id === "ED" ? "最終回" : "特報")}`
       : `${epNo} <span class="news-stamp">NEW</span>`;
-    const head = !unlocked ? _stRedact(6)
+    const head = route ? route.label : !unlocked ? _stRedact(6)
       : met ? chapterDisplayTitle(ch)
       // 未視聴の見出しは「第N話」だけ（ED は元から名を含まない）。固有名を出さずに予告する（R7）。
       : (ch.id === "ED" ? "エンディング" : `第${ch.id}話　${_stRedact(4)}`);
-    const lead2 = !unlocked
+    const lead2 = route ? (route.home === route.label ? "ここから向かう" : route.home) : !unlocked
       ? `公開条件 ／ ${(typeof chapterUnlockHint === "function" && chapterUnlockHint(ch.id)) || ("総資産 " + fmtCoins(storyUnlockAt(ch.id)) + " で公開")}`
       : met ? (ch.id === "ED" ? "次なる物語へ——最終話。" : ch.title)
       : "未視聴 ／ タップで再生";
@@ -165,8 +173,9 @@ function renderStory() {
     art.innerHTML = photo +
       `<span class="news-art-tx"><span class="news-kicker">${kicker}</span>` +
         `<span class="news-head">${head}</span><span class="news-lead2">${lead2}</span>${irrev}</span>` +
-      (unlocked ? `<span class="news-art-go">${gi("play")}</span>` : `<span class="news-art-seal">${gi("lock")}</span>`);
+      (route ? '<span class="news-art-go">›</span>' : unlocked ? `<span class="news-art-go">${gi("play")}</span>` : `<span class="news-art-seal">${gi("lock")}</span>`);
     if (unlocked) art.onclick = () => renderStoryChapter(ch.id);
+    else if (route) art.onclick = route.go;
     arts.appendChild(art);
   });
   news.appendChild(arts);
@@ -271,6 +280,12 @@ function _storyDoneBox(ch, cast) {
   const _ep = (ch.id === "ED") ? "最終話" : ("第" + ch.id + "話");
   box.appendChild(el("div", "news-done-t", gi("check") + _ep + "を、読み終えた"));
   if (ch.id === "ED") return box;
+  const path = typeof chapterDestination === "function" ? chapterDestination() : null;
+  if (path && ch.id !== "5") {
+    const next = el("button", "news-btn prim news-done-go", path.label + "　›");
+    next.onclick = path.go; box.appendChild(next);
+    return box;
+  }
   if (ch.id === "5" && typeof renderEconomy === "function") {
     box.appendChild(_storyEconomyButton());
     return box;
@@ -298,9 +313,10 @@ function storyEncounterOptions(ch, replay = false) {
     encounter: { episode: "EPISODE " + String(ch.id).padStart(2, "0") + " / 出会い", place: places[ch.id] },
     fifth: ch.id === "5", preloadBackgrounds: ch.id === "5"
   } : {};
+  if (ch.id === "4" && window.MakuraSignal) MakuraSignal.attach(options,state.player,replay);
   if (ch.id === "5" && window.ShinganFinale) options.interlude = async action => {
     if (action === "rosso") {
-      const watched = await window.ShinganCinema.opening();
+      const watched = await window.ShinganCinema.opening(id => { options.lastFilmed = id; });
       return [{s:"makura", t:watched && watched !== "rosso"
         ? commentaryName(watched)+"を抜いたロッソ、タイガもかわして一着ぅっ！"
         : "六番手から五頭抜き！　ロッソだああっ！", e:"panic", name:"マクラの実況", exit:["mimi","celestia"]}];
@@ -317,7 +333,7 @@ function storyEncounterOptions(ch, replay = false) {
       };
       const [call, turn] = cheers[options.pick] || ["あっ、フガク！　がんばれ、もう少しっ！", "ライオウが一着だ！　ね、フガクも最後まで、すごかったですね！"];
       return [
-        {s:"mimi",t:call,e:"smile",tableau:"dusk_hill",place:"あの日と同じ坂",exit:["celestia"],action:"赤い旗を振る"},
+        {s:"mimi",t:call,e:"smile",tableau:"dusk_hill",place:"あの日と同じ坂",exit:["celestia"],lens:"offerFlag",action:"赤い旗を振る"},
         {s:"mimi",t:turn,e:"smile",lens:"loneFlag",place:"一着　ライオウ",action:"隣を振り向く"}
       ];
     }
@@ -329,12 +345,12 @@ function storyEncounterOptions(ch, replay = false) {
     }
     if (action !== "forecast") return;
     options.pick = await ShinganFinale.forecast();
-    if (options.pick) return [{s:"mimi", t:"今日は、" + _sgName(options.pick) + "です！　昨日の練習で……。", e:"smile",place:"最終レース　発走前"}];
+    if (options.pick) return [{s:"mimi", t:"今日は、" + _sgName(options.pick) + "です！　昨日の練習で……。", e:"smile",place:"きょうの最終組　発走前"}];
   };
   return options;
 }
 
-function renderStoryChapter(chId) {
+function renderStoryChapter(chId, justMet = false) {
   // 読み終えた印は、その章をすぐ描くときだけ使う（別の画面へ逸れたら残さない＝あとで開いた時に誤って「読み終えた」を出さない）
   if (state.ui && state.ui._storyJustRead && state.ui._storyJustRead !== chId) state.ui._storyJustRead = null;
   const ch = STORY_CHAPTERS.find(c => c.id === chId);
@@ -368,7 +384,8 @@ function renderStoryChapter(chId) {
     opening.appendChild(el("div", "news-lead", "出会いの場面へ……"));
     const options = storyEncounterOptions(ch);
     const fifth = ch.id === "5" && window.ShinganFinale && typeof renderShinganRace === "function";
-    const _introP = Dialogue.play(DLG.chapterIntro(ch, cast), options);
+    const lines = DLG.chapterIntro(ch, cast);
+    const _introP = Dialogue.play(ch.id === "1" && window.FirstFlight ? FirstFlight.meeting(openingPlayer, lines) : lines, options);
     Promise.resolve(_introP).then(() => {
       if (state.player !== openingPlayer) return;
       delete state.ui._storyEncounterPending;
@@ -376,8 +393,10 @@ function renderStoryChapter(chId) {
       try { if (typeof setStoryFlag === "function") setStoryFlag("_chapter_read_race_" + ch.id, (state.player.completedRaces || 0)); } catch (e) {}
       // 初読後はホームへ。続きの窓口はプレイヤーが選んで開く。
       // 記事と出会いの再生は物語一覧からいつでも開ける。
+      if (ch.id === "4" && options.called) setStoryFlag("makuraCalled",options.called);
       if (fifth) {
         if (options.pick) setStoryFlag("shrineForecast", options.pick);
+        if (options.lastFilmed === "poro") setStoryFlag("makuraLastFilmed", options.lastFilmed);
         if (options.returned) setStoryFlag("shrineFlagReturned", true);
         epilogueStart();
         if (state.ui.screen !== "story_read") return;
@@ -395,7 +414,7 @@ function renderStoryChapter(chId) {
         if (_feat && typeof renderRaceDetail === "function") { renderRaceDetail(_feat); return; }
         if (typeof renderRaceSelect === "function") { renderRaceSelect(); return; }
       }
-      if (state.ui.screen === "story_read") renderStoryChapter(ch.id);
+      if (state.ui.screen === "story_read") renderStoryChapter(ch.id, true);
     });
     return;
   }
@@ -408,6 +427,17 @@ function renderStoryChapter(chId) {
   // 第5話「セレスティアの神眼」を開く＝終章の窓口を開く。
   if (ch.id === "5" && typeof epilogueStart === "function") epilogueStart();
   // ▲▲ 物語ロジックここまで ▲▲
+
+  // いま聞いた言葉をその場で試せる入口へ。記事・朗読は物語を開いて読む時だけ。
+  // 読了の記録は入れない。ポロとの出会い・図鑑など、章の効果は上で一度だけ受け取る。
+  if (justMet === true) {
+    if (ch.id === "2" && typeof nextRaceSuggestion === "function" && typeof renderRaceDetail === "function") {
+      const race = nextRaceSuggestion()?.race;
+      if (race) { renderRaceDetail(race); return; }
+    }
+    if (ch.id === "3" && typeof renderChapterThreeJourney === "function") { renderChapterThreeJourney(); return; }
+    if (ch.id === "4" && typeof renderChapterFourJourney === "function") { renderChapterFourJourney(true); return; }
+  }
 
   const app = beginScreen();   // 上部に「← 物語」
   const news = el("div", "news news-article");

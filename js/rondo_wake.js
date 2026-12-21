@@ -209,7 +209,7 @@
       copy.events.length=0;
     }
     path.push([copy.x,copy.y]);
-    return {path,caught,stalled,shoal:copy.shoal};
+    return {path,caught,stalled,shoal:copy.shoal,finished:copy.finished};
   }
   function step(s,ax=0,ay=0,detour=false){
     if(s.finished)return;
@@ -267,16 +267,16 @@
     }
     record(s);
     s.chain=Math.max(0,s.chain-dt);
-    if(s.fish<fish.length&&dist(s,fish[s.fish])<72){
+    if(!detour&&s.fish<fish.length&&dist(s,fish[s.fish])<72){
       s.school=s.chain>0?s.school+1:1;
       s.shoal=Math.max(s.shoal,s.school);
       s.fish++;s.chain=2;s.since=0;
       if(s.fish===fish.length){s.order+='w';s.events.push('west')}else s.events.push('fish');
     }
     const near=dist(s,wing);
-    if(!s.wing&&near<106&&!s.fishNear){s.fishNear=true;s.events.push('bridge')}
+    if(!detour&&!s.wing&&near<106&&!s.fishNear){s.fishNear=true;s.events.push('bridge')}
     if(near>158)s.fishNear=false;
-    if(!s.wing&&near<92&&s.z>=18){
+    if(!detour&&!s.wing&&near<92&&s.z>=18){
       s.wing=true;s.order+='e';s.since=0;s.events.push('east');
     }
     extras.forEach((pt,i)=>{

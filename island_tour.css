@@ -341,3 +341,142 @@
 .id-entry-icon .gi { width: 40px; height: 40px; vertical-align: 0; }
 /* トーストは全画面の層（大写し・島あそびのシート・手渡しの演出）より上に（読めなかった＝通し試験 2026-12-07） */
 .km-toast { z-index: 9700; }
+
+/* 島の詳細図。印と地名は同じボタン。方角や見出し、拡大は地図の外へ置く。 */
+.kma-guide{margin:6px -5px 9px}
+.kma-guide .kma{margin:0;background:#173138}
+.kma-parts,.kma-tools{display:flex;align-items:center;gap:4px}
+.kma-parts{margin-bottom:5px}
+.kma-parts button,.kma-tools button{min-height:39px;min-width:0;flex:1;line-height:1.3;color:#e1eee9;padding:6px 2px;border-radius:10px;font-weight:bold;font-size:13px;border:1px solid #a0caca57;background:#263b40}
+.kma-parts button[aria-pressed=true]{color:#1c362c;background:#a5e3d3;border-color:#e4ffe0}
+.kma-tools{margin-top:5px;font-size:13px;font-weight:bold;color:#f2d598;justify-content:space-between}
+.kma-tools button{padding:7px 10px;flex:none;background:#203336}
+.kma-tools .gi{vertical-align:-2px}
+.kma-places .kma-dot[hidden],.km-chips .km-chip[hidden]{display:none!important}
+.kma-places:not(.arranged) .kma-dots{visibility:hidden}
+.kma-places .kma-dot{box-sizing:border-box;width:26px;height:26px;min-width:0;min-height:0;overflow:visible;text-shadow:none}
+.kma-places .kma-dot:before{content:"";pointer-events:none;position:absolute;background:#fff7d8;z-index:-1;top:calc(50% - 1px);left:50%;height:2px;width:var(--line);transform-origin:left center;transform:rotate(var(--angle));box-shadow:0 0 2px #26180c}
+.kma-places .kma-dot i{box-sizing:border-box;width:100%;height:100%;font-size:13px;box-shadow:0 1px 5px #111a}
+.kma-places .kma-dot em{box-sizing:border-box;margin:0;position:absolute;left:var(--lx);top:var(--ly);transform:none;pointer-events:auto;padding:3px 5px;border-radius:6px;font-size:11.5px;font-weight:700;line-height:15px;opacity:1;letter-spacing:0;color:#fff;background:#10252ded;box-shadow:0 1px 4px #0006,0 0 0 1px #cce8f844}
+.kma-places .kma-dot.unnamed em{visibility:hidden}
+.kma-places .kma-dot.here em{background:#a2204d;color:white}
+.kma-places .kma-dot.here i{border-color:#ffd9dc;background:#a2204d}
+.kma-places .kma-dot:focus-visible em,.kma-places .kma-dot:active em{background:#ffe7a3;color:#2d2418}
+.kma-places .kma-dot.seen i:after{display:none}
+.kma-places .kma-dot .gi{vertical-align:0}
+.kmz-scroll{overscroll-behavior:contain}
+.kmz .kmz-map.kma-places{height:auto;min-height:max(100%,670px);min-width:max(100%,1072px);width:max(100%,1072px,calc(160dvh - 80px));aspect-ratio:16/10}
+.kmz .kma-places .kma-dot{width:36px;height:36px}
+.kmz .kma-places .kma-dot em{font-size:14px;line-height:20px;padding:5px 7px}
+.kmz .kma-places .kma-dot i .gi{width:20px;height:20px}
+.kmz-bar{gap:7px}
+.kmz-bar small{font-size:12px}
+@media(max-width:350px){.kma-places:not(.kmz-map) .kma-dot em{font-size:11px;padding:2px 4px}.kmz-bar small{display:none}.kmz-bar{justify-content:space-between}}
+
+#km-panel .km-places-list{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+#km-panel .km-places-list .km-chip{display:flex;gap:11px;min-height:56px;line-height:1.36;white-space:normal;align-items:center;justify-content:flex-start;width:100%;padding:0 10px 0 0;border-radius:10px;overflow:hidden;text-align:left;font-size:14px}
+#km-panel .km-places-list .km-chip img{flex:none;width:67px;height:59px;object-fit:cover}
+#km-panel .km-places-list .km-chip-ic{margin:0 3px 0 15px}
+#km-panel .km-places-list .km-chip-st{margin:0;flex:none;color:#f6d69d}
+.km-place-summary{display:grid;padding-block:5px;flex:1;row-gap:3px}
+.km-place-summary small{color:#c0d5d9;font-size:12px;font-weight:400}
+.km-outside{font-size:15px;font-weight:700;color:#ffdf97;margin-top:9px;padding:7px 1px;border-top:1px solid #8aaba957}
+
+.kma-places.busy .kma-dot{width:20px;height:20px}
+.kma-places.busy .kma-dot i{border-width:1.5px}
+.kma-places.busy .kma-dot .gi{width:12px;height:12px}
+.kma-places.busy.narrow .kma-dot{width:16px;height:16px}
+.kma-places.busy.narrow .kma-dot .gi{width:10px;height:10px}
+.kma-places.busy .kma-dot em:after{content:"";position:absolute;inset:-3px}
+.kma-parts button{font-size:12px;box-shadow:none;white-space:nowrap}
+
+/* おでかけ。島の全景を最初の画面に。行き先を選ぶところと記録の棚を分ける。 */
+#app.kt-page[data-way] .kt-hero{aspect-ratio:2.05;max-height:33dvh;min-height:145px;isolation:isolate}
+#app.kt-page[data-way] .kt-hero .kt-hero-grad{background:linear-gradient(78deg,#0b1a22bf 8%,#0d19214d 57%,transparent 69%),linear-gradient(0deg,#0e151c85,transparent 44%)}
+#app.kt-page[data-way] .kt-hero .kt-hero-tx{padding:17px 18px;right:20%}
+#app.kt-page[data-way] .kt-hero .kt-hero-h{font-size:clamp(26px,8vw,35px);line-height:1.3}
+#app.kt-page[data-way] .kt-hero .kt-kicker{letter-spacing:.1em;font-size:11px}
+#app.kt-page[data-way] .kt-hero .kt-hero-sub{display:none}
+#app.kt-page[data-way] .kt-hero .sa-walk{left:78%;height:265%;top:2.5%;filter:drop-shadow(-5px 4px 8px #15233840)}
+#app.kt-page[data-way] .kt-hero:has(.sa-walk) .kt-hero-tx{right:39%}
+#app.kt-page[data-way] .kt-hero .sa-invite{font-size:clamp(16px,5vw,23px);line-height:1.55;letter-spacing:0;text-wrap:balance}
+.kt-page .iw-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 12px;align-items:stretch;gap:4px;scroll-margin-top:64px}
+.kt-page .iw-nav button{min-width:0;display:flex;gap:5px;flex-direction:column;justify-content:center;align-items:center;background:#fcfaf4;color:#544633;border:1px solid #d2c6ae;border-radius:11px;padding:6px 0;line-height:1.45;font-size:13px;letter-spacing:0;box-shadow:none}
+.kt-page .iw-nav button[aria-pressed=true]{background:#18343b;color:#fff2d4;border-color:#324849;box-shadow:inset 0 -3px #c7a96b}
+.kt-page .iw-nav .gi{width:20px;height:20px}
+.kt-page .iw-pane[hidden]{display:none!important}
+.kt-page .iw-pane{position:relative}
+.iw-map .kt-mapmod{margin:0 12px 8px;padding:9px 10px 12px}
+.iw-map .km-stage{margin-top:0}
+.iw-map .km-hint{margin:4px 0 0;padding:0;font-size:12px;color:#ffebbb}
+.iw-map .km-panel:has(>.km-hint){border:0;background:none;padding:0;margin:0}
+.iw-map .km-stage .km-herepin{pointer-events:none}
+.iw-map .km-stage .km-herepin span{display:none}
+.iw-map .km-stage .km-areapin i{border-color:#fff9e8}
+.iw-map .km-stage .km-areapin--sel em{color:#173039;background:#ffdb83}
+.iw-map .km-stage .km-areapin--sel i{border-color:#ffca5b}
+.iw-map .km-stage .km-areapin em{font-size:12px;line-height:17px;}
+.iw-map .km-stage .km-areapin{z-index:4}
+.iw-map .kma-places .km-areapin .gi{width:14px;height:14px}
+.iw-map .km-stage .km-trail{opacity:.72}
+.kmh-bar .iw-overview{line-height:1.3;display:flex;align-items:center;justify-content:center;gap:3px;flex:none;background:#293d43;color:#fff2d4;border:1px solid #fff5;border-radius:12px;min-height:37px;padding:6px;font-size:12px;box-shadow:none;white-space:nowrap}
+.kmh-bar .iw-overview .gi{height:15px;width:15px}
+.kmh-bar:has(.jl-return) .iw-overview .gi{display:none}
+.kt-page .iw-map .kmh-bar,.kt-page .iw-map .km-panel{scroll-margin-top:5px}
+.kt-page .iw-games{margin:10px 13px;display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
+.iw-game{background:#fffdf6;border:1px solid #d7c7a4;border-radius:14px;overflow:hidden;box-shadow:0 3px 9px #59491a12}
+.iw-game button,.iw-sheet .iw-place{width:100%;display:flex;align-items:center;text-align:left;gap:11px;border:none;margin:0;box-shadow:none;color:#253539;padding:0 11px 0 0;background:transparent;min-height:46px}
+.iw-game .iw-start img,.iw-sheet .iw-place img{width:29%;height:78px;object-fit:cover;flex:none}
+.iw-game .iw-start span,.iw-sheet .iw-place span{display:grid;flex:1;min-width:0;padding:8px 0;gap:4px}
+.iw-game .iw-start b,.iw-sheet .iw-place b{font-size:16px;line-height:1.4;font-weight:800;letter-spacing:.02em}
+.iw-game .iw-start small,.iw-sheet .iw-place small{font-size:12px;line-height:1.5;color:#4c5d5d;font-weight:500}
+.iw-game strong,.iw-sheet strong{font-size:22px;color:#93631a;line-height:1}
+.iw-game .iw-log{border-top:1px solid #e2d6c3;background:#faf4e5;padding:5px 12px;font-size:12px;font-weight:600;color:#56452f;line-height:1.6}
+.iw-game .iw-log .iph-crest{width:26px;height:26px;flex:none}
+.iw-sheet .iw-place{border-bottom:1px solid #d2bd99}
+.iw-sheet .iw-place img{height:68px;border-radius:9px;margin-block:6px}
+.iw-sheet .iw-place:disabled{filter:grayscale(1);opacity:.7}
+.iw-sheet .iw-place b{font-size:15px}
+.iw-map .kmp{margin-block:10px}
+.iw-map .sa-trip-dock{margin-top:12px}
+.iw-book,.iw-photo{padding-top:4px}
+@media(max-width:350px){.kt-page .iw-nav button{font-size:12px}.kt-page .iw-nav{margin-inline:8px}.iw-map .kt-mapmod{margin-inline:8px}.kmh-bar .iw-overview .gi{display:none}}
+
+#app .iw-map .km-stage:not(.iw-tracing) .km-trail{display:none}
+#app .iw-map .km-stage .km-herepin{z-index:1;pointer-events:none}
+#app .iw-map .km-stage .km-herepin i{animation:none;box-shadow:0 0 0 2px #fff6b1}
+#app .iw-map .km-stage .km-areapin{z-index:5}
+.iw-map .iw-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:38px}
+.iw-map .iw-trace{background:transparent;flex:none;margin-left:auto;box-shadow:none;color:#ead9b4;border-radius:10px;border:1px solid #ffe1a955;font-size:12px;white-space:nowrap;min-height:37px;padding:5px 9px}
+.iw-map .iw-trace[aria-pressed=true]{background:#feebae;color:#302819}
+.iw-map .iw-trace .gi{width:15px;height:15px;vertical-align:-3px}
+.iw-map .km-panel:has(>.km-hint){display:none}
+.iw-actions .iw-position{color:#fff1ce;font-size:13px;min-width:0}
+.iw-actions .iw-up{display:block;text-align:left;color:#bfe7ff;background:transparent;box-shadow:none;font-size:13px;font-weight:bold;line-height:1.3;min-height:38px;padding:5px 2px}
+.iw-past{padding:6px;border-radius:10px;background:#081f2b;color:#fff3d9;margin:5px 0 10px}
+.iw-past[hidden]{display:none!important}
+.iw-past p{font-size:13px;margin:4px}
+.iw-past ol{max-height:min(35vh,245px);overflow:auto;overscroll-behavior-y:contain;padding:0;margin:0;list-style:none}
+.iw-past li{display:block;margin:0;padding:0}
+.iw-past li+li{border-top:1px solid #ffefc51f}
+.iw-past button{width:100%;display:flex;justify-content:flex-start;gap:8px;align-items:center;text-align:left;background:transparent;border:none;box-shadow:none;padding:6px 4px;color:inherit;font-size:14px;min-height:51px}
+.iw-past button:hover,.iw-past button:focus-visible{background:#315268;color:white}
+.iw-past img{width:52px;height:38px;object-fit:cover;border-radius:6px}
+.iw-past span:first-child{flex:0 0 16px;color:#ffda8d;font-variant-numeric:tabular-nums;font-size:12px}
+.iw-past span:not(:first-child){flex:1;min-width:0;white-space:normal;line-height:1.35}
+.iw-past small,.iw-past b{display:block}
+.iw-past small{font-weight:400;color:#c6d8de;font-size:11px}
+.iw-past em{font-weight:600;font-style:normal;font-size:12px;color:#ffdb8c;white-space:nowrap}
+#app .iw-map .kt-mapmod{padding-bottom:10px}
+#app .kmh-bar .kmh-steps{display:none}
+#app .kmh-bar .kmh-tx b{white-space:normal;text-wrap:pretty;font-size:13px;max-height:2.6em;line-height:1.3}
+#app.kt-page[data-way] .kt-hero:has(.sa-walk) .kt-hero-tx{right:36%}
+#app.kt-page[data-way] .kt-hero .sa-invite{text-wrap:pretty;word-break:auto-phrase}
+
+dialog.jl-sheet.iw-sheet .iw-place{color:#fff4d7;border-bottom-color:#a6c2c248}
+dialog.jl-sheet.iw-sheet .iw-place small{color:#c6dfdd}
+dialog.jl-sheet.iw-sheet .iw-place strong{color:#ffd784}
+dialog.jl-sheet.iw-sheet .iw-place:disabled{filter:none;opacity:1}
+dialog.jl-sheet.iw-sheet .iw-place:disabled img{filter:grayscale(.9);opacity:.66}
+dialog.jl-sheet.iw-sheet .iw-place:disabled b,dialog.jl-sheet.iw-sheet .iw-place:disabled small{color:#b8bec7}
+dialog.jl-sheet.iw-sheet .iw-place:focus-visible{outline-offset:-3px}

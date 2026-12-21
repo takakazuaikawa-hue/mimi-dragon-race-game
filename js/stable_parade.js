@@ -122,6 +122,18 @@
         round(a.step*.045%6.283*100)];
     });
   }
+  // 一時停止中の一枚だけを手直し。行進の軌跡や、ほかの竜の翼の位相は変えない。
+  function adjust(poses,i,x,y,turn=false){
+    if(!Number.isInteger(i)||!cast[i]||!poses?.[i]||!Number.isFinite(x)||!Number.isFinite(y))return false;
+    const row=poses[i];
+    if(turn)row[2]*=-1;
+    else{
+      const margin=cast[i][3]*.51;
+      row[0]=round(bound(x,margin,W-margin));
+      row[1]=round(bound(y,i===6?500:115,845));
+    }
+    return true;
+  }
   function count(poses){
     const clear=[];
     // 鼻先と目がほかの竜で隠れていないかを判定。
@@ -145,5 +157,5 @@
     if(count(poses).length!==n)return null;
     return {v:1,heads:raw.heads.slice(),poses};
   }
-  root.StableParade={cast,ids,W,H,Hz,create,aim,advance,formation,place,pose,count,read};
+  root.StableParade={cast,ids,W,H,Hz,create,aim,advance,formation,place,pose,adjust,count,read};
 })(window);

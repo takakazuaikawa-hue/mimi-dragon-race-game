@@ -154,8 +154,16 @@ function _kmTourRecord(id) {
   if (ids.length > 24) ids.splice(0, ids.length - 24);
   const v = kz.visits || (kz.visits = {});
   v[id] = (v[id] || 0) + 1;
+  kmTourRememberOuting(id);
+  if (typeof saveGame === "function") saveGame();
+  return prev;
+}
+
+// 道中で合流して、今いる場所で話した場合も二人の思い出に残す。訪問を重ねて数えない。
+function kmTourRememberOuting(id) {
+  const kz = _kmTourKz();
   const spot=typeof KONRON_SPOTS!=="undefined" && KONRON_SPOTS[id];
-  if (spot && kmTourCompanion(spot.cat)==="celestia" && typeof chapterRead==="function" && chapterRead("5")
+  if (kz.here===id && spot && kmTourCompanion(spot.cat)==="celestia" && typeof chapterRead==="function" && chapterRead("5")
       && !state.player.shingan?.festival?.active?.receipt && !state.player.flags?.gameCleared) {
     const trips=Array.isArray(kz.finaleOutings)?kz.finaleOutings:[];
     // 旧セーブに残る最後の一か所も引き継ぐ。場所ごとに直近の一枚だけ。
@@ -165,8 +173,6 @@ function _kmTourRecord(id) {
     if(typeof fifthStoryOutfit==="function")kz.finaleWalkOutfit=fifthStoryOutfit(state.player);
     kz.finaleOutings=trips.filter(row=>row?.id!==id).concat({id,outfit:kz.finaleWalkOutfit}).slice(-Object.keys(KONRON_SPOTS).length);
   }
-  if (typeof saveGame === "function") saveGame();
-  return prev;
 }
 
 // ── 道のり（地図上の距離から、歩き／竜車のおおよその時間）──
@@ -213,7 +219,7 @@ function kmTourBubble(id, first) {
   if (w.solo && w.solo[0]) return { s: "mimi", t: w.solo[0] };
   return null;
 }
-// 初訪問の会話（ISLAND_SCENES があればスポット固有。無ければ null＝呼び出し側が汎用台本へ）。
+// その場所と相手の会話（ISLAND_SCENES があればスポット固有。無ければ null＝呼び出し側が汎用台本へ）。
 function kmTourArrivalScript(id, s) {
   const sc = _kmScene(id); if (!sc) return null;
   const bg = s.photo;
@@ -241,10 +247,11 @@ function kmTourArrivalScript(id, s) {
 
 // ── 大写し（全画面）──────────────────────────────────────
 //   opt: { img, fallback, kicker, name, sub, line, badges[], route:{from,ic,tx}, bubble:{s,t}, first }
-//   タップで閉じる（出た直後の0.35秒は誤タップを無視）。Promise を返す＝閉じたあとに会話を続けられる。
+//   絵をタップすればそのまま散策。相手に声をかけた時だけ会話を始める。
 let _kmRevealP = null;
 function kmReveal(opt) {
-  document.querySelectorAll(".kmr").forEach(v => v.remove());
+  document.querySelectorAll(".kmr").forEach(v => { if(v.dismiss) v.dismiss(); else v.remove(); });
+  const previous = document.activeElement;
   const esc = v => String(v == null ? "" : v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const ov = document.createElement("div");
   ov.className = "kmr" + (opt.first ? " kmr--first" : "");
@@ -261,24 +268,39 @@ function kmReveal(opt) {
       (opt.badges && opt.badges.length ? `<div class="kmr-badges">${opt.badges.map(x => `<span class="kmr-badge${x.cls ? " " + x.cls : ""}">${x.t}</span>`).join("")}</div>` : "") +
       (opt.line ? `<p class="kmr-line">${esc(opt.line)}</p>` : "") +
       (b && b.t ? `<div class="kmr-bubble" style="--bc:${KM_TOUR_COLOR[b.s] || "#bbb"}">${bName ? `<b>${esc(bName)}</b>` : ""}<span>${esc(b.t)}</span></div>` : "") +
-      `<div class="kmr-tap">タップで${opt.first ? "歩きだす" : "進む"} ▸</div>` +
+      '<div class="kmr-buttons">' +
+      (opt.talk ? '<button type="button" class="kmr-visit">'+ opt.talk.label +'</button>' : '') +
+      `<button type="button" class="kmr-tap">${esc(opt.next || (opt.talk ? "ここを歩く" : "先へ進む"))} ▸</button></div>` +
     `</div>`;
   const img = ov.querySelector(".kmr-img");
+  if (opt.focus) img.style.objectPosition = opt.focus;
   img.onerror = () => { if (opt.fallback && img.getAttribute("src") !== opt.fallback) img.src = opt.fallback; else ov.classList.add("kmr--noimg"); };
   document.body.appendChild(ov);
   try { if (typeof Sfx !== "undefined" && Sfx.play) Sfx.play("whoosh"); } catch (e) {}
   const t0 = Date.now();
-  _kmRevealP = new Promise(resolve => {
-    const close = () => {
-      if (Date.now() - t0 < 350) return;
-      ov.onclick = null;
-      ov.classList.add("kmr--out");
-      setTimeout(() => { ov.remove(); _kmRevealP = null; resolve(); }, 320);
+  const trip = new Promise(resolve => {
+    let closing = false;
+    const finish = act => {
+      ov.remove();
+      if (_kmRevealP === trip) _kmRevealP = null;
+      previous?.focus?.({preventScroll:true});
+      resolve();
+      if (act) act();
     };
-    ov.onclick = close;
+    ov.dismiss = () => { ov.dismiss=null; ov.onclick=null; closing=true; finish(); };
+    ov.onclick = event => {
+      // 登場時の連打は背景だけ止める。もう見えている二つの行き先はすぐ受け付ける。
+      if (closing || (!event.target.closest(".kmr-buttons button") && Date.now() - t0 < 350)) return;
+      closing = true;
+      ov.classList.add("kmr--out");
+      const act = event.target.closest(".kmr-visit") ? opt.talk?.open : null;
+      setTimeout(() => { if (ov.isConnected) finish(act); }, 320);
+    };
+    ov.querySelector(".kmr-tap").focus({preventScroll:true});
   });
+  _kmRevealP = trip;
   requestAnimationFrame(() => ov.classList.add("kmr--in"));
-  return _kmRevealP;
+  return trip;
 }
 // 大写しが閉じ、到着の会話（Dialogue）も終わってから fn。手渡し・予兆・空の幕・判の演出は、これで会話のあとに並ぶ。
 function kmAfterTalk(fn, delay) {
@@ -305,8 +327,21 @@ function _kmTourKicker(area, s) {
 
 // ── 移動の入口（地図のチップ・点・となりの景色・今日の一枚・ほかの画面から）──
 //   open でない（鍵のかかった）場所は大写しを出さずに、詳細（解放条件）を出すだけ。
+// 絶景に立ち寄った人が日暮れの展望台を選んだときだけ。取材の途中で場所を変えない。
+function kmCanVisitLookout() {
+  return typeof castStrangerSeen === "function" && chapterRead("4") && !chapterRead("5") &&
+    !castStrangerSeen() && typeof maybeStrangerVista === "function" && _kmSpotOpen(KONRON_SPOTS.kibishis);
+}
+function kmVisitLookout() {
+  if (!kmCanVisitLookout() || window.Dialogue?.isOpen?.()) return;
+  if (state.ui.screen !== "konron_map" || _kmSpot !== "kibishis") {
+    if (!kmGotoSpot("kibishis",{evening:true, deferGift:true})) return;
+  }
+  if (maybeStrangerVista()) document.querySelectorAll(".jl-lookout").forEach(b=>b.remove());
+}
 function kmMoveTo(id, opt) {
   opt = opt || {};
+  window.IslandWays?.show("map");
   const s = KONRON_SPOTS[id]; if (!s) return;
   const area = _kmAreaOf(id);
   _kmArea = area ? area.id : null; _kmSpot = id;
@@ -317,46 +352,131 @@ function kmMoveTo(id, opt) {
     first = kmTourVisits(id) === 0;
     prev = _kmTourRecord(id);
   }
-  _kmRenderPanel();
+  const directed = !!(opt.play || opt.bay || opt.deferGift || opt.finding || opt.care || opt.observeId || opt.inspectionId || opt.mail || opt.serial || opt.picture || opt.meal || opt.life);
+  _kmRenderPanel({directed});
   const stage = document.querySelector(".km-stage");
   if (stage) { _kmMarkSel(stage); kmTourDrawIsland(stage); }
   kmTourUpdateHereBar();
-  if (open && !opt.quiet) {
+  if (open && !opt.quiet && !opt.evening) {
     const route = (prev && prev !== id) ? kmTourRoute(prev, id) : null;
     const badges = [];
-    badges.push(first ? { t: "はじめての場所", cls: "new" } : { t: (kmTourVisits(id)) + "回目" });
+    const subject = first && Object.keys(window.IslandMail?.sites || {}).find(d =>
+      window.IslandMail.sites[d].spot === id && window.ScoutField?.read(state.player, d));
+    badges.push(subject ? { t: commentaryName(subject) + "を撮った場所" }
+      : first ? { t: "はじめての場所", cls: "new" } : { t: (kmTourVisits(id)) + "回目" });
     if (kmTourInSeason(s)) badges.push({ t: _kmTourGi("sparkles") + " いまが見頃", cls: "season" });
     else if (s.time && s.time !== "—") badges.push({ t: "見頃 " + s.time });
     const sc = _kmScene(id);
+    const omen = !directed && typeof storyOmenPending === "function" && storyOmenPending();
+    const story = omen && typeof storyOmenSpot === "function" && storyOmenSpot(omen.ch) === id;
+    const night = story && id === "kibishis" && omen.ch === "5";
+    const talk = !directed && !story && typeof _kmSpotTalk === "function" && _kmSpotTalk(id,s,true);
+    if (night) badges.splice(1);
     kmReveal({
-      img: s.photo || s.gourmet || (area ? "images/konron/area_" + area.id + ".webp" : ""),
+      img: night ? "images/story/late/kibishis_lights.webp" : s.photo || s.gourmet || (area ? "images/konron/area_" + area.id + ".webp" : ""),
       fallback: area ? "images/konron/area_" + area.id + ".webp" : "",
       kicker: _kmTourKicker(area, s), name: s.name, badges: badges,
-      line: (first && sc && sc.look) ? sc.look : s.line,
+      focus: id === "kazami_yagura" ? "84% center" : id === "kibishis" && !night ? "64% center" : "",
+      line: night ? "もうすぐ夜のレースが始まる。崖の下から、かすかに拍手が聞こえた。" :
+        (!directed && !first && sc?.again?.length) ? sc.again[(kmTourVisits(id)-2) % sc.again.length] : sc?.look || s.line,
       route: route ? { from: (KONRON_SPOTS[prev] || {}).name || "", ic: route.ic, g: route.g, tx: route.tx } : null,
-      // 初訪問は大写しのあとにスポット固有の会話が続くので、吹き出しは再訪だけ（同じ人の声を二度出さない）
-      bubble: (first && sc) ? null : kmTourBubble(id, first), first: first
+      talk, first,
+      bubble: directed || story || first || talk ? null : kmTourBubble(id, first),
+      next: night ? "柵の方へ歩く" : story && omen.ch === "3" ? "窓口のそばへ" :
+        story && omen.ch === "4" ? "観客席の階段を上がる" : opt.playAction ? opt.playAction : opt.bay ? (id==="mistra"?"桟橋の端へ":"みすとの窓ぎわへ") : opt.finding ? "前の発見を見返す" :
+        opt.care ? (id==="market"?"水を待つ屋台へ":"水番のところへ") : opt.preview ? "取材の下見をする" : opt.life ? "アヤのところへ" : opt.meal ? "この一皿を見る" : opt.serial ? "取材する場所へ" :
+        opt.rondo || opt.mailAction || opt.pencil || (opt.picture ? "カメラを構える" : opt.inspectionId ? "予想を確かめる" : opt.observeId ? "手掛かりを見る" : "")
     });
+    // 撮影、投げ始める前の構え、料理の詳細まで。撮影・投稿・購入や手掛かりの発見は本人に任せる。
+    if ((opt.picture && !opt.pencil) || opt.mail || opt.meal) {
+      const owner = state.player, panel = document.getElementById("km-panel");
+      const target = panel && (opt.mail ? panel.querySelector(".am-local .am-invite") :
+        opt.meal ? Array.from(panel.querySelectorAll("button.km-eat")).find(b=>b.dataset.meal===opt.meal) :
+        panel.querySelector(".km-shoot-btn"));
+      if (target && (!opt.mail || target.dataset.mail===opt.mail)) kmAfterReveal(() => {
+        if (!target.isConnected || state.player!==owner || _kmSpot!==id || state.ui.screen!=="konron_map") return;
+        if (document.querySelector(".kmr,dialog[open],.dlg-overlay:not(.hidden),.navpop-ov,.ipg,.pg-modal")) return;
+        target.focus({preventScroll:true});
+        target.click();
+      },0);
+    }
     // ★島あそび・予兆は、大写しを作った「あと」に呼ぶ（先に呼ぶと「大写しが閉じるまで待つ」が効かず、会話の順番が逆になる）
-    try { kmTourPlayArrive(id, s, { first: first, prev: prev, companion: kmTourCompanion(s.cat), deferGift: opt.deferGift }); } catch (e) {}
+    try { kmTourPlayArrive(id, s, { first: first, prev: prev, companion: kmTourCompanion(s.cat), deferGift:directed, play:opt.play, requestGift:opt.requestGift }); } catch (e) {}
+    // 竿を借りると選んだ人に同じお願いを二度押させない。糸を垂らす、一品を選ぶ、会話相手を選ぶのは本人。
+    if(opt.play && window.IslandWays){
+      const panel=document.getElementById("km-panel"),visitor=state.player;
+      const selector=opt.requestGift ? '.jl-local-gift[data-game="'+opt.play+'"]' :
+        ["fishing","omiyage"].includes(opt.play) && IslandWays.selector(opt.play);
+      const btn=selector&&panel?.querySelector(selector);
+      if(btn) kmAfterReveal(()=>{
+        if(!btn.isConnected||visitor!==state.player||state.ui.screen!=="konron_map"||_kmSpot!==id||
+          window.Dialogue?.isOpen?.() || document.querySelector(".kmr,.ips,.ipg,.navpop-ov,dialog[open]"))return;
+        btn.click();
+      },20);
+    }
   }
+  const targetPanel=document.getElementById("km-panel"),owner=state.player;
   setTimeout(() => {
-    if (_kmSpot !== id) return;
+    if (_kmSpot !== id || state.player!==owner || state.ui.screen!=="konron_map" || !targetPanel?.isConnected) return;
     const p = document.getElementById("km-panel");
+    if(p!==targetPanel)return;
+    if (p?.closest("details")) p.closest("details").open = true;
+    if(opt.play){
+      const selector=window.IslandWays?.selector(opt.play);
+      const btn=p.querySelector(".jl-local-gift") || (selector && p.querySelector(selector));
+      if(btn){btn.classList.add("jl-arrived");btn.scrollIntoView({block:"center",behavior:"instant"});return;}
+    }
+    if(opt.bay&&p){
+      const promise=p.querySelector(".bp-offer");
+      if(promise){
+        promise.scrollIntoView({block:"center",behavior:"instant"});
+        promise.querySelector("button")?.focus({preventScroll:true});return;
+      }
+    }
+    if(opt.care||opt.finding){
+      const dest=opt.care?p.querySelector(id==="market"?".care-market":".care-offer"):
+        Array.from(p.querySelectorAll(".id-found-local")).find(el=>el.dataset.finding===opt.finding);
+      if(dest){
+        if(opt.finding)dest.open=true;
+        dest.classList.add("jl-arrived");
+        dest.scrollIntoView({block:dest.offsetHeight>window.innerHeight-95?"start":"center",behavior:"instant"});
+        return;
+      }
+    }
+    if(p && (opt.serial || opt.picture || opt.meal || opt.life)) {
+      const dest = opt.life ? p.querySelector(".km-life-host .island-life") :
+        opt.serial ? p.querySelector(".km-serial") : opt.picture ? p.querySelector(".km-shoot-btn") :
+        Array.from(p.querySelectorAll(".km-eat[data-meal]")).find(el => el.dataset.meal === opt.meal);
+      if (dest) {
+        const folded = dest.closest("details");
+        if (folded) folded.open = true;
+        dest.classList.add("jl-arrived");
+        dest.scrollIntoView({block:opt.life?"start":"center",behavior:"instant"});
+        return;
+      }
+    }
     if(opt.mail&&p){
       const play=p.querySelector('.am-local .am-invite');
       if(play?.dataset.mail===opt.mail){play.scrollIntoView({block:'center'});return;}
     }
     if(opt.observeId&&p){
       const clue=Array.from(p.querySelectorAll('[data-observe]')).find(el=>el.dataset.observe===opt.observeId);
-      if(clue){clue.scrollIntoView({block:'center'});return;}
+      if(clue){clue.classList.add("jl-arrived");clue.scrollIntoView({block:'center',behavior:'instant'});return;}
     }
-    const observation = opt.inspectionId && p && Array.from(p.querySelectorAll('.id-inspection')).find(el => el.dataset.case === opt.inspectionId);
+    const observation = opt.inspectionId && p && Array.from(p.querySelectorAll('.id-inspection,.id-practice')).find(el => el.dataset.case === opt.inspectionId);
     if (observation) { observation.scrollIntoView({block:"center"}); return; }
-    if (p) { try { p.scrollIntoView({ behavior: "auto", block: "start" }); window.scrollBy(0, -56); } catch (e) {} }
+    if (p) _kmShowMapPanel(p);
   }, 60);
 }
+// 現地の写真の上にある「地区の地図」「今日の足あと」まで、現在地の帯の下に出す。
+function _kmShowMapPanel(panel){
+  const actions=panel.parentElement?.querySelector(".iw-actions");
+  const bar=document.querySelector(".kmh-bar");
+  (actions||panel).scrollIntoView({behavior:"instant",block:"start"});
+  scrollPlayAreaBy(-(bar?.offsetHeight?bar.offsetHeight+10:8));
+}
 function kmMoveToArea(areaId) {
+  window.IslandWays?.show("map");
   const a = KONRON_AREAS.find(x => x.id === areaId); if (!a) return;
   if (a.spots.length === 1) { kmMoveTo(a.spots[0]); return; }
   const changed = _kmArea !== areaId || !!_kmSpot;
@@ -379,8 +499,10 @@ function kmMoveToArea(areaId) {
     });
   }
   setTimeout(() => {
+    if (_kmArea !== areaId || _kmSpot) return;
     const p = document.getElementById("km-panel");
-    if (p) { try { p.scrollIntoView({ behavior: "auto", block: "start" }); window.scrollBy(0, -56); } catch (e) {} }
+    if (p?.closest("details")) p.closest("details").open = true;
+    if (p) _kmShowMapPanel(p);
   }, 60);
 }
 
@@ -410,19 +532,7 @@ function _kmTourDetailHtml(area, curId) {
   if (!ids.length) return "";
   const here = kmTourHere();
   const seen = (((state.player || {}).kurashi || {}).spotsSeen) || {};
-  let dots = "";
-  ids.forEach(id => {
-    const s = KONRON_SPOTS[id], p = d.pos[id], c = KM_CATS[s.cat] || KM_CATS.port;
-    const open = _kmSpotOpen(s);
-    const cls = "kma-dot" + (open ? "" : " lock") + (seen[id] ? " seen" : "") + (id === curId ? " cur" : "") + (id === here ? " here" : "") + (p[0] > 70 ? " lft" : "");
-    dots += `<button class="${cls}" data-spot="${id}" style="left:${p[0]}%;top:${p[1]}%;--dc:${c.color}" aria-label="${s.name}">` +
-      `<i>${_kmTourGi(open ? c.ic : "lock")}</i>${id === here ? `<span class="kma-here">いまここ</span>` : ""}<em>${s.name}</em></button>`;
-  });
-  return `<div class="kma kma--detail${ids.length <= 8 ? " kma--names" : ""}${ids.length > 12 ? " kma--dense" : ""}" data-area="${area.id}">` +
-    `<img class="kma-full" src="${d.img}" alt="" decoding="async">` +
-    `<div class="kma-dots">${dots}</div>` +
-    `<span class="kma-tag">${_kmTourGi("map")} ${area.name}・詳細地図</span><span class="kma-zoom">${_kmTourGi("search")} 広げる</span>` +
-    `<span class="kma-compass">▲N</span></div>`;
+  return window.IslandMapLabels?.html(area,d,ids,here,curId,seen) || "";
 }
 function kmTourAreaMapHtml(area, curId) {
   try {
@@ -450,6 +560,7 @@ function kmTourAreaMapHtml(area, curId) {
   } catch (e) { return ""; }
 }
 function kmTourBindAreaMap(panel) {
+  window.IslandMapLabels?.bind(panel);
   panel.querySelectorAll(".kma-dot").forEach(d => {
     d.onclick = (ev) => { ev.stopPropagation(); kmMoveTo(d.getAttribute("data-spot")); };
   });
@@ -466,26 +577,27 @@ function kmTourMapZoom(areaId) {
   document.querySelectorAll(".kmz").forEach(x => x.remove());
   const here = kmTourHere();
   const seen = (((state.player || {}).kurashi || {}).spotsSeen) || {};
-  let dots = "";
-  area.spots.forEach(id => {
-    const s = KONRON_SPOTS[id], p = d.pos[id]; if (!s || !p || !_kmHiddenQuiet(id)) return;
-    const c = KM_CATS[s.cat] || KM_CATS.port, open = _kmSpotOpen(s);
-    dots += `<button class="kma-dot${open ? "" : " lock"}${seen[id] ? " seen" : ""}${id === here ? " here" : ""}${p[0] > 80 ? " lft" : ""}" data-spot="${id}" style="left:${p[0]}%;top:${p[1]}%;--dc:${c.color}">` +
-      `<i>${_kmTourGi(open ? c.ic : "lock")}</i>${id === here ? `<span class="kma-here">いまここ</span>` : ""}<em>${s.name}</em></button>`;
-  });
+  const ids=area.spots.filter(id=>KONRON_SPOTS[id] && d.pos[id] && _kmHiddenQuiet(id));
+  const map=window.IslandMapLabels.html(area,d,ids,here,null,seen,true);
   const ov = document.createElement("div");
   ov.className = "kmz";
-  ov.innerHTML = `<div class="kmz-scroll"><div class="kmz-map"><img src="${d.img}" alt="" decoding="async"><div class="kma-dots">${dots}</div></div></div>` +
-    `<div class="kmz-bar"><b>${_kmTourAreaGi(area)} ${area.name}</b><small>点をタップでその場所へ・横に動かせます</small><button class="kmz-x">${_kmTourGi("close")} 閉じる</button></div>`;
+  ov.setAttribute("role","dialog");
+  ov.setAttribute("aria-modal","true");
+  ov.setAttribute("aria-label",area.name+"の地図");
+  ov.innerHTML = '<div class="kmz-scroll">'+map+'</div>'+
+    '<div class="kmz-bar"><b>'+_kmTourAreaGi(area)+" "+area.name+'</b><small>地名を押すと移動</small><button type="button" class="kmz-x">'+_kmTourGi("close")+' 閉じる</button></div>';
+  const previous=document.activeElement;
   document.body.appendChild(ov);
-  const close = () => ov.remove();
+  IslandMapLabels.bind(ov);
+  const close=()=>{ov.remove();previous?.focus?.({preventScroll:true})};
   ov.querySelector(".kmz-x").onclick = close;
+  ov.onkeydown=e=>{if(e.key==="Escape"){e.stopPropagation();close()}};
   ov.querySelectorAll(".kma-dot").forEach(b => { b.onclick = () => { close(); kmMoveTo(b.getAttribute("data-spot")); }; });
-  // いまいる場所（無ければ真ん中）が見えるように横を合わせる
+  ov.querySelector(".kmz-x").focus({preventScroll:true});
   requestAnimationFrame(() => {
     const sc = ov.querySelector(".kmz-scroll"), p = here && d.pos[here];
-    const fx = p ? p[0] / 100 : 0.5;
-    sc.scrollLeft = Math.max(0, sc.scrollWidth * fx - sc.clientWidth / 2);
+    sc.scrollLeft = Math.max(0, sc.scrollWidth * (p?p[0]/100:.5) - sc.clientWidth / 2);
+    sc.scrollTop = Math.max(0, sc.scrollHeight * (p?p[1]/100:.5) - sc.clientHeight / 2);
   });
 }
 
@@ -549,14 +661,44 @@ function kmTourUpdateHereBar() {
     const a = _kmAreaOf(here);
     const trail = kmTourTrail();
     bar.style.display = "";
-    bar.innerHTML = `<span class="kmh-pin">${_kmTourGi("pin")}</span><span class="kmh-tx"><small>いまここ</small><b>${a ? a.name + " › " : ""}${s.name}</b></span>` +
-      (trail.length > 1 ? `<span class="kmh-steps">今日 ${trail.length}か所</span>` : "") + `<span class="kmh-go">▸</span>`;
-    bar.onclick = () => kmMoveTo(here, { quiet: true });
+    bar.replaceChildren();
+    const local = el("button","kmh-here");
+    local.type = "button";
+    local.innerHTML = '<span class="kmh-pin">' + _kmTourGi("pin") + '</span>' +
+      '<span class="kmh-tx"><small>いまここ' + (a && a.name !== s.name ? "　" + a.name : "") + '</small><b>' + s.name + '</b></span>';
+    local.onclick = () => {
+      if(typeof _kmReturnToPlace==="function" && _kmReturnToPlace(here))return;
+      kmMoveTo(here,{quiet:true});
+    };
+    bar.append(local);
+    if(window.IslandWays){
+      const overview=el("button","iw-overview",_kmTourGi("map")+" 全図");
+      overview.type="button";overview.onclick=()=>IslandWays.show("map",true);
+      bar.append(overview);
+    }
+    const ret = window.JourneyLinks?.backAction("konron_map");
+    if (ret) {
+      const r = el("button","jl-return");
+      r.type="button"; r.textContent = JourneyLinks.backLabel(ret); r.onclick = ret.go;
+      bar.append(r);
+    } else if (trail.length>1) {
+      local.append(el("span","kmh-steps","今日 "+new Set(trail).size+"か所"));
+    }
+    if (window.JourneyLinks) {
+      const b=el("button","kmh-other",_kmTourGi("compass")+"<small>行き先</small>");
+      b.type="button"; b.setAttribute("aria-label","行き先"); b.setAttribute("aria-haspopup","dialog");
+      b.onclick=()=> JourneyLinks.open(); bar.append(b);
+    }
   } catch (e) {}
 }
 
+function kmTourFace(id) {
+  return id==="poro" ? "images/dragons/poro.png" :
+    "images/cast/stand/"+(id==="celestia"?"celestia_listen":id)+".webp";
+}
+
 // ── 今日いっしょに歩く人（おでかけの画面のチップ）──
-function kmTourPartyStrip(withFaces=false) {
+function kmTourPartyStrip(withFaces=false, onChoose=null) {
   const wrap = el("div", "kmp");
   const draw = () => {
     const cur = kmTourChoice();
@@ -575,13 +717,13 @@ function kmTourPartyStrip(withFaces=false) {
     if(withFaces){
       const roster=wrap.querySelector('.kmp-row');
       const guest=roster.querySelector('[data-c="celestia"]');
-      if(guest)roster.prepend(guest);
+      if(guest && !onChoose)roster.prepend(guest);
       for(const chip of roster.querySelectorAll('[data-c]')){
         const id=chip.dataset.c;
         if(!KM_TOUR_PARTY.includes(id))continue;
         const img=new Image();
         img.alt='';
-        img.src=id==='poro'?'images/dragons/poro.png':'images/cast/stand/'+id+'.webp';
+        img.src=kmTourFace(id);
         chip.querySelector('.kmp-face').replaceChildren(img);
       }
     }
@@ -594,17 +736,9 @@ function kmTourPartyStrip(withFaces=false) {
       }
       b.onclick = () => {
         kmTourSetChoice(b.getAttribute("data-c"));
-        if(wrap.closest('.id-walk')){
-          // 同行を替えただけで再訪の報酬や到着イベントを起こさない。
-          const here=_kmSpot,area=_kmArea,view=_ktCat;
-          state.ui._discoveryTalk=null;
-          renderKonronMap();
-          _kmSpot=here;_kmArea=area;_ktCat=view;
-          _kmRenderPanel();
-          const mark=document.querySelector('.km-stage');
-          if(mark)_kmMarkSel(mark);
-          const local=document.querySelector('.id-walk summary');
-          local?.focus({preventScroll:true});local?.scrollIntoView({block:'center'});
+        if (onChoose) { onChoose(); return; }
+        if (_kmSpot && document.querySelector("#km-panel .km-talk-host") && typeof _kmRefreshParty==="function") {
+          _kmRefreshParty(_kmSpot);
           return;
         }
         if(wrap.closest('.sa-company')){
@@ -639,7 +773,7 @@ function kmTourPartyStrip(withFaces=false) {
       // 現在地バー（ヒーローの直後）と同行者のチップ（地図の見出しの前）
       const hero = app && app.querySelector(".kt-hero");
       if (hero) {
-        const bar = el("button", "kmh-bar"); bar.id = "kmh-bar";
+        const bar = el("div", "kmh-bar"); bar.id = "kmh-bar";
         hero.insertAdjacentElement("afterend", bar);
         kmTourUpdateHereBar();
       }
@@ -655,7 +789,8 @@ function kmTourPartyStrip(withFaces=false) {
           if(after)strip.classList.add('kmp-after');
           mapmod.insertAdjacentElement("beforebegin",strip);
         }
-        const hub = kmTourPlayHub(); if (hub) mapmod.insertAdjacentElement("beforebegin", hub);
+        if(window.IslandWays&&window.IslandMapLabels)IslandWays.mount(app,stage);
+        else {const hub=kmTourPlayHub(); if (hub) mapmod.insertAdjacentElement("beforebegin",hub);}
       }
       if (stage) kmTourDrawIsland(stage);
     } catch (e) {}
@@ -745,8 +880,8 @@ const KM_PLAY_GATE = {
     scene: [["narrator", "大通りの魔導掲示板に、島の写真が何枚も貼られている。下に札が一枚。"], ["narrator", "『この景色は、どこでしょう？ 毎日五問。当てた人は、島の通。』"],
             ["mimi", "写真の場所あて……！ 歩いたところなら、わかるかも。やってみたいです！", "smile"]], gift: "この景色はどこ？" },
   diary:     { trail: 3, rec: true, rumor: "たくさん歩いた日の帰り道に、いいことがあるらしい",
-    scene: [["narrator", "よく歩いた一日の帰り道。雑貨屋の軒先に、竜の箔押しの帳面がひとつ置いてあった。"], ["narrator", "「今日のこと、書いときな。明日の自分が読みたがるよ」と、店のおばあさん。"],
-            ["mimi", "日記帳……！ 今日歩いたところ、ぜんぶ書きたいです！", "happy"]], gift: "旅の日記" },
+    scene: [["narrator", "ミミは足を止めた。かばんの底で、竜の箔押しが光った。"], ["narrator", "「今日のこと、書いときな。明日の自分が読みたがるよ」……雑貨屋のおばあさんの声を思い出した。"],
+            ["mimi", "あっ、日記帳！　……今日のこと、何から書こうかな。", "happy"]], gift: "旅の日記" },
   residents: { self: true, rumor: "島の人に話しかけてみると、何かが始まるかもしれない" },
   meguri:    { self: true, rumor: "その日、その時間、その空にしか見られない景色があるらしい" }
 };
@@ -769,24 +904,40 @@ function kmPlayUnlocked(id) {
 function kmPlayActive(id) { const g = KM_PLAY_GATE[id]; return !g || g.self || g.rec || kmPlayUnlocked(id); }
 function kmPlayGateHint(id) { return (KM_PLAY_GATE[id] || {}).rumor || "島のどこかで、始まるらしい"; }
 // 着いた時：手渡しの場面（大写しと到着の会話のあとに、続けて流れる）
-function _kmPlayGateArrive(spotId) {
+function _kmPlayGateArrive(spotId, preferred) {
   try {
     const open = _kmPlayOpenSet(); let changed = false;
     const trailN = kmTourTrail().length;
     IslandPlay.list.forEach(d => {
-      const g = KM_PLAY_GATE[d.id]; if (!g || g.self || open[d.id]) return;
+      const g = KM_PLAY_GATE[d.id]; if (!g || g.self || open[d.id] || (preferred && d.id!==preferred)) return;
       const hit = (g.spot === "*") || (g.spot && g.spot === spotId) || (g.trail && trailN >= g.trail);
       if (!hit || changed) return;   // 1回の到着で開くのは1つだけ（演出を重ねない・次に来た時の楽しみに残す）
       open[d.id] = 1; changed = true;
       const lines = (g.scene || []).map(r => { const o = { s: r[0], t: r[1] }; if (r[0] === "mimi") o.e = r[2] || "smile"; return o; });
       const s = KONRON_SPOTS[spotId]; if (lines.length && s && s.photo) lines[0].bg = s.photo;
-      kmAfterTalk(() => {
-        const done = () => kmPlayGiftReveal(d, g);
-        if (lines.length && window.Dialogue && Dialogue.play) Dialogue.play(lines).then(done, done); else done();
-      }, 400);
+      // 到着と同時に案内人、手渡し、押印の演出を重ねない。手渡しは現地で声をかけた時に。
+      const head = document.querySelector("#km-panel .km-card-head");
+      if (head) {
+        const gift = el("button", "jl-local-gift");
+        gift.type = "button";gift.dataset.game=d.id;
+        const invite = { shiori:"案内所のおばさんに声をかける", omiyage:"屋台のおじさんに会う",
+          photoquiz:"掲示板を見に行く", fishing:"竿を貸してもらう", diary:"今日の道のりを書く" };
+        gift.innerHTML = kmPlayCrest(d.id,"iph-crest--sm") + '<span><small>島あそびに追加　' + (g.gift || "") +
+          '</small><b>' + (invite[d.id] || "声をかける") + ' ›</b></span>';
+        (document.querySelector("#km-panel .km-local-menu")||head).after(gift);
+        gift.onclick = async () => {
+          if (gift.disabled || window.Dialogue?.isOpen?.()) return;
+          gift.disabled = true;
+          try {
+            if (lines.length && window.Dialogue?.play) await Dialogue.play(lines,{islandPair:true});
+            if (gift.isConnected) { gift.remove(); kmPlayGiftReveal(d, g); }
+          } finally { gift.disabled = false; }
+        };
+      }
     });
     if (changed) IslandPlay.save();
-  } catch (e) {}
+    return changed;
+  } catch (e) { return false; }
 }
 // 手渡された瞬間の演出（全画面・品の名前が光って、おでかけの札に加わる）
 function kmPlayGiftReveal(d, g) {
@@ -800,17 +951,33 @@ function kmPlayGiftReveal(d, g) {
       `<div class="ipg-card"><div class="ipg-k">新しい島あそび</div><div class="ipg-ic">${kmPlayCrest(d.id, "iph-crest--xl") || h.ic || ""}</div>` +
       `<div class="ipg-t">${g.gift || h.title || ""}</div><div class="ipg-s">おでかけの「島あそび」に加わりました</div>` +
       `<button class="ipg-go">さっそく開く</button><button class="ipg-x">あとで</button></div>`;
+    const place=_kmSpot, target=window.IslandWays?.selector(d.id);
+    const local=target && ["fishing","omiyage"].includes(d.id) && d.spot?.(place,KONRON_SPOTS[place]);
+    const go=ov.querySelector(".ipg-go");
+    if(local && local.matches(target)){
+      const panel=document.getElementById("km-panel");
+      const tray=panel?.querySelector(".ipspot") || el("div","ipspot");
+      if(!tray.isConnected)panel?.querySelector(".km-card-head")?.after(tray);
+      tray.prepend(local);
+      go.textContent=d.id==="fishing"?"霧港で釣ってみる":"おみやげを選ぶ";
+    }
     document.body.appendChild(ov);
     requestAnimationFrame(() => ov.classList.add("on"));
     const close = () => { ov.classList.remove("on"); setTimeout(() => ov.remove(), 300); };
     ov.querySelector(".ipg-x").onclick = close;
-    ov.querySelector(".ipg-go").onclick = () => { close(); try { h.open && h.open(); } catch (e) {} };
+    go.onclick=()=>{
+      if(go.disabled)return;
+      go.disabled=true;close();
+      if(local?.isConnected && local.matches(target) && _kmSpot===place){local.click();return;}
+      h.open?.();
+    };
   } catch (e) {}
 }
 function kmTourPlayArrive(id, s, info) {
-  let omen = false; try { omen = _kmStoryOmenArrive(id); } catch (e) {}
+  let omen = false; try { omen = !info?.deferGift && _kmStoryOmenArrive(id); } catch (e) {}
   // 予兆や目的のある取材で到着したときは、未開封の島あそびは次の通常訪問に渡す。
-  if (!omen && !info?.deferGift) _kmPlayGateArrive(id);
+  const gift = !omen && (!info?.deferGift || info?.requestGift) && _kmPlayGateArrive(id,info?.requestGift && info.play);
+  info = { ...info, quietStamp:!!(gift || omen || info?.deferGift) };
   IslandPlay.list.forEach(d => { if (!d.arrive || !kmPlayActive(d.id)) return; try { d.arrive(id, s, info); } catch (e) { console.warn("IslandPlay.arrive", d.id, e); } });
 }
 function kmTourPlaySpot(panel, id) {
@@ -844,6 +1011,7 @@ function kmTourPlayHub() {
         : (kmPlayCrest(c.id) || `<span class="iph-ic">${c.ic || ""}</span>`) + `<b>${c.title}</b><small>${c.sub || ""}</small>` + (c.badge ? `<span class="iph-badge">${c.badge}</span>` : "")));
     b.style.animationDelay = (i * 60) + "ms";
     b.onclick = () => {
+      if (c.locked && window.IslandWays) { IslandWays.start(c.id);return; }
       if (c.locked) { IslandPlay.toast(_kmTourGi("mail") + " うわさ：" + kmPlayGateHint(c.id)); return; }
       try { c.open(); } catch (e) { console.warn(e); }
     };
@@ -859,10 +1027,9 @@ function kmTourPlayHub() {
 //   ★まだ出会っていない人の名前は出さない（気配と声だけ）。
 const STORY_OMEN = {
   "3": { spot: "admin", alt: "makemeshi", hint: "右翼通り・行政街の窓口のほうから、誰かに呼ばれている気がする。おでかけで行ってみよう。",
-    lines: [["narrator", "通りかかった建物の開いた窓から、帳簿をめくる音がした。"],
-            ["narrator", "「……勝ったばかりの方ほど、気をつけないといけないのです」——落ち着いた女の人の声。"],
-            ["mimi", "い、いまの、わたしのこと……？ 勝ったばかり、ですけど……っ！", "panic"],
-            ["narrator", "窓の奥で、誰かが顔を上げた気がした。"]] },
+    lines: [["narrator", "開いた窓から女の人の声がした。\n「当てたお金は、何にお使いですか？」"],
+            ["mimi", "次のレースですっ！　……あっ。わたしに聞いたんじゃなかった……！", "panic"],
+            ["narrator", "窓の奥で、くすっと笑う声。白い相談用紙が一枚、ミミの前に差し出された。"]] },
   "4": { spot: "racecourse", hint: "中央聖龍レース場の観戦席の上のほうで、何か始まりそうな気配がする。おでかけで行ってみよう。",
     lines: [["narrator", "観戦席の上段で、誰かが小さな機械を走路に向けて、ひとりでしゃべっている。"],
             ["narrator", "歓声が上がるたびに、その人も一緒に跳ねる。機械の画面には、知らない人たちの言葉が次々と流れていく。"],
@@ -901,30 +1068,69 @@ function _kmStoryOmenArrive(spotId) {
     const p = storyOmenPending(); if (!p || !p.def || storyOmenSpot(p.ch) !== spotId) return false;
     if (typeof setStoryFlag === "function") setStoryFlag("_omen_" + p.ch, true);
     IslandPlay.save();
+    kmUpdateStoryDoor();
     const s = KONRON_SPOTS[spotId] || {};
-    const lines = p.def.lines.map(r => { const o = { s: r[0], t: r[1] }; if (r[0] === "mimi") o.e = r[2] || "smile"; return o; });
-    if (lines.length && s.photo) lines[0].bg = s.photo;
+    const cliff = p.ch === "5" && spotId === "kibishis";
+    const bg = cliff ? "images/story/late/kibishis_lights.webp" : s.photo;
+    const lines = p.def.lines.map(r => { const o = { s:r[0], t:r[1] }; if (r[0] === "mimi") o.e = r[2] || "smile"; return o; });
+    if (lines.length && bg) lines[0].bg = bg;
     kmAfterTalk(() => {
-      const done = () => kmStoryOpenReveal(p.ch);
+      if (p.ch === "5" && typeof castStrangerSeen === "function" && castStrangerSeen()) {
+        lines.splice(0, lines.length,
+          { s:"narrator", bg, t:cliff ? "夜のレース場がよく見える。柵に手をかけたとき、あのお姉さんの声を思い出した。" : "走路を見渡すと、あのお姉さんの声を思い出した。" },
+          { s:"mimi", e:"default", t:"一着が、視える……。もう一度会ったら、わたし、聞いてみたいことがあります。" });
+      }
+      const done = () => kmStoryOpenReveal(p.ch, spotId);
       if (window.Dialogue && Dialogue.play) Dialogue.play(lines).then(done, done); else done();
     }, 300);
     return true;
   } catch (e) { return false; }
 }
 // 次の話がひらいた瞬間（全画面・その場で読める）
-function kmStoryOpenReveal(ch) {
+function kmStoryOpenReveal(ch, spotId) {
   try {
     document.querySelectorAll(".ipg").forEach(x => x.remove());
     const ov = document.createElement("div"); ov.className = "ipg ipg--story";
-    ov.innerHTML = `<div class="ipg-bg" style="background-image:url('images/konron/island_aerial.webp')"></div><div class="ipg-rays"></div>` +
-      `<div class="ipg-card"><div class="ipg-k">物語が動きだす</div><div class="ipg-ic"><span class="iph-crest iph-crest--xl" style="--pc:#7a4fb0">${_kmTourGi("book")}</span></div>` +
-      `<div class="ipg-t">第${ch}話がひらいた</div><div class="ipg-s">いまの出会いの、続きの話</div>` +
-      `<button class="ipg-go">いま読む</button><button class="ipg-x">あとで（物語からいつでも）</button></div>`;
+    const loc = KONRON_SPOTS[spotId] || {};
+    const cover = ch === "5" && spotId === "kibishis" ? "images/story/late/kibishis_lights.webp" : loc.photo;
+    const [title, verb] = kmStoryTitle(ch);
+    ov.innerHTML = `<div class="ipg-bg" style="background-image:url('${cover || 'images/konron/island_aerial.webp'}')"></div>` +
+      `<div class="ipg-card"><div class="ipg-k">第${ch}話　／　${loc.name || "崑崙島"}</div>` +
+      `<div class="ipg-t">${title}</div><button class="ipg-go">${verb}　›</button>` +
+      `<button class="ipg-x">いまは島を歩く　・　あとで「行き先」から</button></div>`;
     document.body.appendChild(ov);
     requestAnimationFrame(() => ov.classList.add("on"));
     const close = () => { ov.classList.remove("on"); setTimeout(() => ov.remove(), 300); };
     ov.querySelector(".ipg-x").onclick = close;
     ov.querySelector(".ipg-go").onclick = () => { close(); try { if (typeof renderStoryChapter === "function") renderStoryChapter(ch); else if (typeof renderStory === "function") renderStory(); } catch (e) {} };
+  } catch (e) {}
+}
+function kmStoryTitle(ch) {
+  if (ch === "3") return ["窓の奥の声","窓口に座ってみる"];
+  if (ch === "4") return ["誰と話してるの？","配信席をのぞく"];
+  return [typeof castStrangerSeen === "function" && castStrangerSeen() ? "あのお姉さんに、もう一度" : "柵の向こうにいた人","観客席へ向かう"];
+}
+// 行き先と会話は別。現地で「あとで」にしたら、もう一度移動せずに続きから。
+function kmUpdateStoryDoor() {
+  try {
+    if (state.ui.screen !== "konron_map") return;
+    const here = document.getElementById("kmh-bar") || document.querySelector(".kt-hero");
+    if (!here) return;
+    document.querySelector(".kmo-bar")?.remove();
+    const pending = storyOmenPending();
+    const next = typeof chapterDestination === "function" && chapterDestination();
+    const ch = pending?.ch || (next?.type === "story" && next.id);
+    if (!["3","4","5"].includes(ch)) return;
+    const sid = storyOmenSpot(ch), s = KONRON_SPOTS[sid];
+    if (!s) return;
+    const prompt = { "3":"窓口から聞こえる声", "4":"誰と話してるの？", "5":"柵の向こうに立つ人" };
+    const caption = pending ? prompt[ch] : kmStoryTitle(ch)[1];
+    const image = ch === "5" && sid === "kibishis" ? "images/story/late/kibishis_lights.webp" : s.photo;
+    const bar = el("button", "kmo-bar",
+      `<span class="kmo-bg" style="background-image:url('${image}')"></span><span class="kmo-ic">${_kmTourGi("book")}</span>` +
+      `<span class="kmo-tx"><small>第${ch}話　${s.name}</small><b>${caption}</b></span><span class="kmo-go">${pending?"行ってみる":"続きへ"} ▸</span>`);
+    bar.onclick = pending ? () => kmMoveTo(sid) : next.go;
+    here.insertAdjacentElement("afterend", bar);
   } catch (e) {}
 }
 // おでかけの画面に「物語の気配」の帯（押すとその場所へ）
@@ -933,15 +1139,6 @@ function kmStoryOpenReveal(ch) {
   renderKonronMap = function () {
     _prev.apply(this, arguments);
     if (state.ui.screen !== "konron_map") return;
-    try {
-      const p = storyOmenPending(); if (!p || !p.def) return;
-      const sid = storyOmenSpot(p.ch), s = KONRON_SPOTS[sid]; if (!s) return;
-      const bar = el("button", "kmo-bar",
-        `<span class="kmo-bg" style="background-image:url('${s.photo}')"></span><span class="kmo-ic">${_kmTourGi("book")}</span>` +
-        `<span class="kmo-tx"><small>物語の気配</small><b>${s.name}で、何かが待っている</b></span><span class="kmo-go">行ってみる ▸</span>`);
-      bar.onclick = () => kmMoveTo(sid);
-      const here = document.getElementById("kmh-bar") || document.querySelector(".kt-hero");
-      if (here) here.insertAdjacentElement("afterend", bar);
-    } catch (e) {}
+    kmUpdateStoryDoor();
   };
 })();

@@ -479,6 +479,15 @@
         <div class="ipomiyage-card-n">まだ持っていない品</div>
         <div class="ipomiyage-card-note" style="text-align:center">${esc(area ? area.name : "島")}のどこかに置いてあります。<br>その場所に来た日に、ひとつ選んで持ち帰れます。</div>
         <div class="ipomiyage-card-foot"><button class="ipomiyage-sub" style="flex:1">棚にもどす</button></div>`;
+      const shops=window.IslandWays?.nearby(ID,area)||[];
+      if(shops.length){
+        const b=document.createElement("button");
+        b.type="button";b.className="ipomiyage-ok";b.textContent="この辺りで探す";
+        b.onclick=()=>IslandWays.choosePlaces(ID,shops,()=>{
+          close();document.querySelectorAll(".ips").forEach(x=>x.remove());
+        });
+        card.querySelector(".ipomiyage-card-foot").append(b);
+      }
     }
     wireImgs(card);
     card.querySelector(".ipomiyage-x").onclick = close;
@@ -515,6 +524,20 @@
 
   IslandPlay.register({
     id: ID, order: 40,
+    // その人と選んだ品だけ。読み返す時に新着印や拾った日の記録を変えない。
+    shared(p, who) {
+      const got = p?.islandPlay?.omiyage?.got;
+      return OMI_ITEMS.filter(it => got?.[it.id]?.w === who).map(it => ({
+        id: it.id, spot: it.spot, name: it.name, src: itemImg(it.id), line: got[it.id].line
+      }));
+    },
+    places: () => {
+      const d=D(),today=IslandPlay.dayKey();
+      return [...new Set(OMI_ITEMS.map(it=>it.spot))].map(id=>{
+        const left=itemsAt(id).filter(it=>!d.got[it.id]).length;
+        return {id,title:"残り"+left+"品からひとつ",reason:!left?"棚にそろった":d.picked[id]===today?"今日は選びました　また明日":""};
+      });
+    },
     hub: () => {
       const d = D(), vis = visibleItems(), own = vis.filter(x => d.got[x.id]).length;
       const fresh = Object.keys(d.fresh).length;

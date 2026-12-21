@@ -31,7 +31,7 @@
   function clue(run,i,id){
     const j=ids().indexOf(id),rankNow=run.passLog[i],times=run.splits[i];
     const hint={
-      goka:rankNow[j]>(run.passLog[i-1]?.[j]||1)?'前の区間で抜かれ、火がついた':'抜かれると次で燃える',
+      goka:rankNow[j]>(run.passLog[i-1]?.[j]||1)?i?'前の区間で抜かれ、火がついた':'出足で先を越され、火がついた':'抜かれると次で燃える',
       raiou:rankNow[j]===1?'先頭で雷をまとう':'先頭を譲ると気落ちする',
       glaze:'そばの子の気性を穏やかにする',
       souten:rankNow[j]>=3?'前に二頭以上。追うのは得意':'二番手以内では力を抜く',
@@ -75,16 +75,31 @@
   function invitations(s,run){
     return night(s,run)||results(s.baton);
   }
+  // 八頭の試走で、ミミと町がそれぞれ担当した区間だけ。旗を選ぶ前は時計を見せない。
+  function practice(s,id,i){
+    const k=i+1;
+    if(s.focus?.id===id){
+      const a=s.lessons||[],night=a[0]===k,dawn=a[1]===k;
+      if(night||dawn)return night&&dawn?'二度練習':night?'夜の練習':'明け方の練習';
+    }else if(s.team&&root.ShinganJournal){
+      const mate=root.ShinganJournal.invitation(s.town,s.focus?.id);
+      if(mate?.id===id&&mate.lessons.includes(k))return '町と練習';
+    }
+    return '';
+  }
   function play(ui,memory,prior,trial=null){
     const {el,art,button}=ui;
     const run=trial||opening(),movie=C.festival(run,true),t=movie.timeline;
     const note=oldPick(memory),forecast=ui.p.flags?.shrineForecast;
     const reference=trial&&opening();
     const earlier=reference&&results(ui.r.story.baton,reference);
+    const story=ui.r.story;
+    const learned=(id,i)=>trial&&practice(story,id,i);
+    const before=trial&&root.ShinganJournal.rehearse(story.town,story.focus.id,[],!!story.club).run;
     const first=earlier?.rows[0].id||note?.id||(ids().includes(forecast)?forecast:'fugaku');
     const picks=[],tickets=new Map(ids().map(id=>[id,pageFor(memory,id)]));
     const ticketLine=r=>r.early+' → '+r.mid+' → '+r.rank+'着';
-    let kept=null;
+    let kept=null,lastTry=null;
     movie.race.cup=(trial?'夜明けの練習':'開通試走')+'　応援リレー';
     function mount({dlg,rail,player,recording,exit}){
       dlg.classList.add('s5-live','sb-race');
@@ -122,9 +137,11 @@
       function choose(){
         reset('pick');
         header(crowds[i]+'　'+(i+1)+'/3');
-        const old=(prior||earlier)?.rows[i];
+        const old=(lastTry||prior||earlier)?.rows[i];
         rail.append(el('strong','sd-ask',sites[i]+'で抜くのは？　'+(old?'前回は'+name(old.id)+'で＋'+old.gain:'同じ子は一度だけ')));
         const sheet=el('div','sb-order'),desc=el('div','sb-tip'),go=el('div','sd-menu');
+        sheet.setAttribute('role','group');
+        sheet.setAttribute('aria-label',sites[i]+'の入口を通った順');
         if([...tickets.values()].some(Boolean))desc.classList.add('sb-with-ticket');
         rail.append(sheet,desc,go);
         const start=button(go,'',()=>race(focus),'sd-main');
@@ -139,7 +156,10 @@
           const split=run.splits[i];
           const gap=front?(split[ids().indexOf(id)]-split[ids().indexOf(front)]).toFixed(2):'';
           const card=tickets.get(id);
-          desc.replaceChildren(el('span','',clue(run,i,id)));
+          const lesson=learned(id,i);
+          const info=el('span','',clue(run,i,id));
+          if(lesson)info.prepend(el('b','sb-trained',lesson));
+          desc.replaceChildren(info);
           if(!card&&desc.classList.contains('sb-with-ticket'))desc.append(el('small','','◎ は手帖に残した子'));
           if(card){
             const line=button(desc,'◎ 手帖　'+(card.race.hit?'的中':'外れ')+'　'+ticketLine(card)+' ›',()=>{
@@ -160,7 +180,7 @@
             },'sb-memo-link');
             line.title=card.race.raceName;
           }
-          start.textContent=front?name(id)+'に旗を振る　前まで '+gap+'秒':'先頭のため抜けません';
+          start.textContent=front?name(id)+'に旗を振る　'+name(front)+'まで '+gap+'秒':'先頭のため抜けません';
           start.disabled=!front;
           recording.until=frame;
           player.followClip(id,front||null);player.playClip(t.byId[id].times[i],true);
@@ -170,7 +190,9 @@
           b.dataset.id=id;b.disabled=picks.includes(id);buttons.set(id,b);
           if(tickets.get(id))b.append(el('i','sb-mark','◎'));
           b.append(art(id,''),el('small','',b.disabled?'済':rank(run,i,id)+'番'),el('b','',name(id)));
-          b.setAttribute('aria-label',name(id)+'、'+rank(run,i,id)+'番手、'+clue(run,i,id)+(tickets.get(id)?'、予想手帖に記録あり':''));
+          const lesson=learned(id,i);
+          if(lesson)b.append(el('i','sb-trained','練習'));
+          b.setAttribute('aria-label',name(id)+'、'+rank(run,i,id)+'番手、'+(lesson?lesson+'、':'')+clue(run,i,id)+(tickets.get(id)?'、予想手帖に記録あり':''));
         }
         if(old&&!picks.includes(old.id))focus=old.id;
         select(!picks.includes(focus)&&rank(run,i,focus)>1?focus:order.find(id=>rank(run,i,id)>1&&!picks.includes(id)));
@@ -219,7 +241,14 @@
           slip.early>slip.mid?'あの日も'+slip.early+'番手から'+slip.mid+'番手に。目のつけどころ、悪くなかった！':
           'あの日は'+slip.rank+'着で外れ。今日は、ここで旗を振れた！'):
           better.gain>gain?name(better.id)+'　'+better.was+' → '+better.now+'番手。'+clue(run,i,better.id):clue(run,i,id);
-        line.append(el('small','',advice));
+        const recent=learned(id,i);
+        if(recent){
+          const practiceRun=measure(before,i,id);
+          const {gain:cuts}=root.ShinganJournal.improvement(before,run,id);
+          const saved=cuts[i+1];
+          const time=Math.abs(saved)<.005?'':Math.abs(saved).toFixed(2)+'秒'+(saved>0?'短縮':'遅い');
+          line.append(el('small','',recent+'　'+time+'（練習前 '+practiceRun.was+' → '+practiceRun.now+'番手）'));
+        }else line.append(el('small','',advice));
         row.append(art(id,''),line);rail.append(row);
         const keys=el('div','sd-menu');rail.append(keys);
         button(keys,'▶ 再生',()=>race(id),'sb-repeat');
@@ -227,25 +256,37 @@
         button(keys,i===2?'みんなの席へ':sites[i+1]+'に旗を渡す',()=>{
           if(i<2){i++;choose()}else end();
         },'sd-main');
+        // 応援を連打した最後の指が、同じ位置に出た「選び直す」に届かないようにする。
+        const controls=Array.from(keys.children);
+        controls.forEach(b=>{b.disabled=true});
+        setTimeout(()=>{if(keys.isConnected)controls.forEach(b=>{b.disabled=false})},520);
       }
       function end(){
         reset('home');
         const report=results(picks,run);
         rail.append(el('strong','sd-ask',report.score===report.max?'島の最高記録！　'+report.score+'頭抜き！':'合計 '+report.score+'頭抜き　／　最高 '+report.max+'頭'));
         const line=el('div','sb-route');
+        function retryFrom(j){
+          lastTry=report;
+          picks.length=j;i=j;focus=report.rows[j].id;
+          choose();root.Sfx?.play('tick');
+        }
         for(const [j,r] of report.rows.entries()){
-          const item=el('span');item.append(art(r.id,''),el('small','',badge[j]+'　＋'+r.gain));
+          const item=button(line,'',()=>retryFrom(j),'sb-from');
+          item.setAttribute('aria-label',(j?'それまでの旗を残して':'')+sites[j]+'からやり直す　'+name(r.id)+'が'+r.gain+'頭抜き');
+          item.append(art(r.id,''),el('small','',badge[j]+'　＋'+r.gain));
           if(!earlier)item.append(el('small','sb-was',name(r.id)+'　'+r.was+'→'+r.now));
           if(earlier){
             const past=measure(reference,j,r.id);
             item.append(el('small','sb-was',name(r.id)+'　前は＋'+past.gain));
-          }line.append(item);
+          }
+          item.append(el('b','',sites[j]+'からやり直す'));
         }
         rail.append(line);
-        rail.append(el('div','sb-tip',Math.max(prior?.score||0,results(kept,run).score)>report.score?'前の記録を残すよ。':report.score?'抜いた子の名前を、本番の応援席で呼ぼう！':'もう一度、違う子を追ってみる？'));
+        const bestScore=Math.max(prior?.score||0,results(kept,run).score);
+        rail.append(el('div','sb-tip',bestScore>report.score?'前の'+bestScore+'頭抜きを残すよ。':report.score?'抜いた子の名前を、本番の応援席で呼ぼう！':'前の区間の旗は残して、途中から試せるよ。'));
         const keys=el('div','sd-menu');rail.append(keys);
-        button(keys,'もう一度挑戦',()=>{picks.length=0;i=0;focus=first;choose()},'sb-retry');
-        button(keys,'記録を持ち帰る',()=>exit(),'sd-main');
+        button(keys,bestScore+'頭抜きの記録を持ち帰る',()=>exit(),'sd-main');
       }
       return {begin:choose,tick(u){
         if(mode!=='run')return;
@@ -259,5 +300,5 @@
     }
     return C.show(movie,{focus:first,journal:true,from:t.phaseEndTaus[0],to:t.phaseEndTaus[3],title:movie.race.cup,mount});
   }
-  root.ShinganBaton={results,invitations,night,routeKey,play,pageFor,oldPick,opening,measure,clue};
+  root.ShinganBaton={results,invitations,night,routeKey,play,pageFor,oldPick,opening,measure,clue,practice};
 })(window);

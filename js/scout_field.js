@@ -95,11 +95,12 @@
     if(Object.keys(pages).length===7&&shinganAllScouted())pages.poro={id:'poro',grade:3};
     return pages;
   }
-  function sheet(id){
-    return 'images/story/late/lookout_'+(ShinganAlbum.ids.indexOf(id)<4?'sky':'coast')+'.webp';
+  function sheet(id,old=false){
+    // 公開済みの写真は撮った日の一枚として当時の絵と組で照合する。
+    return 'images/story/late/'+(old?'lookout_':'view_')+(ShinganAlbum.ids.indexOf(id)<4?'sky':'coast')+'.webp';
   }
   function subject(ref,img,publishing){
-    if(!ref||ref.kind!=='field'||!Object.hasOwn(subjects,ref.id)||img!==sheet(ref.id))return null;
+    if(!ref||ref.kind!=='field'||!Object.hasOwn(subjects,ref.id)||(img!==sheet(ref.id)&&img!==sheet(ref.id,true)))return null;
     if(publishing&&(!ready()||!album(state.player)[ref.id]))return null;
     return {kind:'field',id:ref.id,name:subjects[ref.id][0]};
   }
@@ -124,7 +125,7 @@
     if(ref?.kind!=='field'||!Object.hasOwn(subjects,ref.id))return false;
     const i=ShinganAlbum.ids.indexOf(ref.id),x=i%2,y=i>=4?Number(i>=6):Number(i>=2);
     if(node.tagName==='IMG'){
-      node.parentElement.style.aspectRatio='3/2';
+      if(node.parentElement)node.parentElement.style.aspectRatio='3/2';
       Object.assign(node.style,{width:'204%',height:'204%',maxWidth:'none',maxHeight:'none',objectFit:'cover',
         transform:'translate('+(-(x*102+1)/2.04)+'%,'+(-(y*102+1)/2.04)+'%)'});
       node.alt=subjects[ref.id][0];
@@ -146,17 +147,32 @@
   function cheer(id){
     return Object.hasOwn(subjects,id)?subjects[id][5]:null;
   }
-  function open(p,first,back){
+  // 写真帳からの取材は、断ったときも成功したときも選んだ竜のページに帰る。
+  function bookReturn(p,id,restore){
+    const go=()=>{
+      if(state.player!==p)return;
+      root.ShinganJournalUI?.focusScout?.(p,id);
+      if(restore?.())return open(p,id,true,restore);
+      renderShinganRace();
+      if(state.ui.screen==='shingan')open(p,id,true);
+    };
+    go.photoBook=true;
+    return go;
+  }
+  function open(p,first,back,restore){
     if(state.player!==p||!ready())return;
     const pages=album(p),owned=Object.keys(pages);
     const dlg=el('dialog','field-book');
     dlg.setAttribute('aria-label','竜の素顔　写真帳');
-    const top=el('header',''),title=el('b','','竜の素顔　'+owned.length+' / 8');
+    const top=el('header',''),title=el('b','','竜の素顔　'+owned.length+' / 8枚');
     top.append(title);button(top,'field-close','閉じる',()=>dlg.close());
     const film=el('div','field-strip'),frame=el('div','field-frame');
     dlg.append(top,film,frame);
     const slots=ShinganAlbum.ids;
+    const together=!!(back&&root.ShinganOfficial?.stableReady?.(p));
+    let lastSeen=false;
     function show(id){
+      if(id==='poro')lastSeen=true;
       const photo=pages[id],known=shinganScouted(id),[subjectName,caption,by]=subjects[id];
       for(const b of film.children)b.setAttribute('aria-pressed',String(b.dataset.id===id));
       frame.replaceChildren();
@@ -180,23 +196,62 @@
       }else image.append(el('b','',id==='poro'?'最後の一枚':'まだ見ぬ'+who+'の素顔'));
       frame.append(image);
       if(post)frame.append(el('p','field-voice',by+'　「'+post.replies[0].back+'」'));
-      else frame.append(el('p','',photo?caption:id==='poro'?'七頭の写真をそろえたら、ポロと一緒に見よう。':known?'青いカメラで一枚。気づかれずに♡へ着けるかな？':'取材の地図でこの子を探そう。青いカメラが目印。'));
+      else if(photo)frame.append(el('p','',caption));
+      else if(id==='poro'){
+        const left=wild.filter(k=>!pages[k]||!shinganScouted(k));
+        frame.append(el('p','',left.length?'七頭の仲間の写真がそろうまで、あと'+left.length+'頭。':'みんなでポロのところへ。'));
+      }else frame.append(el('p','',known?'青いカメラで一枚。気づかれずに♡へ着けるかな？':'青いカメラで撮ると、何を話しかけたらいいか分かるかも。'));
       const controls=el('div','field-actions');frame.append(controls);
       if(photo&&typeof _igCompose==='function'&&typeof broadcastOn==='function'&&broadcastOn()){
         button(controls,'field-share',post?'もう一度投稿':'写真を投稿する',()=>{
-          _igCompose({field:id,host:dlg,beforePost:()=>{
-            if(p!==state.player)return false;
-            dlg.close();return true;
-          }});
+          _igCompose({field:id,host:dlg,beforePost:()=>p===state.player&&dlg.open,afterPost:()=>dlg.close()});
         });
+      }
+      if(back&&id==='poro'&&!photo){
+        for(const next of wild.filter(k=>!pages[k]||!shinganScouted(k))){
+          button(controls,'field-next',commentaryName(next)+'へ',()=>show(next));
+          if(controls.childElementCount>=2)break;
+        }
+      }
+      if(back&&id!=='poro'&&!known&&typeof stalkReportTarget==='function'&&stalkReportTarget(id)){
+        const site=root.IslandMail?.sites[id];
+        const label=photo?who+'に声をかけに行く':(site?site.name+'で':'')+who+'を撮る';
+        button(controls,'field-return',label,()=>{
+          if(state.player!==p||!stalkReportTarget(id))return;
+          dlg.close();
+          stalkReportDepart(id,bookReturn(p,id,restore),true);
+        });
+        frame.append(el('small','','取材便　／　旅費は編集部もち'));
       }
       if(id!=='poro'&&known&&back){
         const label=!photo?'写真を撮りに行く':photo.grade===3?'★ '+photo.steps+'歩を縮める':'気づかれずに撮る';
         button(controls,'field-again',label,()=>{
-          dlg.close();revisit(id,()=>{if(p===state.player)back(id)});
+          dlg.close();revisit(id,bookReturn(p,id,restore));
         });
       }
-      if(photo&&id!=='poro'&&photo.grade<3)frame.append(el('small','','一度も見つからずに、撮影してから♡へ。'));
+      if(photo&&known&&id!=='poro'&&photo.grade<3)frame.append(el('small','','一度も見つからずに、撮影してから♡へ。'));
+      if(together){
+        const call=el('div','field-call');
+        if(pages.poro&&!lastSeen)button(call,'field-extra','あれっ、もう一枚？',()=>{
+          show('poro');root.Sfx?.play('unfold');
+          film.querySelector('[data-id=poro]')?.focus({preventScroll:true});
+        });
+        const next=button(call,'field-together','八頭で竜舎へ　›',async()=>{
+          if(next.disabled)return;
+          next.disabled=true;
+          try{
+            if(await root.ShinganOfficial.visitStable(p,()=>dlg.open&&next.isConnected)){
+              dlg.close();renderShinganRace();
+            }else if(next.isConnected&&p===state.player){
+              dlg.close();renderShinganRace();
+            }
+          }catch(error){
+            next.textContent='保存できませんでした。再試行';
+            next.title=error.message;
+          }finally{next.disabled=false}
+        });
+        frame.append(call);
+      }
     }
     for(const id of slots){
       const b=button(film,'field-stamp','',()=>{show(id);root.Sfx?.play('tick')});
@@ -217,7 +272,7 @@
     if(choice)b.append(ShinganAlbum.lookout(choice));
     else b.append(sprite(id||'poro'));
     b.append(el('span','',id&&!pages[id]&&id!=='poro'?'素顔を撮りに行く　›':'素顔の写真帳　'+owned.length+' / 8　›'));
-    if(id&&!pages[id]&&id!=='poro'&&back)b.onclick=()=>revisit(id,()=>{if(state.player===p)back(id)});
+    if(id&&!pages[id]&&id!=='poro'&&back)b.onclick=()=>revisit(id,bookReturn(p,id));
   }
-  root.ScoutField={read,step,revisit,arrive,retry,album,photos,subject,reply,crop,invite,cheer,open,link};
+  root.ScoutField={read,step,revisit,arrive,retry,album,photos,subject,reply,crop,invite,cheer,open,link,bookReturn};
 })(window);

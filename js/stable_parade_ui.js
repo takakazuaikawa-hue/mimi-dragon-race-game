@@ -99,21 +99,24 @@
     head.append(score);button(head,'pd-close','閉じる',()=>dlg.close());
     canvas.width=P.W;canvas.height=P.H;
     canvas.tabIndex=0;canvas.setAttribute('aria-label','行きたい場所をなぞるか、下の竜を選んでポロを案内する');
-    board.append(canvas);controls.append(strip,tip,footer);tip.role='status';
+    const spot=el('i','pd-focus');spot.setAttribute('aria-hidden','true');spot.hidden=true;
+    board.append(canvas,spot);controls.append(strip,tip,footer);tip.role='status';
     dlg.append(head,board,controls);
     const view=V.make(),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
     const say=text=>{if(tip.textContent!==text)tip.textContent=text};
     let s,shot=stored(p),saved=!!shot,frame=0,last=0,spent=0,painted=-1,dirty=true;
     let pointer=null,drag=null,shown=false,stamp=0,held=false,previous=null,grid=false;
+    let still=null,selected=-1;
     const busy=()=>!!shot||held;
     const tiles=[];
     function route(i){
+      if(still&&!shot){selected=i;focus();canvas.focus({preventScroll:true});return}
       if(busy()||s.finished)return;
       const a=s.actors[i];
       P.aim(s,a.x,a.y,true);
       dirty=true;
     }
-    for(let i=1;i<8;i++){
+    for(let i=0;i<8;i++){
       const b=button(strip,'pd-pal','',()=>route(i));
       b.dataset.id=P.ids[i];b.setAttribute('aria-label',name(i)+'を呼ぶ');
       const im=el('img','');im.alt='';im.src='images/dragons/'+P.ids[i]+'.png';
@@ -121,20 +124,63 @@
     }
     function mark(){
       for(let i=0;i<tiles.length;i++){
-        const b=tiles[i],done=s.heads.includes(i+1);
+        const b=tiles[i],done=s.heads.includes(i);
+        b.hidden=!i;b.classList.remove('pd-blocked');
+        b.setAttribute('aria-label',name(i)+(done?'　合流':'を呼ぶ'));
         b.setAttribute('aria-pressed',String(done));b.disabled=done;
       }
       score.textContent='ポロの大行進　'+s.heads.length+' / 8';
     }
+    function release(){
+      still=null;selected=-1;pointer=null;drag=null;held=false;dirty=true;
+      spot.hidden=true;strip.inert=false;strip.classList.remove('pd-tuning');
+      canvas.setAttribute('aria-label','行きたい場所をなぞるか、下の竜を選んでポロを案内する');
+    }
+    function focus(quiet=false){
+      if(!still)return;
+      const ok=P.count(still);
+      const missing=P.ids.findIndex((_,i)=>!ok.includes(i));
+      for(let i=0;i<tiles.length;i++){
+        const b=tiles[i],blocked=!ok.includes(i);
+        b.hidden=false;b.disabled=false;b.classList.toggle('pd-blocked',blocked);
+        b.setAttribute('aria-label',name(i)+(blocked?'　顔が隠れている':'')+'を動かす');
+        b.setAttribute('aria-pressed',String(selected===i));
+      }
+      score.textContent='顔が見える子　'+ok.length+' / 8';
+      spot.hidden=selected<0;
+      if(selected>=0){
+        const [x,y]=still[selected];
+        spot.style.left=x/P.W*100+'%';spot.style.top=y/P.H*100+'%';
+        spot.style.width=P.cast[selected][3]/P.W*109+'%';
+        spot.classList.toggle('pd-missing',!ok.includes(selected));
+      }
+      if(quiet)return;
+      if(missing>=0&&selected===missing)say(name(missing)+'の顔が隠れたよ。空いた所をタップして動かそう。');
+      else if(selected>=0)say(name(selected)+(selected===6?'は地面を歩くよ。下のほうへ。':'を動かす場所をタップ。本人を押すとくるり。'));
+      else say('動かしたい子を選んで、空いた所にタップ。');
+    }
+    function hold(frame,who=-1){
+      still=frame.map(row=>row.slice());previous=still;selected=who;
+      pointer=null;drag=null;held=true;dirty=true;
+      strip.hidden=false;strip.inert=false;strip.classList.add('pd-tuning');
+      canvas.setAttribute('aria-label','竜を動かす。数字の０〜７で選び、矢印で移動、Ｒで向きを変える。スペースで撮影');
+      focus();actions();canvas.focus({preventScroll:true});
+    }
+    function finishMove(){
+      const ok=P.count(still);
+      selected=P.ids.findIndex((_,j)=>!ok.includes(j));
+      focus();
+      if(selected<0)say('みんなの顔が見えますっ！　今のうちに一枚。');
+    }
     function again(){
-      s=P.create(photos);shot=null;shown=false;saved=false;pointer=null;dirty=true;previous=null;
+      release();s=P.create(photos);shot=null;shown=false;saved=false;pointer=null;dirty=true;previous=null;
       stamp=0;grid=false;held=false;strip.hidden=false;strip.inert=false;
       say('庭をなぞるとポロが飛ぶよ。七頭のそばを通ろう！');
       mark();actions();canvas.focus({preventScroll:true});
     }
     function pose(){
       if(shot||s.heads.length!==8)return;
-      s.finished=true;s.moves=[];grid=true;stamp=0;held=false;pointer=null;
+      release();mark();s.finished=true;s.moves=[];grid=true;stamp=0;held=false;pointer=null;
       for(const a of s.actors)a.placed=false;
       say('好きな場所に動かせます。タップでくるり。');
       root.Sfx?.play('standBell');dirty=true;
@@ -147,10 +193,10 @@
       if(!next){
         const ok=P.count(previous);
         const missing=P.ids.findIndex((id,i)=>!ok.includes(i));
-        say(missing<0?'顔が入るように、少しだけ真ん中へ。':name(missing)+'の顔が隠れちゃった。'+(s.finished?'少し動かしてみて。':'「集合！」で並べるよ。'));
+        hold(previous,missing);
         root.Sfx?.play('tick');return;
       }
-      shot=next;pointer=null;saved=false;shown=false;dirty=true;
+      release();shot=next;pointer=null;saved=false;shown=false;dirty=true;
       root.Sfx?.play('journalPhoto');
       if(!reduce)board.animate([{filter:'brightness(2.1)'},{filter:'brightness(1)'}],{duration:300});
       actions();
@@ -176,18 +222,27 @@
             return state.player===p&&dlg.open&&!conflict;
           },afterPost:()=>dlg.close()}));
         }
-        button(footer,'pd-reset','もう一度',again);return;
+        if(saved)button(footer,'pd-reset','また集める',again);
+        else button(footer,'pd-retake','撮り直す',()=>{const old=shot;shot=null;hold(old.poses)});
+        return;
       }
       if(s.heads.length===8){
         button(footer,'pd-main pd-snap','写真を撮る',snap).disabled=!view.decoded();
-        if(!s.finished)button(footer,'pd-align','集合！',pose);
+        if(!s.finished||still)button(footer,'pd-align','集合！',pose);
         else button(footer,'pd-run','また走る',()=>{
           s.finished=false;grid=false;s.moves=[];held=false;dirty=true;
           say('庭を大きく回ると、行進が撮れるよ。');actions();
         });
       }else button(footer,'pd-reset','はじめから',again);
-      button(footer,'pd-pause',held?'続ける':'一時停止',()=>{
-        held=!held;last=performance.now();pointer=null;strip.inert=held;actions();canvas.focus({preventScroll:true});
+      button(footer,'pd-pause',held?(still?'動きに戻る':'続ける'):s.heads.length===8?'止めて調整':'一時停止',()=>{
+        if(still){
+          release();mark();
+          say(s.finished?'好きな場所に動かせます。タップでくるり。':'行進の続き！　止めてから一頭ずつ動かせるよ。');
+        }else if(!held&&s.heads.length===8&&previous){
+          const ok=P.count(previous);
+          return hold(previous,P.ids.findIndex((_,j)=>!ok.includes(j)));
+        }else{held=!held;strip.inert=held}
+        last=performance.now();pointer=null;actions();canvas.focus({preventScroll:true});
       });
     }
     function arrived(a){
@@ -224,8 +279,8 @@
         }
       }
       if(!dirty&&now-painted<(busy()?125:1000/(s.moves.length||stamp<58?40:23)))return;
-      previous=shot?.poses||P.pose(s);
-      view.paint(canvas,previous,shot?null:s);
+      previous=shot?.poses||still||P.pose(s);
+      view.paint(canvas,previous,shot||still?null:s);
       dirty=false;painted=now;
     }
     function arrange(e,start){
@@ -237,36 +292,57 @@
         previous?.forEach(([u,v],i)=>{
           const d=Math.hypot((x-u)/(P.cast[i][3]*.58),(y-v)/85);
           if(d>best)return;
-          best=d;drag={i,x,y,dx:u-x,dy:s.actors[i].y-y};
+          best=d;drag={i,x,y,dx:u-x,dy:(still?v:s.actors[i].y)-y};
         });
+        if(still){
+          if(drag)selected=drag.i;
+          else if(selected>=0)drag={i:selected,x,y,dx:0,dy:0,target:true};
+          focus(true);
+        }
       }else if(drag&&Math.hypot(x-drag.x,y-drag.y)>9)drag.moved=true;
       if(drag?.moved){
+        if(still){
+          P.adjust(still,drag.i,x+drag.dx,y+drag.dy);dirty=true;focus(true);return;
+        }
         P.place(s,drag.i,x+drag.dx,y+drag.dy);dirty=true;
         say(name(drag.i)+(drag.i===6?'は地面を歩くよ。':'、こっちですっ！'));
       }
     }
     function trace(e,start){
-      if(s.finished)return arrange(e,start);
+      if(still||s.finished)return arrange(e,start);
       const b=canvas.getBoundingClientRect();
       if(P.aim(s,(e.clientX-b.left)*P.W/b.width,(e.clientY-b.top)*P.H/b.height,start)){
         dirty=true;stamp=0;
       }
     }
     canvas.onpointerdown=e=>{
-      if(busy()||pointer!==null||e.button!==0)return;
+      if((busy()&&!still)||pointer!==null||e.button!==0)return;
       pointer=e.pointerId;canvas.setPointerCapture(pointer);trace(e,true);
     };
     canvas.onpointermove=e=>{if(pointer===e.pointerId)trace(e,false)};
     canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
       if(pointer!==e.pointerId)return;
-      if(s.finished&&drag&&!drag.moved&&e.type==='pointerup'){
+      if(still&&drag){
+        if(!drag.moved&&e.type==='pointerup')P.adjust(still,drag.i,drag.x,drag.y,!drag.target);
+        dirty=true;finishMove();
+      }else if(s.finished&&drag&&!drag.moved&&e.type==='pointerup'){
         P.place(s,drag.i,0,0,true);dirty=true;root.Sfx?.play('fieldBell',P.cast[drag.i][4]);
       }
       pointer=null;drag=null;
     };
     dlg.addEventListener('keydown',e=>{
-      if(e.repeat||shot)return;
-      if(/^[1-7]$/.test(e.key)){route(+e.key);return}
+      if(shot)return;
+      if(still&&selected>=0){
+        const dx=Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft');
+        const dy=Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp');
+        const turn=e.key==='r'||e.key==='R';
+        if(dx||dy||turn){
+          e.preventDefault();const [x,y]=still[selected],step=e.shiftKey?4:24;
+          P.adjust(still,selected,x+dx*step,y+dy*step,turn);dirty=true;focus();return;
+        }
+      }
+      if(e.repeat)return;
+      if(/^[1-7]$/.test(e.key)||still&&e.key==='0'){route(+e.key);return}
       if(e.key===' '&&e.target===canvas){
         e.preventDefault();if(s.heads.length===8)snap();else footer.querySelector('.pd-pause')?.click();
       }

@@ -82,7 +82,12 @@
     const tried=history.filter(d=>d.id===id&&!!d.club===ctx.club&&!!d.team===ctx.team);
     const detail=tip.choices||tip.starts;
     head.textContent=keep?(tip.slot?'明け方':'夜')+'の'+M.segments[lessons[tip.slot]].label+'はそのまま！':n(id)+'、夜の一本から試そう。';
-    line.textContent=keep&&tried.length<2?'もう一本は、違う景色を見せてみよう。':notes[detail[0]];
+    // 最初の助言は直前に試した区間に返す。二度目は、まだ試していない景色へ。
+    const again=detail.includes(lessons[tip.slot]);
+    const first=again?'同じ区間を二度走ったら、あの子に届くかな？':
+      slot===1&&lessons[0]===lessons[1]?'明け方は別の区間を走ってみないか？':
+      'もう一本、'+M.segments[lessons[slot]].label+'の代わりに'+(detail[0]<2?'前半':'後半')+'を走らせてみたいな。';
+    line.textContent=keep&&tried.length<2?first:notes[detail[0]];
     if(keep&&lessons.length===2)button(box,(slot?'明け方':'夜')+'だけ替える',()=>actions.edit(slot),'ss-switch');
   }
   root.ShinganCoach={bench,suggest};

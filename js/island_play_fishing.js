@@ -229,7 +229,11 @@
 .ipfishing-stage { position: relative; flex: 1; min-height: 260px; overflow: hidden; cursor: pointer; background: #0e1a20; }
 .ipfishing-bg { position: absolute; inset: -14px; background-size: cover; background-position: center; filter: saturate(1.1) contrast(1.04); transform: scale(1.03); animation: ipfishingDrift 22s ease-in-out infinite alternate; }
 @keyframes ipfishingDrift { from { transform: scale(1.03) translate(0,0); } to { transform: scale(1.08) translate(-1.2%,.8%); } }
-.ipfishing-stage::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 34%; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(8,16,20,.5), rgba(8,16,20,0)); }
+.ipfishing-frame { position:absolute;inset:0;overflow:hidden;container-type:size;background:#154b5a }
+.ipfishing-frame .ipfishing-pool{inset:auto;top:50%;left:50%;width:100%;height:100%;width:max(100%,66.67cqh);height:max(100%,150cqw);translate:-50% -50%;background-size:200% 200%;background-repeat:no-repeat}
+.ipfishing-bg.ipfishing-village{top:-57%;bottom:-1%;background-position:51% bottom}
+.ipfishing-hook.on{background:linear-gradient(#fff19a,#dba252);color:#16332f}
+.ipfishing-stage::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 34%; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(5,15,22,.85), rgba(6,16,22,.6) 30%, rgba(8,16,20,0)); }
 .ipfishing-tint { position: absolute; inset: 0; pointer-events: none; }
 .ipfishing-tint--朝 { background: linear-gradient(180deg, rgba(255,226,190,.12), rgba(14,26,32,0) 50%); }
 .ipfishing-tint--昼 { background: none; }
@@ -275,8 +279,8 @@
 .ipfishing-float.is-fight .ipfishing-bob { animation: ipfishing-fight .18s linear infinite; }
 .ipfishing-float.is-fight .ipfishing-rip { animation-duration: .7s; }
 .ipfishing-float.is-gone .ipfishing-bob { opacity: 0; transition: opacity .4s; }
-.ipfishing-msg { position: absolute; left: 16px; right: 16px; top: 18px; text-align: center; font-family: ${MIN}; font-size: 17px; letter-spacing: .08em; text-shadow: 0 2px 10px rgba(0,0,0,.6); pointer-events: none; line-height: 1.5; }
-.ipfishing-msg small { display: block; font-family: inherit; font-size: 12px; opacity: .8; letter-spacing: .04em; margin-top: 2px; }
+.ipfishing-msg { position: absolute;z-index:2;font-weight:700;color:white; left: 16px; right: 16px; top: 18px; text-align: center; font-family: ${MIN}; font-size: 17px; letter-spacing: .08em; text-shadow: 0 2px 10px rgba(0,0,0,.6); pointer-events: none; line-height: 1.5; }
+.ipfishing-msg small { display: block; font-family: inherit; font-size: 13px; font-weight:600;text-shadow:0 1px 3px #06141d,0 1px 9px #071113; letter-spacing: .04em; margin-top: 2px; }
 .ipfishing-bang { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(.4); font-family: ${MIN}; font-size: 54px; font-weight: 800; color: #ffe27a; text-shadow: 0 0 18px rgba(255,200,80,.8); opacity: 0; pointer-events: none; }
 .ipfishing-bang.on { animation: ipfishing-bang .5s ease-out forwards; }
 .ipfishing-panel { flex: none; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: #0e1a20; border-top: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; }
@@ -403,6 +407,14 @@
   const RM = () => { try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } };
   const FX = 50, FY = 62;   // 浮きの位置（舞台の %）
 
+  // 旅先の写真は夕食のテーブルや船を近くに写している。釣りでは同じ場所の水辺へ視点を移す。
+  const POOLS={kirimina:0,quaybar:1,suijo_ichi:2,bangara:3,sena:4,shiranami:5,lumina:6,ryujin_falls:7};
+  function waterView(sp){
+    const i=POOLS[sp];
+    if(!Number.isInteger(i))return '<div class="ipfishing-bg ipfishing-village" style="background-image:url(\''+esc(spotImg(sp))+'\')"></div>';
+    const sheet=i<4?"pools_harbor":"pools_wild";
+    return '<div class="ipfishing-frame"><div class="ipfishing-bg ipfishing-pool" style="background-image:url(images/konron/fishing/'+sheet+'.webp);background-position:'+(i%2?100:0)+'% '+(i%4>=2?100:0)+'%"></div></div>';
+  }
   function openFishing(sp) {
     const s = spot(sp); if (!s) return;
     const sh = IslandPlay.sheet((typeof kmPlayTitle === "function") ? kmPlayTitle(ID, esc(s.name)) : esc(s.name), { dark: true, onClose: () => { alive = false; try { if (refreshSpotCard) refreshSpotCard(); } catch (e) {} } });
@@ -414,7 +426,7 @@
     sh.body.innerHTML = `
       <div class="ipfishing-game">
         <div class="ipfishing-stage">
-          <div class="ipfishing-bg" style="background-image:url('${esc(spotImg(sp))}')"></div>
+          ${waterView(sp)}
           <div class="ipfishing-tint ipfishing-tint--${esc(n0.k)}"></div>
           ${foggy ? '<div class="ipfishing-fog"></div>' : ""}
           <div class="ipfishing-water"></div>
@@ -525,7 +537,7 @@
         setMsg("今日はもう魚が警戒している", "水面が静かすぎる。また明日、来てみよう。");
         panel.innerHTML = info() + `<div class="ipfishing-row"><button class="ipfishing-btn ipfishing-btn--ghost" data-a="zk">${G("book")} 魚図鑑</button><button class="ipfishing-btn" data-a="close">閉じる</button></div>`;
       } else {
-        setMsg("水面を眺めて、ひと息……", "浮きが沈んだ瞬間にタップ。早すぎても遅すぎても逃げられる。");
+        setMsg("水面を眺めて、ひと息……", "浮きが沈んだら、水面か「合わせる」をタップ。");
         panel.innerHTML = info() + `<button class="ipfishing-btn" data-a="cast">${G("waves")} 糸をたらす</button>`;
       }
     }
@@ -540,7 +552,11 @@
       later(() => { rig.line = true; rig.sag = .9; rig.tension = 0; }, 120);
       later(() => { splash(FX, FY, 6, false); rig.sag = .5; }, 430);
       setMsg("浮きを見つめて……", "まだ。沈むまで、待つ。");
-      panel.innerHTML = info() + `<div class="ipfishing-info" style="justify-content:center;opacity:.6">画面のどこをタップしても合わせられる</div>`;
+      panel.innerHTML = info() + '<button class="ipfishing-btn ipfishing-hook" type="button">合わせる</button>';
+      const hook=panel.querySelector(".ipfishing-hook");
+      hook.focus({preventScroll:true});
+      hook.onpointerdown=ev=>{ev.preventDefault();hookFish()};
+      hook.onclick=ev=>{if(!ev.detail)hookFish()};
       later(() => floatState(""), 600);
       const wait = 2400 + Math.random() * 3800;
       later(() => nearShade(fish, Math.max(1200, wait - 900)), 700);
@@ -551,7 +567,7 @@
       }
       later(() => {
         if (phase !== "wait") return;
-        phase = "bite"; floatState("is-sink"); bang.classList.add("on"); setMsg("いまだっ！");
+        phase = "bite"; floatState("is-sink"); bang.classList.add("on"); hook.classList.add("on"); setMsg("いまだっ！");
         rig.bendT = .45; rig.tension = .6; rig.jitter = 1; dropNear();
         splash(FX, FY, 10, false);
         later(() => { if (phase === "bite") miss("late"); }, FIGHT[fish.r].win);
@@ -604,6 +620,10 @@
       const prog = panel.querySelector(".ipfishing-prog i"), tbar = panel.querySelector(".ipfishing-time i"), hold = panel.querySelector(".ipfishing-hold");
       const down = ev => { if (ev) ev.preventDefault(); holding = true; hold.classList.add("on"); };
       const up = () => { holding = false; hold.classList.remove("on"); };
+      hold.focus({preventScroll:true});
+      hold.onkeydown=e=>{if(e.key===" "||e.key==="Enter")down(e)};
+      hold.onkeyup=e=>{if(e.key===" "||e.key==="Enter")up()};
+      hold.onblur=up;
       hold.addEventListener("pointerdown", ev => { ev.stopPropagation(); down(ev); });
       window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
       let t = .5, pr = .12, pull = 0, pullT = .5, slack = 0, el = 0, last = performance.now(), splT = 0;
@@ -686,9 +706,12 @@
       else if (a === "close") sh.close();
     }
     panel.addEventListener("click", ev => { const b = ev.target.closest("[data-a]"); if (b) act(b.getAttribute("data-a")); });
+    function hookFish() {
+      if(phase==="wait" && Date.now()-castAt>700)miss("early");
+      else if(phase==="bite")fight();
+    }
     stage.addEventListener("pointerdown", ev => {
-      if (phase === "wait") { ev.preventDefault(); if (Date.now() - castAt > 700) miss("early"); }
-      else if (phase === "bite") { ev.preventDefault(); fight(); }
+      if(phase==="wait" || phase==="bite"){ev.preventDefault();hookFish();}
       else if (phase === "fight") { ev.preventDefault(); holding = true; const h = panel.querySelector(".ipfishing-hold"); if (h) h.classList.add("on"); }
     });
     ready();
@@ -715,6 +738,7 @@
       const fs = spotFish(sp), c = spotCaught(sp), op = spotOpen(sp);
       h += `<section class="ipfishing-sec" id="ipfishing-sec-${sp}">
         <div class="ipfishing-sec-ban" style="background-image:url('${esc(spotImg(sp))}')"><span><b>${esc(spotShort(sp))}</b><small>${c} / ${fs.length} 種${op ? "　今日あと " + castsLeft(sp) + " 投" : "　まだ行けない水辺"}</small></span></div>
+        ${op && window.IslandWays ? '<button type="button" class="ipfishing-btn ipfishing-visit" data-water="'+sp+'"'+(castsLeft(sp)?"":" disabled")+'>'+(castsLeft(sp)?esc(spotShort(sp))+"で釣る　›":"今日は５投済み　また明日")+"</button>" : ""}
         <div class="ipfishing-grid">`;
       fs.forEach(f => {
         const r = d.fish[f.id];
@@ -730,6 +754,10 @@
     h += `<div class="ipfishing-spot-note" style="text-align:center">島の奥の湖では、釣り糸をたらさない。<br>記録は図鑑と称号だけ。コインやレースには関わりません。</div></div>`;
     sh.body.innerHTML = h;
     sh.body.addEventListener("click", ev => {
+      const to=ev.target.closest("[data-water]");
+      if(to && !to.disabled && spotOpen(to.dataset.water) && castsLeft(to.dataset.water)>0){
+        sh.close();IslandWays.openPlace(ID,{id:to.dataset.water});return;
+      }
       const b = ev.target.closest("[data-jump]"); if (!b) return;
       const sec = sh.body.querySelector("#ipfishing-sec-" + b.getAttribute("data-jump"));
       if (sec) try { sec.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) { sec.scrollIntoView(); }
@@ -758,6 +786,10 @@
 
   IslandPlay.register({
     id: ID, order: 50,
+    places: () => SPOTS.filter(spotOpen).map(id=>{
+      const left=castsLeft(id);
+      return {id,title:"今日あと"+left+"投　"+spotCaught(id)+" / "+spotFish(id).length+"種",reason:left?"":"今日は５投済み　また明日"};
+    }),
     hub: () => {
       const d = store();
       return { ic: "🐟", title: "魚図鑑", sub: caughtCount() + " / " + FISH.length + " 種", badge: d.hubSeen ? null : "NEW", open: openZukan };

@@ -133,14 +133,14 @@
     const shrine=asset('sanctuary');
     function paintShrine(){
       if(!alive())return;
-      dome.material.map.image=shrine;dome.material.map.needsUpdate=true;refresh();
+      rcReplaceBackdrop(dome.material.map,shrine);refresh();
     }
     if(shrine.naturalWidth)paintShrine();else shrine.addEventListener('load',paintShrine,{once:true});
     const maps=W.sections.map(d=>{
       const im=asset(d.id+'_view');
       const map=texture(im.naturalWidth?im:dome.material.map.image);
       map.wrapS=T.MirroredRepeatWrapping;
-      if(!im.naturalWidth)im.addEventListener('load',()=>{if(alive()){map.image=im;map.needsUpdate=true;refresh()}},{once:true});
+      if(!im.naturalWidth)im.addEventListener('load',()=>{if(alive()){rcReplaceBackdrop(map,im);refresh()}},{once:true});
       return map;
     });
     // 不透明な家並みと岩の後ろは奥行き判定に任せる。空は見える部分だけ描く。
@@ -473,7 +473,7 @@
     const pivot=new T.Object3D(),stones=[],flags=[];
     for(let i=0;i<3;i++){
       const im=asset(obstacles[i]),map=texture(im.naturalWidth?im:document.createElement('canvas'));
-      if(!im.naturalWidth)im.addEventListener('load',()=>{if(alive()){map.image=im;map.needsUpdate=true;refresh()}},{once:true});
+      if(!im.naturalWidth)im.addEventListener('load',()=>{if(alive()){rcReplaceBackdrop(map,im);refresh()}},{once:true});
       const material=new T.MeshBasicMaterial({map,alphaTest:.36,side:T.DoubleSide,transparent:i>0});
       if(i){
         material.forceSinglePass=true;

@@ -242,12 +242,12 @@ function bcAnalyze(timeline, ctx) {
   A.drama = (() => {
     const d = {};
     // ①人気（何番人気が勝ったか）とオッズ＝波乱の度合い
-    try {
-      const od = (ctx.oddsResult && ctx.oddsResult.oddsData) || [];
-      const w = od.find(o => o.dragonId === A.winner) || {};
-      d.popRank = w.popularityRank || 4;
-      d.odds = w.odds || 5;
-    } catch (e) { d.popRank = 4; d.odds = 5; }
+    // 一着の実況が読むのは勝った竜の単勝。賭けた券種や払戻とは別。
+    // 記録に人気や倍率がない映像では、数字を必要とする行を選ばない。
+    const book=ctx.oddsResult?.oddsData;
+    const first=Array.isArray(book)&&book.find(o=>o?.dragonId===A.winner);
+    d.popRank=Number.isInteger(first?.popularityRank)&&first.popularityRank>0?first.popularityRank:null;
+    d.odds=Number.isFinite(first?.winOdds)&&first.winOdds>0?first.winOdds:null;
     // ②どこまで下がっていたか＝逆転の大きさ
     let worst = 1;
     A.samples.forEach(s => {
@@ -272,7 +272,7 @@ function bcAnalyze(timeline, ctx) {
 
     // ── 盛り上がり度（0-100）。表示はしないが、決め手の選択と語気に使う ──
     d.score = Math.min(100, Math.round(
-      (d.popRank - 1) * 9                                  // 人気薄ほど盛り上がる（最大63）
+      ((d.popRank ?? 4) - 1) * 9                                  // 人気薄ほど盛り上がる（最大63）
       + Math.min(3, d.comeback) * 8                        // 巻き返しの大きさ（最大24）
       + Math.min(4, d.leadChanges) * 4                     // 先頭交代の多さ（最大16）
       + (d.marginKey === "nose" ? 18 : d.marginKey === "neck" ? 12 : d.marginKey === "half" ? 6 : 0)
@@ -870,7 +870,7 @@ function buildBroadcast(timeline, ctx, opts) {
   const dm = A.drama || {};
   const dv = {
     n: nameOf(A.winner), n2: nameOf(A.second), st: styleJP(A.winner),
-    p: dm.popRank, o: dm.odds, w: dm.worstRank, lc: dm.leadChanges
+    p: dm.popRank, o: dm.odds?.toFixed(1), w: dm.worstRank, lc: dm.leadChanges
   };
   say(D, "call", pick(poolOf("decide", A.pattern, "call"), "call"), dv, "goal");
   // 着差は「際どかった時」だけ言う。大差の時に差を語っても盛り上がらない。
@@ -878,7 +878,9 @@ function buildBroadcast(timeline, ctx, opts) {
     say(D + 0.010, "call", pick(poolOf("margin", A.margin, "call"), "call"), dv, "goal");
   }
   // ★最後の一行＝決め台詞。ここで終わる。
-  say(D + 0.014, "call", pick(poolOf("climax", dm.headline || "solid", "call"), "call"), dv, "goal");
+  const climax=poolOf("climax",dm.headline||"solid","call");
+  const printable=Array.isArray(climax)?climax.filter(t=>bcFormatLine(t,dv)):climax;
+  say(D + 0.014, "call", pick(printable?.length?printable:poolOf("climax","solid","call"),"call"),dv,"goal");
   // ★解説のゴール台詞は「讃える」。自分の見立ての話はしない。
   //   大写しになっているのは勝った竜。その走りを、その人の物差しで讃える。
   //   （物差しが違うから、讃え方も6人で違う＝それが描き分けになる）

@@ -466,8 +466,38 @@ var Sfx = (function () {
           tone(880,t+.05,.63,"sine",.045);
           break;
         // 取材便。小さな足音で、踏んだ場所と、気づかれたかを伝える。
+        case "harborBell": // 霧の中で方向の手がかりになる、低く長い鐘
+          noise(t,.065,.032,1024);
+          tone(196,t,2.35,"sine",.11);
+          tone(393,t+.008,1.63,"sine",.072);
+          tone(473,t+.015,1.21,"sine",.033);
+          tone(751,t+.004,.99,"sine",.026);
+          tone(197.1,t+.128,2.03,"sine",.05);
+          break;
+        case "potStack":
+          [0,.19].forEach(function(dt){
+            noise(t+dt,.055,.046,1900);
+            tone(403+dt*551,t+dt,.15,"sine",.063);
+            tone(1120+dt*318,t+dt,.08,"sine",.029);
+          });break;
         case "fieldBell":
           tone(392,t,.43,"sine",.11);tone(785,t+.008,.27,"sine",.04);tone(1182,t+.014,.15,"sine",.02);break;
+        case "panPour":
+          noiseSwell(t,.245,.055,3590,1.6);noiseSwell(t+.08,.36,.04,5170,1.1);
+          tone(400,t+.011,.045,"sine",.026,137);break;
+        case "panBubble":
+          tone(496,t,.048,"sine",.031,990);tone(697,t+.081,.048,"sine",.025,1110);
+          noiseSwell(t+.094,.162,.024,2850,1.4);break;
+        case "panHiss":
+          noiseSwell(t,.34,.037,2700,.94);noise(t+.16,.109,.021,4530);break;
+        case "panTurn":
+          noise(t,.048,.048,2180);tone(1579,t,.042,"sine",.019,939);
+          noiseSwell(t+.07,.16,.057,3980,1.1);break;
+        case "panLift":
+          tone(659,t,.075,"sine",.043,560);tone(987.77,t+.041,.12,"sine",.036,1082);break;
+        case "panServe":
+          for(const [i,hz] of [493.88,659.26,987.77,1318.51].entries())tone(hz,t+i*.099,.35,"sine",.04);
+          break;
         case "fieldStone":
           noise(t,.054,.052,1520);noise(t+.038,.072,.043,3210);
           tone(182,t,.052,"sine",.052,103);break;
@@ -502,6 +532,13 @@ var Sfx = (function () {
             noise(at,.027,.17,2900);tone(880-i*64,at,.042,"triangle",.063,320);
             noise(at+.047,.023,.13,1750);
           }
+          break;
+        case "fruitBite":
+          noise(t,.043,.075,3300);
+          noise(t+.045,.024,.062,1700);
+          tone(460,t+.05,.11,"sine",.095,320);
+          noise(t+.245,.053,.058,2200);
+          tone(535,t+.25,.125,"sine",.082,355);
           break;
         case "journalPhoto":
           noise(t,.034,.26,2900);

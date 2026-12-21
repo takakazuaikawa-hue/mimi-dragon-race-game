@@ -626,8 +626,10 @@
               `<span class="ipmeguri-tx"><span class="ipmeguri-tt">${ev.title}</span><span class="ipmeguri-dt">${fmtDay(rec.d)}・${withTx(rec.c)}</span></span></button>`;
           } else if (open) {
             const nowTag = match(ev, n) ? `<span class="ipmeguri-now">${G("sparkles")} いまの空</span>` : "";
-            h += `<div class="ipmeguri-card ipmeguri-card--q"><span class="ipmeguri-ph" style="background-image:url('${img}')"></span>${nowTag}` +
-              `<span class="ipmeguri-tx"><span class="ipmeguri-tt">？？？</span><span class="ipmeguri-dt">${ev.hint}</span></span></div>`;
+            const visit=nowTag && window.IslandWays;
+            const tag=visit?"button":"div";
+            h += `<${tag} class="ipmeguri-card ipmeguri-card--q"${visit?' type="button" data-view="'+ev.spot+'"':""}><span class="ipmeguri-ph" style="background-image:url('${img}')"></span>${nowTag}` +
+              `<span class="ipmeguri-tx"><span class="ipmeguri-tt">${visit?"今、見に行く　›":"？？？"}</span><span class="ipmeguri-dt">${ev.hint}</span></span></${tag}>`;
           } else {
             h += `<div class="ipmeguri-card ipmeguri-card--q ipmeguri-card--lock">${g.a.id ? `<span class="ipmeguri-ph" style="background-image:url('images/konron/area_${g.a.id}.webp')"></span>` : ""}<span class="ipmeguri-lk">${G("lock")}</span>` +
               `<span class="ipmeguri-tx"><span class="ipmeguri-tt">？？？</span><span class="ipmeguri-dt">${ev.hint}</span></span></div>`;
@@ -643,6 +645,13 @@
       if (ch) IslandPlay.save();
       const fr = sh.body.querySelector(".ipmeguri-card.is-fresh");
       if (fr) setTimeout(() => { try { if (fr.isConnected && fr.scrollIntoView) fr.scrollIntoView({ block: "center", behavior: RM() ? "auto" : "smooth" }); } catch (e) {} }, 300);
+      sh.body.querySelectorAll(".ipmeguri-card[data-view]").forEach(b=>{
+        b.onclick=()=>{
+          const id=b.dataset.view;
+          if(!todayChances().some(ev=>ev.spot===id)){drawList(sh);return;}
+          sh.close();IslandWays.openPlace(ID,{id});
+        };
+      });
       sh.body.querySelectorAll(".ipmeguri-card[data-ev]").forEach(b => {
         b.onclick = () => { const ev = EV.find(x => x.id === b.getAttribute("data-ev")); if (ev) drawDetail(sh, ev); };
       });
@@ -666,6 +675,7 @@
   // ── 登録 ──────────────────────────────────────────────
   IslandPlay.register({
     id: ID, order: 60,
+    places: () => todayChances().map(ev=>({id:ev.spot,title:now().k+"　"+now().weather})),
     hub: () => {
       const got = seenCount();
       const chance = todayChances().length > 0;
@@ -681,10 +691,20 @@
       b.innerHTML = unseen
         ? `<span class="ipmeguri-ci">${G("sparkles")}</span><span><b>今日はなにかありそう…</b><small>${n.k}・${n.weather}の空気が、いつもとちがう</small></span>`
         : `<span class="ipmeguri-ci">${G("book")}</span><span><b>帳にある景色に、また会える日</b><small>巡り合わせ帳をひらく</small></span>`;
-      b.onclick = openBook;
+      b.onclick=()=>{
+        const event=here.find(ev=>!D().seen[ev.id] && match(ev,now()));
+        if(!event){openBook();return}
+        const s=spotOf(event);
+        const companion=typeof kmTourCompanion==="function" && s?kmTourCompanion(s.cat):null;
+        IslandPlay.list.find(it=>it.id===ID)?.arrive(spotId,s,{companion,play:ID});
+        b.classList.add("ipmeguri-chip--seen");
+        b.querySelector("b").textContent="巡り合わせ帳をひらく";
+        b.querySelector("small").textContent=event.title;
+      };
       return b;
     },
     arrive: (spotId, s, info) => {
+      if(info?.deferGift && info.play!==ID)return;
       const n = now(), d = D();
       const here = EV.filter(ev => ev.spot === spotId && match(ev, n));
       if (!here.length) return;

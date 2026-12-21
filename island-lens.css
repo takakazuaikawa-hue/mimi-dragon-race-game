@@ -1,0 +1,110 @@
+/* 調査の手帖。現地の二枚を並べたあと、実物に触れて見比べる。 */
+#app .id-observe .id-clue-closeup[style*="clues_"]{height:auto;aspect-ratio:3/2}
+#app .id-evidence:has(.fl-clue){display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+#app .fl-clue{border:0;padding:0;min-width:0}
+#app .fl-clue summary{display:block;list-style:none;margin:0;padding:0;cursor:pointer}
+#app .fl-clue summary i{display:block;width:100%;aspect-ratio:3/2;border-radius:9px;background-repeat:no-repeat}
+#app .fl-clue summary em,#app .fl-clue summary b{display:block;line-height:1.55;margin:3px 0 0;white-space:normal;font-size:13px}
+#app .fl-clue summary em{font-size:12px;color:#89cbc2}
+#app .fl-clue[open]{grid-column:1/-1;border:1px solid #f6e4b852;padding:10px;border-radius:12px}
+#app .fl-clue[open] small{font-size:14px;line-height:1.75}
+#app .fl-clue summary{position:relative}
+#app .fl-clue summary::after{content:"";position:absolute;right:5px;top:6px;width:22px;height:22px;border-radius:50%;background:#10232bcf}
+#app .fl-clue summary::before{content:"";position:absolute;right:12px;top:11px;width:6px;height:6px;transform:rotate(45deg);border:solid #fff4d9;border-width:0 2px 2px 0;z-index:1}
+#app .fl-clue[open] summary::before{transform:rotate(225deg);top:15px}
+#app .fl-theory{display:flex;flex-wrap:wrap;gap:4px 8px;text-align:left;align-items:center;min-height:52px;margin:6px 0;padding:10px}
+#app .fl-theory b{flex:1 1 10em;text-wrap:pretty;font-size:14px;line-height:1.55;white-space:normal}
+#app .fl-theory em{margin-left:auto;text-wrap:balance;font:normal 700 12px/1.6 sans-serif;color:#e5cd9a}
+#app .fl-theory span{flex:0 0 100%;font-size:13px;line-height:1.7;color:#cde8da;margin:0;white-space:normal}
+#app .fl-site{margin:18px -12px 10px;padding:12px 6px 6px;border:1px solid #a3bba267;border-radius:14px;background:#0f222be6;text-align:left;scroll-margin-top:64px}
+#app .fl-site>small{display:block;color:#b8d5ce;padding:0 5px;font-size:12px;line-height:1.6}
+#app .fl-play .fl-q{margin:5px 4px 12px;color:#ffdf9a;font-size:16px;line-height:1.55}
+#app .fl-play .fl-line-text{font-size:14px;line-height:1.75;color:#f8f4e7;margin:10px 5px 4px;min-height:3.5em}
+#app .fl-play .fl-again{color:#ffdea9}
+#app .fl-site .id-rethink{display:block;margin:0 auto 0 3px;padding:8px;min-height:42px;color:#b1d1cb;font-size:13px;line-height:1.5}
+#app .fl-log{color:#342308;background:linear-gradient(165deg,#ffe8b4,#f3b471);text-align:center;font-weight:bold;border-radius:10px;font-size:14px;padding:12px 8px;min-height:44px;white-space:normal}
+.fl-proof,.fl-window{display:block;position:relative;width:100%;aspect-ratio:3/2;overflow:hidden;border-radius:11px;background-color:#1b3037;background-repeat:no-repeat;isolation:isolate;box-shadow:0 0 0 1px #ebcb9652}
+.fl-window{touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.fl-finished .fl-window{cursor:auto;touch-action:pan-y;animation:fl-view-found .7s ease-out}
+.fl-finished .fl-mark,.fl-finished .fl-tools:empty{display:none}
+.fl-line,.fl-line>svg,.fl-cloth{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fl-line path{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke:#fffae3;stroke-dasharray:2 6;filter:drop-shadow(0 1px 2px #000)}
+.fl-line[data-path=clear] path:first-child,.fl-line[data-path=trace] path:last-child{stroke-width:5;stroke:#85fcff;stroke-dasharray:5 7;animation:fl-flow 1s linear infinite}
+#app .fl-mark,.fl-focus,.fl-drop,.fl-flag{position:absolute;display:block;transform:translate(-50%,-50%);margin:0;padding:0;box-sizing:border-box}
+#app .fl-mark{display:grid;place-items:center;width:44px;height:44px;color:inherit;background:none;border:0;box-shadow:none;cursor:pointer;z-index:3;touch-action:none}
+#app .fl-mark::before{content:"";border:2px solid #fff5cb;box-shadow:0 1px 2px 1px #08151dbb,inset 0 1px 2px #08151da6;display:block;width:11px;height:11px;border-radius:50%;background:#fff7b878;animation:fl-beckon 2.4s ease-in-out infinite}
+#app .fl-mark.fl-key:not(:focus-visible)::before,.fl-window.holding .fl-mark::before{display:none}
+#app .fl-mark:focus-visible{outline:3px solid #feffa6;border-radius:50%}
+.fl-focus{width:56px;height:56px;pointer-events:none;border-radius:50%;border:2px solid #fff7ba;box-shadow:0 0 0 100vw #0003,0 2px 3px #161f19,inset 0 1px 2px #261d15;transition:left .12s,top .12s}
+.holding .fl-focus{transition:none}
+.fl-drop{width:21px;height:21px;background:#1686bc;box-shadow:0 1px 7px #132210;border:2px solid #d6f7ff;transform:translate(-50%,-50%) rotate(45deg);border-radius:0 50% 50%}
+.fl-drop::before{content:"";position:absolute;top:2px;left:2px;width:4px;height:8px;border-radius:99px;background:#e2fbffcc}
+.fl-line .fl-air,.fl-line .fl-track,.fl-line .fl-flood{opacity:0;transition:opacity .4s ease}
+.fl-reveal .fl-air{opacity:1;stroke:#fff6bf;stroke-dasharray:2 6;animation:fl-flow 1.1s linear infinite}
+.fl-reveal .fl-track{opacity:.9;stroke-width:5;stroke:#ffec9a;stroke-dasharray:4 10}
+.fl-reveal .fl-flood{opacity:1;fill:#477fae77;stroke:#d6fbff;stroke-width:2}
+.fl-flag{width:3px;height:35px;transform:translate(-50%,-100%);background:white;box-shadow:0 1px 3px #000}
+.fl-flag::after{content:"";position:absolute;width:26px;height:18px;background:#ffb238;clip-path:polygon(0 0,100% 0,75% 50%,100% 100%,0 100%)}
+.fl-flag::before{content:"";display:block;position:absolute;left:-16px;bottom:-6px;width:31px;height:10px;box-shadow:0 2px 3px #08151dbb;border:2px solid #ffeb9f;border-radius:100%;background:#ffdfa85e}
+.fl-line[data-zone=paths]~.fl-flag::after{background:#54ffe1}
+.fl-cloth{width:36%;left:auto;background-size:558% 201%!important;background-position:33% 111.5%!important;background-color:#242031;background-repeat:no-repeat;box-shadow:-2px 0 10px #0008;border-left:2px solid #ffd76c;z-index:1}
+.fl-cloth::after{content:"布の写し";position:absolute;bottom:6px;right:6px;background:#1c202fd9;color:#ffdf9e;padding:3px 6px;font-size:12px;border-radius:5px}
+.fl-tide{position:absolute;left:0;right:36%;bottom:0;border-top:2px solid #d9ffff;background:repeating-linear-gradient(#64edff77,#046aac80 12px,#36839d88 16px);pointer-events:none;transition:top .08s;box-shadow:0 -2px 8px #9af7fe88}
+.fl-boat{position:absolute;left:24%;width:40px;bottom:calc(100% - 3px);color:#ffe19d;filter:drop-shadow(0 1px 2px #101d29)}
+.fl-boat svg{display:block;width:100%;height:auto;fill:currentColor}
+.fl-tools{display:flex;align-items:center;gap:10px;margin:8px 0}
+#app .fl-height{width:auto;flex:1;min-width:0;min-height:42px;accent-color:#8aecef}
+#app .fl-align{flex:0 0 auto;font-size:14px;padding:10px 12px;color:#3d2d18;background:#ffda8d;border-radius:10px;min-height:44px}
+.fl-imprint{display:flex;align-items:center;justify-content:space-around;gap:6px;background:#342419;color:#ffe8b5;padding:6px 4px;border-radius:10px;width:100%;font-size:13px}
+.fl-imprint .fl-circle{display:block;position:relative;width:40px;height:40px;border:2px dashed #ecc882bd;border-radius:50%;box-shadow:0 0 0 2px #0e0908aa}
+.fl-circle::after{content:"";display:block;position:absolute;inset:-2px;opacity:0;background-color:#b4ddfc26;border:2px solid #90ddff;transition:border-radius .2s,inset .2s}
+.fl-imprint[data-bottle=round] .fl-circle::after{opacity:1;border-radius:50%;background-color:#60ffbf42;border-color:#80ffb4}
+.fl-imprint[data-bottle=slim] .fl-circle::after{opacity:1;inset:8px;border-radius:50%}
+.fl-imprint[data-bottle=brown] .fl-circle::after{opacity:1;inset:2px;border-radius:4px}
+.fl-imprint .fl-size{min-width:4.5em;color:#d4eef9}
+@keyframes fl-flow{to{stroke-dashoffset:-24}}
+@keyframes fl-view-found{0%{filter:brightness(1.7);transform:scale(.97)}100%{filter:none;transform:none}}
+@keyframes fl-beckon{50%{box-shadow:0 0 0 7px #ffdf9466,0 1px 5px #0007}}
+@media (prefers-reduced-motion:reduce){.fl-window *,.fl-window,#app .fl-mark::before{animation:none!important;transition:none!important}}
+
+/* 段や根元に触れた結果は、その場所に残して見比べられるようにする。 */
+.fl-heat,.fl-note,.fl-echo,.fl-steps,.fl-fog,.fl-wake,.fl-shade,.fl-night,.fl-lamp,.fl-peak,.fl-paint{pointer-events:none;position:absolute}
+.fl-note{display:block;transform:translate(-50%,-50%);background:#132a3ee8;color:#c3f5ff;border:1px solid #b6e9fb96;font-size:clamp(10px,3.1vw,13px);font-weight:700;line-height:1.5;padding:3px 7px;border-radius:10px;white-space:nowrap;box-shadow:0 1px 8px #0007}
+.fl-note[hidden],.fl-lamp[hidden]{display:none}
+.fl-note.warm{color:#ffe2ac;border-color:#ffce8299;background:#652807ef}
+.fl-heat{height:50%;aspect-ratio:1;transform:translate(-50%,-50%);mix-blend-mode:screen}
+.fl-heat[data-heat=warm]{background:radial-gradient(#ffca56e0,#ee493785 29%,transparent 69%)}
+.fl-heat[data-heat=cool]{background:radial-gradient(#c5fbffe0,#53bdf985 29%,transparent 69%)}
+#app .fl-tools .fl-full{width:100%;height:auto;min-height:44px}
+#app .fl-tools .fl-full:disabled{opacity:1;background:#1c4358;color:#e4edf5}
+.fl-fog,.fl-wake,.fl-steps,.fl-shade,.fl-night,.fl-paint{inset:0}
+.fl-fog{left:32%;background:radial-gradient(ellipse 67% 60% at 58% 63%,#445673 0%,#445673fa 22%,#4f627ea8 54%,transparent 97%);transition:opacity 1.4s}
+.fl-fog.part,.fl-wake{opacity:0}
+.fl-wake{left:70%;top:71%;width:3%;height:12%;border-radius:50%;border:2px solid #ffd89b;transform:translate(-50%,-50%)}
+.fl-wake.sail{animation:fl-wake 2.35s ease-out infinite}
+.fl-echo{display:block;left:24%;top:44%;width:18%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;opacity:0;border:2px solid #fff4ae}
+.fl-echo.ring{animation:fl-sound 1.68s ease-out}
+@keyframes fl-sound{0%{opacity:1;transform:translate(-50%,-50%) scale(.7)}100%{opacity:0;transform:translate(-50%,-50%) scale(7)}}
+@keyframes fl-wake{0%{opacity:1}80%,100%{width:30%;opacity:0}}
+.fl-shade{background:linear-gradient(#344778d8,#172d6296);opacity:0;mix-blend-mode:hard-light;transition:opacity .7s}
+.fl-shade.late{opacity:1}
+.fl-sample{flex:1;text-align:center;font-size:14px;color:#fdeed5}
+.fl-paint{opacity:.6;box-shadow:0 0 0 2px #ffebc1;background-repeat:no-repeat}
+.fl-paint.fitted{opacity:.48}
+.fl-peak{display:block;width:12%;aspect-ratio:1;border-radius:50%;border:1px dashed white;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #18263a8c}
+.fl-paint.fitted+.fl-peak{box-shadow:0 0 10px #fff0aa;border:2px solid #ffe684}
+.fl-night{background:radial-gradient(ellipse 41% 54% at 41% 23%,#070b18f0,#0b1834a8 50%,#040b234d);transition:opacity .56s,box-shadow .8s;opacity:0}
+.fl-night.dim{opacity:1}
+.fl-night.hide{box-shadow:inset 60px 4px 70px #05050cf2}
+.fl-lamp{width:19%;height:36%;top:5%;left:31%;background:radial-gradient(#fff17d9a,#ffc24155 60%,transparent 70%);mix-blend-mode:screen}
+.fl-print{position:absolute;width:16px;height:12px;transform:translate(-50%,-50%) rotate(-18deg);border-radius:60%;background:#ffe4ad;box-shadow:0 0 10px #ffdcaa}
+.fl-print::before{content:"";position:absolute;left:5px;top:-9px;width:6px;height:7px;background:inherit;border-radius:60%;box-shadow:8px 3px #ffe4ad,-8px 3px #ffe4ad}
+@media(prefers-reduced-motion:reduce){.fl-wake.sail,.fl-echo.ring{animation:none}.fl-fog,.fl-shade,.fl-night{transition:none}.fl-wake.sail{width:19%;opacity:1}}
+
+/* 二つの景色は同じ柵。初めて裏を確かめたときだけ、白から青へ。 */
+#app .id-feather .id-clue-closeup{height:auto;aspect-ratio:2.18;position:relative;overflow:hidden}
+#app .id-feather i {display:block;margin-top:6px;color:#f5e6b2}
+@media(prefers-reduced-motion:no-preference){
+  #app .id-feather-turn .id-clue-closeup::before{content:"";position:absolute;inset:0;background:inherit;background-position:50% 0%;animation:quill-turn .53s ease-out forwards}
+  @keyframes quill-turn{0%{opacity:1;clip-path:inset(0)}100%{opacity:.1;clip-path:inset(0 100% 0 0)}}
+}

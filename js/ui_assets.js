@@ -119,10 +119,20 @@ function renderAssets() {
   // 旧「暮らしP ◇n」の枠を、資産の内訳（計算式）への入口に置き換え。
   // 残高が出るのに減らない指標を見せるより、「何がいくらで合計いくらか」を開ける方が役に立つ。
   const _roomPEl = hero.querySelector(".lr-room-p");
-  // ★完済前の .lr-room-p は「名を上げて返す」の説明文＝内訳リンクにしない（資産のリーク防止）
+  // 完済前は借用書の控えだけ。資産の概念・内訳は開示後。
   if (_roomPEl && ((typeof assetsConceptOpen !== "function") || assetsConceptOpen())) {
     _roomPEl.style.cursor = "pointer";
     _roomPEl.onclick = () => { if (typeof showAssetBreakdown === "function") showAssetBreakdown(); };
+  } else if (_roomPEl && window.FirstFlight?.ledger && p.flags?._event_fired_debt_intro) {
+    const read = el("button","ff-read-loan",(mimiDebtAwaitsWin() ? "単勝であと一勝" : "サケの返済控") + " ›");
+    read.type = "button"; read.onclick = () => FirstFlight.ledger(read);
+    _roomPEl.replaceChildren(read);
+  }
+
+  if(p.flags?.assetsRevealed && window.TracksideTalk?.ledger && typeof mimiDebtLeft==="function" && mimiDebtLeft()===0){
+    const read=el("button","tt-receipt",gi("notebook")+"　村への三万　完済した控えを開く　›");
+    read.type="button";read.onclick=()=>TracksideTalk.ledger(true);
+    hero.after(read);
   }
 
   // ★引っ越し：コインで部屋を一段上げる（総資産では自動で上がらない）。くらしツリーと同じ「コインで解放」の作法。
@@ -358,7 +368,11 @@ function renderAssets() {
     app.appendChild(el("div", "lr-sec lr-sec--locked", `<span>この先で解放されること</span>`));
     app.appendChild(locked);
   }
-  app.appendChild(_asBreak);   // 内訳＝詳細として下に。
+  if (typeof assetsConceptOpen === "function" && !assetsConceptOpen()) {
+    // スミカと会うまでは、村からの救済見込みだけを載せる。
+    _asBreak.querySelectorAll(".as-break-bar,.as-break-legend").forEach(n=>n.remove());
+  }
+  app.appendChild(_asBreak);
 
   const actions = el("div", "actions");
   const back = el("button", "secondary", "ホームへ戻る"); back.onclick = () => renderHome();

@@ -46,7 +46,7 @@ const STRANGER_AGAIN = [
 //   第4話既読 かつ 絶景（view）スポット初訪問の到着VN直後に、名乗らないまま現れる。
 //   同じ celestiaStrangerSeen を立てる＝以後の再会・神眼コンサルト解放は無心ルートと合流。
 const STRANGER_VISTA = [
-  ["narrator", "展望の先で、風がふいに止む。……いつの間にか、星空みたいなドレスの女(ひと)が、隣で同じ景色を見ていた。"],
+  { s:"narrator", bg:"images/story/late/kibishis_lights.webp", t:"日が暮れた。崖の下で、走路に沿ってひとつ、またひとつと灯りがともる。", action:"柵の向こうを見る" },
   ["stranger", "いい眺めだね。……ここから見ると、レース場の灯りって、星みたいでしょ？"],
   ["mimi", "わ……！　い、いつの間に……。ど、どちらさま、ですか？", "panic"],
   ["stranger", "ただの通りすがりだよ。……ねえ。あの灯り、いつまで続くと思う？"],
@@ -61,9 +61,10 @@ function maybeStrangerVista() {
   if (getStoryFlag("celestiaStrangerSeen")) return false;              // 既出＝無心ルートで会っている
   if (!getStoryFlag("_chapter_intro_4")) return false;                 // 第4話既読から（終盤の伏線）
   if (!(typeof window !== "undefined" && window.Dialogue && Dialogue.play)) return false;
-  let script = STRANGER_VISTA.slice();
+  if (Dialogue.isOpen?.()) return false;
   setStoryFlag("celestiaStrangerSeen", true);
-  Dialogue.play(script, { force: true });
+  if (typeof saveGame === "function") saveGame();
+  Dialogue.play(STRANGER_VISTA.slice(), { force:true, islandPair:true });
   return true;
 }
 
@@ -235,7 +236,7 @@ function _epRobeScript() {
   const tailor = { s:"robe_tailor", name:"おばあさん", voiceOnly:true };
   return [
     { ...owner, bg:"images/homebg/stable_night.webp", t:"あのさ。坂の席、ずっと取っといてくれたんだって？" },
-    ["mimi", "はいっ。旗を結んでおきました。", "smile"],
+    ["mimi", "はいっ。旗を結んでおきました。", "listening"],
     { ...owner, t:"今日は俺が一番に行くよ。……ほら、ばあちゃん。" },
     { ...tailor, t:"あの旗を縫ったのはあたしさ。こっちは、ミミちゃんの分だよ。", tableau:"robe_at_stable", exit:["mimi","mob_fan"], se:"unfold" },
     { s:"mimi", t:"わたしの旗……あっ、これ、竜帝の戴冠衣！？", voiceOnly:true },
@@ -291,7 +292,7 @@ function maybeGrantDragonRobe(onDone) {
       const reveal = document.querySelector(".ep-robe-reveal");
       if (reveal && reveal.closest(".navpop")) reveal.closest(".navpop").classList.add("ep-robe-popup");
     }
-    Dialogue.play(_epRobeScript(), { force: true, finale: true, preloadBackgrounds:true }).then(receive);
+    Dialogue.play(_epRobeScript(), { force: true, finale: true, robe: true, preloadBackgrounds:true }).then(receive);
     return true;
   } catch (e) { return false; }
 }
@@ -329,7 +330,7 @@ function epilogueClear() {
 //   解放は後者（ユーザー決裁 2026-08-01）。renderPoroGourmet のロック文言
 //   「本編をクリア（エンディングを観る）すると解放されます」と、設定側の実装に揃える。
 // 両経路（神眼→ED／設定のおまけ→ED）がこの1関数を呼ぶ＝実装をひとつにする。
-function markGameCleared() {
+function markGameCleared(options) {
   try {
     if (typeof setStoryFlag !== "function" || typeof getStoryFlag !== "function") return false;
     if (getStoryFlag("gameCleared")) return false;                 // 二度目は何もしない
@@ -337,7 +338,8 @@ function markGameCleared() {
     // ポロを見つけていればグルメレースも解放（仕様§7・表示専用ミニゲーム）。
     if (typeof poroFound === "function" && poroFound()) {
       setStoryFlag("poroGourmetRaceUnlocked", true);
-      if (typeof showInfoPopup === "function") showInfoPopup(_epG("🏃") + " ポロのグルメレース 解放！",
+      // 紀行の特別号があるときはホームからそのまま遊べる。旧経路も解放の知らせを残す。
+      if (!options?.showIssue && typeof showInfoPopup === "function") showInfoPopup(_epG("🏃") + " ポロのグルメレース 解放！",
         `<div class="mm-row"><span class="mm-ic">${_epG("🥹")}</span><div><b>クリアおめでとう！</b><small>おまけに「ポロのグルメレース」が遊べるようになりました。設定のおまけ欄から、いつでもどうぞ。</small></div></div>`);
     }
     if (typeof saveGame === "function") saveGame();

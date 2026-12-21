@@ -183,7 +183,8 @@ function runEventActions(ev, context) {
         // 立ち絵つきセリフへ（speaker は ID のまま渡す＝standee/表情解決）。
         // 任意で a.expr を指定すると表情を固定（無ければミミは文面から自動推定）。
         // a.expr は関数でもよい（文面を状況で分けるとき、表情も同じ条件で分ける）。
-        _speech.push({ s: a.speaker, t: text, e: (typeof a.expr === "function") ? a.expr(context) : a.expr });
+        _speech.push({ s: a.speaker, t: text, e: (typeof a.expr === "function") ? a.expr(context) : a.expr,
+          ...(a.rehearse ? {rehearse:a.rehearse} : {}) });
         break;
       case "system_message":
         _speech.push({ s: "system", t: text, e: a.expr });
@@ -279,7 +280,7 @@ function flushDeferredEvents() {
     };
     if (!speech.length) { clear(); return Promise.resolve(); }
     _deferPlaying = true;
-    return emitSpeech(speech).then(clear, clear);
+    return emitSpeech(speech, ids).then(clear, clear);
   } catch (e) { _deferPlaying = false; return Promise.resolve(); }
 }
 
@@ -294,27 +295,42 @@ function runEventHooks(hookName, context) {
   const sorted = [...list].sort((a, b) => (b.priority || 0) - (a.priority || 0));
   let speech = [];
   let vnBudget = 1;
+  const onSheet = Array.isArray(context?.onSheet) ? context.onSheet : null;
+  const topics = [];
   for (const ev of sorted) {
     if (eventConditionMet(ev, context)) {
       const speechOnly = eventSpeechOnly(ev);
       if (speechOnly && vnBudget <= 0) continue;   // 持ち越し（once未消費＝空撃ちしない）
       if (speechOnly && ev.deferWhileBroke && _evBrokeNow()) { _deferEvent(ev); vnBudget--; continue; }   // 財布が空＝立て直してから（上の説明）
       const s = runEventActions(ev, context);
-      if (s && s.length) { speech = speech.concat(s); if (speechOnly) vnBudget--; }
+      if (!s || !s.length) continue;
+      // 出走表の賑わいは、同じ席でいつでも聞ける。解放・支払いを伴う本編は従来の順で実行。
+      if (hookName === "onRankUp" && ev.id === "rank_up_celebration" && typeof state !== "undefined" && state.ui?.screen === "result" && state.current) {
+        state.current.rankReaction = s[0]?.t;
+      } else if (ev.id === "debt_intro" && context?.firstGift && speechOnly) {
+        // 初陣祝いと同時なら、サケが約束した問いを先に。発火条件と一度きりの印はここで確定。
+        context.firstGift.loan = true;
+      } else if (onSheet && speechOnly) onSheet.push(journeyRemark(ev.id,s,hookName,context));
+      else { speech = speech.concat(s); topics.push(ev.id); }
+      if (speechOnly) vnBudget--;
     }
   }
   // ★戻り値＝このフックのセリフが終わる Promise（2026-08-01）。呼び元が「喋り終わってから
   //   続きを出す」を書けるようにするため（例＝開幕のミミの一言の直後に Lv.1 の称号を授ける）。
   //   既存の呼び元は戻り値を使っていないので影響はない。
-  return speech.length ? emitSpeech(speech) : Promise.resolve();
+  return speech.length ? emitSpeech(speech, topics) : Promise.resolve();
 }
 
 // 既存イベントのセリフ群を“立ち絵つき”で再生する一点経路（dialogue.js）。
 // 1フック内の全セリフを1つの会話として連続再生。未ロード時は従来モーダルへ。
 // → event_registry.js のデータはそのまま、表示だけが立ち絵化される。
-function emitSpeech(lines) {
+function emitSpeech(lines, topics) {
   if (typeof Dialogue !== "undefined" && Dialogue && Dialogue.play) {
-    return Dialogue.play(lines);
+    const care=typeof window!=="undefined" && window.TracksideTalk?.care?.(lines,topics);
+    if(care)return Dialogue.play(care.scene,{topics,interlude:care.interlude,encounter:{episode:"サケと予想をやり直す"}}).then(care.after);
+    const book=typeof window!=="undefined" && window.TracksideTalk?.accounts?.(lines,topics);
+    if(book)return Dialogue.play(book.scene,{topics,interlude:book.interlude,encounter:{episode:"村の帳簿"}});
+    return Dialogue.play(lines, { topics });
   }
   for (let i = 0; i < lines.length; i++) showEvent(speakerLabel(lines[i].s), lines[i].t);
   return Promise.resolve();
@@ -335,4 +351,70 @@ function flushEventQueue() {
   document.getElementById("event-speaker").textContent = next.speaker;
   document.getElementById("event-text").textContent = next.text;
   overlay.classList.remove("hidden");
+}
+
+// プレイヤーがその場で選んだ会話に、目の前の場所を持ち込む。出会いの初回演出とは別に扱う。
+function journeyRemark(id,lines,hook,ctx){
+  let episode='島でのひとこと',place='',bg;
+  if(hook==='onPhoto' && typeof KONRON_SPOTS!=='undefined'){
+    const spot=KONRON_SPOTS[ctx.spotId];
+    episode='カメラを下ろして';place=spot?.name||'';bg=spot?.photo;
+  }else if(hook==='onMeal'){
+    episode='食べ歩き';place=ctx.meal?.name||'';
+    bg=ctx.meal?.tier==='home'?'home_room':'nightmarket';
+  }else if(hook==='onMilestone'){
+    episode='レースのあとで';bg='paddock';
+  }else if(ctx.race){
+    episode='発走前';place=ctx.race.cup||ctx.race.region||'';
+    if(typeof rcVistaKey==='function')bg='images/racebg_v2_time/'+rcVistaKey(ctx.race)+'_L1.webp';
+  }
+  if(bg)for(const line of lines)if(!line.bg)line.bg=bg;
+  return {id,lines,encounter:{episode,place}};
+}
+
+// 保存した通算件数から当時の写真を特定。再表示でイベントの条件判定や報酬をやり直さない。
+function journeyPostWords(post) {
+  const s=state.player?.sns, posts=s?.myPosts;
+  if(!post?.id||!Array.isArray(posts)||!Number.isSafeInteger(s.postCount))return null;
+  const i=posts.findIndex(x=>x?.id===post.id);
+  if(i<0)return null;
+  const number=s.postCount-posts.length+i+1;
+  const ev=eventHooks.onSnsPost.find(e=>e.id==='sns_post_'+number);
+  if(!ev||!getStoryFlag('_event_fired_'+ev.id)||!eventSpeechOnly(ev)||!eventSpeakersAllowed(ev))return null;
+  const lines=ev.actions.filter(a=>a.type==='dialogue'&&typeof a.text==='string')
+    .map(a=>({s:a.speaker,t:a.text,e:a.expr,bg:ev.bg||(typeof EVENT_BG!=='undefined'&&EVENT_BG?.[ev.id])||undefined}));
+  return lines.length?{id:ev.id,lines,caption:number+'枚目の話',encounter:{episode:'Pyogram',place:'マクラと写真を見返す'}}:null;
+}
+
+/** 運命を進めない一言は、その出来事のそばに置く。任意で開いたときだけ会話を再生する。 */
+function appendJourneyVoices(host, replies, cover) {
+  if (!replies?.length || !window.Dialogue?.play) return;
+  const voices = el("div", "ff-trackside");
+  for (const entry of replies) {
+    const cast = eventSpeakerCastKey(entry.lines[0].s);
+    const name = cast === "mimi" ? "ミミ" : String(typeof castNameSafe === "function" && castNameSafe(cast) || "観客席").split("・")[0];
+    const listen = el("button", "", gi("comment"));
+    listen.type = "button";
+    listen.append(el("b",null,name), el("span"), el("i",null,"›"));
+    listen.querySelector("span").textContent = entry.caption || (entry.id==="milestone_first_wide_hit" ?
+      "ワイド、最後はどっちを見てた？" : "「" + entry.lines[0].t + "」");
+    listen.onclick = async () => {
+      if (listen.disabled || !listen.isConnected) return;
+      listen.disabled = true;
+      if (cover) cover.style.visibility = "hidden";
+      try {
+        const turn=window.TracksideTalk?.wide(entry,listen);
+        await window.Dialogue.play(turn?.scene||entry.lines, {
+          encounter:entry.encounter||{episode:'島でのひとこと'},topics:[entry.id],interlude:turn?.interlude
+        });
+      }
+      finally {
+        if (cover) cover.style.visibility = "";
+        listen.disabled = false;
+        if (listen.isConnected) listen.focus({preventScroll:true});
+      }
+    };
+    voices.appendChild(listen);
+  }
+  host.appendChild(voices);
 }

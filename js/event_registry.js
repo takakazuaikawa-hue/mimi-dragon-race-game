@@ -40,7 +40,7 @@
 // ===== V1 sample events (§14 §25 + §10 §11 "V1") =====
 
 // ★D1/D2解消＋do-then-explain（NARRATIVE_DESIGN P2）：講義をやめ「まず賭けさせる」。
-//   賭式のルール定義はここから撤去し、各賭式の初選択時チュートリアル（beforeBet・下の3本）に分割。
+//   賭式の条件は出走表のタブと選んだ一頭の払戻で確かめられる。
 registerEvent({
   id: "first_race_intro_mimi",
   hook: "beforeRaceSelect",
@@ -56,61 +56,9 @@ registerEvent({
   ]
 });
 
-// ★ミズのオッズ講釈は上から分離（元は first_race_intro_mimi の3行目）。
-//   同居のままだと、ミミ＋サケは初回から登場済み＝イベントが発火して once を消費し、
-//   未登場のミズの行だけが落ちて「二度と出ない」。第2話を読んだ後の初レース選択で出す。
-registerEvent({
-  id: "first_race_intro_mizu",
-  hook: "beforeRaceSelect",
-  condition: { once: true, requiredFlag: "_chapter_intro_2" },
-  priority: 9,
-  actions: [
-    { type: "tutorial_message", speaker: "mizu",
-      text: "そしてオッズは勝率ではないわ、あはん。人気と価値を、分けて見ることね。" }
-  ]
-});
-
-// （旧 first_race_intro＝afterRaceSelect の二重intro は D1 で削除：上の intro_mimi に一本化）
-
-registerEvent({
-  id: "sake_overbet_favorite_warning",
-  hook: "afterEntryList",
-  condition: { once: true, raceId: "race_grandclock_1" },
-  actions: [
-    { type: "dialogue", speaker: "sake_udada",
-      text: "前で勝った竜は、買われる。……今日のコースに合うかは、別の話だ。" }
-  ]
-});
-
-// ★D2：賭式のルールは「その賭式を初めて選んだ瞬間」に1回だけ（分割投与・P8）。
-registerEvent({
-  id: "first_win_tutorial",
-  hook: "beforeBet",
-  condition: { once: true, betType: "win" },
-  actions: [
-    { type: "tutorial_message", speaker: "sake_udada",
-      text: "単勝——島じゃ単竜と呼ぶ。1着を当てる、いちばん熱い札だ。……信じた一頭に、まっすぐ張れ。" }
-  ]
-});
-registerEvent({
-  id: "first_place_tutorial",
-  hook: "beforeBet",
-  condition: { once: true, betType: "place" },
-  actions: [
-    { type: "tutorial_message", speaker: "sake_udada",
-      text: "複勝——島じゃ複竜だ。3着以内に入れば当たり。配当は薄いが、飯代は守れる。" }
-  ]
-});
-registerEvent({
-  id: "first_wide_tutorial",
-  hook: "beforeBet",
-  condition: { once: true, betType: "wide" },
-  actions: [
-    { type: "tutorial_message", speaker: "sake_udada",
-      text: "ワイド——島じゃワイド竜。選んだ2頭がどっちも3着以内なら当たり。……穴を拾う時に効く。" }
-  ]
-});
-
+// ミズと最初に見比べる二頭は、夜市の会話を受けて出走表に出る。
+// 区間と竜の相性は、その出走表で竜のカードを開くと比べられる。
+// 賭式は出走表で切り替えて試せる。条件と選択中の頭数は券の横に表示する。
 registerEvent({
   id: "mimi_strong_wind_first",
   hook: "afterRaceSelect",
@@ -120,16 +68,6 @@ registerEvent({
       text: "強風です……耳が横に持っていかれますっ！" },
     { type: "dialogue", speaker: "sake_udada",
       text: "こういう日は翼の強さだけじゃない。風に煽られても、気性で立て直せる竜を見ろ。" }
-  ]
-});
-
-registerEvent({
-  id: "panyu_after_tense_preview",
-  hook: "afterDragonPreview",
-  // 何の技か分からないうちに出すと戸惑う＝3戦走ってから（2026-11-23）
-  condition: { once: false, tag: "tense_race", test: () => ((state.player && state.player.completedRaces) || 0) >= 3 },
-  actions: [
-    { type: "panyu_message", speaker: "mimi", text: "ぱほぱほ！ 場が和んだ！" }
   ]
 });
 
@@ -170,8 +108,8 @@ registerEvent({
     { type: "dialogue", speaker: "mimi", e: "happy",
       text: function () {
         const w = (state.player && state.player.wins) || 0;
-        if (w === 0) return "上のクラス……勝ってないのに？　……ううん、場数だ。走った数だけ、慣れてきたんだ。……ごはん食べて、次いこ。";
-        return "え、うそ、上のクラス……行ける？ 行けちゃう？　……よし、行く前に腹ごしらえ！";
+        if (w === 0) return "あっ、上のクラスの出走表！　わたし、もうこんなに通ったんだ……。";
+        return "上のクラス、わたしも入れるんですかっ？　……どんな子がいるんだろ！";
       } }
   ]
 });
@@ -190,28 +128,16 @@ registerEvent({
   priority: 7,
   // ★3連敗めで財布が空になったときは、結果画面では出さず、立て直してから最初のレース選択で出す（2026-11-14・event_hooks.js）。
   //   結果画面では「からっぽ → 無心の案内」だけにして、賭式の話は次に賭ける直前へ（ミミの一言 → 知らせ → 助言 の順）。
-  //   条件・一度きりは元のまま。文面は出すときの財布で決まる（立て直したあとなので、締めは「よし、次は複勝でいってみます！」）。
   deferWhileBroke: true,
   actions: [
-    { type: "dialogue", speaker: "sake_udada",
-      text: "3連敗か。……いい経験しているな、ミミ。外した数だけ、竜の見方は増える。" },
-    // 表情は panic（sad の絵はどの衣装にも無く、毎回 404 を出してから smile に落ちていた）
     { type: "dialogue", speaker: "mimi", expr: "panic",
-      text: "でも師匠、お財布が……単勝、ぜんぜん当たらないです……。" },
+      text: "師匠……。もう、名前に丸をつけるのが怖いです。" },
     { type: "dialogue", speaker: "sake_udada",
-      text: "単勝は一番むずかしい賭式だ。1着をぴたりと当てるんだからな。……まずは複勝でいい。3着までに入れば拾える。" },
-    { type: "dialogue", speaker: "sake_udada",
-      text: "ワイドもいいぞ。2頭選んで、両方が3着以内なら的中だ。当てる感覚を体に入れてから、単勝に戻ってこい。" },
-    // ★3連敗めで財布が空になった人（服を買った直後に多い）には「次は複勝で」と言わせない（2026-11-13）。
-    //   コイン0で「次は複勝でいってみます！」と意気込んだ直後に、ホームの札が「すっからかん」になっていた
-    //   （Codex の通し試験：破産・助言・無心の案内が一つの区切りに重なる）。空のときは、そのまま無心の場面へつながる一言に。
+      text: "じゃあ、二着でも三着でも、お前が名前を呼びたい竜は？", rehearse: "ticket" },
     { type: "dialogue", speaker: "mimi",
-      expr: function () { return ((state.player && state.player.coins) || 0) <= 0 ? "panic" : "happy"; },
-      text: function () {
-        return ((state.player && state.player.coins) || 0) <= 0
-          ? "拾い方から、覚える……。……あの、師匠。そのまえに、お財布が、からっぽです……っ。"
-          : "拾い方から、覚える……。よし、次は複勝でいってみます！";
-      } }
+      text: "いますっ！　……あ。複勝なら、その子が三着に残っても、わたしの当たり……？" },
+    { type: "dialogue", speaker: "sake_udada",
+      text: "そうだ。二頭とも三着までに来ると思うなら、ワイドもある。どっちの走りを見たい？" }
   ]
 });
 
@@ -221,19 +147,19 @@ registerEvent({
 //   褒めの原則：数字の出どころを本人の行動で言う。UIの開示は assetsConceptOpen()（同条件）が担う。
 function _assetsRevealBrag(voice) {
   const tail = voice === "sake"
-    ? "。——市場はぜんぶ見てる。それがお前の値段だ。"
-    : "。——市場はぜんぶ見てるの。それが今の値段よ。";
+    ? "。それも村に返した分だ。"
+    : "。どれも資産に数えてくれたのよ。";
   try {
     const col = state.player.collection || {};
     let dex = 0; for (const k in col) if (col[k] && col[k].unlocked) dex++;
-    const ph = Object.keys(((state.player.kurashi || {}).photoStars) || {}).length;
+    const won = state.player.wins || 0;
     const bits = [];
     if (state.player.rank >= 2) bits.push("ランクを" + state.player.rank + "まで上げた");
     if (dex > 0) bits.push("竜を" + dex + "頭おぼえた");
-    if (ph > 0) bits.push("写真を" + ph + "枚撮った");
-    if (!bits.length) bits.push("走って、負けて、また走った");
+    if (won > 0) bits.push("単勝を" + won + "回当てた");
+    if (!bits.length) bits.push("村での暮らしを積み重ねた");
     return bits.join("。") + tail;
-  } catch (e) { return "走って、覚えて、撮ってきた" + tail; }
+  } catch (e) { return "一戦ずつ予想を重ねた" + tail; }
 }
 // ★借金の紹介（2026-08-02・ユーザー決裁「最初は借金がかさんでいた主人公」）。
 //   初レースの結果後に一度だけ、サケが「村への借り＝3万」を告げる＝序盤の目標が立つ。
@@ -249,30 +175,14 @@ registerEvent({
     test: () => (typeof mimiDebtLeft === "function") && mimiDebtLeft() > 0
       && (typeof chapterRead !== "function" || chapterRead("1")) },
   actions: [
-    // ★第2便決裁「3万は10億を持つ人間の借金として軽い」→ 総額300万・サケ297万立替の構図。
     { type: "dialogue", speaker: "sake_udada",
-      text: "ところでミミ。お前の船賃、宿代、装備の立替——ぜんぶで300万ある。" },
+      text: "ミミ、これを落としたぞ。船賃に宿代に装備代。……合わせて、三百万の借用書だ。" },
     { type: "dialogue", speaker: "mimi", expr: "panic",
-      text: "さんびゃくまん！？！？　け、桁がおかしいですよサケさん！！　わたし、着いた日から大借金……！" },
+      text: "さ、三百万！？　待ってください、もう一回、ゼロを数えさせて……！" },
     { type: "dialogue", speaker: "sake_udada",
-      text: "案ずるな。297万はおれが立て替えた。……竜王女の顔も、たまには役に立つ。" },
-    { type: "dialogue", speaker: "sake_udada",
-      // ★新規開始でも到達資産≈3000があるため、自力分の表示は最初から「−2.7万」ほど。
-      //   ズレを謝るのではなく教材にする＝「走った分がもう返っている」で仕組みが一言で伝わる。
-      text: function () {
-        const left = (typeof mimiDebtLeft === "function") ? mimiDebtLeft() : 30000;
-        // ★2026-11-23：「初レースぶんで、もう残り5,465まで」は、1戦で数百コインしか増えていないのに2万以上返した
-        //   ように読めた（残りは手持ちの資産まで含めた計算）。いくら返ったかは帳場に任せ、ここでは仕組みだけ言う。
-        void left;
-        return "お前の自力分は3万。いまの持ち物も含めて、もう大半は返っとる。残りは帳場で見られる。走って名を上げろ。勝ち星も、評判も、覚えた竜も、ぜんぶ返済のうちだ。";
-      } },
-    { type: "dialogue", speaker: "mimi", expr: "happy",
-      text: "3万……ううん、297万も……！　よし、走って、覚えて、ぜんぶ返しますっ！" },
-    // ★ここから「師匠」と呼ぶ（2026-11-23）。以後の会話・紀行はサケを「師匠」と呼ぶのに、呼び始める場面が無かった。
-    { type: "dialogue", speaker: "mimi", expr: "default",
-      text: "……あの、サケさん。これから、師匠って呼んでもいいですか。" },
-    { type: "dialogue", speaker: "sake_udada",
-      text: "好きにしろ。……返し終わるまで、逃がさんぞ。" }
+      text: "二百九十七万は私が立て替えた。お前はまず、村に三万だ。勝ち星も、覚えた竜の数も、返済に入るぞ。" },
+    { type: "dialogue", speaker: "mimi",
+      text: "三万も、立て替えてくれた分も、ちゃんと返しますっ。……あの、竜の名前なら、もう覚えました！" }
   ]
 });
 
@@ -288,11 +198,11 @@ registerEvent({
     { type: "dialogue", speaker: "mimi", expr: "happy",
       text: "師匠！　わたしの資産、300万を超えました。……立て替えの297万、お返しします！" },
     { type: "dialogue", speaker: "sake_udada",
-      text: "——帳場はとっくに黒字だ。お前の走りが島に客を呼んだ。その分でな。" },
+      text: "——帳場はとっくに黒字だ。お前の紀行が島に客を呼んだ。その分でな。" },
     { type: "dialogue", speaker: "sake_udada",
       text: "その金は竜と飯に使え。借りを気にする暇があったら、次を勝て。" },
     { type: "dialogue", speaker: "mimi", expr: "happy",
-      text: "っ……はい！　ぜんぶ、走りで返します！" }
+      text: "っ……はい！　わたし、もっといい記事を書きますっ！" }
   ],
   effects: { setFlags: { sakeDebtSettled: true } }
 });
@@ -354,13 +264,10 @@ registerEvent({
              && assetsPeak(state) >= 30000
              && (typeof advisorMet === "function") && advisorMet("mizu") },
   actions: [
-    { type: "dialogue", speaker: "mizu", text: "ミミ、聞いた？　村への借り、ぜんぶ消えたそうよ。——完済、おめでとう。" },
-    { type: "dialogue", speaker: "mizu", text: "それでね。気づいてないの？　あなた——もう、値がついてるのよ。" },
-    { type: "dialogue", speaker: "mimi", expr: "surprised", text: "ね、値段…！？　わたしにですか！？" },
+    { type: "dialogue", speaker: "mizu", text: "ほら、村の帳簿。ミミのところに赤い丸がついてるわ。三万、完済よ。" },
+    { type: "dialogue", speaker: "mimi", expr: "surprised", text: "えっ、いつのまに！？　わたし、こんなにたくさん、持ってないです！" },
     { type: "dialogue", speaker: "mizu", text: () => _assetsRevealBrag("mizu") },
-    { type: "dialogue", speaker: "mizu", text: "暮らしも、評判も、記録も、ぜんぶ足したものを『資産』と呼ぶの。物語はこの数字で先へ進むわ。……ふふ、まだ序の口だけどね。" },
-    { type: "dialogue", speaker: "mimi", expr: "happy", text: "わたしの積んできたもの、ぜんぶ数字になってた……。よし、見に行ってみよう！" },
-    { type: "system_message", text: "🏦 「島の経済」が開放された！（暮らし → 島の経済）　あなたの資産の内訳が見られます。" }
+    { type: "dialogue", speaker: "mizu", text: "あはん。財布は軽くても、あなたの手帖には値がつくの。『島の経済』で内訳を見てごらん。" }
   ],
   effects: { setFlags: { assetsRevealed: true } }
 });
@@ -376,12 +283,10 @@ registerEvent({
              && assetsPeak(state) >= 30000
              && !((typeof advisorMet === "function") && advisorMet("mizu")) },
   actions: [
-    { type: "dialogue", speaker: "sake_udada", text: "ミミ。帳場を見た。村への借り、今日でぜんぶ消えたぞ。——完済だ。よくやった。" },
-    { type: "dialogue", speaker: "sake_udada", text: "それでな。お前、自分に値がついてるのを知ってるか。" },
-    { type: "dialogue", speaker: "mimi", expr: "surprised", text: "え、値段……わたしにですか！？" },
+    { type: "dialogue", speaker: "sake_udada", text: "ミミ。村に借りた三万は完済だ。よくやった。" },
+    { type: "dialogue", speaker: "mimi", expr: "surprised", text: "もうですか！？　わたし、そんなに稼ぎましたっけ？" },
     { type: "dialogue", speaker: "sake_udada", text: () => _assetsRevealBrag("sake") },
-    { type: "dialogue", speaker: "sake_udada", text: "暮らし、評判、記録。積んだもの全部の値打ちを『資産』と呼ぶ。物語はこの数字で先へ進むぞ。" },
-    { type: "system_message", text: "🏦 「島の経済」が開放された！（暮らし → 島の経済）　あなたの資産の内訳が見られます。" }
+    { type: "dialogue", speaker: "sake_udada", text: "『島の経済』を見てみろ。お前の手帖にも値がついてるぞ。" }
   ],
   effects: { setFlags: { assetsRevealed: true } }
 });
@@ -402,20 +307,13 @@ registerEvent({
     } },
   actions: [
     { type: "dialogue", speaker: "makura",
-      text: "ミミちゃん、毎朝入ってるあのお金、なにか知ってる？　半分は印税。紀行の読者が、記録を読みに来てる分。" },
-    { type: "dialogue", speaker: "mimi",
-      text: "はい、それは聞きました！　……半分？　じゃあ、残りは？" },
-    { type: "dialogue", speaker: "makura",
-      text: "インプレッション。配信が“届いた”数のこと。スマホを持った時点で、ミミちゃんはもう届く側なんだよ。" },
-    { type: "dialogue", speaker: "mimi", expr: "surprised",
-      text: "とど、届いてる……！？　わたし、屋台の湯気しか撮ってないですけど！？" },
-    { type: "dialogue", speaker: "makura",
-      text: "それがいいの。読者を増やすのは走りと勝ち星。届く中身を厚くするのは、図鑑と写真と食べ歩き。" },
-    { type: "dialogue", speaker: "makura",
-      text: "どっちも伸びると、掛け算で入りが増える。……ミミちゃん、両方やってるでしょ。だから増えてるんだよ。" },
-    { type: "dialogue", speaker: "mimi", expr: "happy",
-      text: "食べ歩きが、仕事……！？　わたし、天職を見つけたかもしれません！" },
-    { type: "system_message", text: "📡 毎朝の受取に「インプレッション」の行が加わった！（受け取る額は今までと同じ／内訳の呼び名が増えました）" }
+      text: () => {
+        const p = state.player;
+        const post = typeof makuraPostReviewed === "function" && makuraPostReviewed(p) && makuraPostSubject(p.makuraPostMemory,p);
+        return post && !["text","camera"].includes(post.kind) ? "「" + post.name + "」の投稿、見た人がまた紀行を読みに来てるよ。" : "ミミちゃん、配信を見て紀行を読みに来る人もいるんだよ。";
+      } },
+    { type: "dialogue", speaker: "mimi", expr: "surprised", text: "えっ、配信から、わたしの記事まで？" },
+    { type: "dialogue", speaker: "makura", text: "うん。朝の受け取りに出る『インプレッション』、あれが配信で届いた分。読者が待ってるよ、次の一枚。" }
   ],
   effects: { setFlags: { impressionKnown: true } }
 });
@@ -435,7 +333,7 @@ registerEvent({
   condition: { once: true, test: ctx => ctx && ctx.kind === "coins_100000000" },
   actions: [
     { type: "dialogue", speaker: "sake_udada",
-      text: "1億コインか…ここまで来ると、もう村の主だな。神兎大レースも見えてくる頃合いだ。" }
+      text: "一億コインか。ミミ、桁をもう一度数えてくれ。……いや、やっぱり合ってるな。" }
   ]
 });
 registerEvent({
@@ -444,7 +342,7 @@ registerEvent({
   condition: { once: true, test: ctx => ctx && ctx.kind === "first_wide_hit" },
   actions: [
     { type: "dialogue", speaker: "sake_udada",
-      text: "初ワイド竜的中、見事だ。本命と穴の組合せで勝つのが、この賭けの妙味だ。" }
+      text: "ワイドで初めて当てたな、ミミ。最後、どっちを見てた？" }
   ]
 });
 
@@ -454,12 +352,12 @@ registerEvent({
 registerEvent({
   id: "first_visit_grand_clock",
   hook: "afterRaceSelect",
-  condition: { once: true, region: "グランドクロック地域" },
+  condition: { once: true, region: "グランドクロック地域", test: () => state.player.completedRaces > 0 },
   actions: [{ type: "dialogue", speaker: "sake_udada",
     // ★直前の開幕でサケは「講義はしない。まず一回、好きな竜に賭けてこい」と言っている。次の画面で
     //   「基本を学ぶ場所／予想を組み立てる癖をつけよう」と講義を始めるのは食い違い（口調も「〜しよう」でサケではない）。
     //   場所の名乗りと、同じ一言の念押しだけにした（2026-11-13）。
-    text: "グランドクロック地域だ。あの時計塔が目印だ。……細かいことはいい。気になった竜を、まず一頭選べ。" }]
+    text: "時計塔が見えたら、グランドクロックだ。鐘が鳴るぞ。" }]
 });
 registerEvent({
   id: "first_visit_lumina",
@@ -473,7 +371,7 @@ registerEvent({
   hook: "afterRaceSelect",
   condition: { once: true, region: "リングロッソ地域" },
   actions: [{ type: "dialogue", speaker: "sake_udada",
-    text: "リングロッソ。回転と気性の世界だ。スピードだけじゃ勝てん。" }]
+    text: "リングロッソだ。曲がる前に、どの竜が翼を畳むかな。" }]
 });
 registerEvent({
   id: "first_visit_caldera",
@@ -509,22 +407,6 @@ registerEvent({
   condition: { once: true, region: "ラパン祭典地域" },
   actions: [{ type: "dialogue", speaker: "mizu",
     text: "ラパン祭典地域。祭りの熱気がオッズを大きく歪めるわ、あはん。歪みこそ、価値の在り処よ。" }]
-});
-
-// Bet type tutorials (win/place; wide already in V1 block).
-registerEvent({
-  id: "first_win_bet_tutorial",
-  hook: "beforeBet",
-  condition: { once: true, betType: "win" },
-  actions: [{ type: "tutorial_message", speaker: "sake_udada",
-    text: "単竜は一着を当てる賭けだ。自信がある時は強いが、迷うなら複竜やワイド竜も見ろ。" }]
-});
-registerEvent({
-  id: "first_place_bet_tutorial",
-  hook: "beforeBet",
-  condition: { once: true, betType: "place" },
-  actions: [{ type: "tutorial_message", speaker: "sake_udada",
-    text: "複竜は、選んだ竜が3着以内に入れば的中だ。配当は低いが、堅実に拾いたい時に効く。" }]
 });
 
 // ===== §10 Phase 3: Crybaby dragon (Poro) story + Village reactions =====
@@ -819,7 +701,7 @@ registerEvent({
 registerEvent({
   id: "milestone_meal_10", hook: "onMeal",
   condition: { once: true, test: ctx => ctx && ctx.totalEaten >= 10 && _met("sumika") },
-  actions: [{ type: "dialogue", speaker: "sumika", text: "ミミ様。食べ歩きの記録が10品を超えました。……食費ではなく、これは取材費として計上いたします。" }]
+  actions: [{ type: "dialogue", speaker: "sumika", text: "ミミ様。食べ歩きも、もう十品ですか。……食費ではなく、これは取材費として計上いたします。" }]
 });
 registerEvent({
   id: "milestone_meal_25", hook: "onMeal",
@@ -851,12 +733,12 @@ registerEvent({
 // ── 📸 撮る ──────────────────────────────────────────────────────────
 registerEvent({
   id: "milestone_photo_first", hook: "onPhoto", condition: { once: true }, priority: 10,
-  actions: [{ type: "dialogue", speaker: "mimi", text: "撮れた……！ これ、紀行に載せていいやつだよね。" }]
+  actions: [{ type: "dialogue", speaker: "mimi", text: ctx=>ctx.stars>1 ? "やった、撮れた！　この一枚、紀行に載せたいですっ。" : "ちょっとぶれたけど……目の前にあった光、ちゃんと写ってます！" }]
 });
 registerEvent({
   id: "milestone_photo_star3", hook: "onPhoto",
   condition: { once: true, test: ctx => ctx && ctx.stars >= 3 },
-  actions: [{ type: "dialogue", speaker: "mimi", text: "★3……！ わたし、写真の才能あるのでは……？（ないです）" }]
+  actions: [{ type: "dialogue", speaker: "mimi", text: "見て、ぴったり！　シャッターを押すとき、息、止めてました……！" }]
 });
 
 // ── 👗 服 ────────────────────────────────────────────────────────────
@@ -979,9 +861,14 @@ registerEvent({
   condition: { once: true, test: () => _met("makura") && _r4Masterpieces() >= 1 && !!_r4LastSpotName() },
   actions: [
     { type: "dialogue", speaker: "makura",
-      text: "ねえ、あの★3の写真。……あれ、ミミちゃんが撮ったの？" },
+      text: () => {
+        const kz = state.player.kurashi || {};
+        const id = Object.keys(kz.photoStars || {}).find(k => kz.photoStars[k] === 3);
+        const spot = id && typeof KONRON_SPOTS !== "undefined" && Object.hasOwn(KONRON_SPOTS,id) && KONRON_SPOTS[id];
+        return "ねえ、" + (spot ? spot.name + "の一枚。" : "あの写真。") + "ミミちゃんが撮ったの？";
+      } },
     { type: "dialogue", speaker: "makura",
-      text: "竜を「速い生き物」じゃなく「きれいな生き物」として撮れる人、そう多くないよ。" }
+      text: "あの写真を見て、あたし、次の休みに行く場所が決まったよ。" }
   ]
 });
 
@@ -1003,9 +890,9 @@ registerEvent({
   condition: { once: true, test: () => _met("sumika") && _r4Outfits() >= 3 },
   actions: [
     { type: "dialogue", speaker: "sumika",
-      text: "今日の服、いいじゃない。……ちゃんとお金の使い方を覚えたのね。" },
+      text: "ミミ様、そのお召し物、よくお似合いです。" },
     { type: "dialogue", speaker: "sumika",
-      text: "貯めるだけの人は、いつか貯めることが目的になる。使いなさい、生きるために。" }
+      text: "どうぞ、着て歩く時間もたっぷりお取りくださいね。" }
   ]
 });
 
@@ -1044,9 +931,9 @@ registerEvent({
   condition: { once: true, requiredFlag: "_chapter_intro_5", test: () => _met("celestia") },
   actions: [
     { type: "dialogue", speaker: "celestia", expr: "smile",
-      text: "こんな小さなレースにも、ちゃんと来るんだね。……ふふ、感心してるんだよ。" },
+      text: "あっ、その席、わたしも狙ってたのに。……半分、空いてる？" },
     { type: "dialogue", speaker: "celestia", expr: "serious",
-      text: "先が視えるってことはね、驚けなくなるってことなの。あなたはまだ驚ける。それって強さだよ。" }
+      text: "あ、こっちに座るね。ミミちゃん、次のレース、どの子を見るの？" }
   ]
 });
 registerEvent({
@@ -1054,7 +941,7 @@ registerEvent({
   condition: { once: true, requiredFlag: "_chapter_intro_5", test: () => _met("celestia") },
   actions: [
     { type: "dialogue", speaker: "celestia",
-      text: "わたしが視てるのは結果。あなたが見てるのは、走ってる竜。……同じものを見てないんだよね。" }
+      text: "負ける子だって、最後のひと伸びは見たいよ。せっかく、こんなにいい席なんだもの。" }
   ]
 });
 registerEvent({
@@ -1062,7 +949,7 @@ registerEvent({
   condition: { once: true, requiredFlag: "_chapter_intro_5", test: () => _met("celestia") },
   actions: [
     { type: "dialogue", speaker: "celestia", expr: "smile",
-      text: "この歓声、嫌いじゃないな。……誰も答えを知らないから、こんなに大きくなるんだよね。" }
+      text: "今の、後ろの席のおじさんだ。さっきからずっと、同じ子の名前を呼んでるよ。" }
   ]
 });
 registerEvent({
@@ -1070,10 +957,10 @@ registerEvent({
   condition: { once: true, requiredFlag: "_chapter_intro_5", test: () => _met("celestia") },
   actions: [
     { type: "dialogue", speaker: "celestia", expr: "serious",
-      text: "あなたの目、だんだん澄んできたね。……最初に会った頃は、もっと数字ばっかり見てたのに。" },
+      text: "ミミちゃん、今、声だけで十人ぶんはあったよ。" },
     { type: "dialogue", speaker: "mimi",
       text: "……えっと、それ、褒められてます……？" },
-    { type: "dialogue", speaker: "celestia", expr: "smile", text: "さあ。どっちでも。" }
+    { type: "dialogue", speaker: "celestia", expr: "smile", text: "うん。次は、わたしのぶんもお願い。" }
   ]
 });
 registerEvent({
@@ -1082,9 +969,9 @@ registerEvent({
     test: () => _met("celestia") && (((state.player || {}).completedRaces || 0) >= 60) },
   actions: [
     { type: "dialogue", speaker: "celestia", expr: "serious",
-      text: "……島の空気が、ちょっと軽くなってきたね。悪い意味で。" },
+      text: "ねえ、ミミちゃん。この次のレース、何を買うの？" },
     { type: "dialogue", speaker: "celestia",
-      text: "急がなくていいよ。でも、忘れないで。あなたが走らせてるのは、竜だけじゃないんだよ。" }
+      text: "ううん、名前はあとでいいよ。先に、どこを見て決めたか聞かせて。" }
   ]
 });
 
@@ -1133,16 +1020,7 @@ registerEvent({
   actions: [{ type: "dialogue", speaker: "mizu",
     text: ctx => `単勝${ctx.popularityRank}番人気で、一着。……ミミ、そのオッズ表、私にくれる？　次にこの子が走る日の分と並べてみたいの。` }]
 });
-registerEvent({
-  id: "x_twist_fav_fell", hook: "afterRaceResult",
-  condition: { once: true, test: ctx => ctx && !ctx.hit && ctx.popularityRank > 1 },
-  actions: [
-    { type: "dialogue", speaker: "sake_udada",
-      text: "本命が飛んだな。……こういう日は、誰の予想も紙くずだ。" },
-    { type: "dialogue", speaker: "sake_udada",
-      text: "覚えとけ。外れた日にしか見えないものがある。今日の走り、よく思い出しておけ。" }
-  ]
-});
+// 本命を外したときは答え合わせの着順から、その一戦の気になった竜を追える。
 registerEvent({
   id: "x_twist_big_loss", hook: "afterRaceResult",
   condition: { once: true, test: ctx => ctx && ctx.bigLoss && _met("sumika") },
@@ -1157,17 +1035,7 @@ registerEvent({
 // ── 📱 ぴょこったー：投稿したことに、マクラと島が反応する（★2026-12-11）────────────
 //   表示専用。フォロワー・印税・レースの数値には触れない（投稿の本数と、反応の印だけを見る）。
 const _snsMyPosts = () => { try { const s = (state.player || {}).sns; return (s && s.myPosts) || []; } catch (e) { return []; } };
-registerEvent({
-  id: "sns_first_post", hook: "onSnsPost",
-  condition: { once: true, test: ctx => ctx && ctx.totalPosts === 1 && _met("makura") && !(typeof chapterRead==="function" && chapterRead("5")) },
-  actions: [
-    { type: "dialogue", speaker: "makura", text: "はい通知きた！　初投稿、いまタイムラインの一番上。……ミミちゃん、手、震えてない？" },
-    { type: "dialogue", speaker: "mimi", expr: "panic", text: "ふ、震えてます……！　これ、もう島の人に見えてるんですか？" },
-    { type: "dialogue", speaker: "makura", text: "見えてる。最初の三十分で、だいたい常連さんが来る。数字は気にしない、来た人の名前だけ見て。" },
-    { type: "dialogue", speaker: "mimi", expr: "smile", text: "……あ、もうハートがついてます。知らない人から……ひとつ、ふたつ。" },
-    { type: "dialogue", speaker: "makura", text: "反応がたまったら、配信席で一緒に読も。投稿を開けば、そこから来られるから。" }
-  ]
-});
+// 初投稿は投稿写真に最初の返信を添える。別の台詞窓をその背後に出さない。
 registerEvent({
   id: "sns_post_5", hook: "onSnsPost",
   condition: { once: true, test: ctx => ctx && ctx.totalPosts === 5 && _met("makura") },
@@ -1199,7 +1067,7 @@ registerEvent({
 // ★2026-12-11 節目の会話の背景（id → images/bg/<名>.webp）。足す/消すだけで反映。
 //   操作の説明（チュートリアル）とレース直後のひとことには付けない＝画面のボタンを隠さないため。
 var EVENT_BG = {
-  debt_intro: "office", assets_intro_sumika: "office", assets_reveal_mizu: "office", assets_reveal_sake: "office", g5_admin_audit: "office",
+  debt_intro: "images/bg/first_meeting_gate.webp", assets_intro_sumika: "office", assets_reveal_mizu: "office", assets_reveal_sake: "office", g5_admin_audit: "office",
   sake_repay: "stable", poro_first_sight: "stable", poro_condition_unlock: "stable", poro_first_place: "stable",
   x_mizu_stable_grows: "stable", x_sake_life_settled: "stable", x_sake_you_ate: "stable",
   impression_intro_makura: "studio", x_makura_food_content: "studio", x_makura_saw_photo: "studio", x_makura_pace: "studio",
@@ -1210,5 +1078,5 @@ var EVENT_BG = {
   x_celes_first_ordinary: "paddock", x_celes_why_watch: "paddock", x_celes_on_crowd: "paddock", x_celes_on_mimi: "paddock", x_celes_late_warning: "paddock",
   rank7_first_intro_shinto: "shrine", rank7_first_intro_shinto_mizu: "shrine",
   x_sumika_dressed_up: "home_room", milestone_outfit_5: "home_room", milestone_outfit_10: "home_room",
-  x_makura_buzz: "studio"
+  x_makura_buzz: "studio", sns_post_5: "studio", sns_post_15: "studio"
 };

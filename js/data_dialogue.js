@@ -91,96 +91,56 @@
        ★声表準拠（docs/NARRATIVE_DESIGN §2）＝決め台詞の単独行でなく、転のある掛け合いに。 */
     CHAPTER: {
       "1": [
-        { s: "narrator", t: "聖龍レース場の入口。膝から崩れかけたミミの前に、木の腰掛けが差し込まれた。", bg: "images/bg/first_meeting_gate.webp", shot: "first-meeting-gate" },
-        { s: "sake", name: "腰掛けを出した女", t: "そこに座れ。丼まで落とすなよ。", e: "default", bg: "images/bg/first_meeting_gate.webp", shot: "first-bowl" },
-        { s: "mimi", t: "ど、丼……？　あ、あったかい。", e: "panic", bg: "images/bg/first_meeting_gate.webp", shot: "first-bowl" },
-        { s: "sake", name: "腰掛けを出した女", t: "まず食え。話は飲み込んでからだ。", e: "default", bg: "images/bg/first_meeting_gate.webp" },
-        // ★2026-11-23 16→11行に（ユーザー指摘「初回の楽しさが分かるまでに読む量が多すぎる」）。最初のレースを早く見せる。
-        { s: "mimi", t: "……これ、あなたの分じゃないですか。", e: "default" },
-        { s: "sake", name: "腰掛けを出した女", t: "鍋を見ろ。私一人であれを飲む気か。……名前は。", e: "smile" },
-        { s: "mimi", t: "ミミです。お腹が鳴る前に、名乗ればよかった。", e: "default" },
-        { s: "sake", t: "サケだ。そっちの挨拶の方がよく聞こえたぞ。", e: "smile" },
-        { s: "narrator", t: "門を抜けた風に、出走表が一枚めくれた。ミミが押さえた紙の向こうで、竜の翼が開く。", bg: "images/bg/first_meeting_gate.webp", shot: "opening-race-pass" },
-        { s: "mimi", t: "この名前の子たちが、飛ぶんですか。……紙より、ずっと大きい。", e: "default", bg: "images/bg/first_meeting_gate.webp", shot: "opening-race-pass" },
-        { s: "sake", t: "見てこい。札を買うかは、見てから自分で決めろ。……戻ったら、どの竜が気になったか聞かせろ。", e: "smile", bg: "images/bg/first_meeting_gate.webp", shot: "opening-mimi-walk" }
+        { s: "narrator", t: "聖龍レース場の門前。大きな歓声に負けないくらい、ミミのおなかが鳴った。", bg: "images/bg/first_meeting_gate.webp", shot: "first-meeting-gate" },
+        { s: "sake", name: "鍋のそばの女", t: "そこの耳の長いの。座れ、まず食え。……熱いぞ。", e: "smile", bg: "images/bg/first_meeting_gate.webp", shot: "first-bowl" },
+        { s: "mimi", t: "わ……あったかい。……でも、これ、あなたの分じゃないですか？", e: "default", bg: "images/bg/first_meeting_gate.webp", shot: "first-bowl" },
+        { s: "sake", name: "鍋のそばの女", t: "鍋を見ろ。私一人であれを飲む気か。……名前は？", e: "smile", bg: "images/bg/first_meeting_gate.webp" },
+        { s: "mimi", t: "ミミです。お腹が鳴る前に、名乗ればよかった……。", e: "default" },
+        { s: "sake", t: "サケだ。そっちの挨拶のほうが、よく聞こえたぞ。", e: "smile" },
+        { s: "narrator", t: "風に飛ばされそうな出走表を、丼の底で押さえた。名前の上に、丸い跡がついた。", bg: "images/bg/first_meeting_gate.webp", shot: "opening-race-pass" },
+        { s: "mimi", t: "うわあ……！　ここに名前のある竜たちが、今から走るんですか？", e: "default", bg: "images/bg/first_meeting_gate.webp", shot: "opening-race-pass" },
+        { s: "sake", t: "ああ。一着を当てれば、ひと稼ぎだ。……戻ったら、どの竜が気になったか聞かせろ。", e: "smile", bg: "images/bg/first_meeting_gate.webp", shot: "opening-mimi-walk" }
       ],
       "2": [
-        { s: "narrator", t: "夜市の端で、開いた手帳が風にあおられている。女が片手で頁を押さえ、もう片方で飛んだ鉛筆を追った。", bg: "images/bg/nightmarket.webp" },
-        { s: "mizu", name: "手帳を押さえる女", t: "そこのあなた、右の角をお願い。今日の仕事が風に買い叩かれるわ。", e: "panic" },
-        { s: "mimi", t: "ここですね。……丸をつけた竜なのに、横は空欄なんですか。", e: "default" },
-        { s: "mizu", name: "手帳を押さえる女", t: "丸は、気になる値段という印。勝つと決めた印ではないの。", e: "think" },
-        { s: "mimi", t: "じゃあ、空いてるところは。", e: "default" },
-        { s: "mizu", name: "手帳を押さえる女", t: "まだ確かめていない走り。このコースで、あの脚がどこまで保つか。", e: "default" },
-        { s: "mimi", t: "そこは、わからないままなんだ。", e: "default" },
-        { s: "mizu", name: "手帳を押さえる女", t: "ええ。わからない欄まで埋めたら、立派な紙くずの完成よ。", e: "smile" },
-        { s: "narrator", t: "鉛筆を拾った女は、手帳を閉じなかった。ミミの指の下には、何度も消した薄い跡が残っている。" },
-        { s: "mizu", t: "ミズ・アオラ。丸だけ写していく人は多いけれど、空欄を聞いたのはあなたが初めて。", e: "smile" },
-        { s: "mimi", t: "ミミです。紙の裏、少し借りていいですか。わたしのも分けてみたいです。", e: "default" },
-        { s: "narrator", t: "ミミは紙の裏に線を引き、『見たこと』と『まだわからないこと』と書いた。" },
-        { s: "mizu", t: "その左側を増やしていらっしゃい。オッズは皆の賭け札、あなたの目の代わりにはならないわ。", e: "default" },
-        { s: "mimi", t: "読み違えた分も、持ってきていいですか。そっちは、たくさん書けそうで。", e: "panic" },
-        { s: "mizu", t: "消さないで。同じ読み違いに二度払うのは損だし、私の見落としが見つかれば、こちらも得だもの。あはん。", e: "smile" },
-        { s: "mimi", t: "じゃあ、この丸はまだつけません。見てから、またここへ来ます。", e: "smile" }
+        { s: "narrator", t: "夜市の屋台で、手帳から出走表がひらり。ミミが押さえた拍子に、手帳がぱらぱらと開いた。", bg: "images/bg/nightmarket.webp" },
+        { s: "mizu", name: "鉛筆を持った女", t: "助かったわ。もう少しで、明日の原稿が海の藻屑よ。", e: "panic" },
+        { s: "mimi", t: "一番人気はこっちの子ですよ。……あれ、丸がついてるのは、名前じゃなくて、倍率？", e: "default" },
+        { s: "mizu", name: "鉛筆を持った女", t: "あはん。あの子がこの値段なら、ちょっと気になるでしょう？", e: "smile" },
+        { s: "mimi", t: "えっ、でも、こんなに登りの長いコースで……。あっ。丸の隣、空いてますよ。", e: "default" },
+        { s: "mizu", t: "そこに書くの。登り切ったあと、まだ脚が残ってるか。……いいところ見てるわね。私はミズ・アオラ。", e: "smile" },
+        { s: "mimi", t: "ミミです。その鉛筆、ちょっと貸してください。……裏に書いてもいいですか？", e: "smile" },
+        { s: "mizu", t: "ええ。次の二頭、あなたならどっちが先に来ると思う？　私と違ったら、消さずに見せてね。", e: "smile" }
       ],
       "3": [
-        { s: "narrator", t: "行政窓口。名前を書いたミミの鉛筆が、『相談したいこと』の小さな枠で止まった。", bg: "images/bg/office.webp" },
-        { s: "sumika", name: "窓口の係員", t: "ミミ様。入りきらなければ、裏もお使いください。", e: "default" },
-        { s: "mimi", t: "逆なんです。何から書けばいいか、決まらなくて。", e: "default" },
-        { s: "sumika", name: "窓口の係員", t: "では、帰り道から伺いましょう。ここを出たあと、ひと息つける場所はございますか。", e: "default" },
-        { s: "mimi", t: "増やす相談じゃなくても、いいですか。なくしたくないものを先に書いても。", e: "default" },
-        { s: "sumika", name: "窓口の係員", t: "もちろんです。なくしてからでなければ相談できない窓口には、したくありません。", e: "serious" },
-        { s: "narrator", t: "係員は申込書を脇へよけ、島の地図を広げた。折り目には、何度も継ぎ直した細い紙が貼ってある。" },
-        { s: "sumika", t: "申し遅れました。スミカ・ラグナと申します。今日は買うものを決めず、お帰りになっても結構です。", e: "default" },
-        { s: "mimi", t: "それ、先に聞けてよかったです。椅子に座ったら契約かと思いました。", e: "smile" },
+        { s: "narrator", t: "行政街の窓口。ミミは相談用紙の隅で、次に賭ける金額を何度も書き直していた。", bg: "images/bg/office.webp" },
+        { s: "sumika", name: "窓口の係員", t: "ミミ様。ひとつ、こちらの地図もご覧になりませんか。", e: "default" },
+        { s: "mimi", t: "これ、わたしの村だ。……『雨戸の修繕』？　このくらいなら、次の一戦に使おうと思ってた分で……。", e: "default" },
+        { s: "sumika", name: "窓口の係員", t: "雨戸でしたら、次のレースを外した晩にも、ちゃんと閉まりますよ。", e: "smile" },
+        { s: "mimi", t: "……そっか。しょんぼり帰っても、布団は乾いてるんだ。", e: "default" },
+        { s: "sumika", t: "スミカ・ラグナと申します。今日は地図だけお持ちになっても結構ですよ。", e: "smile" },
+        { s: "mimi", t: "よかったあ……椅子に座ったら契約かと思いました！", e: "panic" },
         { s: "sumika", t: "その方式ですと、わたくしが毎日いちばん多く契約することになります。", e: "smile" },
-        { s: "narrator", t: "スミカが地図に指を置いた。村の家々の横に、小さく『雨戸の修繕』と書き添えてある。" },
-        { s: "mimi", t: "同じお金で、次の札も、雨戸の修理もできるんだ。……わたし、当たったら次はいくら張れるかって、先に考えちゃう。", e: "default" },
-        { s: "sumika", t: "雨戸でしたら、次のレースを外した晩にも、ちゃんと閉まりますよ。", e: "default" },
-        { s: "mimi", t: "そっか。外してしょんぼり帰っても、布団は乾いたままだ。……その欄、消さずに置いといてください。", e: "smile" },
-        { s: "narrator", t: "小さく笑ったスミカは、相談用紙の端に『継続』と印を押した。金額の欄は空いたままだ。" },
-        { s: "mimi", t: "まだ、何も決めてないのに。", e: "default" },
-        { s: "sumika", t: "次に続きをお話しするための印です。決まらなかったことも、そのままお持ちください。", e: "default" },
-        { s: "mimi", t: "なら、この地図を借りたいです。自分で歩いてから、どこに戻りたいか考えます。", e: "smile" },
-        { s: "sumika", t: "お渡しできる写しがございます。……帰り道は、こちらも。", e: "default" },
-        { s: "narrator", t: "スミカが余白に一本の道を足した。建物の説明とは違う、柔らかい鉛筆の線だった。" },
-        { s: "mimi", t: "近道ですか。", e: "default" },
-        { s: "sumika", t: "少し遠回りです。昼も日陰が続きますので、わたくしは好きなのです。", e: "smile" }
+        { s: "narrator", t: "相談用紙に、ぽんと「継続」の印。スミカは地図の写しを広げ、余白に一本、細い道を描き足した。" },
+        { s: "mimi", t: "ここ、近道ですか？", e: "default" },
+        { s: "sumika", t: "少し遠回りです。でも、昼も日陰が続きますので。……わたくしは、この道が好きなのです。", e: "smile" }
       ],
       get "4"() {
-        var memory = "";
-        if (typeof chapterRead === "function" && !chapterRead("4") && typeof chapterFourLifeStatus === "function") {
-          var shared = chapterFourLifeStatus();
-          if (shared.outing) {
-            var opinion = { again: "また選びたい", different: "自分には別の方が合う", unsure: "まだ決められない" }[shared.outing.opinion];
-            memory = "「" + shared.outing.experience.name + "」は" + opinion + "。アヤにそう話した帰り道。";
-          } else if (shared.findings && typeof IslandDiscovery !== "undefined") {
-            var finding = IslandDiscovery.describeDiscovery(IslandDiscovery.exportDiscoveries(state.player.islandDiscovery)[0]);
-            if (finding) memory = "手帖の「" + finding.finding.title + "」を、誰かに見せてみたくなった。";
-          }
-        }
         return [
-        { s: "narrator", t: memory ? memory + "配信小屋の前で、倒れかけた応援旗を支えた。竜の名前が表へ向く。カメラの灯は消えている。" : "場外の配信小屋。倒れかけた応援旗をミミが支えると、竜の名前が表へ向いた。カメラの灯は消えている。", bg: "images/bg/studio.webp" },
-        { s: "makura", name: "機材を抱えた女", t: "助かった！　そこ、ずっと裏返しで映るとこだった。", e: "happy" },
-        { s: "mimi", t: "名前が見えないのは、さみしいかなって。持つの、ここでいいですか。", e: "default" },
-        { s: "makura", t: "ばっちり。あたしはマクラ。今の一言、もう一回聞きたいな。", e: "smile" },
-        { s: "mimi", t: "ミミです。……もう撮ってます？", e: "panic" },
-        { s: "makura", t: "まだ。声だけ録ってみない？　配信じゃなくて、ここで一緒に聞く練習。", e: "default" },
-        { s: "mimi", t: "顔は映さないで、出す前には聞かせてください。それなら、やってみたいです。", e: "default" },
-        { s: "makura", t: "了解。聞いて嫌なら消そう。カメラは旗へ、マイクだけこっち。", e: "smile" },
-        { s: "narrator", t: "ミミがうなずいてから、録音の灯がついた。マクラは口を閉じ、旗の端を一緒に押さえた。" },
-        { s: "mimi", t: "この子が勝つかは、まだわかりません。でも、次に走るとき、最後まで見ていたいです。", e: "default" },
-        { s: "makura", t: "……はい、止めた。どうして最後まで？", e: "default" },
-        { s: "mimi", t: "先頭じゃなくなったら、名前まで見えなくなるのは、いやなので。", e: "default" },
-        { s: "makura", t: "そっか。あたし、先頭を追って旗までひっくり返してたな。", e: "default" },
-        { s: "narrator", t: "再生した声は、思ったより小さかった。ミミは耳を押さえかけ、途中で手を下ろした。" },
-        { s: "mimi", t: "もう一度いいですか。今度は名前から言いたいです。勝つって約束は、できないけど。", e: "default" },
-        { s: "makura", t: "よし、二本目！　名前は一番前、息継ぎはそのあと！{w:300}……急がなくていい、合図はミミちゃんから。", e: "happy" },
-        { s: "mimi", t: "はい。……今度は、わたしから始めます。", e: "smile" },
-        { s: "narrator", t: "柵の向こうを竜たちが引き上げていく。旗の持ち主が一頭を追って叫んだ。「フガク！　あの登り、よく踏ん張ったなあ！」" },
-        { s: "mimi", t: "……フガク。今のひと言で、わたしもあの坂を見たくなりました。", e: "smile" },
-        { s: "makura", t: "ね。そこに来られなかった人にも、あの坂を見せられたらいいな。ミミちゃん、自分のスマホで撮ってみたい？", e: "default" },
-        { s: "mimi", t: "まずは、お値段を聞いてからで……！　さっきの録音は、二人だけで聞く分ですよ。", e: "panic" },
-        { s: "makura", t: "もちろん。録音はここまで。配信用のスマホのことは、あとであたしと相談しよ。", e: "smile" }
+          { s:"narrator", t:"ばさっ。配信席のカメラに、応援旗の裏ばかりが映っている。", bg:"images/story/late/fugaku_stand.webp", action:"旗の端をつかむ", interlude:"fanFlag" },
+          { s:"mob_fan", name:typeof window!=="undefined"&&typeof state!=="undefined"&&window.GrandClock?.selected(state.player)?.id==="fan"?"大時計で見た、旗の人":"旗の人", img:"images/cast/stand/mob_fan.webp", side:"left", t:"フガクーっ！　最後の坂、よく踏ん張ったなあ！", fx:"hop" },
+          { s:"mimi", t:"……フガク。今のひと言で、わたしもあの坂を見たくなりました。", e:"smile" },
+          { s:"makura", t:"ばっちり。あたしはマクラ。今の一言、もう一回聞きたいな。", exit:["mob_fan"], e:"happy" },
+          { s:"mimi", t:"ミミです。……もう撮ってます？", e:"panic" },
+          { s:"makura", t:"まだ。声だけ録ってみない？　配信じゃなくて、ここで一緒に聞く練習。", e:"default" },
+          { s:"mimi", t:"顔は映さないで、出す前には聞かせてください。それなら、やってみたいです。", e:"smile" },
+          { s:"makura", t:"了解。聞いて嫌なら消そう。カメラは旗へ、マイクだけこっち。", e:"smile", action:"●　録音を始める" },
+          { s:"mimi", t:"この子が勝つかは、まだわかりません。でも、次に走るとき、最後まで見ていたいです。", e:"default", folio:"firstTake", place:"録音　１本目" },
+          { s:"makura", t:"……はい、止めた。どうして最後まで？", e:"default" },
+          { s:"mimi", t:"先頭じゃなくなったら、名前まで見えなくなるのは、いやなので。", e:"default" },
+          { s:"makura", t:"そっか。あたし、先頭を追って旗までひっくり返してたな。", e:"default" },
+          { s:"mimi", t:"もう一度いいですか。今度は名前から言いたいです。勝つって約束は、できないけど。", e:"smile" },
+          { s:"makura", t:"よし、二本目！　名前は一番前、息継ぎはそのあと！……急がなくていい、合図はミミちゃんから。", e:"happy", action:"呼びたい子がいます！", interlude:"nameFirst" },
+          { s:"makura", t:"耳、びりびりした……！　録音はここまで。次は、その子の走り、あたしのカメラで撮ってみる？", e:"smile", bg:"images/bg/studio.webp" }
       ]; },
       get "5"() {
         var seen = typeof castStrangerSeen === "function" && castStrangerSeen();
@@ -223,7 +183,7 @@
 
           {s:"mimi",t:heard?"まただ！　前に一着を教えてもらった、あのときも……！":seen?"あのとき言ってた『一着くらいなら視える』って……今のが！？":"ロッソぉっ！{w:300}……えっ、ええっ！？　なんでわかったんですかっ！？",e:"panic",exit:["makura"],bg:"images/story/late/crowd.webp",react:[{s:"celestia",e:"smile"}],place:"決勝線の先"},
           {s:"celestia",t:"ミミちゃん、パンがぺちゃんこ。ふふっ。……あれ？　ロッソ、もう一周するの？",e:"smile",tableau:"celestia_seat"},
-          {s:"mob_fan",name:"旗の人",side:"left",img:"images/cast/stand/mob_fan.webp",t:"ミミちゃん、ほら、俺の旗！　振ってみな。向こうの席、見てろよ。",bg:"images/story/late/crowd.webp",exit:["mimi","celestia"],action:"赤い旗を振る"},
+          {s:"mob_fan",name:"旗の人",side:"left",img:"images/cast/stand/mob_fan.webp",t:"ミミちゃん、ほら、俺の旗！　振ってみな。向こうの席、見てろよ。",bg:"images/story/late/crowd.webp",exit:["mimi","celestia"],lens:"offerFlag",action:"赤い旗を振る"},
           {s:"mimi",t:"わっ、向こうも！　あっ、ロッソが子どもたちの席の前だけ、うんと低く！",e:"smile",exit:["mob_fan"],lens:"fullFlag",action:"ロッソに手を振る"},
           {s:"celestia",t:"ほんとだ！　赤い帽子の子、目が合ってる！",e:"smile",tableau:"rosso_lap"},
           {s:"mimi",t:"あの……次の一着も、わかるんですか？",e:"default",bg:"images/story/late/crowd.webp"},
@@ -313,6 +273,16 @@
     /* ⑤ レース直前の煽り（出走の瞬間・短く）-------------------------- */
     preRace: function (race, bet) {
       var w = (bet && bet.wager) || 0;
+      const p = typeof state !== "undefined" && state.player;
+      if (p && !p.completedRaces && bet?.selections?.length) {
+        const id = p.firstFlight?.id;
+        if (id && bet.selections.includes(id)) {
+          if (id === "rosso") return [L("mimi", "ロッソ！　あの曲がり方、もう一度見せてくださいっ！", "happy")];
+          if (id === "rubel") return [L("mimi", "ルベル！　窓から見たときより、ずっと近い……！", "happy")];
+        }
+        if (id) return [L("mimi", "あっ、朝の子もいる……！　目が二つじゃ足りないですっ！", "panic")];
+        return [L("mimi", "行けーっ！　……わっ、もう声が出ちゃいました！", "happy")];
+      }
       // 大勝負は3通り（走った数で回す）。以前は1通りだけで、大きく張る人は毎回同じ二言を送っていた。
       if (w >= 500) {
         var big = [
@@ -325,9 +295,9 @@
       }
       var sets = [
         [L("mimi", "いっけぇ〜っ！", "happy")],
-        [L("announcer", "さあ、出走の刻ですっ！"), L("mimi", "たのむよ、相棒〜！", "happy")],
+        [L("announcer", "さあ、出走の刻ですっ！"), L("mimi", "お願い、前に出て……！", "happy")],
         [L("mimi", "どきどき……当たれ、当たれっ！", "default")],
-        [L("mimi", "この一戦、見せてもらうよ！", "happy")]
+        [L("mimi", "さあ、どんな走りを見せてくれますかっ？", "happy")]
       ];
       return pick(sets, w + ((race && race.rank) || 0));
     }

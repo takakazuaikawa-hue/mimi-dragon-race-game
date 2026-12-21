@@ -398,9 +398,11 @@ body:has(dialog.s5-cinema[open]){overflow:hidden}
 .sr-test-dragon img{width:92%;height:36px;object-fit:contain}
 .sr-page .sr-try-note{font-size:12px;line-height:1.5;margin:6px 0;color:#fff2de}
 .sr-try-slip{font-size:13px;font-variant-numeric:tabular-nums}
-.sr-try-slip>div{display:grid;grid-template-columns:22% 39% 39%;align-items:center;text-align:center;padding:6px 0;border-bottom:1px solid #c6ddff36}
+.sr-try-slip>div,.sr-page .sr-try-slip button.sr-apply{display:grid;grid-template-columns:24% 38% 38%;align-items:center;text-align:center;padding:6px 0;border-bottom:1px solid #c6ddff36}
 .sr-try-slip>div:first-child{padding-top:10px}
-.sr-try-slip .sr-this{background:#d5b55c20}
+.sr-page .sr-try-slip button.sr-apply{width:100%;margin:4px 0 0;min-height:46px;font:inherit;color:inherit;border:1px solid #6b929e88;background:#173147;box-shadow:none;border-radius:9px}
+.sr-page .sr-try-slip button.sr-apply[aria-pressed=true]{background:#5e4029;border-color:#f4cc82}
+.sr-page .sr-try-slip button.sr-apply:focus-visible{outline:2px solid #9ae7ff;outline-offset:1px}
 .sr-try-slip .sr-this b,.sr-try-slip .hit{color:#ffdc91;font-weight:bold}
 .sr-try-slip small{font-size:11px;color:#d7ecef;line-height:1.4;display:block;font-weight:normal}
 @media(max-width:370px){.sr-try-slip{font-size:12px}.sr-try-slip small{font-size:10px}}
@@ -432,3 +434,70 @@ body:has(dialog.s5-cinema[open]){overflow:hidden}
 .s5-rate .sr-votes{display:block;font-size:11px;line-height:1.3;font-weight:normal}
 .s5-rate{align-items:center}
 .sr-try-slip>div:first-child{white-space:nowrap}
+
+.s5-rail button.s5-next.s5-ahead{white-space:pre-line;font-size:clamp(11px,2.7vw,13px);line-height:1.38;padding:3px 2px;color:#d0dbe5;border:1px solid #52647c;background:#192e43}
+
+.s5-cinema .s5-print button.s5-carry{width:100%;background:#396155;border:1px solid #24513b;color:white}
+.s5-cinema .s5-print:has(.s5-carry) canvas{max-height:max(82px,calc(92dvh - 188px))}
+
+.sr-page .s5-edition .sr-trace-tabs button.sa-borrow b{font-size:clamp(11px,3.34vw,13px);letter-spacing:0;white-space:normal}
+
+/* 持っていく写真は次の席に移る前に撮れる。 */
+.sw-choices{display:flex;gap:7px;align-items:stretch;margin:7px 0}
+.sw-choices .sf-primary{flex:1;min-width:0;margin:0!important;line-height:1.45;padding:10px 6px!important}
+.sw-choices .sw-camera{order:-1;flex:0 0 auto;width:auto;padding:8px 10px;min-height:47px;font-size:13px;font-weight:700;color:#f3f9ff;border-radius:12px;background:#27505c;border:1px solid #99cec5;margin:0}
+.sw-choices .sw-camera:active{background:#356d70}
+@media(max-width:370px){.sw-choices .sf-primary{font-size:13px}.sw-choices .sw-camera{padding:6px 7px;font-size:12px}}
+/* 表紙に写らない表示は露出したままにしない。通常の中継と取材カメラは従来どおり。 */
+#app .s5-album .rc-stage{touch-action:pan-y pinch-zoom}
+#app .s5-album .rc-board,#app .s5-album.s5-posing :is(.rc-hud,.rc-yt,.rc-chase-labels){visibility:hidden}
+#app .s5-album .rc-stage:has(.rc-chase-surface.is-live){cursor:grab}
+#app .s5-album .rc-stage:active{cursor:grabbing}
+
+/* 最初の中継。決勝線とその先で同じカメラを渡す。 */
+#app .s5-opener .sd-menu button{padding-inline:3px;white-space:nowrap;font-size:clamp(11px,3.2vw,13px)}
+#app .s5-opener .sd-menu .sd-film{flex:1.46;border-color:#ff9f89;background:linear-gradient(#b03948,#7f2637);color:#fff6ea}
+.s5-opener .sd-film[hidden]{display:none}
+.s5-opener[data-shot=wire] .sd-film:before,.s5-opener[data-shot=tail] .sd-ask:before{content:'';display:inline-block;width:.62em;height:.62em;border-radius:50%;margin-right:.38em;background:#ffeaca;box-shadow:0 0 5px #f15454}
+.s5-opener[data-shot=tail] .sd-ask:before{background:#ff564e}
+.s5-opener[data-shot=tail] progress{accent-color:#ec6f6f}
+.s5-opener:is([data-shot=wire],[data-shot=caught]) #rc-play{visibility:hidden}
+.s5-opener .rc-stage .rc-goal-call{bottom:34%}
+.s5-opener:is([data-shot=tail],[data-shot=caught]) :is(.rc-goal-call,.rc-winner){display:none}
+
+/* 中継席で三本を集める。通常レースと応援リレーの表示には重ねない。 */
+#app .s5-live .rc-meeting button.sd-back,.s5-live .rc-meeting button.sd-back{
+ font-size:clamp(11px,3vw,14px);font-weight:bold;line-height:1.3;letter-spacing:0;min-height:36px;padding:6px 10px;
+ margin-left:auto;white-space:nowrap;color:#fff4e3;background:#253242;border:1px solid #ead5967a;border-radius:9px;
+ display:block;flex:none;cursor:pointer;pointer-events:auto;touch-action:manipulation;
+}
+.s5-live .rc-meeting:has(.sd-back) .rc-live{display:none}
+.s5-live .rc-meeting:has(.sd-back) .rc-meeting-title{min-width:0}
+.s5-live .rc-meeting:has(.sd-back) .rc-meeting-title h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s5-live .sd-result>div{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;text-align:left;column-gap:4px}
+.s5-live .sd-result .sd-verdict{color:#e6c5c2;grid-row:1/3;grid-column:2;font-weight:800;font-size:13px}
+.s5-live .sd-result.good .sd-verdict{color:#96ffcf}
+.s5-live .sd-result span{font-variant-numeric:tabular-nums;font-size:clamp(11px,3.3vw,14px);letter-spacing:0}
+#app .s5-choices{border:1px solid #ffc88269;border-radius:11px;padding:0 10px;background:#0815258f;text-align:left}
+#app .s5-choices summary{cursor:pointer;padding:12px 2px;line-height:1.6;color:#ffe0a4;font-weight:700;font-size:13px}
+#app .s5-choices .s5-hand{display:flex;align-items:center;gap:10px;text-align:left;border:0;border-top:1px solid #abc6d332;background:none;box-shadow:none;color:#f1f6f9;padding:6px;width:100%;min-height:61px;cursor:pointer}
+#app .s5-hand img{width:22%;height:52px;object-fit:contain;filter:drop-shadow(0 2px 4px #0009)}
+#app .s5-hand span{display:grid;gap:3px;flex:1}
+#app .s5-hand small{font-size:11px;color:#e4c999}
+#app .s5-hand b{font-size:13px}
+#app .s5-hand i{font-size:22px;color:#ffe1af;font-style:normal}
+.s5-saved{display:flex;gap:6px}
+#app .s5-saved .s5-keep{flex:1;display:grid;place-items:center;line-height:1.55;font-size:12px;font-weight:bold;min-width:0;
+ border:1px solid #ced2e06e;border-radius:8px;color:#fff4da;background:linear-gradient(140deg,#2c4358,#0d1a2c);padding:4px 2px;cursor:pointer}
+.s5-keep img{width:100%;max-width:92px;height:48px;object-fit:contain}
+.s5-keep small{font-size:11px;color:#acd1e4}
+#app .s5-keep:is(:focus-visible,:hover),#app .s5-hand:is(:focus-visible,:hover){background-color:#344764;outline:1px solid #ffe4a3}
+@media(max-width:360px){
+ .s5-live .sd-result img{width:15%}
+ .s5-live .sd-result b,.s5-live .sd-ask{font-size:14px}
+ #app .s5-live .rc-meeting button.sd-back{padding:5px 6px}
+}
+
+#app .s5-live .s5-direct .sd-menu:has(.sd-memory) button{font-size:clamp(11px,3vw,13px);letter-spacing:0;padding:5px 3px;line-height:1.45;min-height:44px}
+#app .s5-live .s5-direct .sd-menu:has(.sd-memory) button:nth-child(2){flex:1.2}
+#app .s5-live .s5-direct .sd-menu .sd-memory{color:#ffdc95;border-color:#f5bd737d}

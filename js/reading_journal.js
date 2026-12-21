@@ -17,8 +17,9 @@
     const named = note?.selections?.find(s => s.dragonId === note.oracleDragonId);
     if (!named) return "";
     const partner = note.selections.find(s => s !== named);
-    return partner ? "一着は神眼が告げた" + named.name + "。ワイドの相手には、自分で" + partner.name + "を選んだ。"
-      : "神眼が一着に挙げた" + named.name + "の" + (note.betType === "place" ? "複勝" : "単勝") + "を買った。";
+    const who = typeof chapterRead === "function" && !chapterRead("5") ? "あのお姉さん" : "神眼";
+    return partner ? "一着は" + who + "が告げた" + named.name + "。ワイドの相手には、自分で" + partner.name + "を選んだ。"
+      : who + "が一着に挙げた" + named.name + "の" + (note.betType === "place" ? "複勝" : "単勝") + "を買った。";
   }
   function normalizeFieldWatch(watch) {
     if (!watch || !["rise", "hold"].includes(watch.guess) ||
@@ -31,8 +32,15 @@
     if (!w) return "";
     const actual = w.after < w.before;
     const guess = w.guess === "rise";
-    return "セラムの「" + w.section + "」は " + w.before + "位 → " + w.after + "位。" +
-      (guess ? "順位を上げる" : "順位は上がらない") + "と読み、" + (actual === guess ? "読みどおりだった。" : "読みとは違った。");
+    return "「" + w.section + "で" + (guess ? "順位を上げる" : "順位は上がらない") + "」\n" +
+      "セラムは " + w.before + "位 → " + w.after + "位。" + (actual === guess ? "読みどおり！" : "読みとは違った。");
+  }
+  // 観戦の印はカメラの向きだけ。的中・読み書き・神眼の判定には入れない。
+  function normalizeMark(mark,allowed) {
+    if(!mark||![0,1,2].includes(mark.index)||!Array.isArray(mark.ids)||
+       mark.ids.length<1||mark.ids.length>2||new Set(mark.ids).size!==mark.ids.length||
+       !mark.ids.every(id=>validId(id)&&(!allowed||allowed.has(id))))return null;
+    return {index:mark.index,ids:mark.ids.slice()};
   }
   function normalizeNotes(raw, catalog) {
     if (!Array.isArray(raw)) return [];
@@ -48,7 +56,8 @@
         ? { dragonId: t.dragonId, earlyRank: t.earlyRank, midRank: t.midRank, section: text(t.section, 70), stat: text(t.stat, 20), pace: text(t.pace, 20), popularity: integer(t.popularity, 1, 64) ? t.popularity : 0 } : null;
       const oracle = selections.some(s => s.dragonId === n.oracleDragonId && s.rank === 1) ? {oracleDragonId:n.oracleDragonId} : {};
       const fieldWatch = normalizeFieldWatch(n.fieldWatch);
-      ids.add(n.id); out.push({ id: n.id, completedRace: n.completedRace, raceId: n.raceId, raceName, region, reason: n.reason, betType: n.betType, hit: n.hit, selections, trace, ...oracle, ...(fieldWatch ? { fieldWatch } : {}) });
+      const mark = normalizeMark(n.mark,lookup);
+      ids.add(n.id); out.push({ id: n.id, completedRace: n.completedRace, raceId: n.raceId, raceName, region, reason: n.reason, betType: n.betType, hit: n.hit, selections, trace, ...oracle, ...(fieldWatch ? { fieldWatch } : {}), ...(mark ? { mark } : {}) });
     });
     return out.sort((a, b) => a.completedRace - b.completedRace).slice(-6);
   }
@@ -59,9 +68,12 @@
       const e = c.raceResult.entries.find(row => row.dragon && row.dragon.id === id);
       return e ? { dragonId: id, name: e.dragon.name, rank: e.rank } : null;
     });
+    const m=c.watchSection;
+    const mark=m?.race===c.race && normalizeMark({index:m.index,ids:[m.id,m.other].filter(Boolean)},
+      new Set(c.raceResult.entries.map(e=>e.dragon?.id)));
     return normalizeNotes([{ id: "race-" + p.completedRaces, completedRace: p.completedRaces, raceId: c.race.id,
       raceName: d.raceName || c.race.cup || c.race.id, region: c.race.region || "", reason: c.betReasonUsed,
-      betType: c.bet.type, hit: c.betResult.hit, selections, trace: d.trace || null, fieldWatch: d.fieldWatch, oracleDragonId:oracleSelection(c) }], catalog)[0] || null;
+      betType: c.bet.type, hit: c.betResult.hit, selections, trace: d.trace || null, fieldWatch: d.fieldWatch, mark, oracleDragonId:oracleSelection(c) }], catalog)[0] || null;
   }
   function pin(raw, candidate) {
     const notes = normalizeNotes(raw), note = normalizeNotes([candidate])[0];
@@ -73,7 +85,7 @@
   function remove(raw, id) { return normalizeNotes(raw).filter(n => n.id !== id); }
   function forRace(raw, race, dragonIds) {
     const notes = normalizeNotes(raw), ids = new Set(dragonIds || []);
-    return notes.slice().reverse().find(n => n.selections.some(s => ids.has(s.dragonId))) || notes.slice().reverse().find(n => race && n.region === race.region) || null;
+    return notes.slice().reverse().find(n => n.selections.some(s => ids.has(s.dragonId)) || n.mark?.ids.some(id=>ids.has(id))) || notes.slice().reverse().find(n => race && n.region === race.region) || null;
   }
   return { normalizeNotes, capture, pin, remove, forRace, oracleSelection, oracleAccount, fieldWatchLine, reasonLabel: key => Object.hasOwn(REASONS, key) ? REASONS[key] : "" };
 });

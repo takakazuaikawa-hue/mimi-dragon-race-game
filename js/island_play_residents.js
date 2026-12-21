@@ -824,7 +824,8 @@
           const sp = b.getAttribute("data-spot"), ar = b.getAttribute("data-area");
           sh.close();
           try {
-            if (sp) IslandPlay.goto(sp);
+            if(sp && window.IslandWays && state.ui.screen==="konron_map")IslandWays.openPlace(ID,{id:sp});
+            else if (sp) IslandPlay.goto(sp);
             else if (ar) {
               if (state.ui.screen !== "konron_map" && typeof renderKonronMap === "function") renderKonronMap();
               if (typeof kmMoveToArea === "function") kmMoveToArea(ar);
@@ -965,6 +966,15 @@
 
   IslandPlay.register({
     id: ID, order: 30,
+    places: () => {
+      const known=new Set(),places=[];
+      for(const r of R.slice().sort((a,b)=>Number(hasNew(b))-Number(hasNew(a)))){
+        const id=hereSpot(r);
+        if(!id||known.has(id)||!spotOpen(id))continue;
+        known.add(id);places.push({id,title:!heard(r)?r.role+"がいる":r.name+"さん　"+(hasNew(r)?"続きが聞ける":"世間話")});
+      }
+      return places;
+    },
     hub: hub,
     spot: spot,
     arrive: (spotId) => { try { arrive(spotId); } catch (e) {} }

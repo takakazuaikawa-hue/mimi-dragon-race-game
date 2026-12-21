@@ -21,9 +21,9 @@
     const letter=el('div','ra-title');
     letter.append(el('small','',short?'ミミの絵地図　／　ダコン湖':'ミミの紙舟　対　ポロ'),
       el('h2','',short?'元宮の入口はどこ？':'先に門を抜けるのは？'),
-      el('p','',short?'左は金の魚、右は石橋。どちらから探す？':s.ghost?'金の点線は、いちばん速く飛べた道。':'金の光で加速して、紙舟を追い抜こう！'));
+      el('p','',short?'どっちの水路から探そう？':s.ghost?'金の点線は、いちばん速く飛べた道。':'金の光で加速して、紙舟を追い抜こう！'));
     const guide=el('div','ra-start'),action=el('button','ro-primary',short?'ポロと飛ぶ':'よーい、どん！');
-    guide.append(el('b','',short?'金の光をタップ　／　ドラッグでも飛べます':'タップで光へ　／　長押しでゆっくり狙う'),action);
+    guide.append(el('b','',short?'金の光で加速　／　なぞって飛ぶ':'タップで光へ　／　長押しでゆっくり狙う'),action);
     const status=el('div','ra-status'),text=el('b'),speed=el('small');
     status.append(text,speed);status.hidden=hud.hidden=true;
     const shade=el('div','ra-shade');shade.hidden=true;
@@ -37,14 +37,63 @@
     const launchText=action.textContent;action.disabled=true;action.textContent='水路を描いています…';
     let alive=true,started=false,halt=false,cursor=null,prev=0,queue=0,x=s.x,y=s.y,raf=0;
     let hold=0,stopAt=0,choice=false,wasHeld=false,section=0,hint=0,restored=false;
+    // 手前の門では自由に飛べる。先に行き先を決めた場合は、門を過ぎてからその光を狙う。
+    // 操縦と同じ目標点を使う。実際にどちらへ着くかは分岐でのポロの位置で決まる。
+    const forks=short?s.map.jewels.slice(-2):[],dest=el('div','ra-fork');
+    let aimFor=null;
+    function pointAt(goal){
+      if(aimFor===goal)return;
+      aimFor=goal;
+      forks.forEach((f,i)=>dest.children[i].setAttribute('aria-pressed',String(f===goal)));
+      if(goal){sky.releaseAim();sound('rondoLight',goal.x<0 ? .94 : 1.22)}
+    }
+    if(short){
+      forks.forEach((goal,i)=>{
+        const b=el('button','',i?'石橋　↗':'↙　金の魚');
+        b.type='button';b.setAttribute('aria-pressed','false');
+        b.onclick=()=>{
+          if(waiting()||s.west!==null)return;
+          pointAt(!started&&aimFor===goal?null:goal);
+          if(!started){
+            letter.querySelector('p').textContent=!aimFor?'どっちの水路から探そう？':aimFor.x<0?'あの魚……どこへ行くのかな？':'石の竜、何を見てるんだろう？';
+            action.textContent=view.dataset.ready?heading():action.textContent;
+            return;
+          }
+          view.focus({preventScroll:true});
+          note(goal.x<0?'西へ、魚を追おう！':'東へ、石橋を探そう！',1.1);
+        };
+        dest.append(b);
+      });
+      letter.append(dest);
+    }
+    function heading(){return !aimFor?launchText:aimFor.x<0?'ポロと西の水路へ':'ポロと東の石橋へ'}
     function begin(){
       if(!view.dataset.ready||started||pause())return;
       prev=0;late=0;started=true;letter.hidden=guide.hidden=true;status.hidden=hud.hidden=false;
+      if(short)hud.append(dest);
       view.focus({preventScroll:true});sound('rondoWake',1.2);
     }
     action.onclick=begin;
     const waiting=()=>document.hidden||pause()||s.done||halt;
     function reset(){keys.clear();cursor=null;target.hidden=true;box.classList.remove('ra-focus')}
+    // 低速時の自動切替と前回の選択を復元する場合も、一時停止中の表示を合わせる。
+    let switching=false;
+    function refreshQuality(){
+      const b=shade.querySelector('.ra-quality');
+      if(!b||!alive)return;
+      b.disabled=switching||!sky.canSwitch();
+      b.textContent=switching?'切り替え中…':!sky.canSwitch()?'軽量表示で飛行中':
+        view.dataset.ready==='gl'?'動きが重いときは軽量表示へ':'立体表示に戻す';
+    }
+    async function changeQuality(light){
+      if(switching||!sky.canSwitch())return false;
+      switching=true;refreshQuality();
+      try{
+        const ok=await sky.smooth(light);
+        if(ok&&alive)preferSmooth=light;
+        return ok;
+      }finally{switching=false;refreshQuality()}
+    }
     function suspend(){
       if(!started||s.done)return;
       halt=!halt;reset();shade.hidden=!halt;
@@ -52,21 +101,18 @@
       const back=el('button','ro-primary','飛行を続ける');
       back.onclick=suspend;
       const toWater=el('button','ro-sub',short?'絵地図の水路へ':'飛行を切り上げて紀行へ');
-      toWater.onclick=skip;
+      const west=s.west??(aimFor?aimFor.x<0:s.d<98||s.x<=0);
+      if(short)toWater.textContent=(west?'西の水路':'東の石橋')+'から紙舟に乗る';
+      toWater.onclick=()=>skip(west);
       shade.replaceChildren(el('h2','','ひと休み'),el('p','','指か矢印キーで上下左右へ。長押しでゆっくり狙って、金の光で離すとそこへ向かいます。'),
         el('p','',short?'金の光と水色の風で加速。石の門は上からでも下からでも。':'滝の上の矢印で風をつかんで、水面をタップすると急降下！'),back,toWater);
       if(sky.canSwitch()){
         const quality=el('button','ra-quality');
-        const label=()=>quality.textContent=view.dataset.ready==='gl'?'動きが重いときは軽量表示へ':'立体表示に戻す';
-        label();shade.insertBefore(quality,toWater);
+        shade.insertBefore(quality,toWater);refreshQuality();
         quality.onclick=async()=>{
           manual=manualQuality=true;
           const on=view.dataset.ready==='gl';
-          quality.disabled=true;quality.textContent='切り替え中…';
-          if(await sky.smooth(on)){
-            preferSmooth=on;label();
-          }else quality.textContent='切り替えられませんでした';
-          quality.disabled=false;
+          if(!await changeQuality(on)&&!quality.disabled)quality.textContent='切替をもう一度試す';
           if(halt&&quality.isConnected)quality.focus({preventScroll:true});
         };
       }
@@ -81,7 +127,7 @@
       const aim=sky.aim(e.clientX-rect.left,e.clientY-rect.top);
       if(aim){
         cursor.plan=aim;
-        if(!aim.kind){x=aim.x;y=aim.y;hold=0;sound('rondoLight',x<0 ? .94 : 1.22)}
+        if(!aim.kind){pointAt(aim);hold=0}
       }
     };
     view.onpointermove=e=>{
@@ -94,6 +140,7 @@
       }
       if(!cursor.steering&&Math.hypot(e.clientX-cursor.x,e.clientY-cursor.y)<6)return;
       cursor.steering=true;
+      if(s.d>=98)pointAt(null);
       cursor.plan=null;sky.releaseAim();
       const dx=e.clientX-cursor.x,dy=cursor.y-e.clientY;
       cursor.x=e.clientX;cursor.y=e.clientY;
@@ -105,7 +152,7 @@
     view.onpointerup=e=>{
       if(e.pointerId!==cursor?.id)return;
       const spot=cursor.plan;
-      if(cursor.focus&&spot&&!spot.kind){x=spot.x;y=spot.y;hold=0}
+      if(cursor.focus&&spot&&!spot.kind){pointAt(spot);hold=0}
       if(spot?.kind&&(spot.d===undefined||spot.d>s.d)){
         x=spot.x;y=spot.y;
         sound('rondoStep',spot.kind==='dive' ? .86 : 1.39);
@@ -149,14 +196,17 @@
     }
     function tick(){
       if(keys.size){
+        if(s.d>=98)pointAt(null);
         x=clamp(x+(keys.has(dirs[1])-keys.has(dirs[0]))*G.dt*13.4,-11.6,11.6);
         y=clamp(y+(keys.has(dirs[2])-keys.has(dirs[3]))*G.dt*10.3,.79,11.5);
       }
+      if(aimFor&&s.d>=98&&s.west===null){x=aimFor.x;y=aimFor.y}
       G.step(s,x,y);events();
     }
     function update(){
       toast.hidden=hold<s.t;
-      if(short&&s.d>82&&!choice){note('降りたい目印へ！',1.45);choice=true}
+      if(short&&s.d>82&&!choice){if(!aimFor)note('どっちから探そう？',1.45);choice=true}
+      if(short&&s.d>=126&&!dest.hidden)dest.hidden=true;
       if(!short&&s.sections.length>section){
         const t=s.sections[section],previous=best?.sections?.[section]??Math.round((G.SECTORS[section]-9)*5);
         if(!s.done&&s.t>hold)note((best?.sections?.length?'自己ベスト':'紙舟')+'より '+(Math.abs(previous-t)*.01).toFixed(2)+'秒'+(t<=previous?'先':'後'),1.4);
@@ -171,7 +221,7 @@
       score.textContent=(short?(s.west!==null?(s.west?'西の水路':'東の石橋'):choice?'魚　／　石橋':'ポロと飛行中'):s.paper.d>=s.map.length?'　紙舟が到着':(s.d>=s.paper.d?'　先頭':'　あと '+Math.ceil(s.paper.d-s.d)+' m'));
       dot.style.left=(100*s.d/s.map.length)+'%';boat.style.left=Math.min(100,100*s.paper.d/s.map.length)+'%';
       text.textContent=s.done?short?(s.west?'西の水路へ':'東の石橋へ'):(s.stamp.won?'ポロが先！':'紙舟が先！'):
-        short&&choice?(s.west!==null?'もうすぐ着水！':'目印をタップ'):
+        short&&choice?(s.west!==null?'もうすぐ着水！':aimFor?aimFor.x<0?'金の魚を追って！':'石橋の上へ！':'行きたい方をタップ'):
         s.bump?'立て直そう！':s.dive?'急降下！':s.loaded?'水面へ、急降下！':s.boost?'加速！':s.draft>.51?'紙舟の引き波！':s.y<2.5?'水面すれすれ！':
         short?'金の光で加速！':left<90?'最後の門へ！':'低く飛ぶと速い！';
       if(cursor?.focus)text.textContent=cursor.plan?'離して飛ぶ！':'光か滝の矢印に指を合わせよう';
@@ -183,8 +233,8 @@
       let delta=Math.min(.145,gap/1000);prev=now;
       if(!alive||!box.isConnected)return;
       if(view.dataset.ready&&action.disabled){
-        if(!restored&&preferSmooth&&sky.canSwitch()){restored=true;sky.smooth(true)}
-        action.textContent=launchText;action.disabled=false;
+        if(!restored&&preferSmooth&&sky.canSwitch()){restored=true;changeQuality(true)}
+        action.textContent=heading();action.disabled=false;
         if(!started&&!pause())action.focus({preventScroll:true});
       }
       const held=halt||pause()||document.hidden;
@@ -204,7 +254,7 @@
       }
       if(started&&!s.done){
         // 取材先が見えた瞬間だけ、左右を見比べる余裕をつくる。競走の時計には影響させない。
-        const scan=short&&s.d>82&&s.d<134&&Math.abs(x)<2.5;
+        const scan=short&&s.d>82&&s.d<130&&!aimFor;
         // 長押し中はポロ・紙舟・時計を一緒に遅くする。通常のドラッグは等速。
         if(cursor&&!cursor.steering&&now-cursor.when>260){
           if(!cursor.focus){cursor.focus=true;box.classList.add('ra-focus')}
@@ -215,16 +265,12 @@
         update();
       }
       // 実際に操縦中の連続した遅延だけを測る。立体に戻した人の選択を優先。
-      if(!manual&&!adapting&&view.dataset.ready==='gl'&&sky.canSwitch()&&!s.done){
+      if(!manual&&!adapting&&!switching&&view.dataset.ready==='gl'&&sky.canSwitch()&&!s.done){
         late=delta&&gap>140?late+1:0;
         if(late>=6||late>=3&&gap>480){
           adapting=true;
-          sky.smooth(true).then(ok=>{
-            if(alive&&ok&&!manual){
-              preferSmooth=true;
-              note('軽量表示で飛行中　Ⅱで変更',2);
-              if(halt)shade.querySelector('.ra-quality')?.replaceChildren('立体表示に戻す');
-            }
+          changeQuality(true).then(ok=>{
+            if(alive&&ok&&!manual)note('軽量表示で飛行中　Ⅱで変更',2);
           });
         }
       }

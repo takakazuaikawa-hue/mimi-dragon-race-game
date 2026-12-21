@@ -28,16 +28,15 @@ function buildRecap(ctx) {
   oddsResult.oddsData.forEach(o => { popMap[o.dragonId] = o; });
 
   // ---- 4.1 着順 (all 8) ----
-  // 短評用：序盤（先頭が1/3に達した時点）の順位。結果画面の「追い上げ」の記録（bet_story）と同じ読み方。読むだけ。
-  let _earlyPos = null;
+  // 中継の五つの実況タイミングとコース三分割は別。手帖・映像と同じ二地点を読む。
+  let _earlyPos = null, midPos = null;
   try {
     const tl = ctx.timeline || (typeof buildRaceTimeline === "function" ? buildRaceTimeline(race, raceResult, oddsResult, bet) : null);
-    if (tl && typeof tl.standingsAt === "function") {
-      let t1 = 1;
-      for (let g = 1; g <= 400; g++) { if (tl.leaderProgressAt(g / 400) >= 1 / 3) { t1 = g / 400; break; } }
-      _earlyPos = tl.standingsAt(t1).slice();
+    if (tl && typeof tl.standingsAt === "function" && typeof raceSplitTime === "function") {
+      _earlyPos = tl.standingsAt(raceSplitTime(tl, 1 / 3)).slice();
+      midPos = tl.standingsAt(raceSplitTime(tl, 2 / 3)).slice();
     }
-  } catch (err) { _earlyPos = null; }
+  } catch (err) { _earlyPos = midPos = null; }
   const resultSummary = raceResult.entries.map(e => {
     const od = popMap[e.dragon.id] || {};
     const _ix = _earlyPos ? _earlyPos.indexOf(e.dragon.id) : -1;
@@ -59,7 +58,8 @@ function buildRecap(ctx) {
   const betReview = buildBetReview(bet, betResult, raceResult, popMap);
 
   // ---- 4.3 実況ハイライト (3-5) ----
-  const broadcastHighlights = collectHighlights(race, raceResult, broadcastData, popMap);
+  const broadcastHighlights = courseHighlights(race, raceResult, bet, _earlyPos, midPos)
+    || collectHighlights(race, raceResult, broadcastData, popMap);
 
   // ---- 4.4 / 4.5 勝因・敗因 ----
   const winnerReason = analysis.winnerReasons.slice();
@@ -204,6 +204,33 @@ function buildBetReview(bet, betResult, raceResult, popMap) {
 
 // §29 §4.3 / §6 — pull 3-5 highlights from broadcast phases + tags, preferring
 // dragons that actually moved (so it connects to what the commentary said).
+// コースの映像で確かめられる三か所。最初の二つは結果画面の「勝負所」にも出す。
+function courseHighlights(race, raceResult, bet, early, mid) {
+  if (!early || !mid || typeof getSection !== "function") return null;
+  const rows = raceResult.entries.map(({ dragon, rank }) => ({
+    id: dragon.id, name: dragon.name, rank, a: early.indexOf(dragon.id) + 1, b: mid.indexOf(dragon.id) + 1
+  }));
+  if (!rows.length || rows.some(r => !r.a || !r.b)) return null;
+  const winner = rows[0];
+  const chosen = rows.filter(row => bet?.selections?.includes(row.id));
+  const focus = chosen.find(r => r.rank > (bet.type === "win" ? 1 : 3)) || chosen[0] || winner;
+  const other = focus === winner ? rows.find(r => r !== winner && (r.b === 1 || r.a === 1)) || rows[1] : winner;
+  const turn = getSection("mid", race.mid)?.label || "中盤";
+  const stretch = getSection("late", race.late)?.label || "終盤";
+  const pos = n => n === 1 ? "先頭" : n + "番手";
+  function last(r) {
+    if (r.b === r.rank) return r.name + "は" + stretch + "の入口で" + pos(r.b) + "。ゴールも" + r.rank + "着。";
+    return stretch + "に" + pos(r.b) + "で入った" + r.name + "が、" + r.rank + "着でゴール。";
+  }
+  function middle(r) {
+    return r.name + "は" + turn + "で" + (r.a === r.b ? pos(r.b) + "で入り、出口でも" + pos(r.b) + "。" : pos(r.a) + "から" + pos(r.b) + "へ。");
+  }
+  const key = r => Math.abs(r.a - r.b) > Math.abs(r.b - r.rank) ? middle(r) : last(r);
+  const note = key(focus);
+  return [note, other && other !== focus ? key(other) : null, note === last(focus) ? middle(focus) : last(focus),
+          other && other !== focus ? (key(other) === last(other) ? middle(other) : last(other)) : null].filter(Boolean);
+}
+
 function collectHighlights(race, raceResult, broadcastData, popMap) {
   const hi = [];
   const nameOf = id => commentaryName(id);
@@ -309,49 +336,47 @@ function buildCourseWeatherAnalysis(race, analysis) {
 // ★声表準拠（NARRATIVE_DESIGN §2）：ミミ＝一人称「わたし」・短文の畳みかけ→一拍・話が飯に着地。
 //   旧文はコーチの講評口調（「〜ましょう」）＝誰の声か分からない声ブレだった。状況4分岐×各2〜3種の池（D3解消）。
 function buildMimiRecap(bet, betResult, raceResult, popMap) {
-  if (!bet || !betResult) return "さ、今日はどんなレースかな。";
+  if (!bet || !betResult) return "さあ、今日はどんな子が走るんでしょう。";
   const known = Object.values(popMap).find(o => o._celestia && bet.selections?.includes(o.dragonId));
   if (known) {
     if (bet.type === "wide") return betResult.hit
-      ? "一着は教わったとおり。もう一頭も届きました……！　組み合わせた札の払戻を見てみよう。"
-      : "一着は教わっても、もう一頭までは決まらないんですね……。次は、その走りを見てみたいです。";
-    return "教わった一頭が、ほんとうに先着しました……。払戻を確かめてから、次を考えよう。";
+      ? "一着は教わったとおり。でも、もう一頭！　わたしの選んだ子も、届きましたっ！"
+      : "一着は教わったとおりです。わたしの選んだ子、どこで離されたんでしょう……。";
+    return betResult.profit === 0
+      ? "教わったとおり、一着っ！　……あれ？　お財布、さっきと同じです。"
+      : "教わった子が、ほんとうに一着でした。……わたし、どの子が追ってきたか、見てませんでした。";
   }
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
-  const winner = raceResult.entries[0];
-  const winnerPop = (popMap[winner.dragon.id] || {}).popularityRank || 9;
   if (betResult.hit) {
     const bigPop = bet.selections.some(id => {
       const od = popMap[id]; return od && od.popularityRank >= 5;
-    }) || winnerPop >= 5;
+    });
     if (bigPop) return pick([
-      "見た!? いまの見た!?　みんなが素通りした子が、一番先にゴールしたの！　……今夜は豪華にいくよ。",
-      "ふっふっふ。わたしだけは信じてたもんね。……ほんとだよ？　半分くらいは。",
-      "穴っていうか、宝物。誰も掘らなかっただけ。……よし、この配当で何食べよう。"
+      bet.type === "win" ? "い、いまの見ました!?　あの子が、いちばん先に！" : "よしっ、三着以内！　わたし、この子の走りが見たかったんです！",
+      "えへへ。わたし、ちゃんと信じてました。……半分くらいは。",
+      "お、おいくらですかっ？　……先にあの子に、お礼を言ってきますっ！"
     ]);
     return pick([
-      "よし、当たり！　読んだ通り……って言いたいけど、心臓はバクバクだった。",
-      "ゴールの瞬間、耳がぴーんってなった。当たった日のごはんは、味が違うんだよね。",
-      "ちゃんと数字より竜を見た結果です。えっへん。……さ、勝ち飯勝ち飯。"
+      "当たりですっ！　よ、余裕でしたよ？　……まだ、どきどきしてます。",
+      "いま、耳がぴーんって！　……あっ。おなかまで鳴っちゃいました。",
+      "当たりましたっ。えっへん。……もう一度、あそこから見たいなあ！"
     ]);
   }
   // ★「惜しい」は、的中まであと1つのときだけ（2026-11-13）。以前は単勝の4着や3着でも惜しい側の台詞になり、
   //   4着なのに「鼻の差……」と言っていた（Codex の通し試験：具体的になった分析文と、ミミの一言の精度に差がある）。
   //   単勝＝2着／複勝・ワイド＝4着 だけを「あと1つ」とみなす。着差そのものは言わない（ここからは着差が読めないため）。
   const _need = bet.type === "win" ? 1 : 3;
-  const nearMiss = bet.selections.some(id => {
-    const e = raceResult.entries.find(x => x.dragon.id === id);
-    return e && e.rank === _need + 1;
-  });
+  const worst = Math.max(...bet.selections.map(id => raceResult.entries.find(x => x.dragon.id === id)?.rank ?? Infinity));
+  const nearMiss = worst === _need + 1;
   if (nearMiss) return pickAvoidingRecent("near", [
-    "〜〜っ、惜しくもない外れ方より、こういうのがいちばん悔しい！　……見てなさいよ、次。",
-    "あと一歩。あとひと伸び。……ゴール板、ちょっとだけ手前に動かない？　動かないか。",
-    "うう、あとひとつ……。今日は反省茶。明日は勝ち飯。そういうことにする。"
+    "もう一頭……！　わたし、息をするのも忘れてました。",
+    "あとひとつっ！　わたしが首を伸ばしても、だめですよねぇ……。",
+    "うぅ、あとひとつ……。悔しいです。もう一度、最後のところを見たいです。"
   ]);
   return pickAvoidingRecent("lose", [
-    "……外れました。はい。……お腹すいた。負け飯食べて忘れる！",
-    "レースは水物。わたしの財布も水物。……次、次！",
-    "今日のは読めないって。誰に聞いても読めないって言うもん。……たぶん。",
-    "うーん、外れっ！　……でも竜が走るの、やっぱりカッコよかったです。次はもうちょっと見る目を磨く！"
+    "……外れました。はい。……こういう日も、おなかはすくんですね。",
+    "うぅ、外れです……。ちょっと待って、もう一回だけ見せてくださいっ。",
+    "ずっと目で追ってたのに。あの子、いつ前に出たんでしょう？",
+    "うーん、外れっ！　……でも、竜が走るの、やっぱりかっこよかったです。"
   ]);
 }

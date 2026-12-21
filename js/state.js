@@ -25,6 +25,8 @@ const state = {
     rank: 1,
     villageLevel: 1,  // shortcut to village.level (kept for backwards compat)
     completedRaces: 0,
+    firstFlight: null,     // 窓から追った竜と、実際に見た初戦。旧セーブには補作しない
+    kikoTandem: null,      // ポロと駆けた道。表紙と七頭分の撮影位置だけ
     wins: 0,
     // §08 §17 progression
     completedByRank: { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0 },
@@ -117,7 +119,15 @@ function saveGame() {
       settings: { infoLevel: state.ui.infoLevel },   // persisted UI preferences
       savedAt: Date.now()
     };
-    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    } catch (e) {
+      // 取材写真の縮小版だけは省略可能。掲載した竜・撮影時刻・選んだ表紙は残して保存を再試行する。
+      if (e?.name !== "QuotaExceededError" || !data.player.journalPrints) throw e;
+      data.player = { ...data.player };
+      delete data.player.journalPrints;
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    }
     return true;
   } catch (e) {
     console.warn("save failed", e);
@@ -180,7 +190,7 @@ function loadGame() {
       state.player = player;
       state.assets = { ...initial.assets, ...data.assets };
       state.lifeTree = data.lifeTree?.unlocked ? data.lifeTree : initial.lifeTree;
-      state.ui = { ...initial.ui, infoLevel: data.settings?.infoLevel || initial.ui.infoLevel };
+      state.ui = { ...initial.ui, hasSavedJourney: true, infoLevel: data.settings?.infoLevel || initial.ui.infoLevel };
       state.current = null;
       return true;
     }
@@ -224,7 +234,7 @@ function checkDailyLogin() {
   return { today, streak, cycleDay, bonus, royalty, yield: yld, base, fill, tier, followers: fol };
 }
 function claimDailyLogin(info) {
-  if (!info) return;
+  if (!info || info.today === state.player.lastLoginDay) return;
   state.player.coins += info.bonus;
   state.player.kikoEarned = (state.player.kikoEarned || 0) + info.bonus;   // 📖 紀行の累計売上（ブログ表示用）
   state.player.lastLoginDay = info.today;
@@ -239,7 +249,7 @@ function resetGame() {
   state.player = {
     coins: 1000, maxCoinsReached: 1000, totalAssets: 0, assetsPeak: 0,
     rank: 1, villageLevel: 1,
-    completedRaces: 0, wins: 0,
+    completedRaces: 0, wins: 0, firstFlight: null, kikoTandem: null,
     completedByRank: { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0 },
     hitsByRank: { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0 },   // ★ランク実力レール：帯別の的中数（式別不問）
     featuredDoneDay: null, collectionRewards: [],   // §37 注目レース日次ボーナス + 図鑑コンプ報酬
@@ -427,12 +437,12 @@ function checkRankProgression() {
 }
 
 // §08 §18 Economy milestone events.
-function checkEconomyMilestones(betResult) {
+function checkEconomyMilestones(betResult, onSheet) {
   const p = state.player;
-  if (p.coins >= 10000) runEventHooks("onMilestone", { kind: "coins_10000" });
-  if (p.coins >= 100000000) runEventHooks("onMilestone", { kind: "coins_100000000" });
+  if (p.coins >= 10000) runEventHooks("onMilestone", { kind: "coins_10000", onSheet });
+  if (p.coins >= 100000000) runEventHooks("onMilestone", { kind: "coins_100000000", onSheet });
   if (betResult && betResult.hit && state.current && state.current.bet.type === "wide") {
-    runEventHooks("onMilestone", { kind: "first_wide_hit" });
+    runEventHooks("onMilestone", { kind: "first_wide_hit", onSheet });
   }
   if (betResult && betResult.payout > p.biggestPayout) {
     p.biggestPayout = betResult.payout;

@@ -149,7 +149,8 @@ body:has(.ro-window[open]){overflow:hidden}
 .ro-sheet>small{font-size:11px;color:#69513a}
 .ro-lead{display:block;color:#5a4026;font-size:13px;margin:8px 0}
 .ro-cover{display:flex;gap:6px}
-.ro-cover button{background:#24545b;color:white;flex:1;min-height:38px}
+.ro-cover button{background:#24545b;color:white;flex:1;min-height:40px;padding:6px 3px}
+@container(max-width:350px){.ro-cover button{font-size:13px}}
 .ro-paper,.ro-response{background:#fff3ce;border:1px solid #b3854d8f;padding:6px 10px;border-radius:8px;overflow:hidden;color:#36454b;margin-top:9px;text-align:center}
 .ro-window .ro-stamp,.ro-window .ro-stamp:hover:not(:disabled),.ro-readers .ro-stub,.ro-readers .ro-stub:hover{display:block;width:100%;padding:0;background:transparent;border:none;box-shadow:none}
 .ro-trace{display:block;width:100%;margin:auto;max-height:19cqh}
@@ -248,6 +249,7 @@ button.ro-invite{display:flex;align-items:center;gap:10px;width:100%;background:
 .rw-article blockquote{margin:5px 0 1px}
 .rw-print{text-align:center;color:#5d371e}
 .rw-findings{font-size:13px;margin:12px 0 0}
+.ro-window .ro-sheet button.ro-reply-link{display:block;margin:16px auto 0;color:#125152;background:transparent;border:0;border-top:1px solid #98663455;border-radius:0;min-height:44px;width:100%;font-size:14px}
 .ro-readers .rw-chart{max-width:270px;margin:auto;cursor:pointer}
 @media(max-height:660px){.rw-article .ro-banner{padding-top:4cqh}.rw-jump{transform:scale(.91)}.rw-page p{margin:5px 0}.ro-readers .rw-chart{max-width:184px}}
 
@@ -567,6 +569,10 @@ button.rh-echo::before{content:'♪ ';color:#a14324}
 .rh-print{display:block;width:100%;height:auto;background:url("images/story/late/rondo_flight.webp") center/100% 100%}
 .rh-game,.rh-done{padding:10px 5% max(14px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:9px;width:100%}
 .rh-bells{display:flex;align-items:center;gap:7px;justify-content:center;height:22px}
+.rh-tempo:not([hidden]){width:100%;display:flex;gap:8px}
+.ro-frame .rh-tempo button{flex:1;min-height:38px;border:1px solid #c9e4ed65;color:#ebfffc;background:#052325;font-size:14px;padding:3px 5px}
+.ro-frame .rh-tempo button[aria-pressed=true]{color:#482705;background:#ffe7a9;border-color:#cc9958;font-weight:bold}
+.rh-game:has(.rh-tempo:not([hidden])) .rh-gauge{margin-top:-2px}
 .rh-bells i{width:16px;height:16px;border:2px solid #b8d0cb70;border-radius:50%}
 .rh-bells .rh-yes{background:#ffe485;border-color:#fffacd;box-shadow:0 0 11px #ffcd6b}
 .rh-bells .rh-no{background:#83aaa9;border-color:#84b2b4;transform:scale(.63)}
@@ -595,7 +601,7 @@ button.rh-echo::before{content:'♪ ';color:#a14324}
 .rd-field small{font-size:12px}
 .rd-book .rd-learn{color:#bfe7e9;font-size:13px}
 
-.rd-effects:not([hidden]){display:flex;position:absolute;inset:auto 0 100%;justify-content:center;align-items:flex-end;gap:3px;pointer-events:none;filter:drop-shadow(0 3px 6px #041d29)}
+.rd-effects:not([hidden]){display:flex;position:absolute;inset:auto 0 clamp(2px,2cqh,15px);justify-content:center;align-items:flex-end;gap:3px;pointer-events:none;filter:drop-shadow(0 3px 6px #041d29)}
 .rd-effect{display:inline-flex;align-items:center;gap:4px;min-height:30px;line-height:1.2;padding:1px 9px 1px 3px;color:#fff5cb;background:linear-gradient(110deg,#103a44f7,#10222df2);border:1px solid #ecc77d99;border-radius:18px;font-size:12px}
 .rd-effect .rd-prize{width:26px;height:26px}
 .rd-effect:nth-last-child(n+3),.rd-effect:nth-last-child(n+3)~.rd-effect{font-size:10px;padding-right:5px}
@@ -811,6 +817,7 @@ button.rh-echo::before{content:'♪ ';color:#a14324}
 .ro-window button.rw-margin[aria-pressed=true]:after{content:'−'}
 .rw-answer .rw-print-frame,.rw-findings .rw-print-frame{margin-top:8px}
 .rw-popup .rw-print-frame{margin-bottom:8px}
+.ro-window .rw-popup button.ro-sub{width:100%;color:#624025;min-height:40px;margin-top:5px;text-decoration:underline;text-underline-offset:3px}
 .rw-findings b{display:block;margin:12px 0 0}
 .rw-article .rw-findings p{margin:2px 0 12px;font-size:13px}
 @media(max-height:640px){
@@ -1121,3 +1128,60 @@ dialog.rs-print{position:fixed;inset:0;margin:auto;width:min(97vw,1320px);max-wi
 @container(max-width:340px){.rh-done .rh-bells{gap:4px}.ro-frame .rh-done button.rh-listen{gap:8px}}
 
 .ro-window .rw-article button.ri-fold>span:last-child{display:block;background:#fff3d8;color:#653717;padding:4px}
+
+/* ダコン湖の分かれ道。動く目印と同じ着水目標に、片手でも先に指を置ける。 */
+.ra-fork:not([hidden]){grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ro-window .ra-fork button{pointer-events:auto;touch-action:manipulation;min-height:44px;min-width:100px;padding:6px 13px;border-radius:24px;border:1px solid currentColor;background:#07253dd6;font-size:14px;font-weight:800;color:#ffdf85;text-shadow:none}
+.ro-window .ra-fork button+button{color:#92f7ff}
+.ro-window .ra-fork button[aria-pressed=true]{background:#ffdf85;color:#162c40;border-color:white}
+.ro-window .ra-fork button+button[aria-pressed=true]{background:#92f7ff;color:#162c40}
+@container (height < 520px){.ro-window .ra-fork button{min-height:36px;font-size:12px;padding:4px 9px}}
+
+/* 飛行写真。入れ替わりの記録は、左右の回転ボタンの間で時計と同じ位置に置く。 */
+.rp-lead{position:absolute;z-index:2;pointer-events:none;top:0;right:0;font-size:12px;padding:4px 9px;border-radius:0 0 0 10px;background:#522b12e8;color:#fff7cb;font-weight:750}
+.rp-lead.rp-ahead{background:#053a41ed;color:#bafff1}
+.rp-line .rp-track{position:relative;min-width:0;flex:1;display:flex}
+.rp-track .rp-tick{position:absolute;bottom:4px;width:4px;height:7px;transform:translateX(-50%);background:#ffac66;border-radius:4px;pointer-events:none}
+.rp-track .rp-tick.rp-take{background:#66ead0}
+.ro-window .rp-buttons button[aria-pressed=true]:hover{background:#f9de9e;color:#14313b}
+.ro-window .rp-buttons .rp-exchange{border-color:#ffc060}
+@media(max-width:395px){.ro-window .rp-buttons button{font-size:clamp(11px,3.17vw,13px);padding-inline:0}}
+@media(max-width:345px){.rp-lead{font-size:11px;padding:4px 6px}.rp-meter{font-size:11px;padding:4px 5px}}
+
+/* 地図に並べるのは手帖に実在する絵。札を押すと、その絵の下書きか保存済みの返信が開く。 */
+.ro-sketch-shelf{margin:9px auto 4px;max-width:100%;padding:7px 8px 4px;border-radius:9px;background:linear-gradient(#f6e3bc,#fff7e1);color:#442e1b;text-shadow:none;box-shadow:inset 0 0 0 1px #71471840}
+.ro-shelf-title{text-align:left;font:700 13px/1.4 var(--ro-min,serif);padding-inline:2px}
+.ro-shelf-pages{display:flex;overflow-x:auto;gap:6px;padding:4px 2px 5px;scrollbar-width:thin}
+:is(#app,.ro-window) .ro-shelf-pages button.ro-shelf-page{display:block;position:relative;flex:0 0 clamp(49px,13.8vw,66px);width:auto;min-height:45px;margin:0;padding:1px;border-radius:5px;border:1px solid #ad8c58;background:#fffbee;box-shadow:0 2px 2px #864b203a;color:#472c16}
+.ro-shelf-pages button .rd-sketch{width:100%;display:block;border-radius:4px;aspect-ratio:1;margin:0;max-width:none}
+.ro-shelf-pages button i{position:absolute;right:-1px;bottom:0;border-radius:5px 0 4px 0;background:#005a53;color:#fff7d9;font:700 11px/1.55 sans-serif;padding-inline:4px}
+:is(#app,.ro-window) .ro-shelf-pages button:is(:hover,:focus-visible){outline:2px solid #92610d;outline-offset:0}
+
+.ig-detail .ig-earlier summary{cursor:pointer;padding-block:6px;text-align:left;color:#bdd3d6;font-size:12px}
+.ig-detail .ig-earlier:not([open])+.ig-rondo-next{margin-top:2px}
+
+dialog.rs-print.rs-cover{width:min(96vw,calc((95dvh - 84px) * .746 + 14px));max-width:660px}
+.rs-cover canvas{width:100%}
+.rs-cover footer button{padding:9px 12px}
+.sj-special button.sj-check-print,.sj-last button.sj-check-print{display:block;width:auto;max-width:100%;font-size:14px;font-weight:bold;color:#ffe6a7;margin:7px auto;min-height:43px;padding:7px 15px;border:1px solid #efd58883;border-radius:9px;background:#274257}
+.sj-special button.sj-check-print:active,.sj-last button.sj-check-print:active{background:#456174}
+@media(max-height:460px) and (orientation:landscape){
+  dialog.rs-print.rs-cover{width:min(97vw,380px)}
+  .rs-cover>div canvas{width:auto;height:calc(95dvh - 86px);margin:auto}
+}
+
+/* 水路を選ぶ二枚は、そのまま飛行中の操縦ボタンになる。 */
+.ra-title .ra-fork:not([hidden]){justify-content:center;margin:1.8cqh auto 0;gap:min(4cqw,20px)}
+.ro-window .ra-title .ra-fork button{box-shadow:0 3px 8px #021f3159;display:flex;align-items:center;gap:7px;padding:3px 12px 3px 4px;font-family:inherit}
+.ro-window .ra-title .ra-fork button::before{content:"";display:block;width:clamp(31px,9cqw,40px);aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 1px #fff8d2a6;background:url("images/story/late/rondo_clues.webp") 19% 5%/165% auto}
+.ro-window .ra-title .ra-fork button+button::before{background-position:9% 83%}
+
+.ro-window .rw-chart button.rw-pier{position:absolute;transform:translate(-50%,-50%);width:44px;min-height:44px;padding:0;border:0;background:none;display:grid;place-items:center;box-shadow:none;touch-action:manipulation}
+.rw-chart .rw-pier::before{content:"";width:25px;aspect-ratio:1;border:2px solid #ffe078;box-shadow:0 0 0 1.5px #402015a6,0 0 15px #ffcf58,inset 0 0 0 1.5px #532813bf;border-radius:50%}
+.rw-chart .rw-pier:is(:focus-visible,:hover)::before{border-color:white}
+
+.ri-panel b{max-width:93%;text-wrap:balance}
+.ro-window .ri-panel button.ro-primary{width:min(94%,340px)}
+.ro-sheet .ro-cover+.rw-prose{border-left:2px solid #b48a48;padding:2px 0 2px 10px;margin:12px 0}
+.ro-window .ro-footer button.rw-proof{min-height:44px;color:#ffe3a2}
+.ro-window .ro-footer button.rw-proof[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}

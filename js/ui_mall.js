@@ -37,7 +37,21 @@ function _scmIcon(name) {
   };
   return '<svg class="scm-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (I[name] || I.shop) + '</svg>';
 }
-function _scmScrollTo(sel) { var e = document.querySelector(sel); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); }
+function _scmScrollTo(sel) {
+  const e=document.querySelector(sel);
+  if (!e) return false;
+  e.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth", block:"start"});
+  return true;
+}
+// 着替えでカードの高さが変わっても、鏡の中にミミの顔を残す。
+function _scmAfterWear() {
+  renderMall();
+  requestAnimationFrame(()=>{
+    if(state.ui.screen!=="mall")return;
+    const mirror=document.querySelector(".scm-fit-stage");
+    if(mirror)mirror.scrollIntoView({block:"start",behavior:"instant"});
+  });
+}
 
 // ★解放条件つきの服は、手に入れるまで名前と説明を伏せる（2026-09-19 決裁）。
 //   買える服は「名前と値段」が見えないと選びようがないので従来どおり見せる。
@@ -111,10 +125,10 @@ function _scmCompareHtml(sel, wornId, expr) {
       (ws ? `<div class="scm-cmp-sw">${chips(ws.c)}</div>` : `<div class="scm-cmp-sw"><small>着なれた一着</small></div>`) +
     `</div>` +
     `<div class="scm-cmp-vs">${_scmGi("refresh", "⇄")}</div>` +
-    `<div class="scm-cmp-col next"><span class="scm-cmp-k">試着してみる</span>` +
+    `<div class="scm-cmp-col next"><span class="scm-cmp-k">色とシルエット</span>` +
       `<div class="scm-cmp-img sil"><img alt="" src="${sSrc}">` +
         `<span class="scm-cmp-paint" style="background:${paint};-webkit-mask-image:url('${sSrc}');mask-image:url('${sSrc}')"></span>` +
-        `<span class="scm-cmp-q">？</span></div>` +
+        `<span class="scm-cmp-q" aria-label="購入すると着られます">？</span></div>` +
       `<b class="scm-cmp-nm">${_scmName(sel)}</b>` +
       `<div class="scm-cmp-sw">${chips(s.c)}<small>${s.f}</small></div>` +
     `</div>` +
@@ -219,8 +233,8 @@ function _renderMallBody() {
   try {
     const _tb = app.querySelector(".topback");
     const _canTown = typeof renderKonronMap === "function" && (typeof konronMapUnlocked !== "function" || konronMapUnlocked());
-    if (_tb && _canTown) {
-      const tw = el("button", "topback-btn scm-backtown", _scmGi("map", "🏝 ") + "港町・市街へ戻る");
+    if (_tb && _canTown && !_tb.querySelector(".jl-return")) {
+      const tw = el("button", "topback-btn scm-backtown", _scmGi("map", "🏝 ") + "港町へ");
       tw.onclick = () => { if (!(typeof kmGotoSpot === "function" && kmGotoSpot("mall"))) { if (state.ui.screen !== "konron_map") renderKonronMap(); } };
       _tb.appendChild(tw);
     }
@@ -344,6 +358,26 @@ function _scmFitting() {
 
   const sec = el("div", "scm-fit");
   sec.appendChild(_scmSecTitle("試着室", "FITTING ROOM"));
+  const withAya = state.player.islandLife?.active?.routeId === "style";
+  if (withAya) {
+    const rack = el("div","jl-rack");
+    const prompt = el("b",null,"手持ちの服で、アヤと試着");
+    sec.appendChild(prompt);
+    for (const o of OUTFITS.filter(o => outfitOwned(o))) {
+      const pick = el("button","","");
+      pick.type = "button";
+      pick.setAttribute("aria-pressed",String(o.id === sel.id));
+      pick.innerHTML = '<img alt="" src="' + outfitImg(o.id,"default") + '"><span>' +
+        (o.id === worn ? "着用中　" : "") + _scmName(o) + '</span>';
+      pick.onclick = () => {
+        state.ui.mallSel = o.id;
+        renderMall();
+        _scmScrollTo(".scm-fit");
+      };
+      rack.appendChild(pick);
+    }
+    sec.appendChild(rack);
+  }
   const card = el("div", "scm-fit-card");
   const stage = el("div", "scm-fit-stage");
   // 未購入の通常販売品は「いまの服 ⇄ 選んだ服」の見比べ（表情は左のいまの服に効く）。それ以外は従来の大きな一枚。
@@ -399,16 +433,30 @@ function _scmFitting() {
     try {
       if (typeof chapterAvailable === "function" && typeof chapterRead === "function" && chapterAvailable("2") && !chapterRead("2")) {
         cta.appendChild(el("div", "scm-chapter-new", "📖 第2話が公開されました"));
-        const rb = el("button", "scm-btn primary", "第2話を読む");
+        const rb = el("button", "scm-btn primary", "この服で夜市へ　・　第2話");
         rb.onclick = () => { if (typeof renderStoryChapter === "function") renderStoryChapter("2"); };
         cta.appendChild(rb);
+      } else if (sel.id === "buniqro" && typeof chapterDestination === "function" && !chapterRead("2")) {
+        const route = chapterDestination();
+        if (route?.id === "2") {
+          const n = 3 - (state.player.completedRaces || 0);
+          cta.appendChild(el("div","scm-chapter-new", n > 0 ? "第２話の夜市まで、あと" + n + "戦" : route.label));
+          const rb = el("button","scm-btn primary", route.type === "race" ? "この服でレースへ" : route.label);
+          rb.onclick = route.go;
+          cta.appendChild(rb);
+        }
       }
     } catch (e) {}
+    if (withAya && state.player.islandLife.active.experience) {
+      const tell = el("button","scm-btn primary", "アヤに感想を話す");
+      tell.onclick = () => document.querySelector(".scm .island-life")?.scrollIntoView({block:"center"});
+      cta.appendChild(tell);
+    }
     const hb = el("button", "scm-btn ghost", _scmE("🏠 ホームで見る")); hb.onclick = () => renderHome();
     cta.appendChild(hb);
   } else if (owned) {
     const wb = el("button", "scm-btn primary", "この服に着替える");
-    wb.onclick = () => { wearOutfit(sel.id); if (window.Sfx) Sfx.play("click"); if (window.Dialogue && window.DLG) Dialogue.play(DLG.outfit(sel)); renderMall(); };
+    wb.onclick = () => { wearOutfit(sel.id); if (window.Sfx) Sfx.play("click"); if (window.Dialogue && window.DLG) Dialogue.play(DLG.outfit(sel)); _scmAfterWear(); };
     cta.appendChild(wb);
   } else if (sel.acquire.price != null) {
     const poor = (state.player.coins || 0) < sel.acquire.price;
@@ -422,10 +470,30 @@ function _scmFitting() {
         if (window.Dialogue && window.DLG) Dialogue.play(_firstBuy ? DLG.firstOutfit(state.player.coins || 0, sel.acquire.price) : DLG.outfit(sel));
         // ホームに戻ったときの一言（ui_home.js homeWalletLine）。買った服を着て帰ってくる＝服と財布の両方に触れる。
         try { const _lf = state.player.coins || 0; state.ui._walletEvt = { k: "bought", left: _lf, thin: _lf < sel.acquire.price * 0.3, at: (state.player.completedRaces || 0) }; } catch (e) {}
-        renderMall();
+        _scmAfterWear();
       }
       else if (r.reason === "poor") flashShareToast(`🪙 コインが足りません（あと ${fmtCoins(sel.acquire.price - (state.player.coins || 0))}）`);
     };
+    if (poor) {
+      const owing = sel.acquire.price - (state.player.coins||0);
+      const sale = typeof kikoPayday==="function" && kikoPayday();
+      bb.classList.remove("poor");
+      if(sale) {
+        bb.classList.add("scm-from-copy");
+        bb.textContent="紀行の売上 ＋"+fmtCoins(sale.bonus)+" を確認する";
+        bb.onclick=()=>showLoginBonus(kikoPayday(),{
+          label:"受け取ってこの服に戻る",
+          note:"受取後 "+fmtCoins((state.player.coins||0)+sale.bonus)+"　／　服の価格 "+fmtCoins(sel.acquire.price),
+          go:()=>{state.ui.mallSel=sel.id;_scmAfterWear();}
+        });
+      }else{
+        const hungry=typeof hungryNeedsMeal==="function" && hungryNeedsMeal();
+        const broke=typeof playerBroke==="function" && playerBroke();
+        bb.textContent=broke?"ホームで立て直す":hungry?"次に走る前に、ごはんを食べる":"レースを選ぶ";
+        bb.onclick=()=>{ if(broke)renderHome();else if(hungry)renderMeals();else renderRaceSelect(); };
+      }
+      cta.appendChild(el("div","scm-fit-after thin","この服まであと "+fmtCoins(owing)+" コイン"));
+    }
     cta.appendChild(bb);
     // ★買う前に、払ったあとのお財布を言う（2026-11-13）。「ほぼ全財産を使う」という選択を、押す前から自分のことにする
     //   （Codex の通し試験：1,600→100 の重さを、こちらが計算して作っていた）。所持コインと値段を読むだけ。

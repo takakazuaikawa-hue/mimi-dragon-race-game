@@ -175,7 +175,7 @@
       const menu=document.createElement('dialog');
       menu.className='fn-forecast';
       menu.setAttribute('aria-label','ミミの下見手帖');
-      menu.innerHTML='<small>ミミの手帖　／　最終レース</small><h2>旗の人に、誰を推す？</h2><p>短い上り坂。前へ出るのは、誰が早い？</p>';
+      menu.innerHTML='<small>ミミの手帖　／　きょうの最終組</small><h2>旗の人に、誰を推す？</h2><p>短い上り坂。前へ出るのは、誰が早い？</p>';
       const options=[
         ['fugaku','坂を上り切っても、息は乱れず。'],
         ['raiou','ゲートが開く前、もう翼に雷が。'],
@@ -641,22 +641,22 @@
         button(box,'この質問をゲーム内SNSに投稿',()=>advance(step,{callout:s.ask,ask:null,justAsked:true},false),'sf-primary');
       }
     }
-    function islandTime(compact=false){
+    function islandTime(compact=false,travel=action=>action){
       const out=el('details','fi-out');
       if(!compact)put(out);
       out.appendChild(el('summary','',compact?'おでかけ':'途中で出かける　／　レース・島めぐり'));
-      out.append(el('p','','支度は自動で保存。何走しても号外の締切は進みません。ホームの「✦」から続きへ。'));
+      out.append(el('p','','何走しても締切は進みません。続きはホームの「５話」から。'));
       const paths=el('div','fi-actions');out.appendChild(paths);
-      button(paths,'いつものレースへ',()=>renderRaceSelect(),'sf-back');
-      button(paths,'島の地図を開く',()=>renderKonronMap(),'sf-back');
-      if(typeof renderSns==='function'&&p.flags?.phoneBought)button(out,'Pyogramを開く',()=>renderSns('feed'),'sf-back');
+      button(paths,'いつものレースへ',travel(()=>renderRaceSelect()),'sf-back');
+      button(paths,'島めぐりへ',travel(()=>renderKonronMap()),'sf-back');
+      if(typeof renderSns==='function'&&p.flags?.phoneBought)button(out,'Pyogramを開く',travel(()=>renderSns('feed')),'sf-back');
       if(typeof kmTourPartyAvailable==='function'&&kmTourPartyAvailable().includes('celestia')){
-        button(out,'セレスティアと島をめぐる',()=>{
+        button(out,'セレスティアと島をめぐる',travel(()=>{
           kmTourSetChoice('celestia');renderKonronMap();
-        },'sf-back');
+        }),'sf-back');
         out.append(el('small','','地図で同行者を替えられます。'+(memory.walk.name?'前に一緒に歩いた場所　'+memory.walk.name:'行き先はどこでも。')));
       }
-      if(compact)button(out,'ホームへ戻る',renderHome,'sf-back');
+      if(compact)button(out,'ホームへ戻る',travel(renderHome),'sf-back');
       return out;
     }
     // Readers choose from a story they actually received. Nothing is staked or printed while editing.
@@ -2092,11 +2092,13 @@
     if(slow) skies[2].onload=()=>{if(paused&&!nextFrame)frame();};
   }
   // マクラの望遠。第一レースは物語内の中継で、競技結果を生成しない。
-  function lens(overlay,key,reduce) {
+  function lens(overlay,key,reduce,advance) {
     const previous=overlay.querySelector('.fn-lens');
     if(previous)previous.remove();
     if(!key)return;
-    if(key==='loneFlag'||key==='fullFlag')return root.ShinganCinema?.loneFlag(overlay.querySelector('.dlg-stage'),reduce,key==='fullFlag');
+    const stage=overlay.querySelector('.dlg-stage');
+    if(key==='offerFlag')return root.ShinganCinema?.loneFlag(stage,reduce,false,advance);
+    if(key==='loneFlag'||key==='fullFlag')return root.ShinganCinema?.loneFlag(stage,reduce,key==='fullFlag');
     const scene=document.createElement('div');scene.className='fn-lens';
     scene.dataset.shot=key;
     if(key==='counter'||key==='crowded'){

@@ -33,8 +33,11 @@
     const blessing = r.story?.readAloud === true && !oldBook?.story?.readAloud &&
       r.active?.receipt?.success === true && r.active.receipt.provenance === 'island-report-v1';
     const before = blessing && { assets:state.assets, total:p.totalAssets, peak:p.assetsPeak };
+    const oldPrints = p.journalPrints;
     (p.shingan || (p.shingan = {})).festival = r;
     try {
+      const proofs = root.ShinganJournalUI?.printCache?.(p,r.story);
+      if (proofs) p.journalPrints = proofs;
       if (blessing) {
         // 加護の授与と評価額を一回で保存。失敗したら高水位・生活段位ごと戻す。
         if (before.assets) state.assets = { ...before.assets };
@@ -47,6 +50,7 @@
         if (before.total === undefined) delete p.totalAssets; else p.totalAssets = before.total;
         if (before.peak === undefined) delete p.assetsPeak; else p.assetsPeak = before.peak;
       }
+      if (oldPrints === undefined) delete p.journalPrints; else p.journalPrints = oldPrints;
       if (!hadShingan) delete p.shingan;
       else { p.shingan = previous; if (previous) { if (hadBook) previous.festival = oldBook; else delete previous.festival; } }
       throw error;
@@ -75,6 +79,26 @@
         if(saveGame()===false)throw Error('絵はがきを保存できませんでした。空き容量を確かめて、もう一度お試しください。');
       }catch(err){
         if(old===undefined)delete p.kikoFlights;else p.kikoFlights=old;
+        throw err;
+      }
+    });
+  }
+  // 「ポロと駆けた道」は本番の記録から独立。貼った瞬間と選んだ表紙だけ覚える。
+  async function keepTandem(p,book){
+    return locked(()=>{
+      assertCurrentSave(p);
+      const old=p.kikoTandem,safe=root.ShintoFlight?.photoBook(book);
+      if(!safe?.shots.length||!root.ShintoWorks.approved(p.shingan?.festival?.story))throw Error('開通したレース場を開き直してください。');
+      if(typeof SAVE_KEY!=='undefined'&&typeof localStorage!=='undefined'){
+        const raw=localStorage.getItem(SAVE_KEY),prior=raw?JSON.parse(raw).player?.kikoTandem:null;
+        if(JSON.stringify(prior||null)!==JSON.stringify(old||null))throw Error('別のタブで写真が変わりました。読み直してください。');
+      }
+      if(JSON.stringify(safe)===JSON.stringify(old))return;
+      p.kikoTandem=safe;
+      try{
+        if(saveGame()===false)throw Error('保存できません。空き容量を確かめてください。');
+      }catch(err){
+        if(old===undefined)delete p.kikoTandem;else p.kikoTandem=old;
         throw err;
       }
     });
@@ -202,15 +226,17 @@
       const saved = p.shingan.festival;
       await locked(() => assertCurrentSave(p));
       await Ending.play();
+      let firstReturn = false;
       if (state.player === p) await locked(() => {
         assertCurrentSave(p);
         if (saved !== p.shingan.festival) return;
         shinganData().cleared = true;
         epilogueClear();
-        markGameCleared();
+        const showIssue = !!saved.story?.journal && typeof renderKiko === 'function';
+        firstReturn = markGameCleared({showIssue}) && showIssue;
       });
       // ★2026-12-11 終幕は一度で閉じる：長い開催帳簿へ戻さず、クリア後の島（ホーム）へ。Codex 指摘
-      if (state.player === p && state.ui.screen === 'shingan' && typeof renderHome === 'function') renderHome();
+      if (state.player === p && state.ui.screen === 'shingan' && typeof renderHome === 'function') renderHome(firstReturn ? {fromCredits:true} : undefined);
     } finally { ending = false; }
   }
   // The seasonal account is in main-game coins, unlike the daily book's thousands.
@@ -329,6 +355,27 @@
       const show = stage => {
         app.replaceChildren();
         scene.render(stage, {app,p,r,view,el,art,button,rows,amount,signed,finances,finish,snapshot,seed,
+          // ホーム、おでかけ、通常のレースにも「島へ」と同じ選択を持ち帰る。
+          // 開催の巻き戻しを防ぎ、取材中の画面を作り直さずに移動する。
+          putAway:draft=>locked(()=>{
+            assertCurrentSave(p);
+            const current=record(p),s=current.story;
+            // 精算後は写真とその丸、表紙と次の取材先のみ。発行済みの本命と払戻には触れない。
+            const wing=s?.reportStep==='lastWing'&&s.watched&&Object.keys(draft).length===1&&
+              Object.hasOwn(draft,'wingMark')&&(draft.wingMark===null||(
+                Object.keys(draft.wingMark||{}).length===2&&root.RondoSpread?.note(draft.wingMark)));
+            const topic=s?.reportStep==='other'&&Object.keys(draft).length===1&&
+              current.active?.receipt?.other?.order?.includes(draft.nextTopic);
+            const cover=s?.reportStep==='sanctuary'&&!s.readAloud&&Object.keys(draft).length===1&&
+              Number.isInteger(draft.coverDraft)&&draft.coverDraft>=0&&draft.coverDraft<=20;
+            const photo=s?.reportStep==='photo'&&draft.photoOpened===true&&
+              Object.keys(draft).every(k=>k==='photoOpened'||(k==='raceProof'&&root.ShinganJournalUI.validProof(draft[k])));
+            if(current.revision!==view.revision||s?.reportStep!==r.story?.reportStep||
+               !s?.atlas||(current.active?.receipt&&!cover&&!photo&&!topic&&!wing)||current.active?.id!==r.active?.id)throw Error('取材の続きは、もう一度開いてください。');
+            if(!Object.keys(draft).some(k=>JSON.stringify(s[k])!==JSON.stringify(draft[k])))return;
+            save(p,{...current,revision:current.revision+1,story:{...s,...draft}});
+            view.revision=current.revision+1;
+          }),
           // 上映枠を並べ替えた時だけ下書き保存。三回目だけ先に置いた空き枠も保持。
           saveProgram:program=>locked(()=>{
             assertCurrentSave(p);
@@ -349,7 +396,7 @@
             save(p,{...current,revision:current.revision+1,story});
             view.revision=current.revision+1;
           }),
-          change:(fn,top=true)=>mutate(p,view.eventId,['works','tavern'].includes(r.story?.reportStep)?()=>view.revision:view.revision,fn,top)});
+          change:(fn,top=true)=>mutate(p,view.eventId,['works','tavern','welcome'].includes(r.story?.reportStep)?()=>view.revision:view.revision,fn,top)});
         if(!app.classList.contains('sr-page') && (stage!=='island'||r.story?.step&&r.story.step!=='island'))button(app, 'ホームへ戻る', renderHome, 'sf-back');
       };
       if(entered&&!cleared&&!view.legacy.receipt?.success&&!view.legacy.legacyCleared&&!view.published&&
@@ -409,6 +456,24 @@
     } catch (error) { app.appendChild(el('p', 'sf-miss', '開催の記録を確認できませんでした。元の保存は保持しています。' + error.message)); }
     button(app, 'ホームへ戻る', renderHome, 'sf-back');
   }
-  root.ShinganOfficial = { getOutcome: outcome, endingLetters, keepFlight, keepOpening };
+  // 全部の写真を撮る必要はない。ポロと七頭がこの島に集まっていれば竜舎へ行ける。
+  function stableReady(p){
+    const book=p?.shingan?.festival,s=book?.story;
+    return p===state.player&&s?.report===1&&s.atlas===1&&['atlas','coast'].includes(s.reportStep)&&
+      !s.welcome&&!book.active&&!p.flags?.gameCleared&&typeof shinganAllScouted==='function'&&shinganAllScouted();
+  }
+  async function visitStable(p,visible){
+    if(!stableReady(p))return false;
+    const revision=p.shingan.festival.revision;
+    return locked(()=>{
+      if(!visible()||!stableReady(p))return false;
+      assertCurrentSave(p);
+      const current=record(p);
+      if(current.revision!==revision||current.active||snapshot(p).scouted.length!==8)return false;
+      save(p,root.ShinganReport.turn(current,'welcome',{pin:'stable'}));
+      return true;
+    });
+  }
+  root.ShinganOfficial = { stableReady, visitStable, getOutcome: outcome, endingLetters, keepFlight, keepOpening, keepTandem };
   root.renderShinganFairRace = render;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -226,7 +226,7 @@
   }
 
   // ── 判を押す ────────────────────────────────────────────
-  function stamp(d, q, spotId) {
+  function stamp(d, q, spotId, quiet) {
     q.done = true; q.at = spotId || null;
     d.log[d.day] = (d.log[d.day] | 0) + 1;
     d.total++;
@@ -242,18 +242,28 @@
       d.kikoDay = d.day; IslandPlay.save();
       try { if (typeof IslandPlay.kiko === "function") { const sp = spotId ? SP(spotId) : null; IslandPlay.kiko("shiori", { tasks: d.q.map(label), spot: sp ? sp.name : "", src: spotId ? img(spotId) : "", streak: streak(d) }); } } catch (e) {}
     }
-    pop(label(q), all, fresh, spotId, d.q.indexOf(q));
+    // 話の途中や取材で来た時は、全画面の判が目的のボタンや台詞を覆わないよう現地に押す。
+    const head = quiet && document.querySelector("#km-panel .km-card-head");
+    if (head) {
+      const note = document.createElement("button");
+      note.className = "jl-local-stamp";
+      note.type = "button";
+      note.textContent = (all ? "旅のしおり　今日の判がそろった！" : "しおりに押印　" + label(q)) +
+        (fresh.length ? "　" + fresh.join("・") : "") + " ›";
+      note.onclick = openSheet;
+      head.after(note);
+    } else pop(label(q), all, fresh, spotId, d.q.indexOf(q));
   }
   function label(q) { try { return KINDS[q.k].label(q); } catch (e) { return "お題"; } }
   function hint(q) { try { return KINDS[q.k].hint(q); } catch (e) { return ""; } }
-  function photoCheck(d, spotId) {
+  function photoCheck(d, spotId, quiet) {
     const q = d.q.find(x => x.k === "photo" && !x.done); if (!q) return;
     const st = stars(), base = d.base || {};
     const hit = Object.keys(st).find(id => (st[id] | 0) >= 2 && (st[id] | 0) > (base[id] | 0));
-    if (hit) stamp(d, q, hit === spotId ? spotId : hit);
+    if (hit) stamp(d, q, hit === spotId ? spotId : hit, quiet);
   }
-  function stepCheck(d, spotId) {
-    d.q.forEach(q => { if (!q.done && (q.k === "steps" || q.k === "areas3")) { try { if (KINDS[q.k].match(spotId, SP(spotId), null, q)) stamp(d, q, spotId); } catch (e) {} } });
+  function stepCheck(d, spotId, quiet) {
+    d.q.forEach(q => { if (!q.done && (q.k === "steps" || q.k === "areas3")) { try { if (KINDS[q.k].match(spotId, SP(spotId), null, q)) stamp(d, q, spotId, quiet); } catch (e) {} } });
   }
 
   // ── 朱印の絵（SVG）。にじみは共通のフィルタ（body に一度だけ置く）──────
@@ -593,10 +603,10 @@
       d.q.forEach(q => {
         if (q.done || q.k === "photo") return;
         let ok = false; try { ok = !!KINDS[q.k].match(spotId, s, info || {}, q); } catch (e) { ok = false; }
-        if (ok) stamp(d, q, spotId);
+        if (ok) stamp(d, q, spotId, info?.quietStamp);
       });
-      try { photoCheck(d, spotId); } catch (e) {}
-      try { stepCheck(d, spotId); } catch (e) {}
+      try { photoCheck(d, spotId, info?.quietStamp); } catch (e) {}
+      try { stepCheck(d, spotId, info?.quietStamp); } catch (e) {}
     }
   });
 })();

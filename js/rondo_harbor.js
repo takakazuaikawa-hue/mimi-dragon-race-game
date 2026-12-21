@@ -87,8 +87,16 @@
     gauge.append(gold,target,mark,time);art.append(label);
     for(let k=0;k<8;k++)music.append(el('i',''));
     music.setAttribute('role','img');
+    // 一度越えたテンポは、途中で港を離れても、次に来たときから選べる。
+    const tempo=el('div','rh-tempo');
+    tempo.setAttribute('role','group');tempo.setAttribute('aria-label','舟の速さ');
+    for(const fast of [false,true]){
+      const b=el('button','');b.type='button';
+      b.onclick=()=>{if(!started&&!pause()){begin(fast);held.focus({preventScroll:true})}};
+      tempo.append(b);
+    }
     lake.append(canvas);
-    piano.append(music,gauge,caption,held);
+    piano.append(music,tempo,gauge,caption,held);
     result.hidden=true;
     page.append(art,lake,piano,result);host.append(page);
     let r,down=false,started=false,stopped=false,raf=0,last=0,pid=null,rest=0,callUntil=0;
@@ -159,6 +167,12 @@
       music.setAttribute('aria-label','鳴らす輪は八つ');
       for(const n of music.children)n.className='';
       label.textContent=fast?'「今度は速いよ！　ついてきてね」':'「ミミちゃん！　ぼくと一緒に輪をくぐろう！」';
+      tempo.hidden=!(score?.best>=5);
+      music.hidden=!tempo.hidden;
+      if(!tempo.hidden)for(const [i,b] of [...tempo.children].entries()){
+        b.textContent=i?(score.quick?'速く　'+score.quick+' / 8':'速く'):'ふつう　'+score.best+' / 8';
+        b.setAttribute('aria-pressed',String(Boolean(i)===fast));
+      }
       piano.hidden=false;result.hidden=true;
       paint();
     }
@@ -166,7 +180,9 @@
       release();
       const best=record(score,r);
       score=best;save(best);
-      label.textContent=r.points===8?'「おばあちゃん！　最後まで歌になったよ！」':r.points?'「ここを曲がる時の音、聞こえた？」':'「次は、もうちょっと近くを走ろうよ！」';
+      label.textContent=r.points===8?'「おばあちゃん！　最後まで歌になったよ！」':
+        best.best<5&&r.points?'「五つ鳴らせたら、今度はうんと速く走ろうよ！」':
+        r.points?'「ここを曲がる時の音、聞こえた？」':'「次は、もうちょっと近くを走ろうよ！」';
       piano.hidden=true;result.hidden=false;
       const listen=el('button','rh-listen');listen.type='button';
       const play=el('span','','▶ 聴く');
@@ -187,13 +203,19 @@
         if(echo>=0)return silence();
         play.textContent='■ 停止';listen.setAttribute('aria-label','演奏を止める');beat();
       };
-      result.replaceChildren(listen,el('b','','ふたりで鳴らした輪　'+r.points+' / 8'));
+      result.replaceChildren(listen,el('b','',(r.fast?'速く　／　':'')+'ふたりで鳴らした輪　'+r.points+' / 8'));
       function action(txt,fn,cls){
         const b=el('button',cls,txt);b.type='button';b.onclick=fn;result.append(b);return b;
       }
       const retry=fast=>{silence();piano.prepend(music);begin(fast);held.focus({preventScroll:true})};
-      const again=action('もう一度　／　最高 '+best.best+'個',()=>retry(false),'ro-primary');
-      if(best.best>=5)action('もっと速く！　／　最高 '+best.quick+'個',()=>retry(true),'rh-fast');
+      // 下に置く「もう一度」は、いま鳴らした曲と同じ速さ。別の速さの記録を混ぜない。
+      const recordText=n=>n?'　最高 '+n+'個':'';
+      const same=r.fast?'速く':'ふつう';
+      const again=action('もう一度（'+same+'）'+recordText(r.fast?best.quick:best.best),()=>retry(r.fast),'ro-primary'+(r.fast?' rh-fast':''));
+      if(best.best>=5){
+        const other=r.fast?'ふつうに戻す'+recordText(best.best):'もっと速く！'+recordText(best.quick);
+        action(other,()=>retry(!r.fast),r.fast?'rh-normal':'rh-fast');
+      }
       const until=performance.now()+450;
       const walk=action('港の散歩に戻る',()=>{if(performance.now()>=until)back()},'ro-sub');
       // 押し続けていた場所を「戻る」にしない。
@@ -216,7 +238,7 @@
       if(pause()||r.done||down)return;
       down=true;held.classList.add('rh-down');
       if(!started||stopped){
-        if(!started)sound('rondoWake');
+        if(!started){sound('rondoWake');tempo.hidden=true;music.hidden=false}
         started=true;stopped=false;last=0;raf=requestAnimationFrame(tick);
       }
     }

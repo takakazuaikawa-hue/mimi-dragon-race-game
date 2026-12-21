@@ -1,10 +1,10 @@
 // =========================================================================
-// island_play_diary.js — 島あそび「ミミの旅の日記」（表示専用・記録だけ。コイン/レースの数値に一切触れない）
+// island_play_diary.js — 島あそび「ミミの旅の日記」（コイン/レースの数値に一切触れない）
 // =========================================================================
 //   着くたびに、その日の記録へ「場所・時刻・時間帯・一緒にいた人」を足す（直近30日）。
 //   日記帳を開くと、日ごとのページを新しい順に：天気・道のり（写真の列）・ミミの日記の文・島全図の足あと。
 //   文は日付から決まる（同じ日なら同じ文）。保存＝IslandPlay.data("diary") = { days: { "20261206": {w, v:[[id,"HH:MM",k,comp,flag],...]} } }
-//     flag：1＝その場所は初めて／2＝見頃の時間だった
+//     flag：1＝その場所は初めて／2＝見頃の時間だった。各日、写真の目印 pin と一言 memo を任意で記録。
 // =========================================================================
 (function () {
   "use strict";
@@ -74,7 +74,21 @@
 .ipdiary-cover small { font-size: 12px; letter-spacing: .3em; opacity: .8; }
 .ipdiary-cover i { width: 64px; height: 64px; border-radius: 50%; border: 2px solid rgba(243,217,160,.7); display: grid; place-items: center; font-style: normal; font-size: 30px; color: #f3d9a0; box-shadow: inset 0 0 0 4px rgba(90,46,32,.6), inset 0 0 0 5px rgba(243,217,160,.35); }
 /* ポラロイド */
-.ipdiary-pols { display: flex; gap: 10px; overflow-x: auto; padding: 14px 4px 10px; scrollbar-width: thin; }
+.ipdiary-pols { position:relative; display: flex; gap: 10px; overflow-x: auto; padding: 14px 4px 10px; scrollbar-width: thin; }
+.ipdiary-page button.ipdiary-pol { display:block; color:#34291f; text-align:center; border:1px solid #d2cabb; border-radius:1px; }
+.ipdiary-page button.ipdiary-pol[aria-pressed=true] {outline:3px solid #b75a33;outline-offset:-3px}
+.ipdiary-page button.ipdiary-pol.chosen i::after {content:"★";position:absolute;right:3px;bottom:2px;color:#ffdf85;text-shadow:0 1px 4px #26170a}
+.ipdiary-saved {display:block;min-height:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#884522;font-size:16px;font-family:"Yu Mincho",serif;line-height:1.65}
+.ipdiary-saved:not(:empty) {margin:8px 0}
+.ipdiary-page .ipdiary-words {display:flex;flex-wrap:wrap;gap:6px;margin:0 auto 12px;align-items:center}
+.ipdiary-page .ipdiary-words textarea {border:1px solid #c3ad8b;width:100%;padding:6px 9px;box-sizing:border-box;resize:vertical;background:#fffdf8;border-radius:8px;color:#543216;font-size:16px;min-height:60px}
+.ipdiary-page .ipdiary-words small{font-size:12px;color:#6a5843}
+.ipdiary-page .ipdiary-words button,.ipdiary-page .ipdiary-pen,.ipdiary-page .ipdiary-where {border:1px solid #9f7957;background:#fff9ed;color:#784b25;box-shadow:none;border-radius:10px;font-size:13px;min-height:42px;line-height:1.4;padding:8px 11px;white-space:normal}
+.ipdiary-page .ipdiary-pen[hidden],.ipdiary-page .ipdiary-saved[hidden] {display:none}
+.ipdiary-page .ipdiary-pen {color:#774419;text-align:left;display:block;width:100%;margin:8px auto}
+.ipdiary-page .ipdiary-where {display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;margin:6px 0;font-weight:700}
+.ipdiary-page .ipdiary-where small {display:block;color:#736451;font-size:12px}
+.ipdiary-map .ipdiary-pin {position:absolute;display:block;transform:translate(-50%,-50%);width:24px;height:24px;box-sizing:border-box;box-shadow:0 0 0 2px #522818,0 1px 9px #0009;background:#ecad352b;border:3px solid #ffed85;border-radius:100%;pointer-events:none;z-index:2}
 .ipdiary-pol { position: relative; flex: none; width: 92px; padding: 5px 5px 4px; background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.22); transform: rotate(var(--rot)); animation: ipdiary-paste .55s cubic-bezier(.3,1.3,.5,1) both; animation-delay: var(--dl); }
 .ipdiary-pol::before { content: ""; position: absolute; left: 50%; top: -8px; width: 40px; height: 14px; margin-left: -20px; background: rgba(230,200,140,.6); transform: rotate(calc(var(--rot) * -1.5)); box-shadow: 0 1px 1px rgba(0,0,0,.08); }
 .ipdiary-pol i { display: block; width: 100%; aspect-ratio: 1; background: #d9cfba center/cover no-repeat; position: relative; }
@@ -165,31 +179,17 @@
 
   // ── ミミの日記の文（文の型。{…}は差し込み）──
   const T = {
-    wx: {
-      "快晴": ["今日の崑崙島は、雲ひとつない快晴でした！", "空がまっ青で、山の峰までくっきり見えた日でした！"],
-      "晴れときどき霧": ["晴れたり霧が流れてきたり、空がいそがしい一日でした。", "ときどき霧が通りすぎて、そのたびに景色が消えたり出てきたりしました！"],
-      "霧ふかし": ["朝から霧がふかくて、島がまるごと白い布にくるまれているみたいでした。", "霧がこくて、少し先も見えない日でした。でも、それがなんだかわくわくしました！"],
-      "通り雨のち晴れ": ["通り雨がざっと降って、そのあとすっきり晴れました！", "雨あがりの石畳が、きらきら光っていました。"],
-      "薄曇り": ["空はうすく曇っていて、光がやわらかい日でした。", "雲がうすくかかって、まぶしくない、歩きやすい日でした。"],
-      "夕焼け雲": ["空に夕焼け色の雲がたなびいていました。", "雲が茜色にそまって、島じゅうが少し赤く見えました！"],
-      "海風つよし": ["海からの風が強くて、髪がずっとぱたぱたしていました！", "風がびゅうびゅう吹いて、帽子を押さえながら歩きました。"]
-    },
-    wxAny: ["今日の天気は「{w}」でした。", "空は{w}。この島の空は、毎日ちがう顔をしています！"],
     first: ["{t}、最初に向かったのは{first}でした。", "{k}のうちに、まず{first}へ行きました！", "はじめの一歩は{first}から。{t}のことでした。", "{first}から、今日の旅がはじまりました。"],
     one: ["今日は{first}で、ゆっくり過ごしました。", "今日は{first}だけ。でも、それで十分な一日でした！"],
-    two: ["{first}のあとは、{last}にも寄りました。", "それから{last}へ。二か所だけでも、足あとはちゃんと残りました！"],
+    two: ["{last}にも寄ってみました。", "それから{last}へ。二か所だけでも、足あとはちゃんと残りました！"],
     many: ["ぜんぶで{n}か所も歩きました。足が少しじんじんします！", "{first}から{last}まで、{n}か所をめぐりました。", "地図に足あとが{n}つも増えました！"],
-    far: ["いちばん遠くまで行ったのは{far}です。ふり返ったら、{first}がずっと小さく見えました！", "{far}まで足をのばしました。こんなに遠くまで来られるなんて……！", "{far}は、今日の地図のいちばん端っこでした。"],
-    farOkuchi: ["{far}を、遠くから眺めました。霧の向こうには、何があるんでしょう……？", "いちばん遠くに見えたのは{far}でした。近づいてはいけない気がして、そっと見ているだけにしました。"],
+    far: ["いちばん遠くまで行ったのは{far}です。", "{far}まで足をのばしました。", "{far}は、今日の地図のいちばん端っこでした。"],
     new1: ["{new}には、今日はじめて行きました！　知らない景色がまたひとつ増えました。", "はじめての{new}。入口の前で、ちょっとどきどきしました。", "{new}は初めてでした。ここ、ずっと覚えていたいです！"],
     newN: ["はじめて行った場所が{m}つもありました。なかでも{new}が忘れられません！", "{new}など、初めての場所を{m}か所もめぐりました！"],
     comp: ["今日は{who}といっしょに歩きました。", "{who}が道を教えてくれたので、迷わずに済みました！", "{at}では、{who}がとなりにいてくれました。"],
     compPoro: ["ポロが、とことこついてきてくれました！", "{at}では、ポロがずっと鼻をひくひくさせていました。"],
     comp2: ["{who}や{who2}と、かわるがわる歩きました。", "{who}と、それから{who2}とも歩きました。にぎやかな一日でした！"],
     solo: ["今日はひとりで歩きました。自分の足音がよく聞こえました。", "だれにも頼らずに歩けた日でした。ちょっとだけ胸を張っています！"],
-    season: ["{season}は、ちょうど見頃の時間でした！", "{season}に着いたら、いちばんきれいな時間でした。運がよかったです！", "{season}は、{sk}の光がぴったりでした。"],
-    endNight: ["{last}を出るころには、もう灯りがともっていました。", "おやすみなさい、崑崙島。また明日！"],
-    end: ["明日はどこへ行けるでしょう？　楽しみです！", "今日見たもの、ぜんぶ覚えておきたいです。", "また明日も、この島を歩きたいです！"]
   };
 
   function compose(dayKey, v) {
@@ -197,38 +197,27 @@
     const ids = v.map(e => e[0]);
     const uniq = ids.filter((id, i) => ids.indexOf(id) === i);
     const firstE = v[0], lastE = v[v.length - 1];
-    const vars = { w: "", first: spotName(firstE[0]), last: spotName(lastE[0]), t: firstE[1], k: firstE[2] || "朝", n: uniq.length };
-    const out = [];
-    // 1. 天気
-    const day = store().days[dayKey] || {};
-    vars.w = day.w || "";
-    if (vars.w) {
-      const sp = T.wx[vars.w];
-      out.push(fill(sp && (hash(seed + "wxs") % 4) ? pick(sp, seed + "wx") : pick(T.wxAny, seed + "wxa"), vars));
-    }
-    // 2. 最初の場所
-    out.push(fill(pick(T.first, seed + "first"), vars));
-    // 3. 道のり
-    const route = uniq.length === 1 ? fill(pick(T.one, seed + "one"), vars)
-      : uniq.length === 2 ? fill(pick(T.two, seed + "two"), vars)
-      : fill(pick(T.many, seed + "many"), vars);
-    out.push(route);
-    // 4. いちばん遠く
-    let far = null, fd = 0;
-    uniq.forEach(id => { const dd = dist(firstE[0], id); if (dd > fd) { fd = dd; far = id; } });
-    if (far && ((uniq.length >= 3 && fd >= 9) || fd >= 20)) {
-      const ok = (KONRON_SPOTS[far] || {}).cat === "okuchi";
-      out.push(fill(pick(ok ? T.farOkuchi : T.far, seed + "far"), Object.assign({}, vars, { far: spotName(far) })));
-    } else far = null;
-    // 5. 初めての場所
-    const news = uniq.filter(id => v.some(e => e[0] === id && (e[4] & 1)));
-    if (news.length) {
-      const nid = news.find(id => id !== far) || news[0];
-      out.push(fill(pick(news.length === 1 ? T.new1 : T.newN, seed + "new"), Object.assign({}, vars, { new: spotName(nid), m: news.length })));
+    const vars = { first:spotName(firstE[0]), last:spotName(lastE[0]), t:firstE[1], k:firstE[2]||"朝", n:uniq.length };
+    const out=[];
+    // 天気は欄外に。歩いた時刻と矛盾する光景や、一度通っただけの場所を重ねない。
+    if(uniq.length===1)out.push(fill(pick(T.one,seed+"one"),vars));
+    else {
+      out.push(fill(pick(T.first,seed+"first"),vars));
+      const news=uniq.filter(id=>id!==firstE[0] && v.some(e=>e[0]===id&&(e[4]&1)));
+      const far=uniq.reduce((far,id)=>dist(firstE[0],id)>dist(firstE[0],far)?id:far,firstE[0]);
+      if (news.length) {
+        const n=news.length+Number(!!(firstE[4]&1));
+        const nid=pick(news,seed+"place");
+        out.push(fill(pick(n===1 ? T.new1:T.newN,seed+"new"),{new:spotName(nid),m:n}));
+      } else if (dist(firstE[0],far)>12) {
+        out.push(fill(pick(T.far,seed+"far"),{far:spotName(far)}));
+      } else if(firstE[0]!==lastE[0]) {
+        out.push(fill(pick(uniq.length===2 ? T.two:T.many,seed+"route"),vars));
+      }
     }
     // 6. 誰と
-    const cnt = {}; let solo = 0;
-    v.forEach(e => { if (e[3]) cnt[e[3]] = (cnt[e[3]] || 0) + 1; else solo++; });
+    const cnt = {};
+    v.forEach(e => { if (e[3]) cnt[e[3]] = (cnt[e[3]] || 0) + 1; });
     const comps = Object.keys(cnt).filter(k => who(k)).sort((a, b) => cnt[b] - cnt[a]);
     if (comps.length >= 2) out.push(fill(pick(T.comp2, seed + "c2"), { who: who(comps[0]), who2: who(comps[1]) }));
     else if (comps.length === 1) {
@@ -236,17 +225,6 @@
       const cv = { who: who(comps[0]), at: spotName(atE[0]) };
       out.push(fill(pick(comps[0] === "poro" ? T.compPoro : T.comp, seed + "c1"), cv));
     } else out.push(pick(T.solo, seed + "solo"));
-    // 7. 見頃
-    const se = v.find(e => (e[4] & 2) && e[0] !== far);
-    if (se) out.push(fill(pick(T.season, seed + "season"), { season: spotName(se[0]), sk: se[2] || "昼" }));
-    // 8. 締め
-    const nightish = ["宵", "夜", "未明"].indexOf(lastE[2]) >= 0;
-    out.push(fill(pick(nightish && (hash(seed + "en") % 2) ? T.endNight : T.end, seed + "end"), vars));
-    // 4〜7文に整える（多ければ道のり→見頃の順で省く）
-    while (out.length > 7) {
-      const i = out.indexOf(route);
-      if (i >= 0 && uniq.length > 1) out.splice(i, 1); else out.splice(out.length - 2, 1);
-    }
     return out;
   }
 
@@ -258,12 +236,11 @@
   const RM = () => { try { return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } };
   let uid = 0, BASE = 0;   // BASE＝表紙が開くのを待つ秒数（最初のページだけ）
   function routeHtml(v) {
-    const max = 12, parts = [];
-    v.slice(0, max).forEach((e, i) => {
+    const parts = [];
+    v.forEach((e, i) => {
       const rot = ((hash(e[0] + i) % 9) - 4) * 1.1;
-      parts.push(`<div class="ipdiary-pol" style="--rot:${rot.toFixed(1)}deg;--dl:${(BASE + 0.15 + i * 0.13).toFixed(2)}s"><i style="background-image:url('${esc(spotImg(e[0]))}')">${(e[4] & 1) ? "<em>初</em>" : ""}</i><b>${esc(spotName(e[0]))}</b><small>${esc(e[1])}</small></div>`);
+      parts.push(`<button type="button" class="ipdiary-pol" data-index="${i}" style="--rot:${rot.toFixed(1)}deg;--dl:${(BASE + 0.15 + Math.min(i,3) * 0.13).toFixed(2)}s"><i style="background-image:url('${esc(spotImg(e[0]))}')">${(e[4] & 1) ? "<em>初</em>" : ""}</i><b>${esc(spotName(e[0]))}</b><small>${esc(e[1])}</small></button>`);
     });
-    if (v.length > max) parts.push(`<span class="ipdiary-more" style="margin-top:0">…ほか${v.length - max}か所</span>`);
     return `<div class="ipdiary-pols">${parts.join("")}</div>`;
   }
   function mapHtml(v) {
@@ -303,7 +280,7 @@
     const head = `<div class="ipdiary-head">${dateHtml(k, isToday)}${w ? `<span class="ipdiary-wx">${(typeof kmWxGi === "function" && kmWxGi(w)) || WEATHER_IC[w] || ""} ${esc(w)}</span>` : ""}</div>`;
     let text = "";
     try { text = compose(k, v).map(esc).join(""); } catch (e) { text = ""; }
-    return `<section class="ipdiary-page${isToday ? " ipdiary-today" : ""}">${head}${routeHtml(v)}${mapHtml(v)}`
+    return `<section class="ipdiary-page${isToday ? " ipdiary-today" : ""}">${head}${routeHtml(v)}<button type="button" class="ipdiary-where"></button>${mapHtml(v)}<span class="ipdiary-saved"></span><button type="button" class="ipdiary-pen"></button>`
       + `<p class="ipdiary-text" style="margin-top:12px">${text}<span class="ipdiary-sign">— ミミ</span></p></section>`;
   }
   function blankHtml(k, isToday) {
@@ -311,7 +288,7 @@
       + `<div class="ipdiary-blank"><p>まだ白いページ。</p><small>${isToday ? "島のどこかへ出かけると、ここに今日の道のりが書かれます" : "この日は、島を歩きませんでした"}</small></div></section>`;
   }
 
-  function openDiary() {
+  function openDiary(startKey) {
     const sh = IslandPlay.sheet((typeof kmPlayTitle === "function") ? kmPlayTitle(ID, "旅の日記") : "旅の日記");
     let keys = [], today = 0, d = null;
     try {
@@ -319,15 +296,15 @@
       if (today) prune(d, today);
       keys = [String(today)].concat(Object.keys(d.days).filter(k => String(k) !== String(today)).sort((a, b) => b - a));
     } catch (e) { keys = [String(IslandPlay.dayKey())]; }
-    let idx = 0, busy = false;
+    let idx = Math.max(0,keys.indexOf(String(startKey))), busy = false;
     const pageOf = i => {
       const k = keys[i], isToday = String(k) === String(today);
       try { return pageHtml(k, (d && d.days[k]) || {}, isToday); } catch (e) { return blankHtml(k, isToday); }
     };
     const gapNote = i => { if (i <= 0) return ""; const g = dayDiff(keys[i - 1], keys[i]) - 1; return g > 0 ? `<div class="ipdiary-gap">この前に 白いページ ${g}日</div>` : ""; };
-    sh.body.innerHTML = `<div class="ipdiary-book"><div class="ipdiary-lead">歩いた島が、一日一ページになります</div>
+    sh.body.innerHTML = `<div class="ipdiary-book"><div class="ipdiary-lead">写真を選ぶと、地図でその場所が光ります</div>
       <div class="ipdiary-nav"><button data-dir="-1">◀ 新しい日</button><span></span><button data-dir="1">前の日 ▶</button></div>
-      <div class="ipdiary-stage">${(BASE = RM() ? 0 : 1.2, "")}${pageOf(0)}${(BASE = 0, "")}${RM() ? "" : `<div class="ipdiary-cover"><i>${G("mountain")}</i><b>ミミの旅の日記</b><small>KONRON ISLAND</small></div>`}</div>
+      <div class="ipdiary-stage">${(BASE = RM() ? 0 : 1.2, "")}${pageOf(idx)}${(BASE = 0, "")}${RM() ? "" : `<div class="ipdiary-cover"><i>${G("mountain")}</i><b>ミミの旅の日記</b><small>KONRON ISLAND</small></div>`}</div>
       <div class="ipdiary-gapbox"></div></div>`;
     const stage = sh.body.querySelector(".ipdiary-stage"), lab = sh.body.querySelector(".ipdiary-nav span");
     const prevB = sh.body.querySelector('[data-dir="-1"]'), nextB = sh.body.querySelector('[data-dir="1"]');
@@ -338,12 +315,97 @@
       gapBox.innerHTML = gapNote(idx + 1);
       if (keys.length <= 1) gapBox.innerHTML = `<div class="ipdiary-gap">直近30日ぶんを残します</div>`;
     };
+    const owner=state.player;
+    // 同じ場所への別の時刻の訪問も写真ごとにたどれる。文章は端末の旅の日記にだけ残す。
+    const bind = (page,key)=>{
+      const day=d?.days?.[key];
+      const v=(day?.v||[]).filter(e=>Array.isArray(e)&&spotOk(e[0]));
+      if(!page || !v.length)return;
+      const cards=Array.from(page.querySelectorAll(".ipdiary-pol"));
+      const saved=page.querySelector(".ipdiary-saved"), write=page.querySelector(".ipdiary-pen");
+      const here=page.querySelector(".ipdiary-where"),map=page.querySelector(".ipdiary-map");
+      const active=v.findIndex(e=>e[0]===day.pin?.id&&e[1]===day.pin?.time);
+      let selected=active<0?v.length-1:active;
+      const select=i=>{
+        const e=v[i]; if(!e || busy || page.querySelector("form"))return;
+        selected=i;
+        cards.forEach((b,j)=>{
+          b.setAttribute("aria-pressed",String(i===j));
+          b.classList.toggle("chosen",v[j][0]===day.pin?.id&&v[j][1]===day.pin?.time);
+        });
+        const pt=pos(e[0]);
+        map?.querySelector(".ipdiary-pin")?.remove();
+        if(pt && map){
+          const pin=document.createElement("i");pin.className="ipdiary-pin";
+          pin.style.left=pt.x+"%";pin.style.top=pt.y+"%";map.append(pin);
+        }
+        const whoAt=who(e[3]);
+        here.innerHTML='<span>'+esc(spotName(e[0]))+'<small>'+esc(e[1])+(whoAt?"　"+esc(whoAt)+"と":"")+'</small></span><span>もう一度行く ›</span>';
+        const memo=typeof day.memo==="string"?day.memo:"";
+        saved.textContent=memo;
+        write.textContent=day.pin ? "★ "+spotName(day.pin.id)+"　写真と一言を変える" : "☆ この日の一枚を選んで、一言残す";
+      };
+      const reveal=()=>{
+        const rail=page.querySelector(".ipdiary-pols");
+        const item=cards[selected];
+        if(!rail || !item)return;
+        rail.scrollLeft=item.offsetLeft-(rail.clientWidth-item.offsetWidth)/2;
+      };
+      cards.forEach((b,i)=>b.onclick=()=>{select(i);reveal();});
+      here.onclick=()=>{
+        if(busy || state.player!==owner || page.querySelector("form"))return;
+        const id=v[selected][0];
+        if(!spotOk(id) || !_kmSpotOpen(KONRON_SPOTS[id]))return;
+        if(!kmGotoSpot(id))return;
+        sh.close();
+        const head=document.querySelector("#km-panel .km-card-head");
+        if(head){
+          const back=document.createElement("button");back.type="button";back.className="jl-side-talk";
+          back.textContent="‹ 旅の日記に戻る";
+          back.onclick=()=>openDiary(key);
+          head.after(back);
+        }
+      };
+      write.onclick=()=>{
+        if(busy || page.querySelector("form"))return;
+        const e=v[selected],form=document.createElement("form");
+        form.className="ipdiary-words";
+        form.innerHTML='<b>★ '+esc(spotName(e[0]))+'</b><small>旅の日記にだけ残ります</small><textarea rows="2" maxlength="80" aria-label="旅の日記に一言" placeholder="いちばん覚えていたいことは？"></textarea><button type="submit">このページに残す</button><button type="button">やめる</button>';
+        const input=form.querySelector("textarea");
+        input.value=day.memo || "";
+        const leave=()=>{
+          form.remove();write.hidden=false;saved.hidden=false;
+          [...cards,here].forEach(b=>b.disabled=false);
+          select(selected);paintNav();write.focus({preventScroll:true});
+        };
+        form.querySelector('button[type="button"]').onclick=leave;
+        form.onsubmit=evt=>{
+          evt.preventDefault();
+          if(state.player!==owner || !sh.el.isConnected)return;
+          const before=day.pin,old=day.memo;
+          day.memo=input.value.trim().slice(0,80);
+          day.pin={id:e[0],time:e[1]};
+          if(!saveGame()){
+            day.memo=old;day.pin=before;
+            form.querySelector("small").textContent="保存できません。空き容量を確認してください。";
+            return;
+          }
+          leave();
+        };
+        [...cards,here,prevB,nextB].forEach(b=>b.disabled=true);
+        write.hidden=true;saved.hidden=true;write.after(form);input.focus({preventScroll:true});
+        form.scrollIntoView({block:"nearest"});
+      };
+      select(selected);requestAnimationFrame(reveal);
+    };
+    bind(stage.querySelector(".ipdiary-page"),keys[idx]);
     const turn = dir => {
+      if (stage.querySelector("form")) return;
       const ni = idx + dir; if (busy || ni < 0 || ni >= keys.length) return;
       const old = stage.querySelector(".ipdiary-page");
       const tmp = document.createElement("div"); tmp.innerHTML = pageOf(ni);
       const nw = tmp.firstElementChild; if (!nw) return;
-      idx = ni; paintNav();
+      idx = ni; paintNav();bind(nw,keys[idx]);
       if (RM() || !old) { if (old) old.remove(); stage.appendChild(nw); return; }
       busy = true;
       old.classList.add("is-old");
@@ -355,7 +417,7 @@
     prevB.onclick = () => turn(-1);
     nextB.onclick = () => turn(1);
     let sx = null;
-    stage.addEventListener("touchstart", ev => { sx = ev.touches[0].clientX; }, { passive: true });
+    stage.addEventListener("touchstart", ev => { sx = ev.target.closest(".ipdiary-pols,form,button") ? null : ev.touches[0].clientX; }, { passive: true });
     stage.addEventListener("touchend", ev => { if (sx == null) return; const dx = ev.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) turn(dx < 0 ? 1 : -1); }, { passive: true });
     const cv = stage.querySelector(".ipdiary-cover"); if (cv) setTimeout(() => cv.remove(), 1700);
     paintNav();

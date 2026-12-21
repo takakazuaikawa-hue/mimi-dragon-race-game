@@ -9,26 +9,51 @@
 // 正本：docs/KIKO_READER_IA_REDESIGN.md §4。
 // =========================================================================
 
-// ── 初回VN（サケの勧めで執筆開始＝タイトル回収）。ホームの売上ポップと紀行画面の両方から
-//    入れるので共通化。1回きり（kikoStarted）・サケは第1話から登場済み＝門番OK。
-function playKikoIntro(done) {
-  try {
-    if (typeof getStoryFlag === "function" && getStoryFlag("kikoStarted")) { if (done) done(); return; }
-    if (!(window.Dialogue && Dialogue.play)) { if (done) done(); return; }
-    if (typeof setStoryFlag === "function") setStoryFlag("kikoStarted", true);
-    // 号外を出した後の復帰では、すでに筆を執っている。初回の勧誘をさかのぼって流さない。
-    if (typeof state !== "undefined" && state.player?.shingan?.festival?.active?.issue) {
-      if (done) done();
-      return;
-    }
-    Dialogue.play([
-      ["sake_udada", "……おい、ミミ。あんた、飯の味も竜の顔も、一度見たら忘れないだろう。それ、書き留めてみな。旅の見聞録ってやつだ。島の外の連中が、金を払ってでも読みたがる。"],
-      ["mimi", "私が、本を……！　た、確かに食べたものは全部言えます。おとといの塩パスタ、麺は太めでした！", "happy"],
-      ["sake_udada", "名付けて『ドラゴンレース紀行』だ！"],
-      ["mimi", "なるほど、昨今では珍しい、早めのタイトル回収ですね！", "happy"],
-      { s: "narrator", t: "こうしてミミは、レースの合間に筆を執ることになった。島でのあらゆる見聞が『紀行』のネタになり、毎日すこしずつ、売上が届く。" }
-    ]).then(() => { if (done) done(); });
-  } catch (e) { if (done) done(); }
+// 初回の入金に、その人の初戦の写真とサケの一言を添える。ホームで会話を割り込ませない。
+function kikoFirstIssue(p) {
+  if (!p?.completedRaces || p.shingan?.festival?.active?.issue ||
+      typeof getStoryFlag !== "function" || getStoryFlag("kikoStarted")) return "";
+  const run = window.FirstFlight?.forArticle(p);
+  const met = typeof chapterRead === "function" && chapterRead("1");
+  const image = run ? '<img alt="" src="images/dragons/' + run.id + '.png">' : "";
+  const headline = run ? (run.met ? "朝の窓から追った" : run.spoken ? "サケに話した" : "初めて選んだ") + run.name : "はじめてのレース";
+  const text = met
+    ? "「着順なら掲示板に出てる。ミミ、お前がどこで立ち上がったか、そっちを書け」"
+    : "「次のレースまでに忘れちゃわないように。わたしが見たこと、ぜんぶ書いてみますっ！」";
+  return '<section class="ff-issue"><header><span>島から配信　／　文・ミミ</span><b>ミミのドラゴンレース紀行</b></header>' +
+    '<div class="ff-issue-photo">' + image + '<b>' + headline + (run ? '<small>' + run.trace + '</small>' : '') + '</b></div>' +
+    '<p><strong>' + (met ? "サケ" : "ミミ") + '</strong>' + text + '</p></section>';
+}
+
+// 第１回は実際に見た走りで書く。初戦の券と窓辺で選んだ竜が違っても、どちらも覚えておく。
+function kikoFirstParagraphs(ep, p) {
+  const run = window.FirstFlight?.forArticle(p);
+  const paras = ep.paras.slice();
+  if (typeof getStoryFlag !== "function" || !getStoryFlag("_event_fired_debt_intro")) {
+    paras[0] = "はじめまして。ミミです。うさぎです。レースを見ているときに耳が立つので、後ろの席の方、先に謝っておきます。";
+  }
+  if (typeof chapterRead !== "function" || !chapterRead("1")) {
+    paras[1] = "島に着いて最初に覚えたのは、レース場への道でした。迷ったら空を見上げるといいです。竜が、同じ方へ飛んでいくので。";
+  }
+  if (!run) return paras;
+  const d = run.name;
+  const chaser = run.met ? "朝、窓から見た竜が出走表にいました。" : run.spoken ? "いちばん気になったのはどの竜かって聞かれて、わたしが指さしたのは、" : "八頭の中で、最初に名前を覚えたのは、";
+  const chase = run.mid > run.rank ? "途中まで" + run.mid + "番手。そこから" + (run.mid - run.rank) + "頭も抜いて、" :
+    run.mid < run.rank ? "途中まで" + run.mid + "番手。ゴールしたときは" : "ゴールしたときは";
+  paras[2] = chaser + d + "です。" + chase + run.rank + "着でした。" +
+    (run.betOn ? "わたし、ゴールしたあとも、まだ名前を叫んでたそうです。……耳まで真っ赤です。" :
+      "わたし、ずっと「" + d + "、行けーっ！」って。……券を確かめたら、別の子を買ってました。");
+  paras[3] = "帰り道、屋台ののれんに『負け飯』と書いてありました。" + (run.hit
+    ? "当たり券を見せたら、一人前。隣のお客さんが外れ券を出したら、麺がもうひと玉。……負けました。"
+    : "わたしの外れ券を見たおじさんが、何も聞かずに麺をひと玉、足してくれました。あれっ。涙が出る。");
+  paras[4] = "隣の人が「次はどの子？」って。わたし、口いっぱいに麺をほおばったまま、出走表に丸をつけました。今度は、指で。" + d + "のところに。……次も出ますよね？";
+  if (run.unnamed) {
+    paras[2] = (run.spoken ? "師匠に、どの竜が気になったか聞かれました。" : "") +
+      "わたしが指をさしたのは、ちっちゃい紫の子です。" + chase + run.rank + "着でした。" +
+      "「行けーっ！」のあと、名前を呼びたくて、出走表を裏まで見ました。『" + d + "』。……それ、見たらわかりますっ。";
+    paras[4] = "麺を食べおわっても、隣のお客さんと出走表をのぞきこんでました。どなたか、あの子の名前をご存じですか？";
+  }
+  return paras;
 }
 
 // ★見た目だけの追加CSS（2026-12-06・絵文字→線のアイコン）。style.css は別作業と並行のため、ここで一度だけ差し込む。
@@ -109,7 +134,7 @@ function _kikoCats() {
       KONRON_GUIDE.forEach(c => c.entries.forEach(e => { t++; if (_kmSpotOpen(e)) o++; }));
       g = `${o}/${t}`;
     }
-    push("島さんぽ", "map", open ? (g || "→") : gi("lock"), () => renderKonronGuide(), !open, "はじめて勝つと開く", "読める案内");
+    push("島さんぽ", "map", open ? (g || "→") : gi("lock"), () => renderKonronGuide(), !open, "単勝で一着を当てると開く", "読める案内");
   } catch (e) {}
   // #フォト日記
   try {
@@ -125,7 +150,7 @@ function _kikoCats() {
       });
       g = `${o}/${t}`;
     }
-    push("フォト日記", "camera", open ? (g || "→") : gi("lock"), () => renderKonronGallery(), !open, "はじめて勝つと開く", "見られる写真");
+    push("フォト日記", "camera", open ? (g || "→") : gi("lock"), () => renderKonronGallery(), !open, "単勝で一着を当てると開く", "見られる写真");
   } catch (e) {}
   // #ひとびと（物語の小イベント＝物語ページ下部）
   try { const s = storyEventsStats(); push("ひとびと", "users", `${s.got}/${s.total}`, () => renderStory(), false, "", "出会った話"); } catch (e) {}
@@ -273,7 +298,7 @@ function _kikoMasthead(fol, earned, rd) {
     `<div class="kk-mast-shade"></div>` +
     `<div class="kk-mast-in">` +
       `<div class="kk-mast-k">KONRON ISLAND JOURNAL</div>` +
-      `<h1 class="kk-mast-t">ドラゴンレース紀行</h1>` +
+      `<h1 class="kk-mast-t"><span>ミミの</span>ドラゴンレース紀行</h1>` +
       `<div class="kk-mast-by"><span class="kk-av" style="${_av}"></span><span>文・写真　ミミ・パホパホ</span><span class="kk-live">連載中</span></div>` +
       `<div class="kk-mast-st"><span>読者 <b>${fol.toLocaleString("ja-JP")}</b> 人</span><i></i><span>累計売上 <b>${fmtCoins(earned)}</b></span></div>` +
       (rd ? `<div class="kk-mast-delta">前回から <b>+${rd.diff.toLocaleString("ja-JP")}</b> 人${rd.why ? `（${rd.why}）` : ""}</div>` : "") +
@@ -310,6 +335,62 @@ function _kikoWriteAndOpen(id) {
   return true;
 }
 
+// 連載の下見も取材当日も、この場で表紙を選べる。選ばない場合は従来どおり。
+function kikoMountFrames(node,n) {
+  if(!n || n.ep.direct || !KONRON_SPOTS[n.ep.spot]?.photo || typeof pgOpen!=="function")return;
+  const {id,spot}=n.ep, place=KONRON_SPOTS[spot];
+  const block=el("div","ks-frame");
+  node.after(block);
+  const label=(frame)=>frame.ja+"　"+"★".repeat(frame.stars);
+  const photo=(frame)=>{
+    const crop=el("span","ks-frame-img"), img=el("img");
+    img.src=place.photo;
+    img.alt="";
+    img.style.transform=frame.crop;
+    crop.append(img);
+    return crop;
+  };
+  function render() {
+    const same=(a,b)=>a&&b&&a.key===b.key&&a.stars===b.stars;
+    const current=kikoSerialCover(id);
+    const last=_kmFraming(spot,"photo",true);
+    const best=_kmFraming(spot,"photo");
+    block.replaceChildren();
+    function change(f) {
+      if(!kikoSetSerialCover(id,f)){
+        _kmToast("表紙を保存できませんでした。空き容量をご確認ください。");
+        return;
+      }
+      render();
+      window.Sfx?.play(f?"unlock":"click");
+      block.querySelector("button")?.focus({preventScroll:true});
+    }
+    if(current){
+      const active=el("button","ks-frame-pick is-selected");
+      active.append(photo(current),el("span",null,"✓ 第"+n.no+"回の表紙<small>"+label(current)+"　拡大 ›</small>"));
+      active.onclick=()=>_kmOpenPhoto(spot,"photo",false,current);
+      block.append(active);
+    }
+    for(const frame of [last,...(same(best,last)?[]:[best])]) {
+      if(!frame||same(frame,current))continue;
+      const pick=el("button","ks-frame-pick");
+      const from=(frame===last?"撮った一枚":"ベスト写真");
+      pick.append(photo(frame),el("span",null,from+"を表紙にする<small>"+label(frame)+"</small>"));
+      pick.onclick=()=>change(frame);
+      block.append(pick);
+    }
+    const shoot=el("button","ks-frame-shoot",gi("camera")+(last?" 別の構図で撮る":" 第"+n.no+"回の表紙を撮る"));
+    shoot.onclick=()=>_kmStartShoot(spot,{serial:id});
+    block.append(shoot);
+    if(current){
+      const remove=el("button","ks-frame-remove","表紙から外す");
+      remove.onclick=()=>change(null);
+      block.append(remove);
+    }
+  }
+  render();
+}
+
 function _kikoSerialSection(app) {
   if (typeof KIKO_SERIAL === "undefined" || typeof kikoSerialNext !== "function") return;
   const total = KIKO_SERIAL.length, done = kikoSerialDoneCount(), nx = kikoSerialNext();
@@ -332,9 +413,9 @@ function _kikoSerialSection(app) {
         `<span class="ks-next-no">第${nx.no}回</span>` +
         (nx.ready ? `<span class="ks-next-flag">${nx.ep.direct ? "書ける" : "取材に行ける"}</span>` : "") + `</div>` +
       `<div class="ks-next-b">` +
-        `<div class="ks-next-k">${nx.ready ? "次の取材先" : "次の取材先（準備中）"}</div>` +
+        `<div class="ks-next-k">${nx.ep.direct && nx.ready ? "今回の舞台" : nx.ready ? "次の取材先" : "次の取材先（準備中）"}</div>` +
         `<div class="ks-next-pl">${sp.name}${sp.area !== sp.name ? `<small>${sp.area}</small>` : ""}</div>` +
-        `<p class="ks-next-memo">${nx.ep.memo}</p>` +
+        `<p class="ks-next-memo">${nx.ep.id==="s01" && window.FirstFlight?.forArticle(state.player)?.spoken ? "サケに話した一頭と、帰りに寄った屋台のこと。" : nx.ep.memo}</p>` +
         (nx.needs.length ? `<ul class="ks-need">` + nx.needs.map(t => `<li>${(typeof kikoNeedHtml === "function") ? kikoNeedHtml(t) : t}</li>`).join("") + `</ul>` : "") +
         // ★押す前に、書き上げると何が起きるかを言う（2026-11-13）。以前は「第1回を書く」を押した瞬間に
         //   「書き上げた／編集部へ送りました／読者 +200人」になり、何のための操作かが後から分かる順だった
@@ -343,8 +424,30 @@ function _kikoSerialSection(app) {
         (nx.ready ? `<button class="ks-cta">${nx.ep.direct ? `第${nx.no}回を書き上げる` : "取材へ出かける"}</button>`
                   : (spotOpen && !nx.ep.direct ? `<button class="ks-cta ghost">下見に行く</button>` : "")) +
       `</div>`;
+    const cover=kikoSerialCover(nx.ep.id);
+    if (cover&&spotOpen) {
+      card.querySelector(".ks-next-ph img").style.transform=cover.crop;
+      card.querySelector(".ks-next-k").textContent="取材写真を表紙に選択　／　"+cover.ja;
+    }
     const cta = card.querySelector(".ks-cta");
-    if (cta) cta.onclick = (nx.ready && nx.ep.direct) ? () => _kikoWriteAndOpen(nx.ep.id) : () => _kikoGoSpot(nx.ep.spot);
+    if (cta && nx.ready && nx.ep.id === "s01" && window.FirstDispatch) {
+      const insert=el("div","");
+      FirstDispatch.compose(insert,state.player);
+      if(insert.children.length)cta.before(insert);
+    }
+    const goal = window.JourneyLinks?.serial(nx);
+    if(cta&&!nx.ep.direct)cta.onclick=()=>{
+      window.JourneyLinks?.remember("serial",nx.ep.id);
+      if(typeof kmGotoSpot!=="function"||!kmGotoSpot(nx.ep.spot,{serial:nx.ep.id,preview:!nx.ready,deferGift:true}))_kikoGoSpot(nx.ep.spot);
+    };
+    if (goal) {
+      const move = el("button","ks-cta" + (nx.ready ? "" : " jl-prepare"));
+      move.textContent = nx.ready && !nx.ep.direct ? "この場所へ取材に行く" : goal.name;
+      move.onclick = goal.go;
+      if (cta && nx.ready) cta.replaceWith(move);
+      else if (cta) cta.before(move);
+      else card.querySelector(".ks-next-b").appendChild(move);
+    } else if (cta&&nx.ready&&nx.ep.direct) cta.onclick=()=>_kikoWriteAndOpen(nx.ep.id);
     app.appendChild(card);
   } else {
     app.appendChild(el("div", "ks-fin", `<b>連載「島ぐらし」完結</b><span>全${total}回、書き上げました。島の毎日は、このあとも「日々の記事」につづきます。</span>`));
@@ -361,38 +464,61 @@ function _kikoSerialSection(app) {
       pts += (pts ? " " : "") + ep.at[0] + "," + ep.at[1];
       dots += `<button class="ks-dot${d.fresh === ep.id ? " fresh" : ""}" style="left:${ep.at[0]}%;top:${ep.at[1]}%" data-ep="${ep.id}" aria-label="第${i + 1}回">${i + 1}</button>`;
     });
-    if (nx && nx.ep.at) dots += `<span class="ks-dot next${nx.ready ? " ready" : ""}" style="left:${nx.ep.at[0]}%;top:${nx.ep.at[1]}%">${nx.no}</span>`;
+    if (nx && nx.ep.at) dots += `<button type="button" class="ks-dot next${nx.ready ? " ready" : ""}" style="left:${nx.ep.at[0]}%;top:${nx.ep.at[1]}%" aria-label="第${nx.no}回の取材メモ">${nx.no}</button>`;
     map.innerHTML =
       `<img class="ks-map-img" src="images/konron/island_map.webp?v=20260727a" alt="崑崙島の地図" decoding="async">` +
       `<svg class="ks-map-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">` +
         (nAt > 1 ? `<polyline points="${pts}" />` : "") +
         (nx && nx.ep.at && lastAt ? `<line class="to" x1="${lastAt[0]}" y1="${lastAt[1]}" x2="${nx.ep.at[0]}" y2="${nx.ep.at[1]}" />` : "") +
       `</svg>` + dots +
-      `<span class="ks-map-cap">あしあと — 書いた回の取材先</span>`;
-    map.querySelectorAll("button.ks-dot").forEach(b => { b.onclick = () => renderKikoEpisode(b.getAttribute("data-ep")); });
+      `<span class="ks-map-cap">島のあしあと　● 記事${nx?.ep.at?"　◌ 次の取材":""}</span>`;
+    const memo=map.querySelector(".ks-dot.next");
+    if(memo)memo.onclick=()=>{
+      const next=app.querySelector(".ks-next");
+      next?.scrollIntoView({block:"center"});
+      next?.querySelector(".ks-cta")?.focus({preventScroll:true});
+    };
+    map.querySelectorAll("button.ks-dot[data-ep]").forEach(b => { b.onclick = () => renderKikoEpisode(b.getAttribute("data-ep")); });
     app.appendChild(map);
   }
 
-  // ── 走ったコース（8つの開催地域の印。書いた回は写真が入り、まだの回は名前だけ）──
+  // 八つの会場。見届けたレースと、掲載した記事は別々に数える。
   //   連載の題は『ドラゴンレース紀行』＝島のあしあとと、走ったコースの二本立てで進む。
   try {
     const courses = KIKO_SERIAL.filter(ep => ep.region);
     if (courses.length && (done > 0 || (nx && nx.ep.region))) {
       const strip = el("div", "ks-courses");
-      let h = `<div class="ks-courses-k">走ったコース<b>${courses.filter(ep => kikoSerialDone(ep.id)).length} / ${courses.length}</b></div><div class="ks-courses-row">`;
+      const visited=courses.filter(e=>kikoCourseOf(e.region).n>0).length;
+      let h = `<div class="ks-courses-k">走ったコース　${visited} / ${courses.length}地域<b>記事 ${courses.filter(ep => kikoSerialDone(ep.id)).length}本</b></div><div class="ks-courses-row">`;
       courses.forEach(ep => {
         const dn = kikoSerialDone(ep.id), sp = kikoSerialSpot(ep), nm = ep.region.replace(/地域$/, "");
         const isNext = nx && nx.ep.id === ep.id;
         // まだ走れない地域（ランク不足）の名前は伏せる＝先のコースを先に見せない
         let known = dn || isNext; try { known = known || ((state.player.rank || 1) >= _ksRegionRank(ep.region)); } catch (e) {}
-        // 書いた回だけが押せる（まだの回は札＝ボタンにしない。押せないボタンの枠を並べない）
-        const tag = dn ? "button" : "span";
-        h += `<${tag} class="ks-course${dn ? " done" : ""}${isNext ? " next" : ""}"${dn ? ` data-ep="${ep.id}"` : ""}>` +
-          `<span class="ks-course-ph">${dn ? `<img src="${sp.photo}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ""}</span>` +
-          `<span class="ks-course-n">${known ? nm : "？？？"}</span></${tag}>`;
+        const score = kikoCourseOf(ep.region);
+        const tag = known ? "button" : "span";
+        const goal = dn ? "記事へ" : isNext ? "取材メモ" : known ? "出走表へ" : "ランク"+_ksRegionRank(ep.region);
+        h += `<${tag} class="ks-course${dn ? " done" : ""}${isNext ? " next" : ""}"${known ? ` data-ep="${ep.id}"` : ""}>` +
+          `<span class="ks-course-ph">${known ? `<img src="${sp.photo}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : gi("lock")}`+
+          (score.n && known ? `<b>${score.n}戦</b>` : "")+`</span>` +
+          `<span class="ks-course-n">${known ? nm : "？？？"}</span><small>${goal}</small></${tag}>`;
       });
       strip.innerHTML = h + `</div>`;
-      strip.querySelectorAll("button[data-ep]").forEach(b => { b.onclick = () => renderKikoEpisode(b.getAttribute("data-ep")); });
+      strip.querySelectorAll("button[data-ep]").forEach(b => {
+        b.onclick=()=>{
+          const ep=courses.find(e=>e.id===b.dataset.ep);
+          if(!ep)return;
+          if(kikoSerialDone(ep.id))return renderKikoEpisode(ep.id);
+          if(nx?.ep.id===ep.id) {
+            const card=app.querySelector(".ks-next");
+            card?.scrollIntoView({block:"center"});
+            card?.querySelector(".ks-cta")?.focus({preventScroll:true});
+            return;
+          }
+          window.JourneyLinks?.remember("course",ep.id);
+          if(!window.JourneyLinks?.filterCourse(ep.region))renderRaceSelect();
+        };
+      });
       app.appendChild(strip);
     }
   } catch (e) {}
@@ -407,6 +533,8 @@ function _kikoSerialSection(app) {
       c.innerHTML = `<img src="${sp.photo}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` +
         `<span class="ks-card-no">第${i + 1}回</span>` + (d.fresh === ep.id ? `<span class="ks-card-new">NEW</span>` : "") +
         `<span class="ks-card-t">${ep.title}</span><span class="ks-card-pl">${sp.name}</span>`;
+      const cover=kikoSerialCover(ep.id);
+      if(cover)c.querySelector("img").style.transform=cover.crop;
       c.onclick = () => renderKikoEpisode(ep.id);
       rail.appendChild(c);
     });
@@ -420,8 +548,9 @@ function _kikoSerialSection(app) {
 // ── 📄 連載の1回を読む（WEBマガジンの記事面）──────────────────────────
 function renderKikoEpisode(id, opts) {
   opts = opts || {};
-  const ep = (typeof kikoSerialById === "function") ? kikoSerialById(id) : null;
-  if (!ep || !kikoSerialDone(id)) { renderKiko(); return; }
+  const source = (typeof kikoSerialById === "function") ? kikoSerialById(id) : null;
+  if (!source || !kikoSerialDone(id)) { renderKiko(); return; }
+  const ep = id==="s02" && window.FirstDispatch ? FirstDispatch.second(state.player,source) : source;
   state.ui.screen = "kiko_read";
   _kikoIconCss();
   state.ui._kikoEp = id;
@@ -444,8 +573,10 @@ function renderKikoEpisode(id, opts) {
   const _fans = (d.fans && d.fans[id]) || 0;
   if (opts.fresh) html += `<div class="ke-fresh"><b>書き上げた</b><span>第${no}回の原稿を、編集部へ送りました。</span>` +
     (_fans ? `<i class="ke-fresh-fans">読者 +${_fans.toLocaleString("ja-JP")}人</i>` : "") + `</div>`;
+  const first = id === "s01" && window.FirstFlight?.forArticle(state.player);
+  const lead = first?.unnamed ? "八頭を追いかけて、ひとつだけ、わからなかったこと。" : ep.lead;
   html += `<div class="ke-body">` +
-    `<p class="ke-lead">${ep.lead}</p>` +
+    `<p class="ke-lead">${lead}</p>` +
     `<div class="ke-by"><span class="kk-av" style="${_av}"></span><span>文・写真　ミミ・パホパホ</span></div>`;
   // コースの回＝そのコースでの自分の戦績を、取材ノートとして添える（読むたびに今の数字＝通うほど育つ）
   if (ep.region) {
@@ -456,19 +587,52 @@ function renderKikoEpisode(id, opts) {
         (cr.last ? `<span class="w">さいごに見た一着<b>${cr.last}</b></span>` : "") + `</div></div>`;
     } catch (e) {}
   }
-  ep.paras.forEach((t, i) => {
+  const paragraphs = id === "s01" ? kikoFirstParagraphs(ep, state.player) : ep.paras;
+  paragraphs.forEach((t, i) => {
     html += `<p>${t}</p>`;
     if (i === 1 && ep.sub) html += `<figure class="ke-fig"><img src="${ep.sub.src}" alt="" loading="lazy" decoding="async" onerror="this.closest('.ke-fig').remove()"><figcaption>${ep.sub.cap}</figcaption></figure>`;
     if (i === 2 && ep.quote) html += `<blockquote class="ke-quote">${ep.quote}</blockquote>`;
   });
+  if (first?.unnamed && typeof poroFound === "function" && poroFound()) {
+    html += '<aside class="kk-ps"><img alt="" src="images/dragons/poro.png"><div><b>追記　ポロ。</b><br>やっと、ここに名前が書けました。</div></aside>';
+  }
   html += `<div class="ke-end">第${no}回　おわり</div></div>`;
   art.innerHTML = html;
+  if(ep.hit)art.querySelector(".ke-quote")?.before(FirstDispatch.ticket(ep.hit));
+  if(id==="s04")window.BayPostcard?.article(art,state.player);
+  if(id==="c01" && window.GrandClock)art.querySelector(".ke-by")?.after(GrandClock.mount());
+  const cover=kikoSerialCover(id);
+  if(cover){
+    art.querySelector(".ke-hero-img").style.transform=cover.crop;
+    const full=el("button","ke-credit",gi("camera")+" 表紙に選んだ一枚　"+cover.ja+" ›");
+    full.onclick=()=>_kmOpenPhoto(ep.spot,"photo",false,cover);
+    art.querySelector(".ke-hero").append(full);
+  }
+  if (id === "s01" && window.FirstFlight) {
+    const film = FirstFlight.filmButton(state.player, "記事に戻る", first?.id);
+    if (film) {
+      art.querySelector(".ke-quote")?.before(film);
+      window.FirstDispatch?.article(film,state.player);
+    }
+  }
   app.appendChild(art);
   if (opts.fresh) { try { const f = art.querySelector(".ke-fresh"); if (typeof celebrateFrom === "function") setTimeout(() => celebrateFrom(f, "grant"), 260); else if (typeof celebrate === "function") celebrate("grant"); } catch (e) {} }
 
   // 次回の取材メモ（いちばん新しい回を読み終えたところにだけ出す＝次の行き先が決まる）
   try {
     const nx = kikoSerialNext();
+    if (no === kikoSerialDoneCount() && window.JourneyLinks && typeof chapterDestination === "function") {
+      const step = chapterDestination();
+      if (step && (step.type === "place" || step.type === "story")) {
+        const chapter = JourneyLinks.nextStory();
+        const door = el("button", "ke-story", gi(chapter.icon));
+        const lines = el("span");
+        lines.append(el("b", null, chapter.name), el("small", null, chapter.detail));
+        door.append(lines, el("i", null, "›"));
+        door.onclick = chapter.go;
+        app.append(door);
+      }
+    }
     if (nx && nx.idx === no) {
       const nsp = kikoSerialSpot(nx.ep);
       const box = el("div", "ke-next" + (nx.ready ? " ready" : ""));
@@ -476,6 +640,13 @@ function renderKikoEpisode(id, opts) {
         `<p class="ke-next-memo">${nx.ep.memo}</p>` +
         `<div class="ke-next-pl">取材先　<b>${nsp.name}</b>${nsp.area !== nsp.name ? `<small>${nsp.area}</small>` : ""}</div>` +
         (nx.needs.length ? `<ul class="ks-need">` + nx.needs.map(t => `<li>${(typeof kikoNeedHtml === "function") ? kikoNeedHtml(t) : t}</li>`).join("") + `</ul>` : "");
+      const goal = window.JourneyLinks?.serial(nx);
+      if (goal) {
+        const move = el("button","ks-cta jl-from-article");
+        move.textContent = nx.ready && !nx.ep.direct ? "この場所へ取材に行く" : goal.name;
+        move.onclick = () => { JourneyLinks.remember("article",id); goal.go(); };
+        box.appendChild(move);
+      }
       app.appendChild(box);
     }
   } catch (e) {}
@@ -491,11 +662,19 @@ function renderKikoEpisode(id, opts) {
       ids.forEach(sid => {
         const s = KONRON_SPOTS[sid];
         let open = false; try { open = mapOpen && _kmSpotOpen(s) && (typeof _kmHiddenQuiet !== "function" || _kmHiddenQuiet(sid)); } catch (e) { open = false; }
+        if (!open && typeof _kmHiddenQuiet === "function" && !_kmHiddenQuiet(sid)) return;
         const b = el("button", "ke-spot" + (open ? "" : " lock"));
         b.innerHTML = (open && s.photo ? `<img src="${s.photo}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : `<span class="ke-spot-q">？</span>`) +
           `<span class="ke-spot-n">${open ? s.name : (mapOpen ? s.name : "島のどこか")}</span>` +
-          `<span class="ke-spot-s">${open ? "行ってみる" : (mapOpen ? "まだ行けない" : "島へ出られるようになってから")}</span>`;
-        if (open) b.onclick = () => _kikoGoSpot(sid);
+          `<span class="ke-spot-s">${open ? "行ってみる" : "開く条件"}</span>`;
+        b.onclick = () => {
+          if (open) {
+            window.JourneyLinks?.remember("article",id,"trail");
+            _kikoGoSpot(sid);
+            return;
+          }
+          showInfoPopup(s.name, '<div class="mm-row"><span class="mm-ic">'+gi("lock")+'</span><div><b>訪ねられるのは</b><small>'+_kmTierRequirement(s.tier)+'に届いたら</small></div></div>');
+        };
         row.appendChild(b);
       });
       app.appendChild(row);
@@ -540,6 +719,72 @@ function renderKikoEpisode(id, opts) {
 }
 
 // ── 📖 紀行ブログ本体 ─────────────────────────────────────────────────
+// 「今日の売上」はプレイヤーが見たい時だけ。受け取るまで何度でも見られる。
+function kikoPayday() {
+  if (!(state.player?.completedRaces>0) || typeof checkDailyLogin !== "function") return null;
+  return checkDailyLogin();
+}
+function kikoNextOutfit() {
+  if (typeof _gBuniqro !== "function" || _gBuniqro() || typeof buniqroPrice !== "function")return;
+  const p=state.player, amount=buniqroPrice();
+  if (amount<=p.coins || !p.completedRaces || !p.flags?._chapter_intro_1) return;
+  const pay=kikoPayday();
+  if (pay && p.coins + pay.bonus>=amount) {
+    const goal=GOALS.find(g=>g.id==="firstOutfit");
+    if(!goal?.go)return;
+    return {label:"受け取って試着室へ",note:"受取後 "+fmtCoins(p.coins+pay.bonus)+"　／　普段着 "+fmtCoins(amount),
+      go:()=>{if(!goal.goIf||goal.goIf())goal.go();else renderKiko();}};
+  }
+}
+function kikoPayLink(host){
+  const info=kikoPayday();
+  if (!info) return;
+  const pay=el("button","kk-pay");
+  pay.type="button";
+  const first=!state.player.flags?.kikoStarted;
+  const title=first?"初めての売上":"きょうの売上";
+  pay.innerHTML='<span>'+gi("book")+' '+title+'</span><b>＋'+fmtCoins(info.bonus)+' <small>コイン</small></b><i>明細 ›</i>';
+  pay.onclick=()=>showLoginBonus(kikoPayday(),kikoNextOutfit());
+  host.append(pay);
+}
+// 連載や取材を先に開く人も、読者の声や図鑑だけ見たい人もいる。
+function kikoIndex(host,back){
+  const head=host.querySelector(".kk-mast");if (!head) return;
+  const nav=el("nav","kk-index");
+  nav.setAttribute("aria-label","紀行の目次");
+  const first=host.querySelector(".ks-next")||host.querySelector(".kk-sec");
+  const actions=[
+    ["連載",first],
+    ["記事",host.querySelector(".kk-daily")],
+    ["写真・図鑑",host.querySelector(".kk-categories")],
+    ["あゆみ",host.querySelector(".kk-timeline")]
+  ].filter(([,n])=>n);
+  const jump=(n,focus)=>{
+    const band=nav.getBoundingClientRect().height, bar=document.querySelector("#header");
+    const top=Math.max(0,bar?.getBoundingClientRect().bottom||0,host.getBoundingClientRect().top);
+    const limit=top+band+8;
+    scrollPlayAreaBy(n.getBoundingClientRect().top-limit);
+    if(focus){ n.tabIndex=-1;n.focus({preventScroll:true}); }
+  };
+  for(const [label,dest] of actions){
+    const b=el("button","",label);
+    b.type="button";b.onclick=()=>jump(dest,true);nav.append(b);
+  }
+  const top=el("button","kk-page-up","↑");top.type="button";top.setAttribute("aria-label","紀行の表紙と売上へ");
+  top.onclick=()=>{scrollPlayAreaBy(-Math.max(host.scrollHeight,document.documentElement.scrollHeight));};
+  nav.append(top);
+  const start=host.querySelector(".kk-pay")||head;start.after(nav);
+  if(back && host.querySelector(".kk-categories")){
+    const src=[...host.querySelectorAll(".kiko-chip")].find(n=>n.dataset.tab===back);
+    const area=back==="score"?host.querySelector(".kiko-score"):host.querySelector(".kk-categories");
+    if(area)requestAnimationFrame(()=>{
+      if(!host.contains(area))return;
+      jump(area,false);
+      if(src){src.focus({preventScroll:true});src.classList.add("kk-refocus");}
+    });
+  }
+}
+
 function renderKiko() {
   const p = state.player;
   if ((p.completedRaces || 0) < 1) {
@@ -547,21 +792,20 @@ function renderKiko() {
       `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ始まっていません</b><small>まずは1戦、走ってみよう。島の姉御が、なにか勧めてくるらしい。</small></div></div>`);
     return;
   }
-  // 初回はサケの命名VNから（ホームの売上ポップより先にここへ来た人も、同じ入口をくぐる）
-  if (typeof getStoryFlag === "function" && !getStoryFlag("kikoStarted")) { playKikoIntro(() => renderKiko()); return; }
+  // ホームを経由しない場合も、開いた画面に初回の案内をまとめる。
+  const firstIssue = kikoFirstIssue(p);
 
+  const backTo = state.ui._kikoBack;
   state.ui.screen = "kiko";
   _kikoIconCss();
   if (typeof recomputeAssets === "function") recomputeAssets(state);
   const app = beginScreen();
   app.classList.add("kiko-page");   // ★明るいWEBメディア面（画面スコープ・前例=kt-page/lr-page）
-  // 今日の売上（印税）が未受取なら、ここでも受け取れる。
-  //   ★以前はホーム初到着のポップだけが受け取り口で、見送った日・日付をまたいだ日は紀行タブのドットが
-  //     点きっぱなしなのに開いても何も起きなかった（ドットの行き先が無い）。
-  try {
-    const _lb = (typeof checkDailyLogin === "function") && checkDailyLogin();
-    if (_lb && typeof showLoginBonus === "function") setTimeout(() => { if (state.ui.screen === "kiko") showLoginBonus(_lb); }, 380);
-  } catch (e) {}
+  // 初回の明細に付ける原稿は、記事を読みたい人の前に遅れて出さない。
+  if (!kikoPayday() && !getStoryFlag("kikoStarted")) {
+    if (firstIssue) app.insertAdjacentHTML("beforeend",firstIssue);
+    setStoryFlag("kikoStarted",true);
+  }
 
   const fol = (typeof goalFollowers === "function") ? goalFollowers() : 0;
   const earned = p.kikoEarned || 0;
@@ -573,6 +817,7 @@ function renderKiko() {
   //   グラフも目標カウンタも置かない（計器禁止）。増えていない時は何も出さない。
   const rd = (typeof kikoReaderDelta === "function") ? kikoReaderDelta() : null;
   app.appendChild(_kikoMasthead(fol, earned, rd));
+  kikoPayLink(app);
   window.RondoUI?.invitation(app,"kiko");
   if (typeof ShinganJournalUI !== "undefined") ShinganJournalUI.appendIssue(app,p);
   if (typeof appendReadingJournalSection === "function") appendReadingJournalSection(app);
@@ -582,7 +827,8 @@ function renderKiko() {
 
   // ✍️ 記事（実プレイの出来事から書かれたもの）。まだ1本も無ければ、従来の「今日の更新」。
   const arts = (p.kikoArts && p.kikoArts.length) ? p.kikoArts : null;
-  app.appendChild(_kikoSecHead("日々の記事", "勝った日、負けた日、食べた日。"));
+  const daily=_kikoSecHead("日々の記事", "勝った日、負けた日、食べた日。");
+  daily.classList.add("kk-daily");app.appendChild(daily);
   if (arts) {
     app.appendChild(_kikoArtCard(arts[0], { comments: true }));
     if (arts.length > 1) {
@@ -609,7 +855,8 @@ function renderKiko() {
   try { p.kikoUnread = false; if (typeof saveGame === "function") saveGame(); } catch (e) {}
 
   // カテゴリ（チップ→既存画面へ）
-  app.appendChild(_kikoSecHead("カテゴリ", "集めた記録を、読みかえす。"));
+  const category=_kikoSecHead("カテゴリ", "集めた記録を、読みかえす。");
+  category.classList.add("kk-categories");app.appendChild(category);
   const chips = el("div", "kiko-chips");
   _kikoCats().forEach(c => {
     const b = el("button", "kiko-chip" + (c.locked ? " locked" : ""),
@@ -617,10 +864,26 @@ function renderKiko() {
         // 数は2行めの「何を数えているか」の横へ（右端に置くと 320〜375px で題が「#たべ／ある記」と折れていた）
         ? `<span class="kc-ic">${gi(c.ic)}</span><span class="kc-tag">#${c.tag}<small>${c.what}<b>${c.stat}</b></small></span>`
         : `<span class="kc-ic">${gi(c.ic)}</span><span class="kc-tag">#${c.tag}</span><span class="kc-n">${c.stat}</span>`));
+    b.dataset.tab=c.tag;
+    const island = c.tag==="島さんぽ" || c.tag==="フォト日記";
+    if(c.locked) {
+      const hint=el("small","",island?"単勝を当てる":"初的中で開く");
+      b.querySelector(".kc-tag").append(hint);
+    }
     b.onclick = c.locked
-      ? () => { if (typeof showInfoPopup === "function") showInfoPopup(`#${c.tag}`,
-          `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ書けないカテゴリ</b><small>${c.lockNote}。ネタができたら、ここに記事がたまっていきます。</small></div></div>`); }
-      : () => { state.ui._kikoBack = true; c.go(); };   // ★行き先の上部stickyが「← 📖 紀行」になる（beginScreen）
+      ? () => {
+          const move = island ? window.JourneyLinks?.race("単勝の出走表へ","一番先にゴールする竜を選ぶ") :
+            window.JourneyLinks?.race("複勝の出走表へ", "３着以内に入る一頭を選ぶ", "place");
+          const label = island ? "単勝で一着を当てると開きます" : "どの賭け方でも、初めての的中で図鑑が開きます";
+          const detail = move ? move.detail : c.lockNote;
+          showInfoPopup("#"+c.tag,
+            `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>${label}</b><small>${detail}</small></div></div>`,
+            null, move && {label:move.name,fn:()=>{
+              if(move.icon!=="hand")JourneyLinks.remember("shelf",c.tag);
+              move.go();
+            }});
+        }
+      : () => { state.ui._kikoBack = c.tag; c.go(); };   // ★行き先の上部stickyが「← 📖 紀行」になる（beginScreen）
     chips.appendChild(b);
   });
   app.appendChild(chips);
@@ -628,7 +891,8 @@ function renderKiko() {
   // 🐦 紀行のあゆみ＝昔のTwitter風タイムライン（ユーザー決裁2026-07-30）。
   //   達成済みの目標（goals.js）を「当時のつぶやき」として新しい順に流す。文面は _KIKO_TWEETS、
   //   無ければ goalTitleSafe（門番つき＝未登場キャラの名は出ない）。📌固定ツイート＝充実度（売上の理由）。
-  app.appendChild(_kikoSecHead("紀行のあゆみ", ""));
+  const timeline=_kikoSecHead("紀行のあゆみ","");
+  timeline.classList.add("kk-timeline");app.appendChild(timeline);
   const tl = el("div", "kiko-tl");
   const _kav = (typeof mimiAvatarStyle === "function") ? mimiAvatarStyle() : "";
   let tlHtml =
@@ -670,7 +934,7 @@ function renderKiko() {
     //   実体＝クリア後に開く「コレクション採点」画面。何が起きる場所なのかを具体で言う。
     const row = el("button", "kiko-score" + (cleared ? "" : " locked"),
       cleared ? `${gi("trophy")}<span>総集編 — 旅の集めもの、ぜんぶ採点 ›</span>` : `${gi("lock")}<span>総集編 — クリア後に開放（集めた竜・食べた品・撮った写真をふり返って採点）</span>`);
-    row.onclick = cleared ? () => { state.ui._kikoBack = true; renderCollectionScore(); }
+    row.onclick = cleared ? () => { state.ui._kikoBack = "score"; renderCollectionScore(); }
       : () => { if (typeof showInfoPopup === "function") showInfoPopup("総集編とは",
           `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>クリア後に開きます</b><small>物語を最後まで見届けると、それまでに集めた竜・食べた品・撮った写真などを、まとめてふり返って採点できる画面です。</small></div></div>`); };
     app.appendChild(row);
@@ -683,6 +947,7 @@ function renderKiko() {
   const back = el("button", "secondary", "ホームへ戻る"); back.onclick = () => renderHome();
   actions.appendChild(back);
   app.appendChild(actions);
+  kikoIndex(app,backTo);
 }
 
 // ── 📱 メディアハブ＝YouTubeの登録チャンネル風（ユーザー決裁2026-07-30）──
@@ -693,47 +958,60 @@ function renderMediaHub() {
   _kikoIconCss();
   const app = beginScreen();
   app.classList.add("yt-page");
-  const fol = (typeof goalFollowers === "function") ? goalFollowers() : 800;
-
-  const head = el("div", "yt-head");
-  // 見出しはホームのタブと同じ名前（2026-11-14：「メディア」→「物語・配信」。押した名前と開いた画面の名前をそろえる）
-  head.innerHTML = `<div class="yt-title">${gi("phone")}物語・配信</div><div class="yt-sub">登録チャンネル</div>`;
-  app.appendChild(head);
-
+  const head = el("div", "yt-head", '<div class="yt-title">'+gi("phone")+'物語・配信</div>');
   const list = el("div", "yt-list");
-  const ch = (avIc, avCls, name, handle, meta, badge, onClick) => {
-    const b = el("button", "yt-ch",
-      `<span class="yt-av ${avCls}">${gi(avIc)}</span>` +
-      `<span class="yt-tx"><span class="yt-nm">${name}${badge ? ` <i class="yt-new">${badge}</i>` : ""}</span>` +
-      `<span class="yt-hd">${handle}</span><span class="yt-mt">${meta}</span></span>` +
-      `<span class="yt-btn">登録済み</span>`);
-    b.onclick = onClick; return b;
+  app.append(head,list);
+  const row=(icon,cls,title,detail,button,go,badge="")=>{
+    const b=el("button","yt-ch");
+    const name=el("span","yt-nm"),sub=el("span","yt-mt"),tx=el("span","yt-tx");
+    name.textContent=title;sub.textContent=detail;
+    if(badge)name.append(" ",el("i","yt-new",badge));
+    tx.append(name,sub);
+    b.append(el("span","yt-av "+cls,gi(icon)),tx,el("span","yt-btn",button+" ›"));
+    b.onclick=go;list.append(b);return b;
   };
-  // 🎬 物語＝密着ドキュメンタリー（撮られる側・最初から登録済み）
-  const unread = (typeof storyHasUnread === "function") && storyHasUnread();
-  let ep = 1;
-  try { ep = STORY_CHAPTERS.filter(c => (typeof chapterAvailable === "function") && chapterAvailable(c.id)).length; } catch (e) {}
-  list.appendChild(ch("film", "red", "ミミ、爆走中。", "@mimi_official_docs",
-    `登録者 ${(fol * 3 + 1200).toLocaleString("ja-JP")}人 ・ EP ${Math.min(ep, 6)}/6 公開中`,
-    unread ? "新着" : "", () => renderStory()));
-  // 📱 SNS（流れる側・スマホ購入で解禁）
-  const bc = (typeof getStoryFlag === "function") && getStoryFlag("phoneBought");
-  if (bc) {
-    const dm = (typeof snsUnreadLetters === "function") ? snsUnreadLetters() : 0;
-    list.appendChild(ch("comment", "teal", "崑崙タイムライン", "@konron_now",
-      `島のみんなの投稿 ・ ミミの配信のこだま`, "", () => renderSns("feed")));
-    list.appendChild(ch("mail", "pink", "ファンレター便", "@fanletter_post",
-      dm > 0 ? `未読 ${dm}通 が届いています` : "届いた手紙を読む", dm > 0 ? "新着" : "", () => renderSns("dm")));
-  } else {
-    const lk = el("button", "yt-ch locked",
-      `<span class="yt-av grey">${gi("lock")}</span>` +
-      `<span class="yt-tx"><span class="yt-nm">？？？</span><span class="yt-hd">@???</span>` +
-      `<span class="yt-mt">スマホを手に入れると、登録チャンネルが増える。</span></span>`);
-    lk.onclick = () => { if (typeof showInfoPopup === "function") showInfoPopup("？？？",
-      `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ開いていません</b><small>物語が進み、<u>スマホを買う</u>と解禁されます。</small></div></div>`); };
-    list.appendChild(lk);
+  // 旅を進める入口と、公開済みの番組を再生する入口を分ける。条件と行き先は「行き先」と共通。
+  const next=window.JourneyLinks?.nextStory();
+  if(next)row(next.icon||"compass","gold",next.name,next.detail,"続き",next.go).classList.add("yt-next");
+  const live=STORY_CHAPTERS.filter(c=>chapterAvailable(c.id)).length;
+  row("film","red","エピソード一覧","ミミ、爆走中。　"+live+"／"+STORY_CHAPTERS.length+" 公開","見る",
+    ()=>renderStory(),storyHasUnread()?"新着":"");
+
+  const bar=el("div","yt-social");
+  bar.append(el("strong","","Pyogram"));
+  list.append(bar);
+  if (broadcastOn()) {
+    const write=el("button","yt-write",gi("camera")+" 新しく投稿");
+    write.onclick=()=>_igCompose();
+    bar.append(write);
+    const mine=myPosts(), letters=snsUnreadLetters();
+    const replies=mine.filter(post=>myPostReplies(post).length).length;
+    row("user","indigo","自分の投稿　"+mine.length,
+      replies?"島からの返事 "+replies+"件":"ミミの写真と届いた返事","開く",()=>renderSns("profile",true));
+    if(mine.length){
+      const strip=el("div","yt-shots");
+      for(const post of mine.slice(0,3)){
+        const shot=el("button","yt-shot"),frame=el("span","yt-frame");
+        const answer=myPostReplies(post)[0];
+        frame.style.backgroundImage="url("+JSON.stringify(post.img)+")";
+        _igSketch(frame,post.subject||post.source);
+        const who=el("span","yt-from");
+        who.textContent=answer?answer.by:post.text;
+        if(answer)who.prepend(el("span","",gi("comment")));
+        shot.setAttribute("aria-label",(answer?answer.by+"からの返事　":"")+post.text);
+        shot.append(frame,who);
+        shot.onclick=()=>{renderSns("profile",true);_igMyPostDetail(post)};
+        strip.append(shot);
+      }
+      list.append(strip);
+    }
+    row("comment","teal","崑崙タイムライン","島のみんなの投稿と投票","見る",()=>renderSns("feed"));
+    row("mail","pink","ファンレター便",letters?"未読 "+letters+"通":"届いた手紙","読む",()=>renderSns("dm"),letters?"新着":"");
+  }else{
+    const locked=el("div","yt-locked",gi("lock"));
+    locked.append("第４話でスマホを手に入れると、島の人と写真や手紙をやりとりできます。");
+    list.append(locked);
   }
-  app.appendChild(list);
 
   const actions = el("div", "actions");
   const back = el("button", "secondary", "ホームへ戻る"); back.onclick = () => renderHome();
@@ -745,5 +1023,4 @@ if (typeof window !== "undefined") {
   window.renderKiko = renderKiko;
   window.renderKikoEpisode = renderKikoEpisode;
   window.renderMediaHub = renderMediaHub;
-  window.playKikoIntro = playKikoIntro;
 }

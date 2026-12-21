@@ -3,6 +3,13 @@
   'use strict';
   const G=root.Rondo, read=p=>G.restore(p.rondoTrip);
   const photo='images/konron/spots/rondo.webp';
+  const mirror='images/story/late/rondo_mirror.webp';
+  let approach;
+  function warmLake(){
+    if(approach)return;
+    approach=new Image();approach.fetchPriority='high';approach.src=mirror;
+    approach.decode?.().catch(()=>{approach=null});
+  }
   const question='いちばん最初のレース、だれが勝ったの？';
   const names=['参道','石段','湖畔'];
   const phrases=[
@@ -49,7 +56,13 @@
   function enabled(){
     return typeof chapterRead==='function'&&chapterRead('5')&&typeof konronMapUnlocked==='function'&&konronMapUnlocked();
   }
-  const title=a=>a.wake?.finished&&!a.published&&!a.gallery&&!a.airRecord&&!a.airSkip?(a.ruins?.clears?'奥の壁画を確かめる':'ポロと元宮の奥へ'):a.airIntro?'ポロで水路を探そう':a.wake?.finished&&!a.published&&!a.airSkip&&!a.airRecord?'紙舟と、もうひと勝負':a.wake?a.published?'ポロと走る、紙舟の絵地図':a.wake.finished?'ミミの絵地図を届ける':'紙舟とポロ　続きから':a.published?'指で走る、ふたりのレース':G.progress(a)===G.count?'ミミの紀行を仕上げる':a.seen?'水鏡の足あと　続きから':question;
+  function waterTitle(w){
+    if(w.wing&&w.fish===8)return '紙舟で桟橋の下へ';
+    if(w.fish===8)return '東の石橋の輪へ';
+    if(w.wing||w.fish)return '西の金の魚　'+w.fish+' / 8 匹';
+    return '紙舟で水路を探す';
+  }
+  const title=a=>a.wake?.finished&&!a.published&&!a.gallery&&!a.airRecord&&!a.airSkip?(a.ruins?.clears?'奥の壁画を確かめる':'ポロと元宮の奥へ'):a.airIntro?'ポロで水路を探そう':a.wake?.finished&&!a.published&&!a.airSkip&&!a.airRecord?'紙舟と、もうひと勝負':a.wake?a.published?'ポロと走る、紙舟の絵地図':a.wake.finished?'ミミの絵地図を届ける':waterTitle(a.wake):a.published?'指で走る、ふたりのレース':G.progress(a)===G.count?'ミミの紀行を仕上げる':a.seen?'水鏡の足あと　続きから':question;
   const badge=a=>a.wake?.finished&&!a.gallery&&!a.published&&!a.airRecord&&!a.airSkip?(a.ruins?.attempts?'元宮の探索　／　最深 '+a.ruins.deepest+' 層':'発見　／　元宮への入口'):a.published?'ミミの紀行　／　掲載済み':!a.seen?'新着　／　赤い帽子の子から':a.wake?a.wake.finished?'下書き　／　絵地図を仕上げる':'ミミの手帖　／　発見 '+a.wake.order.length+' / 2':G.progress(a)===G.count?'下書き　／　絵地図を選ぶ':'取材中　／　ロンド元宮　'+G.progress(a)+' / 3';
   const preRace=p=>!p.shingan?.festival?.active?.receipt&&!p.flags?.gameCleared;
   const accessible=a=>!!(a.wake?.finished||a.ruins?.attempts);
@@ -92,18 +105,60 @@
     if(spot==='rondo'||spot==='kiko'){
       const next=button(host,'ポロと遺跡に再挑戦　›',()=>{if(state.player===p)open('expedition')},'ro-again');
       next.hidden=!revisit(a);
+      if(spot==='rondo')sketchShelf(host,p);
     }
   }
   // 実際に島を歩く。同行、到着時の案内、足跡も通常どおり。
+  function sketchPost(p,id){
+    return p.sns?.myPosts?.slice().reverse().find(entry=>entry?.subject?.kind==='rondo'&&entry.subject.id===id&&
+      entry.replies?.length&&root.snsPersonalPostSubject?.(entry.subject,entry.img));
+  }
+  // 遠征中は描くだけ。島へ戻ったときは、描いた絵そのものから読者に聞ける。
+  function sketchShelf(host,p=state.player,fromPaper=null){
+    if(!root.broadcastOn?.()||!root._igCompose||!root.RondoRuinsUI)return;
+    const pages=root.snsRondoPages?.();
+    if(!pages?.length)return;
+    const shelf=el('section','ro-sketch-shelf');
+    const title=el('div','ro-shelf-title','島の人に絵を見せる');
+    const strip=el('div','ro-shelf-pages');
+    let posted=0;
+    for(const {ref} of pages){
+      const id=ref.id,i=root.RondoRuins.sheetIndex(id);
+      const post=sketchPost(p,id),name=root.RondoRuins.finds[i][0];
+      const b=button(strip,'',()=>{
+        if(state.player!==p||!root.snsRondoPages().some(q=>q.ref.id===id))return;
+        const saved=sketchPost(p,id);
+        if(saved){
+          if(!fromPaper||fromPaper.leave())root._igMyPostDetail(saved);
+        }else root._igCompose({drawing:id,...fromPaper?.editor});
+      },'ro-shelf-page');
+      b.dataset.place=id;b.title=name;
+      b.append(root.RondoRuinsUI.sketch(i));
+      b.setAttribute('aria-label',name+'　'+(post?'届いた返信を読む':'投稿を作る'));
+      if(post){posted++;b.append(el('i','','返信'))}
+    }
+    if(posted===pages.length)title.textContent='絵に届いた返事を読む';
+    else if(posted)title.textContent='島の人に見せる・返事を読む';
+    shelf.append(title,strip);host.append(shelf);
+  }
   function travel(mode){
     if(!enabled())return;
     const p=state.player;
-    if(!kmGotoSpot('rondo',{deferGift:true}))return;
+    const a=read(p);
+    if(!a.seen)warmLake();
+    const rondo=mode==='expedition'?'元宮の入口へ':a.seen?title(a):'水面をのぞく';
+    visit(p,'rondo',rondo,mode==='expedition'?'expedition':false);
+  }
+  // 「霧港へ」も、元宮と同じく到着したら選んだ相手の前まで。
+  function visit(p,spot,rondo,mode){
+    const here=state.ui.screen==='konron_map'&&kmTourHere()===spot&&document.querySelector('#km-panel .rh-invite');
+    if(spot==='kirimina'&&here)return open(mode);
+    if(!kmGotoSpot(spot,{deferGift:true,rondo}))return;
     const anchor=document.querySelector('#km-panel .ro-invite');
     kmAfterTalk(()=>{
-      if(!anchor?.isConnected||p!==state.player||state.ui.screen!=='konron_map'||kmTourHere()!=='rondo')return;
+      if(!anchor?.isConnected||p!==state.player||state.ui.screen!=='konron_map'||kmTourHere()!==spot)return;
       if(document.querySelector('.dlg-overlay:not(.hidden),dialog[open],.kmr,.ipg'))return;
-      open(mode==='expedition'?'expedition':false);
+      open(mode);
     },80);
   }
   function snapshot(p){
@@ -200,7 +255,13 @@
       const peek=el('details','rd-read rp-reader-issue');
       peek.append(el('summary','','「あっ、ポロとおんなじ翼！」'));
       root.RondoInk.keepsake(peek,page.ink,true);
-      if(peek.querySelector('button'))note.append(peek);
+      if(peek.querySelector('button')){
+        note.append(peek);
+        peek.addEventListener('toggle',()=>{
+          if(peek.open&&peek.isConnected&&peek.getBoundingClientRect().bottom>innerHeight-8)
+            peek.scrollIntoView({block:'nearest'});
+        });
+      }
     }
     const issue=wake&&page.issue&&root.RondoRuins.stats({paper:page.issue}).paper;
     if(issue){
@@ -212,14 +273,21 @@
     const harbor=wake&&root.RondoHarbor?.stamp(page.harbor);
     if(harbor){
       const bells=el('button','rh-echo',harbor.best===8?'「ミミちゃん！　あの歌、覚えてる？」':harbor.best?'「あっ、港で一緒に鳴らした音だよ！」':'「あのときみたいに、ぼくが赤い舟ね！」');
+      const songTitle=bells.textContent;
       bells.type='button';bells.onclick=()=>{
         if(bells.disabled)return;
         bells.disabled=true;path.disabled=true;
+        bells.textContent=songTitle;
+        if(path.getBoundingClientRect().top<48)path.scrollIntoView({block:'center'});
         show({song:harbor.song,play(i){
           bells.dataset.beat=i+1;
           if(harbor.song&(1<<i))sound('rondoLight',root.RondoHarbor.tones[i]);
           else sound('rondoSplash',.72);
-        },done(){path.disabled=false;bells.disabled=false;delete bells.dataset.beat}});
+        },done(){
+          path.disabled=false;bells.disabled=false;delete bells.dataset.beat;
+          bells.textContent=harbor.best===8?'「おばあちゃん、最後まで歌えたよ！」':harbor.best?'「ほらね、ここで鳴ったでしょ！」':'「ぼくも！　もう一回、せーのっ！」';
+          bells.setAttribute('aria-label',bells.textContent+'　霧港の舟の音をもう一度聴く');
+        }});
       };
       note.append(bells);
     }
@@ -239,7 +307,12 @@
     const ruinsOnly=directPreview||expedition&&!a.wake?.finished;
     dialog.setAttribute('aria-label','ロンド元宮　水鏡の足あと');
     const close=button(nav,'‹ 戻る',()=>goBack(),'ro-exit');
-    function goBack(){if(!info.hidden)return closeGuide();if(voyage?.requestLeave)voyage.requestLeave();else exit()}
+    function goBack(){
+      if(!info.hidden)return closeGuide();
+      const proof=main.querySelector('.rw-proof[aria-pressed="true"]');
+      if(proof)return proof.click();
+      if(voyage?.requestLeave)voyage.requestLeave();else exit();
+    }
     const heading=el('b','','ロンド元宮');nav.append(heading);
     function galleryHelp(){
       const copy=info.querySelectorAll('p');
@@ -379,12 +452,12 @@
       }else if(mode==='air'){
         info.firstChild.textContent='ポロで飛ぶ';
         copy[0].textContent='上下左右にドラッグ。金の光をタップすると、ポロがそこへ向かいます。矢印キー、WASDでも飛べます。';
-        copy[1].textContent='水面すれすれと紙舟の後ろで加速します。滝の上の矢印をタップして風をつかんだら、水面を押して急降下！';
+        copy[1].textContent=a.airIntro?'金の魚か石橋を選ぶと、その方へ飛びます。分かれ道で操縦すれば、途中でも行き先を変えられます。':'水面すれすれと紙舟の後ろで加速します。滝の上の矢印をタップして風をつかんだら、水面を押して急降下！';
         copy[2].textContent='飛行中は右上のⅡでひと休み。途中で戻るとその飛行のスタートからです。';
       }else if(mode==='wake'){
         info.firstChild.textContent='紙舟とポロ';
         copy[0].textContent='引っぱった向きに紙舟が進みます。行きたい水面をタップしても、全景に航路を描いても遊べます。';
-        copy[1].textContent='金の光を８つ集め、青い輪に跳び込むと、元宮の入口がわかります。';
+        copy[1].textContent='西で金の魚を８匹追い、東で石橋の青い輪に跳び込もう。ふたつの絵に、入口の手がかりがあります。';
         copy[2].textContent=a.wake?.finished?'寄り道のスケッチは手帖に残ります。次の舟遊びはスタートから。':'矢印かWASDで操舵、スペースで跳躍、Mで全景。入口が見つかるまでは、戻っても続きから。';
       }else if(mode==='board'){
         info.firstChild.textContent='水鏡の足あと';
@@ -403,6 +476,10 @@
       button(host,'旅に戻る',()=>exit(),'ro-sub');
     }
 
+    const inkPost={
+      leave(){exit();return finished},
+      editor:{host:dialog,beforePost:()=>state.player===p&&persist(),afterPost:()=>exit()}
+    };
     function ruins(match=false){
       const paper=match===true&&!!(a.ruins?.clears&&a.published);
       show('ruins',paper?'霧港　絵地図レース':'ロンド元宮');
@@ -418,7 +495,7 @@
         seram:root.IslandDiscovery?.exportDiscoveries(p.islandDiscovery).some(d=>d.caseId==='dragon_trace'),
         share:root.broadcastOn?.()&&root._igCompose?drawing=>{
           if(!root.snsRondoPages?.().some(c=>c.ref.id===drawing))return;
-          root._igCompose({drawing,host:dialog,beforePost:()=>{exit();return finished}});
+          root._igCompose({drawing,...inkPost.editor});
         }:null,
         outfit:fifthStoryOutfit(p),stats:a.ruins,calm:calm(),leave:()=>exit(),
         pause:()=>!info.hidden||!notice.hidden||!dialog.open,
@@ -523,20 +600,20 @@
       voyage=root.RondoSoar.mount(main,{
         short,best:a.airBest,sign:!short&&a.wake?.order==='ew'?-1:1,
         pause:()=>!info.hidden||!notice.hidden||!dialog.open,
-        skip:()=>{
+        skip:west=>{
           if(flightOnly)return exit();
-          if(short)return land(true);
+          if(short)return land(west!==false);
           if(a.published||a.airRecord)return journal();
           a.airSkip=true;checkpoint(()=>journal());
         },
         finish:s=>{
           if(short)return land(s.west);
-          const current=s.stamp,improved=!a.airBest||current.time<a.airBest.time;
+          const current=s.stamp,previous=a.airBest?.time,improved=!a.airBest||current.time<a.airBest.time;
           if(improved){const {film,...best}=current;a.airBest=best}
-          if(flightOnly)return flightResult(current,improved);
+          if(flightOnly)return flightResult(current,improved,previous);
           // 写真を選んだ回の飛行はそのまま残す。自己ベストは別に更新する。
           if(!a.published&&!a.photo&&(!a.airRecord||current.time<a.airRecord.time))a.airRecord=current;
-          checkpoint(()=>flightResult(current,improved));
+          checkpoint(()=>flightResult(current,improved,previous));
         }
       });
     }
@@ -550,35 +627,47 @@
         }
       });
     }
-    function flightResult(rec,improved){
+    function flightResult(rec,improved,previous=null){
       show('result','手帖の中のレース');
       const sheet=el('section','ra-result'),head=el('header'),foot=el('footer');
       head.append(el('small','','ダコン湖　／　七百二十メートル'),
         el('h2','',rec.won?'ポロが先に着いた！':'紙舟が先に着いた！'));
       const time=root.RondoSoar.format;
-      foot.append(el('strong','',time(rec.time)),el('div','ra-record',(improved?'自己ベスト！':'ベスト '+time(a.airBest.time))+'　／　紙舟 35.55秒'),
+      foot.append(el('strong','',time(rec.time)),el('div','ra-record',(improved?previous?'自己ベストを '+time(previous-rec.time)+'短縮！':'初タイム':'ベスト '+time(a.airBest.time))+'　／　紙舟 35.55秒'),
         el('div','ra-record','光 '+rec.gems+'　／　急降下 '+rec.dives+'　／　接触 '+rec.hits),
         el('p','',rec.won?'「ポロ、もう一回！　次はわたしが勝ちますから！」':
-          rec.low<60?'水面すれすれを飛んで、もうひと勝負？':rec.hits>2?'石柱のてっぺんを越えて、風に乗ってみよう。':'金の光をつないだら、追い越せるかも。'));
+          !rec.dives?'滝の上の矢印に触れて、風をつかんだら水面へ！':rec.low<60?'水面すれすれを飛んで、もうひと勝負？':rec.hits>2?'石柱のてっぺんを越えて、風に乗ってみよう。':'金の光をつないだら、追い越せるかも。'));
       if(!flightOnly)button(foot,a.published?'紀行に戻る':'あの子に届ける絵地図を描く',()=>journal(),'ro-primary');
       button(foot,'もう一度、紙舟と勝負',()=>fly(),flightOnly?'ro-primary':'ro-sub');
       if(flightOnly)button(foot,'元宮の取材を初めから',()=>{exit();open()},'ro-sub');
-      const card=button(sheet,'',()=>camera(rec,()=>flightResult(rec,improved)),'rp-card');
+      const shot=root.RondoCamera.cover(rec,a.wake?.order==='ew'?-1:1);
+      const card=button(sheet,'',()=>camera(rec,()=>flightResult(rec,improved,previous),shot),'rp-card');
       const image=el('span','rp-still');
-      card.append(image,el('b','','ポロの顔を見にいく　›'));
+      const passes=root.RondoCamera.battles(rec);
+      card.append(image,el('b','',passes.length>1?'抜き合いを見返す　›':passes.length?'追い越した一瞬へ　›':'ポロの顔を見にいく　›'));
       sheet.prepend(head);sheet.append(foot);main.append(sheet);
-      voyage=root.RondoCamera.still(image,root.RondoCamera.cover(rec,a.wake?.order==='ew'?-1:1));
+      voyage=root.RondoCamera.still(image,shot);
     }
     function sail(again=false,openScraps=false){
       show('wake','ミミの絵地図');
       const draft=again&&!a.published;
-      if(openScraps)close.textContent=draft?'‹ 下書き':'‹ 紀行';
+      let newSketch;
+      const returnToPage=()=>journal(null,false,newSketch);
+      if(openScraps){
+        close.textContent=draft?'‹ 下書き':'‹ 紀行';
+        const copy=info.querySelectorAll('p');
+        info.firstChild.textContent='湖畔のスケッチ';
+        copy[0].textContent='泉、石窓、花から、描きたい景色を選びます。';
+        copy[1].textContent='虫めがねで絵地図をなぞって、気になるところで指を離してみよう。';
+        copy[2].textContent=draft?'紙舟で着いた場所の絵が、下書きの欄外に加わります。':'紙舟で見つけた絵は、掲載済みの紀行のあとに手帖の追記として残ります。';
+      }
       voyage=root.RondoLake.mount(main,again?null:a.wake,{
         pause:()=>!info.hidden||!notice.hidden||!dialog.open,
         store:record=>{a.wake=record;hold()},
         margins:again?(a.wake.extras|a.margins):0,openScraps,
-        collect:bits=>{
+        collect:(bits,id)=>{
           if(!again)return;
+          if(openScraps)newSketch=id;
           if(draft)a.wake.extras=bits;else a.margins=bits;
           checkpoint();
         },
@@ -588,11 +677,11 @@
           a.wake=record;a.cover=record.order==='ew'?1:0;
           checkpoint(()=>a.airRecord||a.airSkip?journal():a.ruins?.clears?gallery():ruins());
         },
-        again:again?a.wake.trail:null,leave:()=>journal()
+        again:again?a.wake.trail:null,leave:returnToPage
       });
-      if(openScraps)voyage.requestLeave=()=>journal();
+      if(openScraps)voyage.requestLeave=returnToPage;
     }
-    function journal(comparison=null,focusPhoto=false){
+    function journal(comparison=null,focusPhoto=false,newSketch){
       show('article',a.published?'ミミの紀行':'ミミの下書き');
       const book=el('article','ro-sheet rw-article');
       const banner=el('header','ro-banner');
@@ -601,6 +690,10 @@
         el('blockquote','','「速さを競い、共に走る」'),el('small','','聖龍レースの起こり　／　爆走の契り'));
       if(a.ink)root.RondoInk.keepsake(book,a.ink);
       const voice=el('p','rw-prose'),bar=el('div','ro-cover');
+      function reveal(top,bottom){
+        const box=main.getBoundingClientRect(),from=top.getBoundingClientRect(),to=bottom.getBoundingClientRect();
+        if(to.bottom>box.bottom-14)main.scrollTop+=Math.min(from.top-box.top-8,to.bottom-box.bottom+14);
+      }
       const paper=el('div','rw-print');
       const print=button(paper,'',()=>preview(true),'ro-stamp');
       print.setAttribute('aria-label','ポロと走った道をもう一度たどる');
@@ -638,9 +731,10 @@
         if(!a.ink&&a.gallery)button(book,'水の回廊で壁画を写す',()=>gallery(true),'rp-add');
         if(!a.photo&&a.airRecord?.line?.length)button(book,'ポロの写真を添える',()=>camera(a.airRecord,()=>journal()),'rp-add');
         for(const [i,l] of ['魚を追う','橋を跳ぶ','ふたりの道'].entries()){
-          button(bar,l,()=>{a.cover=i;hold();preview(true)});
+          button(bar,l,()=>{a.cover=i;hold();preview(true);reveal(bar,voice)});
         }
-        book.append(el('b','ro-lead','あの子に、どの話を届けよう？'),bar);
+        voice.setAttribute('aria-live','polite');
+        book.append(el('b','ro-lead','あの子に、どの話を届けよう？'),bar,voice);
       }
       if(a.ruins?.notes&&(!a.published||Number.isInteger(a.illustration))){
         const clips=el('div','rd-clippings'),printNote=el('div','rd-pick');
@@ -658,10 +752,10 @@
         if(!a.published){
           const ids=root.RondoRuins.finds.map((_,i)=>i).filter(i=>a.ruins.notes&(1<<i));
           if(a.illustration===undefined)a.illustration=ids.at(-1);
-          clips.append(el('b','ro-lead','どの一枚を添えよう？'));
+          clips.append(el('b','ro-lead',ids.length>1?'どの一枚を添えよう？':'ポロと持ち帰った一枚'));
           if(ids.length>1){
             for(const id of ids){
-              const b=button(strip,'',()=>{a.illustration=id;hold();sound('unfold');showNote()});
+              const b=button(strip,'',()=>{a.illustration=id;hold();sound('unfold');showNote();reveal(strip,printNote)});
               b.dataset.sketch=id;b.setAttribute('aria-label',root.RondoRuins.finds[id][0]);
               b.append(root.RondoRuinsUI.sketch(id));
             }
@@ -676,7 +770,17 @@
         side.append(el('summary','',(a.margins&~a.wake.extras?'ミミの手帖の追記も見る':'欄外のスケッチ')+'　'+scraps.length+' / 3'));
         for(const x of scraps){
           const i=root.RondoWake.extras.indexOf(x),after=a.published&&!(a.wake.extras&(1<<i));
-          side.append(el('b','',(after?'掲載後　／　':'')+x.name),root.RondoLake.margin(i),el('p','',x.line));
+          const label=el('b','',(after?'掲載後　／　':'')+x.name);
+          side.append(label,root.RondoLake.margin(i),el('p','',x.line));
+          if(i===newSketch){
+            side.open=true;
+            label.tabIndex=-1;
+            requestAnimationFrame(()=>{
+              if(!label.isConnected||!side.open)return;
+              label.focus({preventScroll:true});
+              main.scrollTop+=label.getBoundingClientRect().top-main.getBoundingClientRect().top-26;
+            });
+          }
         }
         book.append(side);
       }
@@ -686,6 +790,26 @@
           a.published=true;
           checkpoint(()=>{sound('standBell');refresh();journal()});
         },'ro-primary');
+        let reading=false,scroll=0;
+        const proof=button(foot,'見出しから通して読む',()=>{
+          reading=!reading;
+          if(reading)scroll=main.scrollTop;
+          proof.setAttribute('aria-pressed',String(reading));
+          proof.textContent=reading?'編集に戻る':'見出しから通して読む';
+          close.textContent=reading?'‹ 編集':'‹ 戻る';
+          heading.textContent=reading?'掲載前に読む':'ミミの下書き';
+          for(const b of book.querySelectorAll('.ro-lead,.ro-cover,.rp-add,.rd-strip,.rp-retake b'))b.hidden=reading;
+          const retake=book.querySelector('.rp-retake');
+          if(retake)retake.inert=reading;
+          if(reading){
+            paper.before(voice);
+            book.tabIndex=-1;book.focus({preventScroll:true});main.scrollTop=0;
+          }else{
+            bar.after(voice);main.scrollTop=scroll;proof.focus({preventScroll:true});
+          }
+          sound('unfold');
+        },'ro-sub rw-proof');
+        proof.setAttribute('aria-pressed','false');
         button(foot,'下書きで残す',()=>exit(),'ro-sub');
         if(scraps.length<3)button(foot,'湖畔で絵を描き足す　'+scraps.length+' / 3',()=>sail(true,true),'ro-sub');
       }else{
@@ -705,13 +829,17 @@
           book.tabIndex=-1;book.focus({preventScroll:true});main.scrollTop+=book.getBoundingClientRect().top-main.getBoundingClientRect().top;
           sound('unfold');
         },'ro-primary');
+        button(book,'霧港の子からの返事に戻る　↑',()=>{
+          main.scrollTop=0;response.tabIndex=-1;response.focus({preventScroll:true});sound('unfold');
+        },'ro-reply-link');
         if(root.RondoHarbor?.course(a.wake)){
           button(foot,a.harbor?'霧港へ　／　ふたりで鳴らした輪 '+a.harbor.best+'個':'霧港へ　／　ふたりの舟で輪を鳴らす',()=>{
-            exit();if(finished&&state.player===p)kmGotoSpot('kirimina',{deferGift:true});
+            exit();if(finished&&state.player===p)visit(p,'kirimina','赤い帽子の子と舟遊び','harbor');
           },'rh-go');
         }
         if(a.ruins?.clears)button(foot,a.ruins.paper?'あの子の記事を読む・絵地図で再戦':'赤い舟と勝負　／　元宮の絵地図で競走',()=>ruins(true),'rd-boat-link');
         backToTrip(foot);
+        sketchShelf(foot,p,inkPost);
         const more=el('details','ro-more ro-outings');
         more.append(el('summary','','元宮を再探検する・ポロと競走する'));
         foot.append(more);
@@ -733,7 +861,13 @@
         {label:'右の竜',land:[719,318],water:[718,821]}
       ];
       const field=el('div','ro-view'),scene=el('div','ro-scene');
-      const vista=image('images/story/late/rondo_mirror.webp','','湖畔の石柱と、向かい合う二頭の竜。湖にそのまま映っている。');
+      const vista=image(mirror,'','湖畔の石柱と、向かい合う二頭の竜。湖にそのまま映っている。');
+      vista.fetchPriority='high';vista.decoding='sync';
+      if(!vista.complete){
+        field.style.background='linear-gradient(#0c253029,#0619288c),url('+photo+') center/cover';
+        vista.onload=()=>{field.style.background=''};
+      }
+      approach=null;
       const paint=vector('0 0 941 1672','ro-finding','水面と参道を見比べる');
       field.append(scene);scene.append(vista,paint);main.append(field);
       const ribbon=el('div','ro-status');
@@ -794,10 +928,13 @@
           d.b.setAttribute('aria-pressed',String(on));
         }
       }
+      function nextLight(){
+        return !start?'金色の光と水色の光を順にタップ':start.water?'水の上、金色の光をタップ':'水の中、水色の光をタップ';
+      }
       function guide(){
         if(busy)return;
         assist++;light();sound('rondoLight',1.25);
-        cue.textContent='光る２か所を順にタップ';
+        cue.textContent=nextLight();
         if(assist>=2){
           hint.textContent='一緒に探す';
           hint.onclick=()=>{
@@ -844,8 +981,8 @@
           message.textContent='あれ……こっちは反対向きの竜さんです。';
           cue.textContent='同じ竜の顔をつなごう';sound('rondoStep',.6);return;
         }
-        start=start===d?null:d;
-        cue.textContent=start?pairs[d.i].label+(d.water?'を水の上で探そう':'の影を探そう'):clue;
+        start=start===d&&!assist?null:d;
+        cue.textContent=assist?nextLight():start?pairs[d.i].label+(d.water?'を水の上で探そう':'の影を探そう'):clue;
         light();sound('rondoLight',d.water ? .88 : 1);
       }
       function closest(e){
@@ -1148,6 +1285,7 @@
     const port=quick==='harbor'&&a.published&&root.RondoHarbor?.course(a.wake);
     if(port){
       show('harbor','霧港の舟遊び');
+      close.textContent='‹ 霧港';
       voyage=root.RondoHarbor.mount(main,port,a.harbor,{
         pause:()=>!info.hidden||!notice.hidden||!dialog.open,
         save:best=>{a.harbor=best;checkpoint(refresh)},
@@ -1165,5 +1303,5 @@
     else if(a.active!==null)play(a.active);
     else lake();
   }
-  root.RondoUI={enabled,read,title,badge,accessible,revisit,invitation,travel,open,snapshot,readers};
+  root.RondoUI={enabled,read,title,badge,accessible,revisit,invitation,travel,open,snapshot,readers,sketchShelf};
 })(window);

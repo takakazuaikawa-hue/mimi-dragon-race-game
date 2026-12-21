@@ -276,7 +276,7 @@ function progressionCheckOnHome(part) {
         if (!doToast) break;              // 帯だけのときは、ここまで（toast は列の次の番で）
       } else if (u.tier === "toast" && doToast) {
         _markNotified(u.id);
-        _showUnlockToast(u.notifyBody);
+        _showUnlockToast(u.notifyBody, u.id);
         shown = true;
         break;   // toastも1到着1件（連発は騒がしい）
       }
@@ -395,9 +395,49 @@ function _showStoryCutin(ch) {
   try { if (window.Sfx && Sfx.sting) Sfx.sting("sting-chapter.mp3"); else if (window.Sfx) Sfx.play("unlock"); } catch (e) {}
 }
 
-// toast＝下部にすっと出て消える帯（モーダルではない・タップで即消し）。
-function _showUnlockToast(text) {
+// ホームの中で、知らせた用事に直接移れる。先に別の画面へ出たら一緒に片付ける。
+function _unlockVisit(id) {
+  if (!id) return;
+  if (id.startsWith("scoutloc_")) {
+    const place = id.slice("scoutloc_".length);
+    if (_scoutLocOpen(place)) return ["竜スカウトに新しい旅先", "場所を見る", () => {
+      state.ui.newScoutPlace = place; renderScout();
+    }];
+  }
+  if (id === "doomview") return ["聖龍日報に島の続きを掲載", "経済面へ", () => renderEconomy()];
+  if (id === "mealtier") return ["隠し味を当てる料理が登場", "食べ歩きへ", () => renderMeals("shinbo")];
+  if (id.startsWith("k_tree")) return ["くらしツリーが" + id.slice(6) + "節目に", "枝を見る", () => renderLifeTree()];
+  if (id.startsWith("k_spots")) return ["訪ねた場所が" + id.slice(7) + "か所に", "旅ノートへ", () => renderKonronTravelNote()];
+  if (id.startsWith("k_meals")) return ["食べ歩きで" + id.slice(7) + "品を発見", "料理を見る", () => renderMeals()];
+  if (id.startsWith("k_tier")) return ["村での暮らしが一段上がった", "暮らしへ", () => renderAssets()];
+  if (id === "k_skillmax") return ["習い事をひとつ極めた！", "習い事へ", () => renderActiveSkills()];
+}
+function _showUnlockToast(text, id) {
   const t = el("div", "unlock-toast");
+  const stage = document.querySelector("#app .hl-stage");
+  const visit = stage && _unlockVisit(id);
+  if (visit) {
+    t.classList.add("ut-action");
+    const go = el("button", "ut-open");
+    const name = el("span"), next = el("b");
+    name.textContent = visit[0];next.textContent = visit[1] + " ›";
+    go.append(name,next);
+    go.onclick = () => {
+      if (!t.isConnected || state.ui.screen !== "home") return;
+      t.remove();visit[2]();
+    };
+    const x = el("button", "ut-close", "×");
+    x.setAttribute("aria-label","お知らせを閉じる");x.onclick = () => t.remove();
+    t.append(go,x); stage.appendChild(t);
+    const expire = () => {
+      if (!t.isConnected) return;
+      if (t.contains(document.activeElement)) { t.onfocusout = () => setTimeout(expire,200); return; }
+      t.classList.add("out");setTimeout(() => t.remove(),400);
+    };
+    setTimeout(expire,5800);
+    try { if (window.Sfx) Sfx.play("paho"); } catch (e) {}
+    return;
+  }
   // ★先頭の絵文字（「🌱 くらしツリーが…」）は線アイコンの紋に（2026-12-06・表示のみ）。本文は文字のまま入れる（外の文字を HTML にしない）。
   const lead = (typeof mmGiLeadSplit === "function") ? mmGiLeadSplit(text) : null;
   if (lead) {

@@ -599,7 +599,7 @@ function kikoMaybeWrite() {
   try {
     var p = state && state.player; if (!p) return null;
     if ((p.completedRaces || 0) < 1) return null;             // 初出走前は連載が始まっていない
-    if (typeof getStoryFlag === "function" && !getStoryFlag("kikoStarted")) return null;  // 命名VN前は書かない
+    if (typeof getStoryFlag === "function" && !getStoryFlag("kikoStarted")) return null;  // 紀行を始める前は書かない
     _kikoScanStory();
 
     var mats = p.kikoMat || (p.kikoMat = []);

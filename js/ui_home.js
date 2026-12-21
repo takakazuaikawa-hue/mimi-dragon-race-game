@@ -318,7 +318,7 @@ function _hqBannerAgain(o) {
     finished: function (el) { return el > 200 && !document.querySelector(".unlock-banner"); } };
 }
 // ホームに着くたび（renderHome の最後）。①ミミの一言 ②くらしの授与 ③解放の帯・新しい話・toast を並べて、列を動かす。
-//   紀行の導入と売上（1日1回）・メーターの説明は、renderHome の中で判定したときに並べる。
+//   紀行の明細は「売上」を押したときだけ開く。
 function homeQueueArrive(o) {
   o = o || {};
   _hqSameSave();
@@ -349,7 +349,8 @@ function homeQueueArrive(o) {
       }));
     }
     const ids = (typeof lifeGrantUnseenIds === "function") ? lifeGrantUnseenIds() : [];
-    ids.forEach(function (id) {
+    const quiet = p.flags?.sakeGiftWaiting && p.completedRaces===1;
+    if (!quiet) ids.slice(0,1).forEach(function (id) {
       homeQueuePush({ key: "grant:" + id, order: HOME_Q_ORDER.grant, gap: 300, maxMs: 12000,
         // ★同じ到着の2枚めからは、溜め（閃光・集中線・紙吹雪）を省いて短く出す（2026-11-14・Codex 4回め §4-4・§6-6）。順番は同じ。
         start: function () {
@@ -361,7 +362,7 @@ function homeQueueArrive(o) {
         finished: function (el) { return el > 150 && !document.getElementById("lt-cutin"); } });
     });
     // 解放・新しい話は、初出走前は出さない（最初の5分は核ループに集中させる＝これまでどおり）。1到着につき帯1件・toast 1件。
-    if ((p.completedRaces || 0) >= 1 && typeof progressionCheckOnHome === "function") {
+    if (!quiet && (p.completedRaces || 0) >= 1 && typeof progressionCheckOnHome === "function") {
       homeQueuePush({ key: "unlock", order: HOME_Q_ORDER.unlock, maxMs: 30000,
         fold: function () { return (typeof unlockBannerFold === "function") ? unlockBannerFold() : null; },
         start: function () { return progressionCheckOnHome("cut") === true; },
@@ -392,45 +393,12 @@ function renderHome(arrival) {
   // 🌱 くらしツリーの授与：条件を満たしたノードを授ける（同じ息継ぎで）。授けるのはここで即時、
   //   カットインで見せるのはホームの順番の列（homeQueueArrive）＝ミミの一言のあと・1枚ずつ・ホームの上でだけ。
   if (typeof lifeGrantScan === "function") { try { lifeGrantScan(); } catch (e) {} }
-  // daily login reward — checked once per session (after the first race), shown in the home queue
-  // ★D4解消（FTUE保護）：初出走前は文脈のない報酬ポップを出さない＝初回導線（→レースへ）に集中させる。
-  // ★2026-11-14（Codex 4回め §5 優先1）：「最初のホームの挨拶」と「初完走後の紀行の導入・売上の確認」を別々の印にした。
-  //   以前は1つの印（window._mimiLoginChecked）を初出走前のホームで立てていたので、新規開始の同じセッションでは
-  //   初完走後のホームに紀行の導入も売上も来なかった（自分で紀行のタブを押すまで出ない）。
-  //   ・greeted＝このセッションで最初のホームを通った（挨拶はそこで1回だけ）。
-  //   ・loginChecked＝完走1以上のホームで、紀行の導入と売上を列に並べた（1回だけ・列の順番＝帯のあと）。
-  //   印はセーブごと（設定でデータを消して作り直したら印も新しく＝作り直した日も、初完走後に導入が来る）。
-  //   二重に出ない：導入は kikoStarted、売上は受け取りで保存される lastLoginDay が見張る（読み込み直しても同じ）。
-  //   取りこぼさない：列はホームを離れても残り、次の到着で続きから出る。読み込み直したら印も列も初めから＝もう一度並ぶ。
-  let _doGreet = false;   // 挨拶はVNではなく“配信の吹き出し”で（大立ち絵と二重にしない）
+  // 数秒遅れて明細が手元を覆わないよう、未受取の日は紀行に「売上」のしるしを付ける。
+  const due = p.completedRaces > 0 && typeof kikoPayday === "function" && kikoPayday();
   let _hs = window._mimiHomeSess;
-  if (!_hs || _hs.player !== p) _hs = window._mimiHomeSess = { player: p, greeted: false, loginChecked: false };
-  const _firstHome = !_hs.greeted;
+  if (!_hs || _hs.player !== p) _hs = window._mimiHomeSess = {player:p,greeted:false};
+  const _doGreet = !_hs.greeted && !due;
   _hs.greeted = true;
-  if (!_hs.loginChecked && (p.completedRaces || 0) >= 1) {
-    _hs.loginChecked = true;
-    try {
-      const _lb = (typeof checkDailyLogin === "function") && checkDailyLogin();
-      // ★初回だけ：サケの勧めで『ドラゴンレース紀行』を書き始めるVN（柱A・タイトル回収）。
-      //   本体は ui_kiko.js の playKikoIntro（紀行画面から先に入った場合も同じ入口・1回きり）。
-      // ★どちらもホームの順番の列に並べる（2026-11-14）。以前は 0.42秒後に会話を開いていて、くらしの授与のカットインと同時に出ていた。
-      //   出す直前にもう一度確かめる（並んでいるあいだに紀行の画面で受け取った・読んだなら出さない）。
-      if (_lb && typeof getStoryFlag === "function" && !getStoryFlag("kikoStarted") && typeof playKikoIntro === "function") {
-        homeQueuePush({ key: "kikoIntro", order: HOME_Q_ORDER.kiko, maxMs: 300000,
-          valid: function () { return !getStoryFlag("kikoStarted") && !!checkDailyLogin(); },
-          start: function () { const it = this; it._done = false; playKikoIntro(function () { it._done = true; }); return true; },
-          finished: function () { return !!this._done; } });
-      }
-      if (_lb && typeof showLoginBonus === "function") {
-        homeQueuePush({ key: "login", order: HOME_Q_ORDER.login, maxMs: 600000,
-          start: function () { const info = checkDailyLogin(); if (!info) return false; showLoginBonus(info); return true; },
-          finished: function (el) { return el > 200 && !document.querySelector(".login-ov"); } });
-      }
-      else _doGreet = _firstHome;   // 売上の無い日の最初のホームは挨拶（初出走前にもう挨拶した同じセッションでは、二度は言わない）
-    } catch (e) {}
-  } else if (_firstHome && (p.completedRaces || 0) < 1) {
-    _doGreet = true;   // 新規：ログボは出さないが挨拶の吹き出しは出す（紀行の導入と売上は、初完走後のホームで並べる）
-  }
   const rankLabel = (RANKS[p.rank] && RANKS[p.rank].label) || "";
   const winRate = p.completedRaces > 0 ? Math.round((p.wins / p.completedRaces) * 100) : 0;
   const total = assetsPeak(state);   // 次の解放までの進捗＝到達最高（解放条件と同じ物差し）
@@ -604,7 +572,15 @@ function renderHome(arrival) {
     `<span class="hl-money-coin">${giCoin()}<b>${fmtCoins(p.coins)}</b></span>` +
     `<span class="hl-money-as"><span class="t">総資産 <b>${fmtCoins(total)}</b></span>` +
       `<span class="bar"><span style="width:${fillPct}%"></span></span></span>`;
-  money.title = "暮らし（総資産）へ";
+  const beforeLedger = typeof assetsConceptOpen === "function" && !assetsConceptOpen();
+  if (beforeLedger) {
+    const as = money.querySelector(".hl-money-as");
+    if (p.flags?._event_fired_debt_intro && typeof mimiDebtLeft==="function") {
+      const debt = mimiDebtLeft();
+      as.innerHTML = `<span class="t">村にあと <b>${fmtCoins(debt)}</b></span><span class="bar"><span style="width:${100*(1-debt/MIMI_DEBT0)}%"></span></span>`;
+    } else as.remove();
+  }
+  money.title = beforeLedger ? "暮らしへ" : "暮らし（総資産）へ";
   money.onclick = () => renderAssets();
   top.appendChild(money);
 
@@ -696,6 +672,7 @@ function renderHome(arrival) {
   dressBtn.title = `きせかえ（いまの衣装：${_outfitNm}）`;
   dressBtn.onclick = (e) => { e.stopPropagation(); if (typeof showMimiViewer === "function") showMimiViewer(); };
   stage.appendChild(dressBtn);
+  window.JourneyLinks?.hook(stage, "home");
 
   // ★配信モード判定：スマホ購入(第4話マクラ後)で配信ホーム化。静かモードでは LIVE/視聴者/フォロワー/
   //   コメント入力/ハート/ギフト/SNS を出さず、立ち絵・独り言・背景・目標・村人の声だけ残す。docs/PROGRESSION_DESIGN.md
@@ -730,17 +707,26 @@ function renderHome(arrival) {
   //   無心/最終決戦も「必ず次にやること」なのでここに統合（ユーザー指摘）＝別CTAは出さない＝ミミの上もスッキリ・立ち位置不変。
   //   チップはステージ左上の絶対配置＝出入りしてもレイアウト（ミミ/ドック）を一切動かさない。表示専用。
   let primaryChapterOneEntry = false;
+  let homeIntention = null;
   {
     const _epOn = (typeof epilogueOn === "function") && epilogueOn();
 
     const _pendingEnding = !!(p.epilogue && p.epilogue.edFlag && (p.shingan?.festival?.version === 2 || p.shingan?.official?.issue))
       && !(typeof getStoryFlag === "function" && getStoryFlag("gameCleared"))
       && typeof ShinganOfficial !== "undefined" && !!(ShinganOfficial.getOutcome(p) || {}).success;
+    const _chapterPath = !_epOn && typeof chapterDestination === "function" ? chapterDestination() : null;
     const _broke = (typeof playerBroke === "function") ? playerBroke() : (p.coins <= 0);   // コイン0、または空腹で走れずごはん代も無い（hunger.js 詰み回避②）
     let _title = null, _cls = "hl-goal", _onclick = null;
     // ★単一行に簡素化（ユーザー指摘＝もっとシンプルに入りきるように）：アイコン＋やること＋常設の▸だけ。
     //   長いときは末尾を…省略し▸は常に残る（flex行で幅を譲る側＝LIVE帯を必ず優先表示）。
-    if (_pendingEnding || (_epOn && typeof chapterRead === "function" && chapterRead("5") && (!_broke || p.shingan?.festival?.active))) {
+    if (arrival?.fromCredits && getStoryFlag("gameCleared")) {
+      _title = "特別号とおまけ";
+      _cls += " hl-goal--act hl-goal--go hl-after-story";
+      _onclick = () => {
+        renderKiko();
+        document.querySelector(".sj-special")?.scrollIntoView({ block: "start" });
+      };
+    } else if (_pendingEnding || (_epOn && typeof chapterRead === "function" && chapterRead("5") && (!_broke || p.shingan?.festival?.active))) {
       _cls += " hl-goal--act hl-goal--final";
       _title = "✦ " + (typeof ShinganFinale !== "undefined" ? ShinganFinale.label(p) : "神眼レースへ");
       _onclick = () => renderShinganRace();
@@ -748,6 +734,10 @@ function renderHome(arrival) {
       _cls += " hl-goal--act hl-goal--broke";
       _title = "🙏 無心する";
       _onclick = () => { if (typeof showMushinOverlay === "function") showMushinOverlay(); };
+    } else if (_chapterPath && Number(_chapterPath.id) >= 4) {
+      _cls += " hl-goal--act hl-goal--go";
+      _title = _chapterPath.home;
+      _onclick = _chapterPath.go;
     } else if (!_epOn && typeof chapterRead === "function" && chapterRead("3") && !chapterRead("4")
         && !(typeof chapterAvailable === "function" && chapterAvailable("4")) && typeof renderChapterThreeJourney === "function") {
       _cls += " hl-goal--act hl-goal--go";
@@ -771,7 +761,8 @@ function renderHome(arrival) {
       const _ng = nextGoal();
       // ★門番：目標タイトルは未登場キャラの名前・章題を含む（例「スミカと総資産（第3話）」）ので、
       //   g.title を直読みせず goalTitleSafe() でマスク版を得る（未登場なら「？？？」）。typeofは読込順の保険。
-      const _gt = _ng ? ((typeof goalTitleSafe === "function") ? goalTitleSafe(_ng) : _ng.title) : "";
+      const path = _chapterPath;
+      const _gt = path ? path.home : _ng ? ((typeof goalTitleSafe === "function") ? goalTitleSafe(_ng) : _ng.title) : "";
       _title = _ng ? `${(typeof goalIconSafe === "function") ? goalIconSafe(_ng) : _ng.icon} ${_gt}` : "✨ すべて達成しました！";   // アイコンもネタバレ除けを通す（目標画面と同じ）
       _onclick = () => { if (typeof renderGoals === "function") renderGoals(); };
       // ★行き先がいま開いている目標は、札を押したらそのまま行き先へ運ぶ（2026-11-12）。
@@ -780,7 +771,11 @@ function renderHome(arrival) {
       //   物語の目標は、その話が読めるようになるまでは一覧（残っている条件が書いてある）を開く。
       //   行き先の無い目標（レースで達成するもの）は、これまでどおり一覧を開く。
       try {
-        if (_ng && typeof _ng.go === "function" && (!_ng.goIf || _ng.goIf()) && (!_ng.directIf || _ng.directIf())) {
+        if (path && path.type !== "wallet") {
+          primaryChapterOneEntry = path.id === "1";
+          _cls += " hl-goal--act hl-goal--go";
+          _onclick = path.go;
+        } else if (_ng && typeof _ng.go === "function" && (!_ng.goIf || _ng.goIf()) && (!_ng.directIf || _ng.directIf())) {
           primaryChapterOneEntry = _ng.id === "readCh1";
           _cls += " hl-goal--act hl-goal--go";
           _onclick = () => { try { _ng.go(); } catch (e) { if (typeof renderGoals === "function") renderGoals(); } };
@@ -790,18 +785,43 @@ function renderHome(arrival) {
     if (_title) {
       const goalBtn = el("button", _cls);
       if (_cls.includes("hl-goal--final")) {
-        const step = p.shingan?.festival?.story?.reportStep;
+        const chapter = p.shingan?.festival?.story;
+        const step = chapter?.reportStep;
+        let intentStage = step;
         const short = { atlas:"島の地図", coast:"八龍探し", welcome:"竜舎", works:"会場づくり", town:"催し", dispatch:"取材", contact:"写真", desk:"読者の声",
           studio:"試走", trialDesk:"中継席", issue:"夜明け", loom:"赤い旗", vow:"号外", declare:"決戦", race:"本番", photo:"決勝線",
-          lastWing:"応援", verdict:"決着", other:"払戻", farewell:"朝ごはん", return:"観客席", sanctuary:"湖へ", grace:"祈り",
-          tavern:"夜市", supper:"屋台", tide:"桟橋", scrap:"手帖", rush:"配信", cut:"中継", posted:"返信" };
-        const label = _pendingEnding ? "結末へ" : short[step] || (step ? "終章へ" : "島の地図");
+          lastWing:chapter?.watched?"手帖の続き":"最後の一頭", verdict:"決着", other:"払戻", farewell:"朝ごはん", return:chapter?.atHill?"坂の上":"観客席", sanctuary:"表紙選び", grace:"加護",
+          tavern:chapter?.encore?"再上映":"上映会", supper:chapter?.develop?"三連写":"映写機", tide:"二人の散歩", scrap:"手帖", rush:"配信", cut:"中継", posted:"返信" };
+        const reply = !arrival?.fromFifth && (!step || step==="atlas" || step==="coast") &&
+          typeof poroAppraisalWaiting==="function" && poroAppraisalWaiting();
+        // おでかけの全図と区別し、地図へ戻るたびに本編の今いる工程を出す。
+        let prep="";
+        if(!arrival?.fromFifth&&!reply&&!_pendingEnding&&step==="atlas"&&window.ShinganAtlas?.program&&
+            window.ShinganAtlasUI?.resume&&typeof SHINGAN_ROSTER!=="undefined"&&typeof shinganScouted==="function"&&shinganScouted("poro")){
+          const scouted=SHINGAN_ROSTER.filter(d=>shinganScouted(d.id)).map(d=>d.id);
+          const opened=window.ShintoWorks?.count(window.ShintoWorks.read(chapter))||0;
+          const {stage,count}=ShinganAtlas.program(chapter,{scouted},opened);
+          intentStage = stage;
+          prep=stage==="coast"?"仲間"+count+"/8":stage==="works"?"会場"+opened+"/3":short[stage]||"開催準備";
+          _onclick=()=>ShinganAtlasUI.resume(p);
+        }
+        const label = _pendingEnding ? "結末へ" : reply ? (reply.left?"あと"+reply.left+"戦":"鑑定の返事") : prep || short[step] || (step ? "終章へ" : "島の地図");
+        homeIntention = { name:label, stage:intentStage, go:_onclick, pending:_pendingEnding, appraisal:reply };
         const pic = el("img", "hl-fifth-icon"); pic.alt = "";
-        pic.src = step === "works" ? "images/story/late/course_desk.webp" : label === "島の地図" ? "images/konron/island_map.webp?v=20260727a" : "images/story/late/crowd.webp";
+        pic.src = reply || /^仲間|^竜舎$/.test(prep) ? "images/dragons/poro.png" : step === "works" || /^会場/.test(prep) ? "images/story/late/course_desk.webp" : label === "島の地図" ? "images/konron/island_map.webp?v=20260727a" : "images/story/late/crowd.webp";
         goalBtn.setAttribute("aria-label", label + "　" + _title);
         goalBtn.title = _title;
         goalBtn.append(pic, el("span", "hl-goal-t", "５話 "+label), el("span", "hl-goal-caret", "›"));
         if (arrival?.fromFifth) goalBtn.classList.add("hl-fifth-first");
+      } else if(/^第[1-5]話　/.test(_title)) {
+        const [no,...to]=_title.split("　");
+        const text=el("span","hl-goal-t hl-two");
+        const which=el("small","");
+        which.textContent=no;
+        const where=to.join("　");
+        text.append(which,document.createTextNode(_chapterPath?.type==="place"?where.replace(/へ$/,""):where));
+        goalBtn.setAttribute("aria-label",_title);
+        goalBtn.append(text,el("span","hl-goal-caret","▸"));
       } else goalBtn.innerHTML = `<span class="hl-goal-t">${(typeof mmGiLead === "function") ? mmGiLead(_title) : _title}</span><span class="hl-goal-caret">▸</span>`;
       if (_onclick) goalBtn.onclick = _onclick;
       topRow.appendChild(goalBtn);
@@ -946,8 +966,13 @@ function renderHome(arrival) {
   // ★門番：ポロは poroFound()（単勝2勝目）で出会うまで名前を出さない＝「ポロちゃん推し」が
   //   発見前に流れると命名のオチが潰れる。fail-closed＝門番が無ければポロ入りの台詞は出さない。
   const _CMT_OK = (typeof poroFound === "function" && poroFound()) ? _CMT : _CMT.filter(t => t.indexOf("ポロ") < 0);
+  const recentCm = [];
   function _addCm(name, color, text, cls) {
-    const d = el("div", "hl-cm" + (cls ? " " + cls : ""), `<b style="color:${color}">${name}</b>${text}`);
+    const d = el("div", "hl-cm" + (cls ? " " + cls : ""));
+    const author = el("b", "", name);
+    author.style.color=color;
+    d.append(author,document.createTextNode(text));
+    if(!cls){recentCm.push(text);if(recentCm.length>7)recentCm.shift();}
     cms.appendChild(d);
     while (cms.children.length > 8) cms.removeChild(cms.firstChild);   // ★最新8件（縦の表示領域+60%分・ユーザー指示③）
   }
@@ -971,11 +996,11 @@ function renderHome(arrival) {
     if (hour >= 5 && hour < 11) out.push("おはよ〜ミミちゃん", "朝から配信えらい！");
     else if (hour >= 22 || hour < 4) out.push("夜更かし配信？", "夜のミミもいいね", "ねむくないの〜？");
     try { const o = outfitById(oid); if (o && o.name) out.push(`その「${o.name}」似合ってる！`, "今日の衣装かわいい〜"); } catch (e) {}
-    // ★2026-12-11 ぴょこったーの投稿を視聴者が拾う（最新の投稿・伸びた投稿・本数）。表示専用。
+    // ★2026-12-11 Pyogramの投稿を視聴者が拾う（最新の投稿・伸びた投稿・本数）。表示専用。
     try {
       const mp = ((p.sns || {}).myPosts || []);
       if (mp.length) {
-        out.push("こないだの投稿みたよ〜", "ぴょこったーから来ました！");
+        out.push("こないだの投稿みたよ〜", "Pyogramから来ました！");
         const last = mp[mp.length - 1];
         if (last && last.text) out.push(`「${String(last.text).slice(0, 12)}」の写真すき`);
         if (typeof myPostBuzzing === "function" && mp.some(myPostBuzzing)) out.push("バズってた人だ！", "切り抜きから来ました", "あの投稿で知った〜");
@@ -1011,10 +1036,14 @@ function renderHome(arrival) {
     return out;
   }
   // 旗を返して部屋へ戻った直後は、今見ていた配信の続きから。
-  const afterStand = arrival?.fromFifth && p.flags?.shrineFlagReturned ? [
+  const afterStand = arrival?.fromCredits ? [
+    ["マクラ","#f3bce4"," おかえり、ミミ！"],
+    ["ミズ","#a1d7ea"," ふふっ。帰りの便、当たったかしら？"],
+    ["セレスティア","#dbbcff"," 明日はどこ歩こうか、ミミちゃん。"]
+  ] : arrival?.fromFifth && p.flags?.shrineFlagReturned ? [
     ["船の二人","#a1d7ea"," 最終の船、間に合ったよ"],
     ["朝市の店主","#edcb85"," 明日の朝市、何人分仕込めばいい？"],
-    ["マクラ","#f3bce4"," ミミ、坂の映像、残しとくね"]
+    ["マクラ","#f3bce4",p.flags?.makuraLastFilmed==="poro"?" 八着の子まで、ばっちり撮れてた！":" ミミ、坂の映像、残しとくね"]
   ] : [];
   function _randCm() {
     if (afterStand.length) { _addCm(...afterStand.shift()); return; }
@@ -1029,24 +1058,27 @@ function renderHome(arrival) {
         const k = met[Math.floor(Math.random() * met.length)];
         let t = ((typeof storyVoiceLine === "function") && storyVoiceLine(k, "race")) || (STORY_CAST[k] || {}).gives || "";
         if (t.length > 34) t = t.slice(0, 33) + "…";
-        _addCm(((typeof _castGi === "function") ? _castGi(castSymbolSafe(k)) : castSymbolSafe(k)) + castNameSafe(k).split("・")[0], castColorSafe(k), t);
-        return;
+        if (t&&!recentCm.includes(t)) {
+          _addCm(((typeof _castGi === "function") ? _castGi(castSymbolSafe(k)) : castSymbolSafe(k)) + castNameSafe(k).split("・")[0], castColorSafe(k), t);
+          return;
+        }
       }
     } catch (e) {}
     // 状況連動を優先（約35%）→ 残りは汎用プールから
     try {
-      const ctx = _ctxCm();
+      const ctx = _ctxCm().filter(t=>!recentCm.includes(t));
       if (ctx.length && Math.random() < 0.35) {
         _addCm(_CMN[Math.floor(Math.random() * _CMN.length)], _CMC[Math.floor(Math.random() * _CMC.length)], ctx[Math.floor(Math.random() * ctx.length)]);
         return;
       }
     } catch (e) {}
-    _addCm(_CMN[Math.floor(Math.random() * _CMN.length)], _CMC[Math.floor(Math.random() * _CMC.length)], _CMT_OK[Math.floor(Math.random() * _CMT_OK.length)]);
+    const pool = _CMT_OK.filter(t=>!recentCm.includes(t));
+    _addCm(_CMN[Math.floor(Math.random() * _CMN.length)], _CMC[Math.floor(Math.random() * _CMC.length)], pool[Math.floor(Math.random() * pool.length)]);
   }
   // ★流れる視聴者コメントは配信モードのみ（スマホ購入＝SNS解放より前は出さない）。
   //   静かモードはミミの独り言(_banter)と背景・目標だけ＝“配信”はまだ始まっていない、という状態を守る。
   if (broadcast) {
-    _randCm(); window._hlTimers.push(setTimeout(_randCm, 900));
+    _randCm(); window._hlTimers.push(setTimeout(()=>{ if(!_hlOff())_randCm(); }, 900));
     window._hlTimers.push(setInterval(() => {
       if (_hlOff()) return;
       if (Math.random() < 0.7) _randCm();
@@ -1181,7 +1213,7 @@ function renderHome(arrival) {
     }, FLIP_MS);
   }
   window._hlTimers.push(setInterval(() => {
-    if (_hlOff() || _flipping || (arrival?.fromFifth && !speech.classList.contains("hidden"))) return;
+    if (_hlOff() || _flipping || ((arrival?.fromFifth || arrival?.fromCredits) && !speech.classList.contains("hidden"))) return;
     if (_exprNow === "default") {
       if (Math.random() < 0.6) _flipTo(_ALT_EX[Math.floor(Math.random() * _ALT_EX.length)]);
     } else {
@@ -1203,12 +1235,62 @@ function renderHome(arrival) {
   if (broadcast) {
   const cmwrap = el("div", "hl-cmbar-wrap");
   const qr = el("div", "hl-qr hidden");
-  const QRS = ["がんばれー！", "ミミちゃんかわいい", "本命きめた？", "🐲🐲🐲", "ぱほぱほ〜！"];
-  const _YOU_THX = ["コメントありがとっ！", "わっ、うれしい！", "読んだよ〜！ありがとう♪", "えへへ、がんばるねっ"];
-  let _qrT = 0;
-  function _youSay(t) {
+  const cmbar = el("div", "hl-cmbar");
+  const inputLabel = gi("comment")+"ミミに聞く・コメント";
+  const cmInput = el("button", "hl-cminput",inputLabel);
+  cmInput.setAttribute("aria-expanded","false");
+  qr.id="hl-comments-pop";
+  cmInput.setAttribute("aria-controls",qr.id);
+  const invitation=window.HomeQuestions?.invitation(p);
+  const chats = [
+    ["本命きめた？",()=>window.HomeQuestions?.favorite(p)],
+    ["次どこ行く？",()=>window.HomeQuestions?.where(p,homeIntention)]
+  ];
+  const cheers = [
+    ["がんばれー！","はいっ！　聞こえてますよ〜！"],
+    ["ミミちゃんかわいい","……えへへ。耳まで赤くなってませんか？"],
+    ["🐲🐲🐲","わっ、竜がいっぱいですっ！"],
+    ["ぱほぱほ〜！","せーのっ、ぱほぱほ〜！"]
+  ];
+  function menu(open) {
+    qr.classList.toggle("hidden",!open);
+    cmInput.setAttribute("aria-expanded",String(open));
+    cmInput.innerHTML=open?"閉じる　×":inputLabel;
+  }
+  function closeAnswer(focus=true) {
+    menu(false);
+    qr.replaceChildren();
+    if(focus)cmInput.focus({preventScroll:true});
+  }
+  cmwrap.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&!qr.classList.contains("hidden")){
+      e.stopPropagation();closeAnswer();
+    }
+  });
+  function response(r,from) {
+    if(!r||!r.text||typeof r.go!=="function")return;
+    const reply=el("div","hl-response");
+    reply.setAttribute("role","status");
+    const who=el("small",""), body=el("p",""), next=el("button","hl-response-go");
+    who.textContent=from;
+    body.textContent=r.text;
+    next.textContent=r.name+"　›";
+    next.onclick=()=>{
+      if(state.ui.screen!=="home"||!next.isConnected)return;
+      closeAnswer(false);
+      r.go();
+    };
+    const again=el("button","hl-ask-more","別の話");
+    again.onclick=questions;
+    const choices=el("div","hl-response-actions");
+    choices.append(again,next);
+    reply.append(who,body,choices);
+    qr.replaceChildren(reply);
+    menu(true);
+    again.focus({preventScroll:true});
+  }
+  function myComment(t,answer,reaction) {
     _addCm(gi("sparkles") + "あなた", "#ffd34d", " " + t, "you");
-    qr.classList.add("hidden");
     try {   // ③ ミッション「コメント1回」を達成記録し、ピン表示を即時更新
       if (state.player.dailyM && !state.player.dailyM.cmt) {
         state.player.dailyM.cmt = 1;
@@ -1217,19 +1299,46 @@ function renderHome(arrival) {
         if (mp) mp.innerHTML = gi("notebook") + " " + ((typeof mmGiText === "function") ? mmGiText(_dailyMissionText()) : _dailyMissionText());
       }
     } catch (e) {}
-    if (Math.random() < 0.55) {
-      mimiSay(_YOU_THX[Math.floor(Math.random() * _YOU_THX.length)]);
-      try { _flipTo(Math.random() < 0.5 ? "smile" : "happy"); setTimeout(() => { if (state.ui.screen === "home") _flipTo("default"); }, 2300); } catch (e) {}
+    const reply=answer?.();
+    if(reply)response(reply,"あなた　"+t);
+    else {
+      closeAnswer();
+      mimiSay(reaction||"えへへ。まだ、考え中ですっ。");
     }
+    _flipTo(reply?"smile":"happy");
+    window._hlTimers.push(setTimeout(()=>{
+      if (state.ui.screen==="home"&&cmwrap.isConnected) _flipTo("default");
+    },2300));
   }
-  QRS.forEach(t => { const b = el("button", "hl-qr-b", t); b.onclick = () => _youSay(t); qr.appendChild(b); });
-  const cmbar = el("div", "hl-cmbar");
-  const cmInput = el("button", "hl-cminput", gi("comment") + "コメントする…");
-  cmInput.onclick = () => {
-    qr.classList.toggle("hidden");
-    clearTimeout(_qrT);
-    if (!qr.classList.contains("hidden")) _qrT = setTimeout(() => qr.classList.add("hidden"), 7000);
-  };
+  function requestButton(cls) {
+    const b=el("button",cls);
+    b.textContent=invitation.question+"　›";
+    b.title=invitation.who+"　"+invitation.question;
+    b.onclick=()=>response(invitation,invitation.who+"　"+invitation.question);
+    return b;
+  }
+  // 固定位置に一通だけ置く。流れるコメントの途中で別の行を押してしまわないようにする。
+  if(invitation&&!arrival?.fromFifth&&!arrival?.fromCredits) {
+    const b=requestButton("hl-listen");
+    const tag=el("small","");tag.textContent=invitation.who;
+    b.prepend(tag);left.append(b);
+  }
+  function questions(){
+    const choices=el("div","hl-questions");
+    chats.forEach(([t,answer])=>{
+      const b=el("button","hl-qr-b hl-question",t);
+      b.onclick=()=>myComment(t,answer);choices.append(b);
+    });
+    if(invitation)choices.append(requestButton("hl-qr-b hl-request"));
+    cheers.forEach(([t,a])=>{
+      const b=el("button","hl-qr-b hl-cheer",t);
+      b.onclick=()=>myComment(t,null,a);choices.append(b);
+    });
+    qr.replaceChildren(choices);
+    menu(true);
+    choices.firstElementChild.focus({preventScroll:true});
+  }
+  cmInput.onclick=()=>qr.classList.contains("hidden")?questions():closeAnswer();
   cmbar.appendChild(cmInput);
   // 🎁ギフト：視聴者が投げるギフト演出を自分でも起こせる（TikTokの入力行＝[コメント][🎁][❤️]。
   // 投げ銭ごっこ＝表示専用・コインは1枚も動かない）
@@ -1365,7 +1474,7 @@ function renderHome(arrival) {
   if (typeof konronMapUnlocked === "function" && konronMapUnlocked()) {
     bar.appendChild(tikTab(gi("compass"), "おでかけ", () => { _tabSeen("island"); renderKonronMap(); }, { img: "island", dot: _tabNew("island") }));
   } else {
-    bar.appendChild(tikTab(gi("compass"), "おでかけ", () => showInfoPopup(gi("compass") + " おでかけ",
+    bar.appendChild(tikTab(gi("compass"), "おでかけ", () => window.JourneyLinks ? JourneyLinks.open("island") : showInfoPopup(gi("compass") + " おでかけ",
       `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ開いていません</b><small>レースで<u>はじめて勝つ</u>と、島のみんなが崑崙島を案内してくれます（食べ歩き・買い物もここから）。</small></div></div>`), { locked: true, img: "island" }));
   }
   // 🐲竜＝龍舎（スカウト/図鑑/ポロ/グルメ）。龍舎が開く前(ポロ発見前)は図鑑単体、その前は🔒。
@@ -1374,7 +1483,7 @@ function renderHome(arrival) {
   } else if (typeof dexUnlocked === "function" && dexUnlocked()) {
     bar.appendChild(tikTab(gi("dragon"), "竜", () => { _tabSeen("dragon"); renderCollection(); }, { img: "dex", dot: _tabNew("dragon") }));
   } else {
-    bar.appendChild(tikTab(gi("dragon"), "竜", () => showInfoPopup(gi("dragon") + " 竜",
+    bar.appendChild(tikTab(gi("dragon"), "竜", () => window.JourneyLinks ? JourneyLinks.open("dragons") : showInfoPopup(gi("dragon") + " 竜",
       `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ開いていません</b><small>レースで<u>はじめて当てる</u>と、賭けた竜たちの記録が見られるようになります（のちに「龍舎」に集約）。</small></div></div>`), { locked: true, img: "dex" }));
   }
   // 🌳暮らし＝「する」専用（ツリー/習い事/経済/島づくり/相談）。
@@ -1385,7 +1494,12 @@ function renderHome(arrival) {
     try { return !!checkDailyLogin(); } catch (e) { return false; }
   })();
   if ((p.completedRaces || 0) >= 1) {
-    bar.appendChild(tikTab(gi("notebook"), "紀行", () => renderKiko(), { dot: _kikoDue, img: "kiko" }));
+    const diary=tikTab(gi("notebook"), "紀行", () => renderKiko(), { dot: _kikoDue && !due, img: "kiko" });
+    if (due) {
+      diary.setAttribute("aria-label","紀行　売上 "+fmtCoins(due.bonus)+"コインを確認");
+      diary.appendChild(el("span","kk-paid-mark","売上"));
+    }
+    bar.appendChild(diary);
   } else {
     bar.appendChild(tikTab(gi("notebook"), "紀行", () => showInfoPopup(gi("notebook") + " ？？？",
       `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ始まっていません</b><small>まずは1戦、走ってみよう。島の姉御が、なにか勧めてくるらしい。</small></div></div>`), { locked: true, img: "kiko" }));
@@ -1400,16 +1514,22 @@ function renderHome(arrival) {
   wrap.appendChild(dock);
 
   app.appendChild(wrap);
+  if (typeof restoreSakeGiftOffer === "function") restoreSakeGiftOffer();
   if (window.Dialogue?.refreshRaceTalk) Dialogue.refreshRaceTalk();
 
   // 🧭 ホームの順番の列（上の homeQueueArrive）：ミミの一言 → くらしの授与 → 解放の帯・新しい話（progression.js・
   //   ホーム到着1回につき帯1件・toast 1件まで。初出走前は出さない＝FTUE保護）→ 紀行の導入と売上 → 説明、を1つずつ。
   //   最後の知らせが閉じたら、主役のボタンを一度だけ光らせる（_hqCue）。
   // 初回だけは島への入口を指す。通知は次回へ。いつものレースと島めぐりはそのまま。
-  if (arrival?.fromFifth) {
+  if (arrival?.fromCredits) {
+    speech.classList.add("hl-counter-guide");
+    mimiSay("ただいまですっ！　みんなのところにも、紀行、届きましたか？", 7200);
+  } else if (arrival?.fromFifth) {
     speech.classList.add("hl-counter-guide");
     mimiSay(stage.querySelector(".hl-fifth-first")
-      ? "あの席に、もう一度。島の地図を広げましょうっ！"
+      ? p.flags?.makuraLastFilmed==="poro" && !p.flags?.poroFound && !p.flags?.poroMet
+        ? "あの八着の子、どこでしょう？　島の地図で竜舎を探しますっ！"
+        : "あの坂をもう一度、満員にしたいです。島の地図、開きましょうっ！"
       : "まずは村のみんなに相談しましょう。", 6400);
   } else if (!arrival?.finaleResume) homeQueueArrive({ greet: _doGreet, visit: _visit });
 }

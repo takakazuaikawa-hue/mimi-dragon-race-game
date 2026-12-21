@@ -109,6 +109,11 @@
 
   global.Voice = {
     load: load, playLine: playLine, prepare: prepare, stop: stop,
+    // 現在の台詞の再生位置だけを返す。読み込み中・消音・未収録の場合は字幕側で進める。
+    position: function (line) {
+      if (!line || !cur || !curKey || curKey !== keyOf(line.s, line.t) || cur.readyState < 2) return null;
+      return cur.ended ? 1 : cur.duration > 0 ? cur.currentTime / cur.duration : null;
+    },
     isPlaying: function () { return !!(cur && !cur.paused && !cur.ended); },
     setOff: function (off) { try { localStorage.setItem(OFF_KEY, off ? "1" : "0"); } catch (e) {} if (off) stop(); },
     isOff: isOff, preferenceOff: preferenceOff,

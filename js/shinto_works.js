@@ -145,7 +145,13 @@
     });
     const company=plans.every(Boolean)&&Number.isInteger(raw?.company)?clamp(raw.company,0,7):0;
     const pace=best===15&&plans.every(Boolean)?recordTime(raw?.pace):null;
-    return {built:plans,drafts,selected,best,supply,company,...(pace?{pace}:{})};
+    // 透かして重ねる比較用の紙。施工案と混ぜない。運んでいない道具や旧セーブの欠損も持ち込まない。
+    const copies=sections.map((_,i)=>{
+      const row=raw?.copies?.[i];
+      return valid(row)&&(!row.extra||supply[i]>0)?copy(row):null;
+    });
+    return {built:plans,drafts,selected,best,supply,company,...(pace?{pace}:{}),
+      ...(copies.some(Boolean)?{copies}:{})};
   }
   const count=works=>works.built.filter(Boolean).length;
   function approved(story){

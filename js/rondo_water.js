@@ -190,7 +190,7 @@
       oval(x,y0,36,high?26:17,'#fffede9e',1);
       spark(x,y0,14+4*Math.sin(clock*4),'#ffffe0');
     }
-    function draw(dt,focus,guide,ghost){
+    function draw(dt,focus,guide,ghost,sketchOnly=false){
       clock+=dt;camera(dt);
       const {zoom,w,h,x,y,width,height}=cam;
       ctx.setTransform(ratio,0,0,ratio,0,0);
@@ -209,9 +209,11 @@
         spark(p.x,p.y,7+Math.sin(3*clock)*3,'#fffae0');
         if(a<126)oval(p.x,p.y,32,15,'#ffecabda',2);
       }
-      shoal();
-      if(!s.wing)seal(G.wing.x,G.wing.y,blue,true);
-      if(G.both(s))seal(G.dock.x,G.dock.y,gold,false);
+      if(!sketchOnly){
+        shoal();
+        if(!s.wing)seal(G.wing.x,G.wing.y,blue,true);
+        if(G.both(s))seal(G.dock.x,G.dock.y,gold,false);
+      }
       if(guide?.length>1){
         ctx.setLineDash([2,14]);ctx.lineDashOffset=-clock*32;
         line(guide,'#fffaddc9',4.4);ctx.setLineDash([]);

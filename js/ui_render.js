@@ -121,16 +121,55 @@ let _heroRect = null;   // rect of a tapped card, to expand from on the next scr
     const app = document.getElementById("app");
     if (!app || app.scrollHeight <= app.clientHeight + 2) return;
     if (e.target && e.target.closest && e.target.closest("#app")) return;      // 枠の中は素の挙動のまま
-    if (document.querySelector(".navpop-ov, .mm-ov, .info-ov, .mv-ov, .rpg-wagon-ov, .stalk-reveal, .stalk-winfx")) return;
+    if (document.querySelector(".navpop-ov, .mm-ov, .info-ov, .mv-ov, .rpg-wagon-ov, .stalk-reveal, .stalk-winfx, dialog[open]")) return;
     app.scrollTop += e.deltaY;
   }, { passive: true });
 })();
 
+// 縦長の端末はページ、PCの端末枠は #app がスクロールする。両方で同じ目線へ送る。
+function scrollPlayAreaBy(amount) {
+  if (!Number.isFinite(amount)) return;
+  const app=document.getElementById("app");
+  if (app && /^(auto|scroll)$/.test(getComputedStyle(app).overflowY) && app.scrollHeight > app.clientHeight+1)
+    app.scrollTop += amount;
+  else window.scrollBy(0,amount);
+}
+// 画面の下端で折り込みを開いたとき、見出しだけが残り本文が下に隠れないようにする。
+// 既に読めるときや自動復元はそのまま。長い内容は冒頭まで、短い内容は末尾まで見せる。
+if(typeof document!=="undefined" && document.addEventListener)document.addEventListener("click",e=>{
+  const item=e.target.closest?.("#app details:not([open]) > summary");
+  if(!item || e.target.closest?.("button,a,input,dialog,.navpop-ov,.info-ov"))return;
+  const panel=item.parentElement;
+  requestAnimationFrame(()=>{
+    if(!panel.isConnected||!panel.open)return;
+    const app=document.getElementById("app");
+    const visible=window.visualViewport?.height || innerHeight;
+    const frame=app.getBoundingClientRect();
+    const bottom=Math.min(visible,frame.bottom);
+    const dock=app.querySelector(".rs-dock,.bet-slip");
+    const limit=dock&&getComputedStyle(dock).position==="fixed"?Math.min(dock.getBoundingClientRect().top,bottom):bottom;
+    const rect=panel.getBoundingClientRect();
+    const top=Math.max(0,frame.top)+(state.ui.screen==="race_detail"?(app.querySelector(".bd-head")?.offsetHeight||0):76);
+    const show=Math.min(rect.height,Math.max(115,Math.min(335,limit-top-16)));
+    const by=rect.top+show+12-limit;
+    if(by>1 && rect.top>top)scrollPlayAreaBy(Math.min(rect.top-top,by));
+  });
+});
 function beginScreen() {
   const app = $("app");
   const screen = state.ui.screen;
   if (window.Dialogue?.refreshRaceTalk) Dialogue.refreshRaceTalk();
   const prev = _prevScreen;
+  // ホームで始まった暮らしの授与を、次の画面のボタンに重ねない。
+  if (prev === "home" && screen !== "home") document.getElementById("lt-cutin")?.remove();
+  if (!["race_select","race_detail","meals"].includes(screen)) {
+    window.JourneyLinks?.dropSheet?.();
+    delete state.ui.placeTrial;
+    delete state.ui.wideTrial;
+    delete state.ui.poroTrip;
+    delete state.ui.raceOrigin;
+    delete state.ui.runnerQuery;
+  }
   // ★画面のテーマ級クラスは、外す名前を列挙せず**毎回ぜんぶ外す**（2026-12-10）。
   //   列挙だと新しい画面のクラス（id-page＝min-height:100vh・c4-journey・sg-page・sc-playing）が漏れ、
   //   次の画面へ持ち越されていた。特にレースは余白と高さの持ち越しで走る絵が縮んだ（ユーザー報告「巡った後は小さい」）。
@@ -151,7 +190,7 @@ function beginScreen() {
   var _scmBn = document.getElementById("scm-bnav-host"); if (_scmBn) _scmBn.remove();   // モールのフロート下部ナビ(body直下fixed)を毎遷移で外す（モールで再設置）
   // 解放の帯(body直下fixed・progression.js)はホーム専用＝ほかの画面へ連れて行かない。帯自身の見張りに加えて、ここでも確実に外す。
   if (screen !== "home") { try { document.querySelectorAll(".unlock-banner").forEach(function (x) { x.remove(); }); } catch (e) {} }
-  if (prev !== screen) window.scrollTo(0, 0);   // start every new screen at the top
+  if (prev !== screen) { window.scrollTo(0, 0); app.scrollTop=0; }   // start every new screen at the top
 
   // Hero "expand from the tapped card" (race card → detail) takes priority.
   if (_heroRect && screen === "race_detail") {
@@ -171,7 +210,7 @@ function beginScreen() {
       const b = SCREEN_DEPTH[screen] != null ? SCREEN_DEPTH[screen] : 0;
       cls = b >= a ? "nav-fwd" : "nav-back";
     }
-    if (window.Sfx) Sfx.play(screen === "race_run" ? "streak" : "nav");
+    if (prev && window.Sfx) Sfx.play(screen === "race_run" ? "streak" : "nav");
   }
   app.classList.add(cls);
   app.innerHTML = "";
@@ -179,6 +218,7 @@ function beginScreen() {
   // quick back button pinned at the very top of sub-pages (sticky), so you don't have to
   // scroll to the bottom. Menu pages → ホーム / drill-downs → their parent. (Bottom stays too.)
   const TOP_BACK = {
+    chapter_three_journey: "home", chapter_four_journey: "home", island_discovery: "konron_map",
     race_select: "home", assets: "home", village: "assets", collection: "home", help: "home", story: "home", consult: "home", settings: "home", mall: "home", stable: "home", scout: "home", goals: "home", meals: "home",
     poro_gourmet: "home",   // クリア後ミニゲームも迷子にしない（mall_rpgはラン中断防止のため意図的に無し＝race_runと同じ例外）
     sns: "home", konron_map: "home",   // SNSは戻る導線が無かった／観光は自前バックが画面下＝上部stickyを補う
@@ -195,6 +235,12 @@ function beginScreen() {
     kiko: { l: "← " + gi("book") + " 紀行", f: (typeof renderKiko === "function" ? renderKiko : renderHome) }
   };
   let bt = BACK_TGT[TOP_BACK[screen]];
+  // スマホから見に来た回だけ、そのまま番組と手紙を行き来できるようにする。
+  const phonePage=["story","story_read","consult","sns"].includes(screen);
+  if(!phonePage)delete state.ui.mediaBack;
+  else if(prev==="media")state.ui.mediaBack=true;
+  if(state.ui.mediaBack&&screen!=="story_read"&&typeof renderMediaHub==="function")
+    bt={l:"← 物語・配信",f:renderMediaHub};
   // ★紀行のカテゴリから来た時は、上部stickyの戻り先を「← 📖 紀行」へ差し替える（ユーザー指摘：
   //   カテゴリへ移動した後、紀行へ戻る導線が無い）。旗は紀行のチップが立て、対象画面の外へ出たら消える
   //   ＝他の入口（ホームのタブ等）から来た時の戻り先は従来のまま。
@@ -209,6 +255,7 @@ function beginScreen() {
     const b = el("button", "topback-btn", bt.l);
     b.onclick = () => bt.f();
     tb.appendChild(b);
+    if (!["scout","poro_gourmet","story_read","settings"].includes(screen)) window.JourneyLinks?.hook(tb,screen);
     app.appendChild(tb);
   }
   return app;
@@ -280,7 +327,8 @@ function renderTitle() {
   // ★合図はテキスト、当たりは画面ぜんぶ（タイトル画面の慣例・リサーチ結果）。
   //   文言は世界観に寄せる（本作は「紀行」なので"旅"）。
   const start = el("button", "title-cta", "タップして旅をはじめる");
-  start.onclick = (e) => { e.stopPropagation(); renderHome(); };
+  const enter = () => window.FirstFlight?.firstTime() ? FirstFlight.show() : renderHome();
+  start.onclick = e => { e.stopPropagation(); enter(); };
   acts.appendChild(start);
 
   acts.appendChild(el("div", "title-rule"));
@@ -311,7 +359,7 @@ function renderTitle() {
   //   イラスト／音量のバーは自分で stopPropagation するのでここへは来ない。
   wrap.addEventListener("click", () => {
     if (wrap.classList.contains("art-only")) { wrap.classList.remove("art-only"); return; }
-    renderHome();
+    enter();
   });
 
   // animated pixel-dragon mascot (reuses the race sprite); self-stops on screen change
@@ -412,63 +460,109 @@ function mallUnlocked() {
 //   モールはまだ開いていないので、台詞で店に言及してはいけない。代わりに「銭が貯まったら
 //   ちゃんとした店で選べる」と予告し、モール解放（＝ブニクロが買える額）への動機にする。
 // 呼び出し＝結果画面（renderResult）。サケは第1話固定＝最初から登場済みなので門番は素通し。
-function sakeOutfitGiftScript(met, observedNames) {
+function sakeOutfitGiftScript(met, observedNames, first) {
   const named = met && observedNames && observedNames.length;
+  const shisho = met && typeof getStoryFlag === "function" && getStoryFlag("_event_fired_debt_intro");
+  let answer = named ? observedNames.join("と") + "です。ゴールまで、目が離せませんでした！" : "目の前で走ると、紙の名前だけ見ていたときと違いました。";
+  if (first && met) {
+    const here = first.met ? "朝の" : "";
+    const place = first.rank === 1 ? "一着" : first.rank + "着";
+    const chase = first.mid > first.rank ? "最後に" + (first.mid - first.rank) + "頭も抜いて、" :
+      first.early === 1 && first.rank > 1 ? "最初は先頭だったのに、" : "";
+    const tail = !first.betOn ? "……賭けたのは、別の子なんですけど。" :
+      first.hit ? "わたしの券、当たったんですっ！" : "外れたのに、まだドキドキしてます。";
+    answer = here + first.full + "！　" + chase + place + "でした。" + tail;
+  }
   const before = met ? [
-    { s: "sake", t: "戻ったな。見てきた竜の話は、あるか。" },
-    { s: "mimi", t: named ? "「" + observedNames.join("・") + "」を選びました。ゴールまで、目を離せませんでした。" : "目の前で走ると、紙の名前だけ見ていたときと違いました。", e: "default" },
-    { s: "sake", t: "そうか。その目で見た分を、覚えておけ。……ほら、初陣祝いだ。" },
-    { s: "mimi", t: "え、わたしに……服ですか？", e: "panic" },
-    { s: "sake", t: "『ジャングルバニー』。葉っぱと馬券の勝負服だ。走り出したやつに、着てもらいたくてな。", e: "smile" }
+    { s: "sake", t: "どの竜が、いちばん気になった？", bg: "images/bg/first_meeting_gate.webp" },
+    { s: "mimi", t: answer, e: first?.hit ? "happy" : "default" },
+    { s: "sake", t: "いい顔だ。ほら、初陣祝いだ。『ジャングルバニー』。お前の勝負服だぞ。", e: "smile" },
+    { s: "mimi", t: shisho ? "スープに、お金に、服まで……。あの、サケさん。師匠って呼んでもいいですか？" : "え、わたしに……？　今、着てみてもいいですか？", e: "panic" },
+    { s: "sake", t: shisho ? "好きにしろ。……袖を通してみろ。" : "ああ。似合うはずだ。", e: "smile" }
   ] : [
     { s: "narrator", t: "レース場の出口で、門前の女がミミに布の包みを差し出した。" },
     { s: "sake", t: "走り切ったな。ほら、初陣祝いだ。" },
     { s: "mimi", t: "え、いただいていいんですか……？", e: "panic" },
     { s: "sake", t: "『ジャングルバニー』。走り出したやつに渡す服だ。まず、それを羽織れ。" }
   ];
-  // 直前の借金の場面で「師匠って呼んでもいいですか」と聞いていれば、ここから師匠と呼ぶ（2026-11-23）
-  const _shisho = typeof getStoryFlag === "function" && getStoryFlag("_event_fired_debt_intro");
   const after = [
-    { s: "mimi", t: met ? ("わぁ……！　ありがとうございます、" + (_shisho ? "師匠" : "サケさん") + "っ。どう、ですか？") : "わぁ……！　ありがとうございますっ。落ち着いたら、門前でお礼をさせてください。", e: "happy" },
-    { s: "sake", t: "悪くねえ。服はいずれ、ちゃんとした店で自分で選べる。銭が貯まったらな。" }
+    { s: "mimi", t: met ? "わあ……！　どうですか、" + (shisho ? "師匠" : "サケさん") + "っ！" : "わあ……！　ありがとうございますっ。", e: "happy", bg: "images/bg/first_meeting_gate.webp" },
+    { s: "sake", t: "悪くないな。次は自分の稼ぎで、普段着を選びに行くか。", e: "smile" }
   ];
   if (!met) before.concat(after).forEach(line => { if (line.s === "sake") line.name = "門前の女"; });
   return { before, after };
 }
 
-function playSakeOutfitGiftVN() {
-  const f = state.player.flags || (state.player.flags = {});
-  if (f.sakeGiftSeen || !window.Dialogue) return false;
-  if (!(typeof advisorMet === "function" && advisorMet("sake"))) return false;   // fail-closed（門番）
-  f.sakeGiftSeen = true;
-  // ★所持だけは VN の完走を待たずに確定させる。
-  //   VN の .then() で贈ると、途中でタブを閉じる・演出キューが詰まる等で会話が終わらなかった
-  //   場合に「フラグは立ったのに服は手に入らない」＝二度と受け取れない状態になる。
-  //   演出（着替えのお披露目）は完走時、所持は即時、と分けるのが安全側。
-  try {
-    if (!state.player.outfitsWon) state.player.outfitsWon = [];
-    if (state.player.outfitsWon.indexOf("jungle") < 0) state.player.outfitsWon.push("jungle");
-    if (typeof saveGame === "function") saveGame();
-  } catch (e) {}
-  const met = typeof chapterRead === "function" && chapterRead("1");
-  const current = state.current || {}, entries = current.raceResult && current.raceResult.entries || [];
-  const observed = ((current.bet && current.bet.selections) || []).map(id => {
-    const row = entries.find(entry => entry.dragon && entry.dragon.id === id); return row && row.dragon.name;
-  }).filter(Boolean);
-  const script = sakeOutfitGiftScript(met, observed);
+const pendingGifts = new WeakSet();
+function playSakeOutfitGiftVN(resume=false, loan=false) {
   const recipient = state.player;
-  Dialogue.play(script.before).then(() => {
+  const f = recipient.flags || (recipient.flags = {});
+  if (!window.Dialogue || pendingGifts.has(recipient)) return false;
+  if (resume ? !f.sakeGiftWaiting : f.sakeGiftSeen) return false;
+  if (!(typeof advisorMet === "function" && advisorMet("sake"))) return false;
+  pendingGifts.add(recipient);
+  // 服の所持はその場で確定。話を聞くか、いつ袖を通すかは別にする。
+  if (!resume) {
+    f.sakeGiftSeen = true;
+    f.sakeGiftWaiting = true;
+    if (loan) f.sakeGiftLoan = true;
+    if (!Array.isArray(recipient.outfitsWon)) recipient.outfitsWon = [];
+    if (!recipient.outfitsWon.includes("jungle")) recipient.outfitsWon.push("jungle");
+    if (typeof saveGame === "function") saveGame();
+  }
+  const met = typeof chapterRead === "function" && chapterRead("1");
+  const current = resume ? {} : state.current || {}, entries = current.raceResult?.entries || [];
+  const observed = (current.bet?.selections || []).map(id => entries.find(entry => entry.dragon?.id === id)?.dragon.name).filter(Boolean);
+  const story = window.FirstFlight;
+  const script = sakeOutfitGiftScript(met, observed, story?.run(recipient));
+  const before = script.before;
+  if (met && story?.runners?.(recipient).length === 8) {
+    before[0].action = "出走表を指さす";
+    before[0].interlude = "tell";
+    before.splice(1,1);
+  }
+  // 紙を指す → 借用書を見つける → 裏返す。ホームで後から読んでも同じ一場面。
+  if (met && f.sakeGiftLoan && story?.storyLoan) {
+    const at = before[0].interlude === "tell" ? 1 : 2;
+    before[at].t = "よし。これは初陣祝いだ。『ジャングルバニー』。走り出したやつの勝負服だ。";
+    before.splice(at,0,...story.storyLoan());
+  }
+  let worn = false;
+  function tryOn() {
+    if (worn || state.player !== recipient) return;
+    worn = true;
+    if (!recipient.outfit || recipient.outfit === "sukanpin") {
+      if (typeof wearOutfit === "function") wearOutfit("jungle"); else recipient.outfit = "jungle";
+    } else if (typeof outfitImg === "function") script.after[0].img = outfitImg("jungle","happy");
+    if (typeof saveGame === "function") saveGame();
+    try { window.Sfx?.play("unlock"); } catch (_) {}
+  }
+  before[before.length-1].interlude = "tryOn";
+  before[before.length-1].action = "袖を通す";
+  const interlude = async key => {
+    if (state.player !== recipient) return [];
+    if (key === "tell") return [story.answer(await story.point(recipient))];
+    if (key === "tryOn") {
+      tryOn();
+      return script.after;
+    }
+  };
+  Dialogue.play(before, {raceTalkKey:"firstGift",islandPair:true,interlude,folio:story?.slip}).then(()=>{
+    pendingGifts.delete(recipient);
     if (state.player !== recipient) return;
-    try {
-      if (typeof wearOutfit === "function") wearOutfit("jungle"); else state.player.outfit = "jungle";
-      if (typeof saveGame === "function") saveGame();
-      try { if (window.Sfx) Sfx.play("unlock"); } catch (e) {}
-      Dialogue.play(script.after);
-      if (typeof rerenderCurrent === "function") rerenderCurrent();
-    } catch (e) {}
+    tryOn();
+    delete f.sakeGiftWaiting;
+    delete f.sakeGiftLoan;
+    if (typeof saveGame === "function") saveGame();
+    if (state.ui.screen === "result" && typeof rerenderCurrent === "function") rerenderCurrent();
   });
-  if (typeof saveGame === "function") saveGame();
   return true;
+}
+
+function restoreSakeGiftOffer() {
+  if (!state.player.flags?.sakeGiftWaiting || pendingGifts.has(state.player) ||
+      !window.Dialogue?.offerRaceTalk || Dialogue.isFast?.()) return;
+  Dialogue.offerRaceTalk(0,()=>playSakeOutfitGiftVN(true));
 }
 
 // 🛍️ モール開通のお祝いVN（サケが使い方を解説）。衣装ギフトは初陣祝いへ移したので、
@@ -480,9 +574,9 @@ function playMallIntroVN() {
   if (f.mallIntroSeen || !window.Dialogue) return false;
   f.mallIntroSeen = true;
   Dialogue.play([
-    ["sake", "銭が貯まったな。──約束通りだ。ここが、島のモールだ。"],
-    ["mimi", "わぁ……っ。ちゃんとした、お店……！", "happy"],
-    ["sake", "稼いだコインで好きに選べ。試着は自由、着替えは無料だ。まずは一着、自分の銭で買ってみろ。それが一番でかい。"]
+    ["sake", "気になる服があるのか？　見てこい。"],
+    ["mimi", "わあっ、あの白いの……耳を出しても大丈夫ですか？", "happy"],
+    ["sake", "ブニクロか。……帰りの飯代は残しとけよ。"]
   ]);
   if (typeof saveGame === "function") saveGame();
   return true;
@@ -497,7 +591,7 @@ function broadcastOn() {
 // 📱 スマホを買って配信を始める＝マクラに背中を押される一幕(VN)→ phoneBought を立てて配信ホーム化
 // （LIVE/視聴者/フォロワー/コメント/SNS解禁）。買える額(3千)なら支払い／足りなければマクラが立て替え（無料）。
 // ★表示専用＝レース着順/オッズ/配当には非干渉（コインの支払いは衣装購入と同じメタ消費）。docs/PROGRESSION_DESIGN.md
-function buyPhoneAndGoLive() {
+function buyPhoneAndGoLive(pencil = false) {
   if (typeof getStoryFlag === "function" && getStoryFlag("phoneBought")) return;
   const buyer = state.player;
   if (window._phoneBuying && window._phoneBuying.buyer === buyer && window._phoneBuying.flags === buyer.flags) return;
@@ -514,40 +608,30 @@ function buyPhoneAndGoLive() {
     }
     if (afford) buyer.coins -= cost;
     if (typeof setStoryFlag === "function") setStoryFlag("phoneBought", true);
-    if (typeof saveGame === "function") saveGame();
+    if (typeof saveGame === "function" && saveGame() === false) {
+      if (afford) buyer.coins += cost;
+      setStoryFlag("phoneBought", false);
+      showInfoPopup("スマホの相談","保存できなかったので、受け取り前に戻しました。");
+      return;
+    }
     try { if (window.Sfx) Sfx.play("legendary"); } catch (e) {}
-    if (typeof renderHome === "function") renderHome();
-    if (typeof showInfoPopup === "function") showInfoPopup(gi("phone") + " 配信、はじめました！",
-      `<div class="mm-row"><span class="mm-ic">${gi("phone")}</span><div><b>配信デビュー！</b><small>ミミはスマホを手に入れ、配信を開始。ホームが“放送中”になり、${gi("eye")}視聴者・${gi("comment")}コメント・${gi("heart")}フォロワー・${gi("phone")}SNS が解禁されました。</small></div></div>`,
-      function () {
-        // ★G10（NARRATIVE_DESIGN）：機能列挙の代読でなく、マクラの実演ツアー＝説明より先に
-        //   1回さわらせる（do-then-explain）。VN後にSNSタイムラインへ直行。表示専用。
-        if (window.Dialogue && Dialogue.play) {
-          Dialogue.play([
-            ["makura", "つながった。ミミ、タイムラインを見てみな。島の人たちも、ここにいるよ。", "default"],
-            ["mimi", "わ……もう、コメントついてる……！", "happy"],
-            ["makura", "あたしなら、まず気になった景色を一枚。人を写すなら、その人に聞いてからね。", "smile"],
-            ["makura", "ミミが島で見つけたこと、ミミの言葉で聞かせてよ。好きな投稿に反応するだけでもいい。", "default"],
-            ["mimi", "……はい。次に島を歩いたら、載せたいものを探してみますっ。", "smile"]
-          ], { force: true }).then(function () {
-            try { if (typeof goto === "function") goto("sns"); } catch (e) {}
-          });
-        }
-      });
+    // 受け取りの次は、島で撮った写真とさっきの中継。投稿するかどうかは本人が決める。
+    if (state.ui?.screen === "chapter_four_journey" && typeof renderChapterFourJourney === "function") {
+      renderChapterFourJourney(true);
+      snsSyncCamera();
+      _igCompose({pencil:pencil===true});
+    } else if (typeof renderHome === "function") renderHome();
   };
   if (window.Dialogue && Dialogue.play && typeof STORY_CAST !== "undefined") {
-    var script = [
-      ["makura", "ミミ。さっきの話、覚えてる？　ミミが見つけた島のこと、外にも届けてみようよ。", "default"],
-      ["mimi", "え？　マクラさん、それって……", "default"],
-      ["makura", "これ、配信用のスマホ。三千コイン。手元が厳しければ、最初はあたしが出すよ。", "default"],
-      ["mimi", "わ、わたしが配信なんて……できるかな……", "panic"],
-      ["makura", "いきなり大勢に話さなくていい。まずは、ミミがまた行きたい場所から。", "default"],
-      afford ? ["mimi", "……うん。やってみますっ！　えいっ、買っちゃう！", "happy"]
-             : ["makura", "じゃあ今回は、あたしから。食事と次の一戦の分は残しておきな。", "default"],
-      ["mimi", "ありがとうございますっ……！　よーし——配信、はじめます！", "happy"]
+    const script = [
+      {s:"makura",e:"smile",bg:"images/bg/studio.webp",t:afford
+        ? "配信用のスマホ、これね。三千コイン、確かに受け取ったよ。"
+        : "配信用のスマホ、三千コインはあたしが立て替えとく。ごはん代まで使っちゃだめよ。"},
+      {s:"mimi",e:"panic",t:"あっ、もうわたしの名前が！　……何を載せたらいいんでしょう？"},
+      {s:"makura",e:"smile",t:"ほら、ミミちゃんが一番長く眺めてるの、どの写真？",action:"写真を選ぶ"}
     ];
     try {
-      return Dialogue.play(script, { force: true }).then(_finish, function () {
+      return Dialogue.play(script, { force:true, islandPair:true }).then(_finish, function () {
         if (window._phoneBuying === sale && state.player === buyer && typeof showInfoPopup === "function")
           showInfoPopup(gi("phone") + " スマホの相談", "相談を中断しました。もう一度マクラに会いに行けます。");
       }).finally(release);
@@ -669,14 +753,13 @@ function showVolumePanel() {
   };
 }
 // 🔊 グローバル常設の音量ボタン（全画面で同じ位置＝既存作品の作法／consistent placement）。
-// body直下に1つだけ常駐。z-index は VN(200)・モーダル/カットイン(9000+)・エンディング(4000) より低い 150 なので、
-// それらの最中は覆われて自然に隠れ、閉じれば再び現れる（明示的な開閉ロジック不要）。
+// 画面に一つだけ。押しに行く行やボタンを隠さない位置で使い回す。
 function mountVolumeFab() {
   let fab = document.getElementById("vol-fab");
   if (!fab) {
     fab = el("button", "vol-fab", gi("volume")); fab.id = "vol-fab"; fab.title = "音量";
     fab.onclick = (e) => { e.stopPropagation(); if (typeof showVolumePanel === "function") showVolumePanel(); };
-    document.body.appendChild(fab);
+    (document.getElementById("header") || document.body).appendChild(fab);
   }
   // アイコンは常にミュート状態を映す（🔇のまま🔊表示…の食い違いを防ぐ）
   const _fabM = (window.Sfx && Sfx.isMuted && Sfx.isMuted()) ? "mute" : "volume";
@@ -691,9 +774,9 @@ function syncVolumeFab() {
   // ホーム＝ナビに音量があり下部が密／モール＝没入ミニゲームで戦闘デッキやD-padと重なるため隠す
   // レース中＝操作バーに専用のミュート(.rc-mute)がある＝右下の丸が「全ログ」ボタンに重なるだけなので隠す
   fab.style.display = (screen === "home" || screen === "mall" || screen === "race_run") ? "none" : "flex";
-  fab.style.bottom = "";
-  // 賭け画面は下端に全幅の出走ボタンが固定＝右下の丸と重なる。ボタン側に丸の分の余白を空ける（CSS: body.fab-pad）
-  document.body.classList.toggle("fab-pad", screen === "race_detail");
+  // 出走表だけ専用見出しに移す。次の画面で app の中身が消える前に共通見出しへ戻す。
+  const header = document.getElementById("header");
+  if(header && fab.parentNode!==header) header.appendChild(fab);
 }
 
 // 💰 お金のしくみ（通貨マップ）：どの数字が何のためにあり、何につながるかを1枚で明示。
@@ -755,7 +838,7 @@ function confirmResetGame() {
 // 「ぱほぱほ。。。」という小芝居にしただけ（着順/オッズ/配当には非干渉）。
 // =========================================================================
 // ★おなかが空っぽで走れないときの一枚（2026-11-13）。以前は、レースを選び、竜を選び、理由を選び、券を千切る
-//   ところまで進んでから「おなかがすいて走れない…」で止めていた＝5手ぶんの行き止まり。走れないと分かっているなら、
+//   ところまで進んでから「次のレースの前に、ひと休み」で止めていた＝5手ぶんの行き止まり。走れないと分かっているなら、
 //   入口で言う（ホームのボタン・結果画面の「次へ」・レース選択・賭け画面）。出走表の下見はできるよう画面は出す。
 //   金欠（playerBroke）のときは金欠の一枚が出るので、こちらは出さない。hunger.js を読むだけ。
 function hungryNeedsMeal() {
@@ -767,8 +850,8 @@ function hungryNeedsMeal() {
 function hungryCtaEl() {
   const free = (typeof hungerFreeMealOk === "function") && hungerFreeMealOk();
   const b = el("button", "broke-cta hungry-cta",
-    `<span class="broke-ic">${gi("meal")}</span><span class="broke-tx"><b>おなかがすいて、走れません</b><small>${free ? "きょうは1品、店のおごりが出ます。" : "ひと皿食べれば、また走れます。"}</small></span><span class="broke-go">ごはんへ ▸</span>`);
-  b.onclick = () => { if (typeof renderMeals === "function") renderMeals(); };
+    `<span class="broke-ic">${gi("meal")}</span><span class="broke-tx"><b>おなかが空いて、予想に集中できない</b><small>${free ? "きょうは1品、店のおごりが出ます。" : "ひと皿食べて、次のレースへ。"}</small></span><span class="broke-go">ごはんへ ▸</span>`);
+  b.onclick = () => { if(window.JourneyLinks) JourneyLinks.holdSheet(); else renderMeals(); };
   return b;
 }
 
@@ -886,13 +969,13 @@ const LT_CUTIN_LINES = [
   "伝説は、こうして紡がれる。", "世界が、ミミに気づきはじめる。", "今日も、生きててえらい。", "聖龍も、頷いている。"
 ];
 let _ltCutinTimer = null;
-function showLifeCutin(node) {
+function showLifeCutin(node, award) {
   try {
     const ex = document.getElementById("lt-cutin"); if (ex) ex.remove();
     if (_ltCutinTimer) { clearTimeout(_ltCutinTimer); _ltCutinTimer = null; }
     const branch = (typeof LIFE_BRANCHES !== "undefined") ? LIFE_BRANCHES.find(b => b.id === node.branch) : null;
     const color = (branch && branch.color) || "#e6b24a";
-    const sub = LT_CUTIN_LINES[Math.floor(Math.random() * LT_CUTIN_LINES.length)];
+    const sub = award?.quip || LT_CUTIN_LINES[Math.floor(Math.random() * LT_CUTIN_LINES.length)];
     const ov = el("div", "lt-cutin"); ov.id = "lt-cutin";
     ov.style.setProperty("--bc", color);
     ov.innerHTML =
@@ -900,7 +983,7 @@ function showLifeCutin(node) {
       `<div class="lt-cutin-band"><div class="lt-cutin-inner">` +
         `<div class="lt-cutin-ic">${((e,fb)=>{const r=(typeof mmGi==="function")?mmGi(e,"gi-xl"):"";return /<svg/.test(r)?r:gi(fb,"gi-xl");})(node.icon,"sprout")}</div>` +
         `<div class="lt-cutin-tx">` +
-          `<div class="lt-cutin-kicker">${branch ? ((typeof mmGi==="function"&&/<svg/.test(mmGi(branch.icon)))?mmGi(branch.icon):gi("sprout")) + " くらしツリー（" + branch.name + "）解放！" : gi("sprout") + " くらしツリー解放！"}</div>` +
+          `<div class="lt-cutin-kicker">${award?.at ? gi("sprout")+" "+award.at : branch ? ((typeof mmGi==="function"&&/<svg/.test(mmGi(branch.icon)))?mmGi(branch.icon):gi("sprout")) + " くらしツリー（" + branch.name + "）解放！" : gi("sprout") + " くらしツリー解放！"}</div>` +
           `<div class="lt-cutin-title">${node.title}</div>` +
           `<div class="lt-cutin-sub">${sub}</div>` +
         `</div>` +
@@ -1012,7 +1095,7 @@ function applyCelestiaCollapse(oddsResult, dragonId) {
 }
 function consultCelestia() {
   const c = state.current;
-  if (!c || c._celestiaRevealed) return;
+  if (!c || c._celestiaRevealed || celestiaIsResting()) return;
   if (!c._fixedResult) c._fixedResult = runRace(c.race, c.trialForms);  // fix the result so the reveal is TRUE and the race plays to it
   const winId = c._fixedResult.entries[0].dragon.id;
   applyCelestiaCollapse(c.oddsResult, winId);   // 単勝・複勝とも最低1.1倍へ
@@ -1021,6 +1104,10 @@ function consultCelestia() {
   revealAdvice(document.querySelector(".celestia-box.revealed"));
 }
 // 相談を開いたとき、答えが画面下の購入欄に隠れた分だけ送る。
+function returnToRunners() {
+  const runner = document.querySelector(".bet-pick-card.selected") || document.querySelector(".bet-tabs");
+  runner?.scrollIntoView({block:"center"});
+}
 function revealAdvice(box) {
   if (!box) return;
   requestAnimationFrame(() => {
@@ -1028,19 +1115,26 @@ function revealAdvice(box) {
     const dock = document.querySelector(".bd-slip");
     const limit = Math.min(innerHeight, dock?.getBoundingClientRect().top ?? innerHeight) - 10;
     const rect = box.getBoundingClientRect();
-    const delta = Math.min(rect.bottom - limit, rect.top - 166);
-    if (delta > 0) window.scrollBy(0, delta);
+    const top = document.querySelector(".bd-head")?.getBoundingClientRect().bottom || 0;
+    const tabs = box.closest(".advisor-hub")?.querySelector(".adv-tabs");
+    const first = tabs?.getBoundingClientRect().top ?? rect.top;
+    // タブを全て残すと、背の低い画面で「自分で選ぶ」まで投票欄の裏に潜る。
+    // 収まらない時は返事の先頭を優先する。詳しい長文も冒頭から読める位置へ。
+    const start = rect.bottom - first <= limit - top - 7 ? first : rect.top;
+    const delta = Math.min(rect.bottom - limit, start - top - 7);
+    if (delta > 0 || rect.top < top) scrollPlayAreaBy(delta > 0 ? delta : rect.top-top-7);
   });
 }
+// 町に残ったあと、彼女から新しい一着を聞くことはできない。発券中の一戦だけは表示を保つ。
+function celestiaIsResting() {
+  if (state.current?._celestiaRevealed) return false;
+  const f = state.player?.shingan?.festival;
+  return !!(state.player?.flags?.gameCleared || (typeof getStoryFlag === "function" && getStoryFlag("gameCleared")) ||
+    (f?.active?.rules === 3 && f.active.receipt?.success && ["dawn","pier"].includes(f.story?.step)));
+}
 function celestiaSectionEl() {
-  const festival = state.player?.shingan?.festival;
-  if (festival?.active?.rules === 3 && festival.active.receipt?.success &&
-      (getStoryFlag("gameCleared") || ["dawn", "pier"].includes(festival.story?.step)) &&
-      !state.current?._celestiaRevealed) return null;
   const c = state.current;
-  if (!c || !c.race) return null;
-  // 解放＝第5話を読んで出会う（advisorMet）or「救済」＝破産3回超で“知らないお姉さん”に出会った（js/epilogue_engine.js）。
-  // ★門番：総資産だけで開けると、第5話を読む前に神眼（＝結果固定＋オッズ1.1倍）まで発動してしまうので advisorMet で判定（fail-closed）。
+  if (!c?.race || celestiaIsResting()) return null;
   const revealed = (typeof advisorMet === "function") && advisorMet("celestia");   // 第5話で正体判明＝本名・☄️・「神眼」解禁
   const stranger = (typeof castStrangerSeen === "function") && castStrangerSeen();
   if (!revealed && !stranger) return null;   // まだ出会っていない
@@ -1052,37 +1146,33 @@ function celestiaSectionEl() {
     const win = DRAGONS.find(d => d.id === c._celestiaRevealed);
     const nm = win ? win.name : "？";
     box.classList.add("revealed");
-    const warn = `……ほらね、もう知れ渡っちゃった。<b>${nm}</b> の札に人が群がって、単勝も複勝も最低の <b>1.1倍</b>。それでも、教わった1頭の1.1倍は確実だよ。──1着を知ることと、大きく勝つことは、違うでしょ？`;
     box.innerHTML =
-      `<div class="cel-head">${_castGi(sym)} ${revealed ? "セレスティアの神眼" : "あのお姉さんの“予想”"}</div>` +
-      `<div class="cel-reveal">この一戦、生き残る一頭は <b>${nm}</b>。</div>` +
-      `<div class="cel-warn">${warn}</div>`;
+      `<div class="cel-head">${_castGi(sym)} ${who}</div>` +
+      `<div class="cel-reveal">「一着は、<b>${nm}</b>だよ」</div>` +
+      '<div class="cel-warn">みんながこの子に賭けて、単勝も複勝も <b>1.1倍</b>。</div>';
+    const find = el("button", "cel-ask cel-find", nm + "の出走欄へ　↑");
+    find.onclick = () => {
+      const target = document.querySelector(".bet-pick-card.cel-named");
+      if (!target) return;
+      target.scrollIntoView({block:"center"});
+      target.querySelector(".bp-pick")?.focus({preventScroll:true});
+    };
+    box.appendChild(find);
   } else {
-    // 段階開示：まず小さな「聞いてみる」→押すと“代償”と本当の 聞く/やめる を出す。
-    const renderClosed = () => {
-      box.classList.remove("cel-open");
-      box.innerHTML = `<div class="cel-head">${_castGi(sym)} ${who}に1着を聞く</div>`;
-      const ask = el("button", "cel-ask", gi("sparkles") + " 聞いてみる");
-      ask.onclick = renderOpen;
-      box.appendChild(ask);
+    box.classList.add("cel-open");
+    box.innerHTML =
+      `<div class="cel-head">${_castGi(sym)} ${who}</div>` +
+      '<div class="cel-reveal">「みんなにも聞こえちゃうよ。それでも、聞く？」</div>' +
+      '<div class="cel-warn">教わった竜の単勝・複勝は <b>1.1倍</b> になります。</div>';
+    const row = el("div", "cel-choice");
+    const yes = el("button", "cel-ask", "一着を聞く");
+    yes.onclick = () => { if (box.isConnected && !celestiaIsResting()) consultCelestia(); };
+    const no = el("button", "cel-ask ghost", "自分で選ぶ");
+    no.onclick = () => {
+      box.closest(".advisor-hub")?.querySelector('.adv-tab[data-key="celestia"]')?.click();
+      returnToRunners();
     };
-    const renderOpen = () => {
-      box.classList.add("cel-open");
-      // ★D6：神眼1.1倍の“説明”はこの台詞1本＋絶滅メーターヘルプの2箇所だけに集約（声表準拠）。
-      const catchTx = "答えは、教えてあげられるよ。つまらなくなるのは、あなたのほうだけどね。……教えた竜には札が殺到して、単勝も複勝も最低の1.1倍。──それでも、聞く？";
-      box.innerHTML =
-        `<div class="cel-head">${_castGi(sym)} ${who}に1着を聞く</div>` +
-        `<div class="cel-warn">${catchTx}</div>`;
-      const row = el("div", "cel-choice");
-      const yes = el("button", "cel-ask", "聞く（1.1倍は確実）");
-      yes.onclick = () => consultCelestia();
-      const no = el("button", "cel-ask ghost", "やめておく");
-      no.onclick = renderClosed;
-      row.appendChild(yes); row.appendChild(no);
-      box.appendChild(row);
-      revealAdvice(box);
-    };
-    renderClosed();
+    row.append(yes, no); box.appendChild(row);
   }
   return box;
 }
@@ -1931,7 +2021,7 @@ function _dexPaintSilhouette(cv, d) {
 }
 // カードを「手に入れた」瞬間（スカウト成立）：裏→表にめくれて、レア度で光る。表示のみ・数値非干渉。
 // delay＝めくり始めるまでの秒（成立の紙吹雪と重ならないように呼び出し側が渡す）。
-function tcgFlipReveal(d, delay) {
+function tcgFlipReveal(d, delay, field) {
   const entry = (state.player.collection || {})[d.id] || { records: {} };
   const rar = dexRarity(d), no = dexNo(d.id);
   const box = el("div", "tcg-reveal rar-" + rar.key);
@@ -1939,12 +2029,25 @@ function tcgFlipReveal(d, delay) {
   const scale = el("div", "tcg-flip"), flip = el("div", "tcg-flip-in");
   const front = _tcgCardEl(d, no, Object.assign({}, entry, { seen: true }), false);
   front.classList.add("tcg-side-front");
+  if (field) {
+    // 仲間になった瞬間は観戦回数より出会いの記憶を。何も撮らなければ通常の竜の絵。
+    const foot = front.querySelector(".tcg-foot");
+    front.querySelector(".tcg-traits").remove();
+    if (field.photo) {
+      front.classList.add("scw-photo");
+      front.querySelector(".tcg-art").replaceChildren(field.photo);
+      foot.textContent = field.caption || field.place;
+    } else {
+      foot.textContent = field.buddy ? field.buddy + "と会いに行った日" : "はじめて話せた日";
+    }
+  }
   const back = el("div", "tcg-card back tcg-side-back");
+  back.setAttribute("aria-hidden","true");
   back.innerHTML = `<div class="tcg-back"><div class="tcg-back-emb">竜</div><div class="tcg-back-q">？？？</div><div class="tcg-back-no">No.${String(no).padStart(3, "0")}</div></div>`;
   flip.appendChild(front); flip.appendChild(back); scale.appendChild(flip);
   box.appendChild(el("div", "tcg-rays")); box.appendChild(scale);
   box.appendChild(el("div", "tcg-burst"));
-  box.appendChild(el("div", "tcg-pop", rar.label + "　" + "★".repeat(rar.stars)));
+  box.appendChild(el("div", "tcg-pop", field ? field.place : rar.label + "　" + "★".repeat(rar.stars)));
   const cv = front.querySelector("canvas");
   if (cv) { cv.dataset.did = d.id; let n = 0; const t = () => { if (!_dexPaintCard(cv, d) && ++n < 25 && document.body.contains(cv)) setTimeout(t, 120); }; setTimeout(t, 0); }
   setTimeout(() => { try { if (window.Sfx) Sfx.play("tick"); } catch (e) {} }, (delay == null ? 0.45 : delay) * 1000);
@@ -2219,7 +2322,7 @@ function renderCollection() {
 // §37 — 本日の注目レース: a daily-rotating spotlight among unlocked races. Gives
 // the day a focal point + a once-daily completion bonus (a meta-reward like the
 // login bonus — it does NOT change the race's odds / finish / payout formula).
-function featuredRaceToday() {
+function featuredRaceToday(completed = state.player?.completedRaces || 0) {
   const unlocked = RACES.filter(r => r.rank <= state.player.rank);
   const pool = unlocked.length ? unlocked : RACES;
   // ★はじめの3戦は「第1レース（はじめの一歩）」を注目に固定する（2026-11-12・ユーザー決裁）。
@@ -2228,7 +2331,7 @@ function featuredRaceToday() {
   //   初めての人が本命を選ぶかぎり必ず負ける。第1レースは同じ条件で1番人気の勝率が約27%。
   //   ★どのレースを目立たせるかを替えるだけ。着順・オッズ・配当の計算には触れていない。
   try {
-    if (((state.player && state.player.completedRaces) || 0) < 3) {
+    if (completed < 3) {
       const first = pool.find(r => r.id === "race_grandclock_1");
       if (first) return first;
     }
@@ -2269,6 +2372,13 @@ function _regionCoursePhoto(region) {
 }
 function featuredBonusAmount() {
   return Math.max(300, Math.floor((state.player.maxCoinsReached || 0) * 0.015));
+}
+
+// 精算では、完走数を増やしてから日替わりを照合する。表示も同じ時点を使う。
+function featuredAvailable(race) {
+  const today = typeof _epochDay === "function" && _epochDay();
+  return today !== false && today != null && state.player.featuredDoneDay !== today &&
+    race?.id === featuredRaceToday((state.player.completedRaces || 0) + 1)?.id;
 }
 
 // §37 — 図鑑コンプ報酬: milestone rewards as the dragon collection fills in.
@@ -2324,12 +2434,16 @@ function raceTimeTag(n) {
   const t = RACE_TIME_LABEL[n];
   return t ? `<span class="rs-time rt-${n}">${gi(t[0])}${t[1]}</span>` : `<span class="rs-time">第${n}</span>`;
 }
-function renderRaceSelect() {
+function renderRaceSelect(options) {
+  // 出走表の矢印で戻った一度だけ、読んでいた組を元の位置に戻す。
+  // 投票後の「次のレース」や別の入口まで前の組に飛ばさない。
+  const from = options?.fromCard;
   // ★新しいセーブでは、どの入口から来ても先に第1話の出会いを通す（2026-11-23）。サケは「最初から会っている」扱いなのに、
   //   第1話を読まずにレースへ行けたため、名乗る前のサケが名前つきで助言し、初陣祝いは名無しの「門前の女」が渡す
   //   食い違いが出ていた。出会いが済むと ui_story.js がそのまま注目レースの出走表へ送る＝遠回りにならない。
   if (typeof chapterRead === "function" && !chapterRead("1") && !((state.player.completedRaces || 0) > 0)
       && typeof renderStoryChapter === "function") { renderStoryChapter("1"); return; }
+  delete state.ui.raceOrigin;
   state.ui.screen = "race_select";
   // ★開幕のミミの一言（first_race_intro_mimi）が終わった直後に、Lv.1「ドロミズすすりマン」を
   //   授ける（ユーザー案）。称号システムがここで一気に伝わり、しかも笑いになる。
@@ -2343,6 +2457,27 @@ function renderRaceSelect() {
   });
   const app = beginScreen();
   app.appendChild(screenHeader("レース選択", "images/race_header.webp"));
+  if (typeof chapterDestination === "function") {
+    const dest = chapterDestination(), ticket = state.ui.backTo;
+    const ofSerial = ticket?.kind === "serial" && typeof kikoSerialNext === "function" && kikoSerialNext();
+    if (state.ui.poroTrip != null && state.ui.poroTrip === state.player.completedRaces && !poroFound()) {
+      const awaiting = poroAppraisalWaiting();
+      const goal = awaiting ? "鑑定中　あと" + awaiting.left + "戦。どの組を走っても、結果画面に知らせが届く" :
+        "相棒探し　どの子でも単勝あと" + Math.max(0, 2 - (state.player.wins || 0)) + "勝で、レース場の裏へ";
+      app.appendChild(el("div", "jl-intent", goal));
+    } else if(ticket?.kind==="shelf" && ticket.count===state.player.completedRaces && ["島さんぽ","フォト日記"].includes(ticket.id)) {
+      app.appendChild(el("div","jl-intent","単勝で一着を当てると、"+ticket.id+"へ"));
+    } else if (state.ui.placeTrial || state.ui.wideTrial) {
+      app.appendChild(el("div","jl-intent",window.TracksideTalk?.trialIntent() || (state.ui.wideTrial?"ワイド":"複勝")));
+    } else if (ofSerial && !ofSerial.ready && ofSerial.ep.id === ticket.id) {
+      app.appendChild(el("div", "jl-intent", "連載 第" + ofSerial.no + "回　" + kikoNeedHtml(ofSerial.needs[0])));
+    } else if (dest?.type === "race" && state.player.completedRaces > 0 && !window.JourneyLinks?.query()) {
+      const word = dest.id === "2" && _gBuniqro() ? dest.home + "　どのレースでも、勝ち負けは自由" :
+        dest.id === "3" && !(state.player.wins > 0) ? "単勝で一着を当てると、島におでかけ" :
+        Number(dest.id) >= 4 ? "どのレースでも、あと１戦で次の出会いへ" : dest.home;
+      app.appendChild(el("div", "jl-intent", "第" + dest.id + "話へ　" + word));
+    }
+  }
   window.ShinganAtlasUI?.homeward?.(app,"notes");
 
   // ★金欠ガード（2026-08-02・実機プレイ指摘「コイン0でもレースに進めてしまう」）。
@@ -2362,7 +2497,7 @@ function renderRaceSelect() {
     // 受け取り前＝本日の注目レース／受け取り後＝別の「つぎの一戦」（nextRaceSuggestion）。
     const _sug = nextRaceSuggestion();
     const feat = _sug.race;
-    if (feat) {
+    if (feat && !window.JourneyLinks?.query()) {
       const claimed = (typeof _epochDay === "function") && state.player.featuredDoneDay === _epochDay();
       const fc = el("div", "feat-race");
       const theme = REGION_THEME[feat.region];
@@ -2372,7 +2507,7 @@ function renderRaceSelect() {
         `<div class="feat-name">${gradeBadgeHTML(feat.rank)}${raceFullName(feat)}</div>` +
         `<div class="feat-meta">ランク${feat.rank}　${RANKS[feat.rank].label}　｜　${DISTANCE[feat.distance].label}　｜　${WEATHERS[feat.weather].label}</div>` +
         `<div class="feat-purpose">${raceBlurb(feat)}</div>` +
-        `<div class="feat-reward ${claimed ? "done" : ""}">${claimed ? "本日の注目ボーナスは 受取済み ✓" : gi("gift") + " 今日はじめての完走で 達成ボーナス！"}</div>` +
+        `<div class="feat-reward ${claimed ? "done" : ""}">${claimed ? "本日の参加賞は 受取済み ✓" : featuredAvailable(feat) ? gi("gift") + " 結果にかかわらず、完走で参加賞" : "次の一戦から、注目レースが入れ替わります"}</div>` +
         `<button class="feat-go">${_sug.featured ? "注目レースへ ▶" : "このレースへ ▶"}</button>`;
       const _fph = _regionCoursePhoto(feat.region);   // 注目カードの背にもコースの写真（右側にうっすら）
       if (_fph) { fc.classList.add("feat-photo"); fc.style.setProperty("--feat-photo", `url("${_fph}")`); }
@@ -2407,7 +2542,19 @@ function renderRaceSelect() {
         (locked ? `<div class="rs-lock">${gi("lock")} ランク${r.rank} で解放</div>` : `<div class="rs-purpose">${raceBlurb(r)}</div>`) +
       `</div>` +
       `<div class="rs-arrow" aria-hidden="true">${locked ? gi("lock") : "▶"}</div>`;
-    if (!locked) card.onclick = () => { _heroRect = card.getBoundingClientRect(); renderRaceDetail(r); };
+    if (!locked) {
+      card.dataset.race = r.id;
+      card.setAttribute("role", "button");
+      card.tabIndex = 0;
+      card.onkeydown = ev => {
+        if ((ev.key === "Enter" || ev.key === " ") && !ev.repeat) { ev.preventDefault(); card.click(); }
+      };
+      card.onclick = () => {
+        _heroRect = card.getBoundingClientRect();
+        state.ui.raceOrigin = {id:r.id, top:_heroRect.top};
+        renderRaceDetail(r);
+      };
+    }
     return card;
   };
 
@@ -2428,6 +2575,7 @@ function renderRaceSelect() {
   sortSeg.appendChild(sRegion); sortSeg.appendChild(sRank);
   const lockToggle = el("button", "rs-lockbtn", "");
   ctrl.appendChild(sortSeg); ctrl.appendChild(lockToggle);
+  window.JourneyLinks?.filterBar(ctrl);
   // ★距離しぼり（P-7・2026-08-01）。
   //   実測：第4話相当（ランク4）で35レース＝**5.7画面ぶんのスクロール**。長い。
   //   ただし直し方として「検索ボックス」は採らない。レースに覚えられる固有名が無く
@@ -2451,13 +2599,22 @@ function renderRaceSelect() {
   ctrl.appendChild(distRow);
   app.appendChild(ctrl);
 
-  // ✍️ 連載「島ぐらし」の次の回がコースの回なら、どの地域で走ると書けるかを1行だけ知らせる（表示のみ）。
-  //   レースの並びや中身には触れない＝「どれを走るか」を決める材料がひとつ増えるだけ。
-  try {
-    const _ct = (typeof kikoSerialCourseTarget === "function") && kikoSerialCourseTarget();
-    if (_ct) app.appendChild(el("div", "rs-kiko",
-      `<span class="rs-kiko-k">連載 第${_ct.no}回</span><span class="rs-kiko-t">${_ct.text}</span>`));
-  } catch (e) {}
+  // 連載の帯から該当する組を出す。追っている竜もそこを走るなら、カメラの目印を保つ。
+  const course = typeof kikoSerialCourseTarget === "function" && kikoSerialCourseTarget();
+  if (course && window.JourneyLinks && JourneyLinks.query()?.region!==course.region) {
+    const runner=JourneyLinks.query()?.id;
+    const keep=runner && JourneyLinks.byRunner({region:course.region}).some(a=>a.d.id===runner);
+    const pick=el("button","rs-kiko",
+      `<span class="rs-kiko-k">連載 第${course.no}回</span><span class="rs-kiko-t">${kikoNeedHtml(course.text)}</span>`);
+    pick.type="button";
+    pick.appendChild(el("small","rs-kiko-go",runner&&!keep?"竜を外して絞る ›":"ここで絞る ›"));
+    pick.onclick=()=>{
+      const n=kikoSerialNext();
+      if(n?.no===course.no)JourneyLinks.remember("serial",n.ep.id);
+      JourneyLinks.filterCourse(course.region,keep?runner:undefined);
+    };
+    app.appendChild(pick);
+  }
   const listWrap = el("div", "rs-list");
   app.appendChild(listWrap);
 
@@ -2479,13 +2636,14 @@ function renderRaceSelect() {
     let shownAny = 0, hiddenLocked = 0;
     const dist = state.ui.raceDist || "all";
     groups.forEach(g => {
-      const inDist = g.races.filter(r => dist === "all" || r.distance === dist);
+      const inDist = g.races.filter(r => (dist === "all" || r.distance === dist) && (!window.JourneyLinks || JourneyLinks.matches(r)));
       const vis = inDist.filter(r => showLocked || r.rank <= state.player.rank);
       hiddenLocked += inDist.length - vis.length;
       if (!vis.length) return;
       shownAny += vis.length;
+      const sub = vis.length === g.races.length ? g.sub : vis.length + "レース";
       const head = el("div", "rs-grp-head",
-        `<b>${mode === "rank" ? gradeBadgeHTML(g.grade) : gi("pin", "rs-grp-pin")}${g.title}</b><span>${g.sub}</span>`);
+        `<b>${mode === "rank" ? gradeBadgeHTML(g.grade) : gi("pin", "rs-grp-pin")}${g.title}</b><span>${sub}</span>`);
       // ★地域の見出しに、そのコースの写真を敷く（2026-11-12）。文字だけの一覧だったレース選択に、
       //   「どんな場所で走るのか」を絵で出す。写真は島の地図のコース写真（KONRON_SPOTS の region つき）を読むだけ。
       if (mode !== "rank") {
@@ -2497,10 +2655,15 @@ function renderRaceSelect() {
       vis.forEach(r => body.appendChild(buildRaceCard(r, r.rank > state.player.rank, g.hideRegion)));
       listWrap.appendChild(body);
     });
-    if (!shownAny) listWrap.appendChild(el("div", "condition-line",
-      dist !== "all"
-        ? "この距離で、いま行けるレースはありません。距離を「全部」に戻すか、「すべて表示」で先のレースも見られます。"
-        : "表示できるレースがありません。「すべて表示」で先のレースも見られます。"));
+    if (!shownAny) {
+      listWrap.appendChild(el("div","condition-line",dist!=="all"?"この距離で今走れる組はありません。":"この条件で今走れる組はありません。"));
+      const reset=el("button","secondary rs-clear-search",dist!=="all"?"すべての距離で探す":"絞り込みをすべて解除");
+      reset.type="button";reset.onclick=()=>{
+        if(dist==="all")delete state.ui.runnerQuery;
+        state.ui.raceDist="all";renderRaceSelect();
+      };
+      listWrap.appendChild(reset);
+    }
     else if (!showLocked && hiddenLocked > 0) listWrap.appendChild(el("div", "rs-morehint", `${gi("lock")} ほか ${hiddenLocked} レースはランクを上げると解放（「すべて表示」でプレビュー）`));
   }
   function syncCtrl() {
@@ -2515,6 +2678,27 @@ function renderRaceSelect() {
   lockToggle.onclick = () => { state.ui.raceShowLocked = !state.ui.raceShowLocked; syncCtrl(); renderList(); };
   syncCtrl(); renderList();
 
+  const way = window.JourneyLinks?.backAction("race_select");
+  if (way) {
+    const link = el("button", "jl-result-return", "‹ " + JourneyLinks.backLabel(way));
+    link.type = "button"; link.onclick = way.go;
+    app.appendChild(link);
+  }
+  if (from && Number.isFinite(from.top)) {
+    const recent = Array.from(listWrap.querySelectorAll(".rs-card[data-race]")).find(c=>c.dataset.race===from.id);
+    if (recent) {
+      recent.classList.add("rs-recent");
+      recent.setAttribute("aria-current","true");
+      recent.querySelector(".rs-arrow").innerHTML = "確認済<br>▶";
+      requestAnimationFrame(() => {
+        if (!recent.isConnected || state.ui.screen!=="race_select") return;
+        const r = recent.getBoundingClientRect(), min = ctrl.offsetHeight + 6;
+        const y = Math.max(min,Math.min(from.top,innerHeight-r.height-6));
+        scrollPlayAreaBy(r.top-y);
+        recent.focus({preventScroll:true});
+      });
+    }
+  }
   const back = el("button", "secondary", "ホームへ"); back.onclick = renderHome;
   app.appendChild(back);
 }
@@ -2554,11 +2738,19 @@ function termRow(ic, label, sub) {
 function showRaceTermInfo(kind, race) {
   if (kind === "rank") {
     const r = RANKS[race.rank] || {};
-    showInfoPopup(`${giRankU()} ${r.label}（格 R${race.rank}）`,
-      termRow(giRankU(), "レースの格", "数字が大きいほど格上。強い竜が集まり、上の格ほど賭けられる額も配当の上限も跳ね上がります。") +
-      termRow(giCoinU(), `1回に賭けられる上限　${fmtCoins(r.maxWager)}コイン`, "格が上がるほど大きく張れます。無理に上限まで張る必要はありません。") +
-      termRow(gi("chart"), `単勝オッズの上限　${r.capsWin}倍`, "大穴が出たときに配当がどこまで伸びるかの天井です。") +
-      termRow(gi("eye"), "格が上がると人気の付き方が変わる", "下の格では見た目の実力どおりに人気が動きますが、上の格ほど戦績や評判で人気が決まり、実力とのズレ＝狙い目が生まれます。"));
+    const cap = r.maxWager * (VILLAGE_MULT[state.player.villageLevel] || 1);
+    const available = Math.floor(Math.min(state.player.coins,cap));
+    const c = state.current, w = $("wager"), onSheet = c?.race === race && w && $("slip-mini");
+    const editStake = onSheet && available > 0 ? {label:"賭け金を変える",fn:()=>{
+      if (c !== state.current || !w.isConnected) return;
+      if (onSheet.closest(".bd-slip")?.classList.contains("collapsed")) onSheet.click();
+      $("wager-minus")?.focus({preventScroll:true});
+    }} : null;
+    showInfoPopup(`${giRankU()} ${r.label}（R${race.rank}）`,
+      termRow(giCoinU(), `この一戦の上限　${fmtCoins(cap)}コイン`, `暮らしLv${state.player.villageLevel}の補正込み。手持ちから使えるのは${fmtCoins(available)}コインまで。`) +
+      termRow(gi("chart"), `単勝は最大${r.capsWin}倍`, "一着を当てたときの倍率。竜を選ぶと払戻額が見えます。") +
+      termRow(gi("eye"), "Rはレースの格", "上の格ほど評判や戦績で人気が動きます。「相談」のドラゴン情報で、人気と能力を見比べられます。"),
+      null,editStake);
     return;
   }
   if (kind === "distance") {
@@ -2649,18 +2841,37 @@ function renderRaceDetail(race, options = {}) {
   if (typeof rcWarmFieldGuide === "function") rcWarmFieldGuide(race);
   // 後回しにした助言が、レース選択を通らずに賭け画面へ来た場合でも、賭ける前に出る（ふつうはレース選択で出し終えている＝何もしない）
   // 一着を聞いた後の描き直しは新しい出走ではない。助言や応援を二度発火しない。
-  const redraw = options?.consultation && state.current?.race === race && !!state.current._celestiaRevealed;
+  // 食事から戻るときも、一度見た出走表の続き。試走の調子、券、観戦の印を引き継ぐ。
+  const resumed = options?.fromMeal && window.JourneyLinks?.heldSheet()===race;
+  window.JourneyLinks?.dropSheet();
+  const redraw = resumed || (options?.consultation && state.current?.race === race && !!state.current._celestiaRevealed);
+  const atTrack = redraw ? (state.current.trackVoices || []) : [];
   if (!redraw) {
     try { if (typeof flushDeferredEvents === "function") flushDeferredEvents(); } catch (e) {}
-    runEventHooks("afterRaceSelect", { race });
+    runEventHooks("afterRaceSelect", { race, onSheet:atTrack });
   }
 
   // §09 §12-16 Entry encouragement opportunity (may modify entries).
   state.current = state.current || {};
+  state.current.trackVoices = atTrack;
+  if (!redraw) {
+    delete state.current.watchSection;
+    delete state.current.fieldWatchDraft;
+    delete state.current.fieldWatch;
+    // 新しい出走表と直前の決着を組み合わせて、架空の一戦を手帖に残さない。
+    // 直前の的中／外れは、ごはんのおごりと帰宅時のせりふのために残す。
+    if (state.current.settled) {
+      delete state.current.raceResult;
+      delete state.current.settled;
+      delete state.current.timeline;
+      delete state.current._betStory;
+    }
+  }
   // (3) Celestia consult is per-race: reset its reveal when a NEW race opens.
   const _prevRaceId = state.current.race && state.current.race.id;
   if (_prevRaceId !== race.id) { state.current._celestiaRevealed = null; state.current._fixedResult = null; state.current._openAdvisor = null; }
   const _consultActive = !!state.current._celestiaRevealed && _prevRaceId === race.id;
+  const sameSheet = resumed || _consultActive;
   const offer = redraw ? state.current._encouragementOverride : maybeOfferEntryEncouragement(race);
   if (!redraw && offer) {
     state.current._encouragementOverride = offer;
@@ -2678,20 +2889,17 @@ function renderRaceDetail(race, options = {}) {
   if (!redraw) runEventHooks("beforeEntryList", { race });
   // When Celestia's 神眼 has been consulted this race, REUSE the (collapsed)
   // odds + fixed forms so the reveal stays consistent; otherwise compute fresh.
-  const oddsResult = _consultActive ? state.current.oddsResult : simulateMarket(race);
+  const oddsResult = sameSheet ? state.current.oddsResult : simulateMarket(race);
   // Generate trial-run forms shown to the player (cached so they stay
   // consistent during this race-detail session per §07 §11).
-  const trialForms = _consultActive ? state.current.trialForms
+  const trialForms = sameSheet ? state.current.trialForms
     : (() => { const tf = {}; getRaceDragons(race).forEach(d => tf[d.id] = generateForm(d)); return tf; })();
 
-  Object.assign(state.current, { race, oddsResult, trialForms, bet: _consultActive && state.current.bet ? state.current.bet : { type: "win", selections: [], wager: 100 } });
-  // Tense tag for panyu hook when overpopular favorite has bad fit
-  const fav = oddsResult.oddsData.find(o => o.popularityRank === 1);
-  const tense = fav && fav.winOdds <= 2.5;
+  Object.assign(state.current, { race, oddsResult, trialForms, bet: sameSheet && state.current.bet ? state.current.bet : { type: state.ui.wideTrial ? "wide" : state.ui.placeTrial ? "place" : "win", selections: [], wager: 100 } });
   if (!redraw) {
-    runEventHooks("afterEntryList", { race, tags: tense ? ["tense_race"] : [] });
-    runEventHooks("beforeDragonPreview", { race });
-    runEventHooks("afterDragonPreview", { race, tags: tense ? ["tense_race"] : [] });
+    for (const hook of ["afterEntryList", "beforeDragonPreview", "afterDragonPreview"]) {
+      runEventHooks(hook, { race, onSheet:atTrack });
+    }
   }
 
   const app = beginScreen();
@@ -2740,24 +2948,53 @@ function renderRaceDetail(race, options = {}) {
       <span class="bd-coin" title="所持コイン"><i>${giCoinU()}</i><b>${fmtCoins(Math.floor(state.player.coins || 0))}</b></span>
     </div>
     <div class="bd-chips">
-      <button type="button" class="bd-chip" data-term="rank">${giRankU()} R${race.rank} ${RANKS[race.rank].label}</button>
+      <button type="button" class="bd-chip" data-term="rank" aria-label="${RANKS[race.rank].label}の格と賭け金の上限">${giRankU()} R${race.rank} 上限</button>
       <button type="button" class="bd-chip" data-term="distance">${gi("ruler")} ${DISTANCE[race.distance].label}</button>
       <button type="button" class="bd-chip" data-term="weather">${raceWeatherIc(race.weather)} ${WEATHERS[race.weather].label}</button>
     </div>
     <div class="bd-course">${_cs}</div>`;
+  if (featuredAvailable(race)) {
+    const subtitle = head.querySelector(".bd-sub");
+    if (subtitle) subtitle.innerHTML = _region + `　<b class="feature-pay">★ 完走で参加賞</b>`;
+  }
   app.appendChild(head);
+  const volume=document.getElementById("vol-fab");
+  if (volume) head.querySelector(".bd-head-top").appendChild(volume);
   // 格・距離・天候・地形はタップで意味を開く（用語を覚えていなくても賭けの判断ができるように）。
   if (window.appendSeramWatchPrediction) appendSeramWatchPrediction(app, state.current);
-  if (typeof appendReadingJournalReminder === "function") appendReadingJournalReminder(app, race);
+  // 差し替わる出走表を最初の画面から触れるよう、任意の読物は同じ見出しの下に置く。
+  // 自分で選んだ比較とミズに渡す手帖は、押した結果なのでその場に出す。
+  const notebook = el("details", "ff-sheet-notes");
+  if (typeof appendReadingJournalReminder === "function") appendReadingJournalReminder(notebook, race);
   try {
-    if (!appendRaceStudyPreview(app, race)) {
+    if (!resumed) window.MizuPaper?.prepare(state.current);
+    if (!window.MizuPaper?.appendEntry(app, state.current) && !appendRaceStudyPreview(app, race)) {
       const lesson = raceLessonStrip(race, oddsResult);
-      if (lesson) app.appendChild(lesson);
+      if (lesson) notebook.appendChild(lesson);
     }
   } catch (e) {}
   head.querySelectorAll("[data-term]").forEach(b => {
-    b.onclick = () => { try { if (window.Sfx) Sfx.play("tick"); } catch (e) {} showRaceTermInfo(b.dataset.term, race); };
+    b.onclick = () => {
+      window.Sfx?.play("tick");
+      const id = b.dataset.term;
+      if (!window.RaceCompare?.open(state.current, id, sorted.map(row => row.dragonId), () =>
+          RaceCompare.sync(state.current, head, pickGrid))) showRaceTermInfo(id, race);
+    };
   });
+
+  appendJourneyVoices(notebook, atTrack);
+  if (notebook.childElementCount) {
+    const memory = notebook.querySelector(".rj-reminder");
+    const voices = [...notebook.querySelectorAll(".ff-trackside b")].map(b => b.textContent);
+    const label = [
+      memory ? "前の手帖" + (memory.dataset.runner ? "　" + memory.dataset.runner : "") : (notebook.querySelector(".bd-lesson") ? "前の一戦" : ""),
+      voices.length ? voices[0] + "の話" : ""
+    ].filter(Boolean).join(" ・ ");
+    const legend = el("summary", "");
+    legend.textContent = label;
+    notebook.prepend(legend);
+    app.appendChild(notebook);
+  }
 
   // -- advisor voice line, shown atop a panel once that advisor has been met --
   function advVoiceHeader(key) {
@@ -2781,7 +3018,12 @@ function renderRaceDetail(race, options = {}) {
       { key: "celestia", label: "1着を聞く",    build: buildCelestiaPanel, gated: true },
     ];
     const hub = el("div", "advisor-hub");
-    hub.appendChild(el("div", "adv-hub-cap", gi("users") + " 相談役をタップすると、その視点だけが開きます"));
+    const cap = el("div", "adv-hub-cap", gi("search") + " この一戦をさらに調べる");
+    const back = el("button", "ff-adv-back", "出走表へ ↑");
+    back.type = "button";
+    back.onclick = returnToRunners;
+    cap.appendChild(back);
+    hub.appendChild(cap);
     const tabRow = el("div", "adv-tabs");
     const host = el("div", "adv-panel-host");
     const btnByKey = {};
@@ -2794,12 +3036,17 @@ function renderRaceDetail(race, options = {}) {
       const sym = (typeof castSymbolSafe === "function") ? castSymbolSafe(a.key) : "❓";
       const color = (typeof castColorSafe === "function") ? castColorSafe(a.key) : "#8a8175";
       // 救済（破産3回超で“お姉さん”に出会う）でも1着は聞ける。正体（本名/☄️）は castNameSafe 側が第5話まで伏せる。
-      if (a.key === "celestia" && (typeof castStrangerSeen === "function") && castStrangerSeen()) locked = false;
-      const b = el("button", "adv-tab" + (locked ? " locked" : ""));
+      if (a.key === "celestia") {
+        if (celestiaIsResting()) return;
+        if (typeof castStrangerSeen === "function" && castStrangerSeen()) locked = false;
+      }
+      // 未遭遇の人物の能力も、使えない機能の名前も見せない。救済で会ったお姉さんは従来どおり。
+      if (locked) return;
+      const b = el("button", "adv-tab");
       b.dataset.key = a.key;
       b.style.setProperty("--cg", color);
       b.innerHTML =
-        `<span class="adv-mark">${locked ? gi("lock") : _castGi(sym)}</span>` +
+        `<span class="adv-mark">${name.includes("？") ? gi(a.key === "sumika" ? "wallet" : a.key === "makura" ? "dragon" : "comment") : _castGi(sym)}</span>` +
         `<span class="adv-tab-label">${a.label}</span>` +
         `<span class="adv-tab-name">${name}</span>`;
       b.onclick = () => {
@@ -2811,29 +3058,16 @@ function renderRaceDetail(race, options = {}) {
     });
     hub.appendChild(tabRow);
     hub.appendChild(host);
-    // ★分析予想の初回チュートリアル（ユーザー指摘：ミズに会っても使い方の説明が無い）。
-    //   ミズ解禁後、はじめて賭け画面に来た1回だけ。以後は出ない（フラグ）。
-    try {
-      if ((typeof advisorMet === "function") && advisorMet("mizu")
-          && (typeof getStoryFlag === "function") && !getStoryFlag("_anaTutorSeen")
-          && typeof showInfoPopup === "function") {
-        setStoryFlag("_anaTutorSeen", true);
-        setTimeout(function () {
-          showInfoPopup(gi("chart") + " 分析予想のつかいかた",
-            `<div class="mm-row"><span class="mm-ic">${gi("users")}</span><div><b>賭け画面の相談役</b><small>「分析予想」タブでミズがオッズの妙味・脚質の噛み合わせを読んでくれます。</small></div></div>` +
-            `<div class="mm-row"><span class="mm-ic">${gi("search")}</span><div><b>レースのあと</b><small>結果画面に「分析」「次のヒント」タブが増えています。外れたレースほど、次の材料になる。</small></div></div>` +
-            `<div class="mm-row"><span class="mm-ic">${_mimiFaceIc()}</span><div><small>ミミ「カンは卒業……しないけど、カンに根拠がつくって、つよい。」</small></div></div>`);
-        }, 350);
-      }
-    } catch (e) {}
+    // ミズに会ったら、出走表の二頭をその場で見比べられる。初回説明のモーダルは重ねない。
     function setOpen(key) {
+      if (!btnByKey[key]) key = null;
       state.current._openAdvisor = key || null;
       Object.keys(btnByKey).forEach(k => btnByKey[k].classList.toggle("active", k === key));
       host.innerHTML = "";
       host.classList.toggle("open", !!key);
       if (key) {
         const a = ADVS.find(x => x.key === key);
-        if (a) { const p = a.build(); if (p) host.appendChild(p); }
+        if (a) { const p = a.build(); if (p) { window.RaceCompare?.rows(p,sorted); host.appendChild(p); } }
       }
     }
     setOpen(state.current._openAdvisor || null);   // restore across same-race re-renders
@@ -2850,17 +3084,17 @@ function renderRaceDetail(race, options = {}) {
       wrap.innerHTML =
         `<div class="cel-lock-row"><span class="cel-lock-sym">${gi("lock")}</span>` +
         `<div class="cel-lock-body"><div class="cel-lock-title">分析予想は、まだ読めない</div>` +
-        `<div class="cel-lock-sub">総資産 ${fmtCoins(castUnlockAt("mizu"))} に届いて第2話を読むと、人気の理由を分解した本命・対抗・穴が読めます。</div></div></div>`;
+        `<div class="cel-lock-sub">第2話を読むと、人気の理由と、本命・対抗・穴の予想を聞けます。</div></div></div>`;
       return wrap;
     }
-    const a = generateMizuAnalysis(race, oddsResult, state.current.trialForms);
+    const a = state.current.mizuSheet?.advice || generateMizuAnalysis(race, oddsResult, state.current.trialForms);
     const wrap = el("div", "card adv-panel mizu-panel");
     const v = advVoiceHeader("mizu"); if (v) wrap.appendChild(v);
     // 人気の理由を分解（はがす前）
     const pop = el("div", "mz-pop");
     pop.innerHTML = `<div class="mz-h">人気の理由を分解</div>` +
       a.popular.map(p =>
-        `<div class="mz-pop-row${p.overhyped ? " over" : ""}">` +
+        `<div class="mz-pop-row${p.overhyped ? " over" : ""}" data-place="${p.popRank}">` +
         `<span class="mz-pop-rank">${p.popRank}番人気</span>` +
         `<span class="mz-pop-body"><b>${p.name}</b><span class="mz-pop-reason">${p.reason}</span></span>` +
         `<span class="mz-pop-verdict">${p.verdict}</span></div>`
@@ -2869,7 +3103,7 @@ function renderRaceDetail(race, options = {}) {
     // はがした上での本命・対抗・穴
     const picks = el("div", "mz-picks");
     const card = (role, label, p) =>
-      `<div class="mz-pick ${role}">` +
+      `<div class="mz-pick ${role}" data-place="${p.popRank}">` +
       `<span class="mz-badge">${label}</span>` +
       `<span class="mz-pick-main"><b>${p.name}</b>` +
       `<span class="mz-pick-meta">${p.popRank}番人気・単${p.winOdds.toFixed(1)}・${p.style}</span>` +
@@ -2879,6 +3113,7 @@ function renderRaceDetail(race, options = {}) {
       card("taikou", "○ 対抗", a.taikou) +
       card("ana", "★ 穴", a.ana);
     wrap.appendChild(picks);
+    window.MizuPaper?.appendEntry(wrap, state.current, true);
     wrap.appendChild(el("div", "mz-foot", "※ オッズは観客の願望が混ざった値。これは公開情報からの実力評価による予想で、的中を保証するものではありません。"));
     return wrap;
   }
@@ -2903,13 +3138,17 @@ function renderRaceDetail(race, options = {}) {
     const amtOf = pct => Math.max(1, Math.min(Math.floor(coins * pct), cap, coins));
     const row = el("div", "fin-tiers");
     const tip = el("div", "fin-tip");
+    // 一戦の上限が低いとき、同額の提案を異なる三通りのように見せない。
+    const amounts = new Set();
     tiers.forEach(t => {
       const amt = amtOf(t.pct);
+      if (amounts.has(amt)) return;
+      amounts.add(amt);
       const b = el("button", "fin-tier " + t.cls);
       b.innerHTML =
         `<span class="ft-label">${t.label}</span>` +
         `<span class="ft-amt">${fmtCoins(amt)}</span>` +
-        `<span class="ft-pct">所持の${Math.round(t.pct * 100)}%</span>` +
+        `<span class="ft-pct">${amt >= cap ? "一戦の上限" : "所持の約" + Math.round(amt/Math.max(1,coins)*100) + "%"}</span>` +
         `<span class="ft-note">${t.note}</span>`;
       b.onclick = () => {
         if (typeof setWager === "function") setWager(amt);   // keeps slider + chips in sync
@@ -2917,7 +3156,11 @@ function renderRaceDetail(race, options = {}) {
         row.querySelectorAll(".fin-tier").forEach(x => x.classList.remove("chosen"));
         b.classList.add("chosen");
         const need = !(state.current.betSel && state.current.betSel.length);
-        tip.textContent = `賭金を ${fmtCoins(amt)} コインにセット。${need ? "本命を選んでから" : ""}「賭ける」へ進めます。`;
+        tip.textContent = `賭け金を${fmtCoins(amt)}コインにしました。`;
+        const view = el("button", "", need ? "この額で竜を選ぶ ↑" : "選んだ竜を確認する ↑");
+        view.type = "button";
+        view.onclick = returnToRunners;
+        tip.appendChild(view);
       };
       row.appendChild(b);
     });
@@ -2940,24 +3183,24 @@ function renderRaceDetail(race, options = {}) {
     wrap.innerHTML =
       `<div class="cel-lock-row"><span class="cel-lock-sym">${gi("lock")}</span>` +
       `<div class="cel-lock-body"><div class="cel-lock-title">“1着を聞ける相手” には、まだ出会っていない</div>` +
-      `<div class="cel-lock-sub">総資産 ${fmtCoins(castUnlockAt("celestia"))} に届いて第5話を読むか、何度も無一文になって立ち上がるうち、ふと現れる誰かに出会うかもしれません。</div></div></div>`;
+      `<div class="cel-lock-sub">島を巡り、第5話で出会う人。どこかで、先にすれ違うことがあるかもしれません。</div></div></div>`;
     return wrap;
   }
 
   // ===== Betting panel — 賭式タブ＋出走カード（読む場所＝選ぶ場所）。
   // 2段ステップは廃止＝下部の常設スリップ（親指ゾーン）に賭金・払戻・出走を集約。
   const effMax = Math.max(1, Math.floor(Math.min(betCap, state.player.coins)));
-  const wagerInit = Math.max(1, Math.min((_consultActive && state.current.bet && state.current.bet.wager) || Math.min(100, effMax), effMax));
+  const wagerInit = Math.max(1, Math.min((sameSheet && state.current.bet && state.current.bet.wager) || Math.min(100, effMax), effMax));
   const panel = el("div", "bet-panel bd-list");
   panel.innerHTML = `
     <div class="bet-tabs bd-tabs">
-      <button data-type="win" class="active">単勝<small>1着をあてる</small></button>
+      <button data-type="win" class="active">単勝<small>1着だけ</small></button>
       <button data-type="place">複勝<small>3着以内</small></button>
       <button data-type="wide">ワイド<small>2頭とも3着内</small></button>
     </div>
     <div class="bet-pick">
       <div class="bet-pick-head">
-        <span id="pick-instruction"></span>
+        <span id="pick-instruction" aria-live="polite"></span>
         <span class="pick-count" id="pick-count"></span>
       </div>
       <div class="bet-pick-grid" id="bet-pick-grid"></div>
@@ -2966,7 +3209,15 @@ function renderRaceDetail(race, options = {}) {
   app.appendChild(panel);
 
   // 深掘り（ミズ分析/出走表/財政/神眼）は出走カードの下＝進行はスリップだけで完結する。
-  app.appendChild(buildAdvisorHub());
+  const advisors = buildAdvisorHub();
+  app.appendChild(advisors);
+  const consult = el("button", "bd-chip ff-adv-go", gi("comment") + " 相談 ↓");
+  consult.type = "button";
+  consult.onclick = () => {
+    advisors.scrollIntoView({block:"center"});
+    advisors.querySelector(".adv-tab.active, .adv-tab")?.focus({preventScroll:true});
+  };
+  head.querySelector(".bd-chips").appendChild(consult);
 
   // ===== 常設ベットスリップ（sticky bottom・研究②tap-to-slip＋クイック賭金＋払戻ヒーロー） =====
   // ★v2 育つ賭け札（FanDuel のシート：小さな要約から始まり、押すと全部へ広がる）。
@@ -2990,19 +3241,26 @@ function renderRaceDetail(race, options = {}) {
     <div class="condition-line slip-note">所持 ${fmtCoins(state.player.coins)} ／ この一戦の上限 ${fmtCoins(betCap)}<span class="cl-note">（暮らしLv${state.player.villageLevel}補正込）</span></div>
   `;
   app.appendChild(slip);
+  window.RaceCompare?.connect(advisors, head, slip);
 
   // ---- tappable dragon selection (replaces the sel-a/sel-b dropdowns) ----
   // Preserve the in-progress pick across a Celestia consult re-render — otherwise
   // asking 神眼 would silently wipe the player's already-tapped selection.
-  state.current.betSel = (_consultActive && state.current.bet && state.current.bet.selections)
-    ? state.current.bet.selections.slice() : [];      // selected ids, in pick order
+  state.current.betSel = (sameSheet && state.current.bet && state.current.bet.selections)
+    ? state.current.bet.selections.filter(id => id && sorted.some(row => row.dragonId === id)) : []; // 金額表示用の空欄は選んだ頭数に含めない
   const pickGrid = $("bet-pick-grid");
   const pickCardById = {};
+  const targetStudy=app.querySelector(".race-study-preview") && activeRaceStudy(race);
+  const wanted=window.JourneyLinks?.query()?.id || targetStudy?.dragon?.id;
   const maxSelFor = type => (type === "wide" ? 2 : 1);
-  const pickInstruction = type =>
-    type === "wide" ? "3着以内に入る2頭をタップ"
-      : type === "place" ? "3着以内に入る本命を1頭タップ"
-        : "1着になる本命を1頭タップ";
+  // 出走欄の目印と、出会いの条件を混ぜない。相談を開いても「聞く」を押すまでは予言しない。
+  const partner = state.ui.poroTrip != null && state.ui.poroTrip===state.player.completedRaces && !poroFound();
+  const needWin = partner && (state.player.wins||0)<2;
+  const pickInstruction = (type, n) => type === "wide"
+    ? n === 2 ? "この2頭がともに3着以内で的中" : n ? "一緒に3着以内に入る、もう1頭は？" : "3着以内に入りそうな2頭は？"
+    : type === "place" ? (n ? "この子が3着以内で的中" : "3着以内に残れそうな1頭は？")
+    : needWin ? n && state.player.wins===1 ? "一着なら、あの子に会える" : "相棒探し　単勝あと"+(2-(state.player.wins||0))+"勝"
+    : n ? "この子が1着で的中" : "1着になるのは、どの子？";
 
   function renderPickState() {
     const type = state.current.bet.type;
@@ -3012,14 +3270,23 @@ function renderRaceDetail(race, options = {}) {
       const card = pickCardById[od.dragonId];
       const at = sel.indexOf(od.dragonId);
       card.classList.toggle("selected", at >= 0);
-      card.setAttribute("aria-pressed", at >= 0 ? "true" : "false");
+      const pick = card.querySelector(".bp-pick");
+      pick.setAttribute("aria-pressed", String(at >= 0));
+      card.querySelector(".bp-sprite")?.setAttribute("aria-pressed", String(at >= 0));
+      const odds = card.querySelector(type === "place" ? ".bp-place b" : ".bp-win b").textContent;
+      pick.setAttribute("aria-label", (card.classList.contains("cel-named") ? "教わった一着　" : "") + card.querySelector(".bp-name").textContent + "を選ぶ　" +
+        (type === "wide" ? "ワイド" : (type === "place" ? "複勝" : "単勝") + odds + "倍"));
       const ord = card.querySelector(".bp-order");
       if (at >= 0) { ord.textContent = max > 1 ? (at === 0 ? "①" : "②") : "✓"; ord.style.display = "flex"; }
       else ord.style.display = "none";
       card.querySelector(".bp-win").classList.toggle("dim", type === "place");
       card.querySelector(".bp-place").classList.toggle("dim", type === "win");
     });
-    $("pick-instruction").textContent = pickInstruction(type);
+    panel.querySelectorAll(".bet-tabs button").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.type === type);
+      btn.setAttribute("aria-pressed", String(btn.dataset.type === type));
+    });
+    $("pick-instruction").textContent = pickInstruction(type, sel.length);
     $("pick-count").textContent = `${sel.length} / ${max}`;
   }
 
@@ -3039,8 +3306,12 @@ function renderRaceDetail(race, options = {}) {
   sorted.forEach(od => {
     const d = DRAGONS.find(x => x.id === od.dragonId);
     const rk = od.popularityRank;
-    const card = el("button", "bet-pick-card");
-    card.type = "button";
+    const card = el("div", "bet-pick-card");
+    if (wanted===d.id) card.classList.add("jl-wanted");
+    const named = state.current._celestiaRevealed === d.id;
+    if (named) card.classList.add("cel-named");
+    if (state.current.mizuSheet?.selected === d.id) card.classList.add("mi-pencilled");
+    card.tabIndex = -1;
     card.dataset.id = d.id;
     card.style.setProperty("--waku", dragonColor(d));   // 枠色バー＝竜のアイデンティティ（勝負服相当）
     card.style.setProperty("--wakut", (typeof dragonChipInk === "function") ? dragonChipInk(dragonColor(d)) : "#fff");
@@ -3049,16 +3320,18 @@ function renderRaceDetail(race, options = {}) {
       <span class="bp-art"><img src="images/dragons/${d.id}.png?v=${typeof RC_DRAGON_ART_V !== "undefined" ? RC_DRAGON_ART_V : 1}" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span class="bp-pop p${rk <= 3 ? rk : ""}"><b>${rk}</b><small>人気</small></span></span>
       <span class="bp-main">
         <span class="bp-name">${d.name}</span>
+        ${named ? '<span class="cel-card-mark">教わった一着</span>' : window.FirstFlight?.mark(state.player, d.id) || ""}
         <span class="bp-sub"><span class="style-${d.style}">${STYLE_LABEL[d.style]}</span>${d.newspaperMark ? `<span class="bp-mark">${d.newspaperMark}</span>` : ""}<span class="bp-form">${recentResultLabel(d.recentResult)}</span>${typeof rivalTagHtml === "function" ? rivalTagHtml(d.id) : ""}</span>
       </span>
       <span class="bp-odds">
         <span class="bp-win"><small>単勝</small><b>${od.winOdds.toFixed(1)}</b></span>
         <span class="bp-place"><small>複勝</small><b>${od.placeOdds.toFixed(1)}</b></span>
       </span>
-      <span class="bp-more" role="button" tabindex="0" aria-label="この竜をもっと見る">▾ 見る</span>
+      <button class="bp-pick" type="button"></button>
+      <button class="bp-more" type="button" aria-expanded="false" aria-label="${d.name}をもっと見る">▾ 見る</button>
       <span class="bp-drawer" hidden></span>
     `;
-    card.onclick = () => togglePick(d.id);
+    card.querySelector(".bp-pick").onclick = () => togglePick(d.id);
     // ★A-1 段階開示：カード本体のタップは「選ぶ」のまま。ここだけ別ボタンにして
     //   ①ぱっと見 →②気配 →③データ を1段ずつ開く（伝播を止めないと選択と二重発火する）。
     const moreBtn = card.querySelector(".bp-more");
@@ -3087,10 +3360,17 @@ function renderRaceDetail(race, options = {}) {
     };
     const openTo = (n) => {
       lv = n;
+      moreBtn.setAttribute("aria-expanded", String(n > 0));
+      moreBtn.setAttribute("aria-label", d.name + ["をもっと見る","のデータも見る","の詳細をとじる"][n]);
       if (n === 0) { drawer.hidden = true; drawer.innerHTML = ""; moreBtn.textContent = "▾ 見る"; card.classList.remove("expanded"); return; }
       const f = state.current.trialForms[d.id];
       // v2：特徴の行はカードの表から外して、開いた中の先頭へ（カードは名前とオッズが主役）
       let html = `<span class="bp-traits">特徴　${d.traits.join("・")}</span><span class="bp-tell">${gi("eye")} ${paddockTell(d, f)}</span>`;
+      const sectors = ["early","mid","late"].map(phase => getSection(phase, race[phase]));
+      html += '<span class="ff-watch-title">気になる区間に印をつける</span><span class="ff-route-stats">' + sectors.map((t,i) => {
+        const key = Object.keys(t.weights).sort((a,b) => t.weights[b] - t.weights[a])[0];
+        return '<button type="button" data-index="' + i + '" aria-pressed="false"><small>' + t.label + '</small>' + TERM_STAT_JP[key] + ' <b>' + statRank(d.stats[key]) + '</b></button>';
+      }).join("") + '</span>';
       if (n >= 2) {
         // ③データ＝既存の出走表の内容をここへ“移設”（新規データは作らない）
         const S = [["速", d.stats.speed], ["耐", d.stats.stamina], ["回", d.stats.turn],
@@ -3103,25 +3383,62 @@ function renderRaceDetail(race, options = {}) {
       }
       drawer.innerHTML = html; drawer.hidden = false;
       // 竜の姿は innerHTML の後に差す（毎回作り直し＝段の切替でも消えない）
-      const spHost = el("span", "bp-sprite");
+      const spHost = el("button", "bp-sprite");
+      spHost.type = "button";
+      spHost.setAttribute("aria-label", d.name + "を選ぶ");
+      spHost.setAttribute("aria-pressed", String(state.current.betSel.includes(d.id)));
+      spHost.onclick = () => togglePick(d.id);
       drawer.insertBefore(spHost, drawer.firstChild);
       paintSprite(spHost, 0);
       moreBtn.textContent = n >= 2 ? "▴ とじる" : "▾ データも見る";
       card.classList.add("expanded");
+      const sync = () => window.RaceCompare?.sync(state.current, head, pickGrid);
+      for (const b of drawer.querySelectorAll(".ff-route-stats button")) {
+        b.onclick = () => {
+          if (!card.isConnected || state.current.race !== race) return;
+          if (b.getAttribute("aria-pressed") === "true") delete state.current.watchSection;
+          else state.current.watchSection = { race, id:d.id, index:Number(b.dataset.index) };
+          sync();
+        };
+      }
+      sync();
+      requestAnimationFrame(() => {
+        if (!card.isConnected || !lv) return;
+        const ceiling = Math.max(0, head.getBoundingClientRect().bottom) + 8;
+        const floor = Math.min(innerHeight, slip.getBoundingClientRect().top) - 8;
+        const rect = card.getBoundingClientRect();
+        if (rect.bottom <= floor && rect.top >= ceiling) return;
+        const target = rect.height > floor - ceiling ? drawer.querySelector(".ff-route-stats").getBoundingClientRect() : rect;
+        scrollPlayAreaBy(target.top + target.height/2 - (ceiling + floor)/2);
+      });
     };
     const step = (ev) => { ev.stopPropagation(); ev.preventDefault(); openTo(lv >= 2 ? 0 : lv + 1); };
     moreBtn.onclick = step;
-    moreBtn.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") step(ev); };
+    if(wanted===d.id){
+      const preview=app.querySelector(".race-study-preview");
+      const jump=el("button","jl-runner-card");
+      jump.type="button";
+      const face=new Image();face.src="images/dragons/"+d.id+".png";face.alt="";
+      jump.append(face,el("b","",raceStudyName(d)+"の能力を見る　↓"));
+      jump.onclick=()=>{
+        moreBtn.focus({preventScroll:true});openTo(Math.max(1,lv));
+      };
+      if(preview)preview.appendChild(jump);
+      else pickGrid.before(jump);
+    }
+    // 標準のボタンにしたので Enter / Space はクリックと同じ一度だけ。
     pickCardById[d.id] = card;
     pickGrid.appendChild(card);
   });
 
+  window.RaceCompare?.sync(state.current, head, pickGrid);
+  window.TracksideTalk?.practice?.(panel.querySelector(".bet-pick-head"));
   // Tabs — switch bet type, trimming the selection to the new max.
   panel.querySelectorAll(".bet-tabs button").forEach(btn => {
     btn.onclick = () => {
-      panel.querySelectorAll(".bet-tabs button").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
       state.current.bet.type = btn.dataset.type;
+      if (state.ui.placeTrial && btn.dataset.type !== "place") delete state.ui.placeTrial;
+      if (state.ui.wideTrial && btn.dataset.type !== "wide") delete state.ui.wideTrial;
       const max = maxSelFor(btn.dataset.type);
       if (state.current.betSel.length > max) state.current.betSel = state.current.betSel.slice(0, max);
       runEventHooks("beforeBet", { race, bet: state.current.bet });
@@ -3155,13 +3472,38 @@ function renderRaceDetail(race, options = {}) {
     chipsEl.appendChild(chip);
   });
 
+  const eye = advisors.querySelector('.adv-tab[data-key="celestia"]');
+  if (needWin && eye && !state.current._celestiaRevealed && chapterRead("5")) {
+    const help = el("button", "jl-ask-eye", "セレスティアに相談");
+    help.type="button";
+    help.onclick=()=>{
+      eye.focus({preventScroll:true});
+      if(!eye.classList.contains("active"))eye.click();
+      else revealAdvice(advisors.querySelector(".celestia-box"));
+    };
+    const row=el("div","jl-partner");
+    const target=pickGrid.parentNode.querySelector(".jl-runner-card");
+    if(target)row.append(target);
+    row.append(help);pickGrid.before(row);
+  }
+
   // ※ onclickに直接渡すとclickイベントが skipDialog 扱いになり確認（投票券）を飛ばして即出走する
   //   （潜在バグが常設スリップ化で顕在化＝ラッパで明示的に引数なし呼び出し）。
   $("bet-confirm").onclick = () => onConfirmBet();
   const _slipToggle = open => { state.ui.slipOpen = !!open; slip.classList.toggle("collapsed", !open); try { if (window.Sfx) Sfx.play("tick"); } catch (e) {} };
   $("slip-mini").onclick = () => _slipToggle(true);
   $("slip-fold").onclick = () => _slipToggle(false);
-  $("back-race-select").onclick = renderRaceSelect;
+  const fromSeram = state.ui.backTo?.kind === "finding" && state.ui.backTo.focus === "seram"
+    && wanted==="seram" && window.JourneyLinks?.backAction("race_detail");
+  $("back-race-select").onclick = fromSeram ? fromSeram.go : () => {
+    const fromCard = state.ui.raceOrigin;
+    renderRaceSelect(fromCard?.id===race.id ? {fromCard} : undefined);
+  };
+  if(fromSeram){
+    $("back-race-select").setAttribute("aria-label","セラムの発見の記録へ戻る");
+    $("back-race-select").classList.add("rj-back");
+    $("back-race-select").textContent="‹ 手帖";
+  }
 
   // ※根拠の宣言はスリップから投票券ダイアログ（showBetConfirm）へ移設した。
   //   スリップ上だと「選ばない」で通過できてしまい、C-3の答え合わせが育たなかったため。
@@ -3416,7 +3758,7 @@ function generateMizuAnalysis(race, oddsResult, trialForms) {
   // why a favorite is popular — pick the strongest VISIBLE driver (incl. pure hype)
   const reasonFor = it => {
     const c = it.comp, d = it.d, cands = [];
-    if ((d.recentResult || 60) >= 88) cands.push(["前走勝ち級の勢い", 3.0]);
+    if ((d.recentResult || 60) >= 88) cands.push(["近走の高い評価", 3.0]);
     else if ((d.recentResult || 60) >= 74) cands.push(["前走の好走", 2.6]);
     if (d.newspaperMark === "◎") cands.push(["新聞の本命◎印", 2.4]);
     else if (d.newspaperMark === "○") cands.push(["新聞の対抗○印", 2.0]);
@@ -3457,7 +3799,7 @@ function generateMizuAnalysis(race, oddsResult, trialForms) {
 }
 
 function recentResultLabel(v) {
-  if (v >= 90) return "前走◎";
+  if (v >= 90) return "好調";
   if (v >= 75) return "好走";
   if (v >= 55) return "普通";
   return "凡走";
@@ -3528,14 +3870,15 @@ function updateExpected() {
   }
   // 畳んだ賭け札の要約：賭け金 → 的中時の払戻（押すと広がって賭け金を変えられる）
   if (mini) {
-    mini.className = "slip-mini valid";
-    mini.innerHTML = `<span class="sm-k">賭け金</span><b class="sm-w">${fmtCoins(c.bet.wager)}</b><span class="sm-arrow">→</span>` +
-      `<span class="sm-k">的中なら</span><b class="sm-pay">${fmtCoins(payout)}</b><span class="sm-chev">変更 ▾</span>`;
+    const allIn = c.bet.wager > 0 && c.bet.wager >= Math.floor(state.player.coins);
+    mini.className = "slip-mini valid" + (allIn ? " ff-all-in" : "");
+    mini.innerHTML = `<span class="sm-k">${allIn ? "全額" : "賭け金"}</span><b class="sm-w">${fmtCoins(c.bet.wager)}</b><span class="sm-arrow">→</span>` +
+      `<span class="sm-k">${payout === c.bet.wager ? "払戻" : "的中なら"}</span><b class="sm-pay">${fmtCoins(payout)}${payout === c.bet.wager ? " (±0)" : ""}</b><span class="sm-chev">変更 ▾</span>`;
   }
   // 払戻をヒーロー数字に（リスク＝ハズレ時も対で明示）
   box.innerHTML =
     `<div class="po-hero"><span class="pl-k">的中なら</span><span class="pl-v">${fmtCoins(payout)}<small>コイン</small></span></div>` +
-    `<div class="po-sub"><span class="po-profit">利益 +${fmtCoins(payout - c.bet.wager)}</span><span class="po-loss">ハズレ時 −${fmtCoins(c.bet.wager)}</span></div>`;
+    `<div class="po-sub"><span class="po-profit">${payout === c.bet.wager ? "収支 ±0" : "利益 +" + fmtCoins(payout - c.bet.wager)}</span><span class="po-loss">ハズレ時 −${fmtCoins(c.bet.wager)}</span></div>`;
   // ★A-3 ライブ化：金額が前回と変わった時だけ弾ませる（毎回光ると麻痺するので変化時のみ）。
   if (box._lastPayout !== payout) {
     const v = box.querySelector(".pl-v");
@@ -3562,7 +3905,7 @@ function onConfirmBet(skipDialog) {
   // ★A-2→C-3：この一戦の「根拠」を確定。state.current は永続しないので player 側にも写す
   //   （リロードを跨いでも結果画面で答え合わせできるように）。表示専用メタ＝数値に非干渉。
   c.betReasonUsed = c.betReason || state.player.betReason || "kan";
-  state.player.betReason = c.betReasonUsed;
+  if (!ReadingJournal.oracleSelection(c) || c.bet.type === "wide") state.player.betReason = c.betReasonUsed;
   if (window.lockSeramWatch) lockSeramWatch(c);
   c.raceStudy = activeRaceStudy(c.race);
   state.ui.raceStudy = null;
@@ -3644,6 +3987,8 @@ function settleRace() {
   // Award payout
   state.player.coins += betResult.payout;
   state.player.completedRaces += 1;
+  try { window.FirstFlight?.record(state.player, c); } catch (e) { console.warn("初戦の記録", e); }
+  try { window.MizuPaper?.keep(state.player, c); } catch (e) { console.warn("ミズとの見比べ",e); }
   state.player.completedByRank[c.race.rank] = (state.player.completedByRank[c.race.rank] || 0) + 1;
   // ※衣装の初回付与＝サケの初陣祝いVN（playSakeOutfitGiftVN）。発火は結果画面の描画後。
   //   ここ（settleRace）ではフラグも立てない＝VN側の sakeGiftSeen 一本で管理する。
@@ -3664,6 +4009,10 @@ function settleRace() {
   // 🛍️ モール解放トリガー（初的中）。フラグは即保存系（settle内）、イベント本体は結果画面で再生。
   if (!state.player.flags) state.player.flags = {};
   c.firstHitEver = !!betResult.hit && !state.player.flags.everHit;
+  if(c.firstHitEver) {
+    try { window.FirstDispatch?.keepHit(state.player,c); }
+    catch(e){ console.warn("紀行の半券",e); }
+  }
   if (betResult.hit) state.player.flags.everHit = true;
   // 目標「ワイド／複勝を当てる」＝“単勝の外”の的中で立てる（表示専用フラグ・レース数値に非干渉）
   if (betResult.hit && c.bet.type !== "win") state.player.flags.firstWideHit = true;
@@ -3699,8 +4048,10 @@ function settleRace() {
   try { c.collectionAwards = (typeof checkCollectionRewards === "function") ? checkCollectionRewards() : []; }
   catch (e) { c.collectionAwards = []; }
   gainVillageExp(c.race, betResult && betResult.hit, raceResult._newDragonsThisRace || 0);
-  checkEconomyMilestones(betResult);
+  c.milestoneVoices = [];
+  checkEconomyMilestones(betResult, c.milestoneVoices);
   const _rank0 = state.player.rank;
+  c.rankReaction = "";
   checkRankProgression();
   // §30 — update total-asset progression from the payout (after coins/village/
   // rank/collection have settled). 資産は現在の純資産・assetsPeak だけが単調増加。
@@ -3789,8 +4140,14 @@ function settleRace() {
 // §07 §13 Bet confirmation modal.
 function showBetConfirm() {
   const c = state.current;
+  const oracle = ReadingJournal.oracleSelection(c);
+  const taught = !!oracle && c.bet.type !== "wide";
   const typeLabel = { win: "単勝", place: "複勝", wide: "ワイド" }[c.bet.type];
-  const sel = c.bet.selections.map(id => DRAGONS.find(d => d.id === id).name).join(" ＋ ");
+  const sel = c.bet.selections.map((id,i) => {
+    const d=DRAGONS.find(d=>d.id===id);
+    const name=typeof raceStudyName==="function"?raceStudyName(d):d.name;
+    return "<span>"+(i?" ＋ ":"")+name+"</span>";
+  }).join("");
   const odds = betOdds(c.bet, c.oddsResult);
   const payout = Math.floor(c.bet.wager * odds);
   const overlay = document.getElementById("event-overlay");
@@ -3806,7 +4163,7 @@ function showBetConfirm() {
         `<div class="tix-race">${raceFullName(c.race)}</div>` +
         `<div class="tix-sel"><span class="tix-type">${typeLabel}</span><b>${sel}</b></div>` +
         `<div class="tix-rows">` +
-          `<span class="tix-row"><small>賭金</small><b>${fmtCoins(c.bet.wager)}</b></span>` +
+          `<span class="tix-row"><small>${c.bet.wager >= Math.floor(state.player.coins) ? "所持金の全額" : "賭金"}</small><b>${fmtCoins(c.bet.wager)}</b></span>` +
           `<span class="tix-row"><small>オッズ</small><b>${odds.toFixed(1)}倍</b></span>` +
           `<span class="tix-row tix-pay"><small>的中払戻</small><b>${fmtCoins(payout)}</b></span>` +
         `</div>` +
@@ -3815,15 +4172,17 @@ function showBetConfirm() {
     `</div>` +
     // ★根拠の宣言をここへ移設（スリップ上ではスキップされ「選ばない」が大多数になっていた）。
     //   選ばないと出走ボタンが押せない＝必ず1つ選ぶ。結果画面C-3の答え合わせの材料になる。
+    (payout === c.bet.wager ? '<div class="bcf-even">当たっても収支は ±0。１コイン未満は切り捨てです。</div>' : "") +
+    (taught ? `<div class="bcf-reason bcf-taught">${gi("star")} ${chapterRead("5") ? "セレスティア" : "あのお姉さん"}から聞いた一着<small>的中は記録されます。理由別の成績には含めません。</small></div>` :
     `<div class="bcf-reason" id="bcf-reason">` +
-      `<div class="bcf-q">どうしてこの子？<small>${_prevReason ? "前回と同じ。押すと変えられます" : "予想の理由を1つ選ぶと出走できます（結果には影響しません。あとで答え合わせ）"}</small></div>` +
+      `<div class="bcf-q">${oracle ? "相手を選んだ決め手は？" : c.bet.type === "wide" ? "この2頭を選んだ決め手は？" : "この子を選んだ決め手は？"}<small>${_prevReason ? "前回の理由を選択中" : "ひとつ選んで、レースのあとに答え合わせ"}</small></div>` +
       `<div class="bcf-chips">` +
         `<button type="button" class="bcf-chip${_prevReason === "kan" ? " chosen" : ""}" data-r="kan">${gi("heart")} 好み</button>` +
         `<button type="button" class="bcf-chip${_prevReason === "data" ? " chosen" : ""}" data-r="data">${gi("chart")} 能力データ</button>` +
         `<button type="button" class="bcf-chip${_prevReason === "tell" ? " chosen" : ""}" data-r="tell">${gi("flag")} レース展開</button>` +
         `<button type="button" class="bcf-chip${_prevReason === "value" ? " chosen" : ""}" data-r="value">${gi("gem")} うまみ<small class="bcf-sub">配当の割に来そう</small></button>` +
       `</div>` +
-    `</div>`;
+    `</div>`);
   // Swap close button for two buttons（出走＝主ボタン／やめる＝副）
   const closeBtn = document.getElementById("event-close");
   closeBtn.style.display = "none";
@@ -3831,10 +4190,20 @@ function showBetConfirm() {
   if (existing) existing.remove();
   const actions = document.createElement("div");
   actions.id = "bet-confirm-actions";
-  const no = document.createElement("button"); no.textContent = "やめる"; no.className = "secondary";
-  no.onclick = () => { closeBetConfirm(); };
+  const no = document.createElement("button");
+  const allIn = c.bet.wager >= Math.floor(state.player.coins);
+  no.textContent = allIn ? "金額を変える" : "選び直す";
+  no.className = "secondary";
+  no.onclick = () => {
+    closeBetConfirm();
+    if (allIn) {
+      $("slip-mini")?.click();
+      $("wager")?.focus({preventScroll: true});
+      $("wager")?.select();
+    }
+  };
   const yes = document.createElement("button"); yes.innerHTML = gi("ticket") + " 千切って出走"; yes.className = "bcf-go";
-  // ★根拠を選ぶまで「操作ボタンそのものを出さない」。
+  // 根拠を選ぶまで出走だけを隠し、選び直しへはいつでも戻れる。
   //   以前は disabled で灰色表示していたが、押せないボタンが見えている状態は
   //   規制されている感じ＝心理的ストレスになる。選んだ瞬間に下からせり出させて、
   //   「選んだから次に進める」という前向きな因果として見せる。
@@ -3842,8 +4211,10 @@ function showBetConfirm() {
   //   毎回かならず選び直させると、3戦目には「もう済ませた手続きなのにまだ走らない」になる
   //   （Codex の通し試験）。初回だけは問いとして選ばせ、以後は変えたいときだけ押す。
   //   理由別の戦績（reasonStats）はこれまでどおり、出走した時点の理由で記録される。
-  if (_prevReason) {
-    state.current.betReason = _prevReason;
+  if (taught || _prevReason) {
+    // Existing save keys are shared by the result display. A taught ticket
+    // is marked by its oracle ID and does not update the player's own choice.
+    state.current.betReason = _prevReason || "kan";
   } else {
     actions.classList.add("pending");
     state.current.betReason = null;
@@ -3851,8 +4222,11 @@ function showBetConfirm() {
   (function wireReasonChips() {
     const host = document.getElementById("bcf-reason"); if (!host) return;
     host.querySelectorAll(".bcf-chip").forEach(chip => {
+      chip.setAttribute("aria-pressed", String(chip.classList.contains("chosen")));
       chip.onclick = () => {
         state.current.betReason = chip.dataset.r;
+        host.querySelector(".bcf-q small").textContent = "レースのあとに答え合わせ";
+        host.querySelectorAll(".bcf-chip").forEach(x => x.setAttribute("aria-pressed", String(x === chip)));
         host.querySelectorAll(".bcf-chip").forEach(x => x.classList.toggle("chosen", x === chip));
         actions.classList.remove("pending");
         try { if (window.Sfx) Sfx.play("tick"); } catch (e) {}
@@ -3874,20 +4248,20 @@ function showBetConfirm() {
       const _freeMeal = (typeof hungerFreeMealOk === "function") && hungerFreeMealOk();
       // ★ごはん代も足りないなら、行き先はごはんではなく無心（詰み回避②・hunger.js hungerStuck）。
       if (typeof hungerStuck === "function" && hungerStuck()) {
-        if (typeof showInfoPopup === "function") showInfoPopup(gi("meal") + " おなかがすいて走れない…",
+        if (typeof showInfoPopup === "function") showInfoPopup(gi("meal") + " 次のレースの前に、ひと休み",
           sakeLine +
           `<div class="mm-row"><span class="mm-ic">${gi("hand")}</span><div><b>ごはん代が足りません</b><small>ホームで「無心する」と、村のみんなが少しずつ分けてくれます。</small></div></div>`,
           null,
           { label: gi("home") + " ホームへ ▸", fn: function () { if (typeof renderHome === "function") renderHome(); } });
         return;
       }
-      if (typeof showInfoPopup === "function") showInfoPopup(gi("meal") + " おなかがすいて走れない…",
+      if (typeof showInfoPopup === "function") showInfoPopup(gi("meal") + " 次のレースの前に、ひと休み",
         sakeLine +
         `<div class="mm-row"><span class="mm-ic">${gi("meal")}</span><div><b>ごはんを食べよう</b><small>` +
-          (_freeMeal ? "きょうは1品「店のおごり」が出ます。" : "食べればまた走れます。") +
-          `ホーム上部の${gi("meal")}、おでかけの屋台からも行けます。</small></div></div>`,
+          (_freeMeal ? "きょうは一品、店のおごりです。" : "") +
+          `食べたら、選んだ竜をそのままに、この出走表へ戻れます。</small></div></div>`,
         null,
-        { label: gi("meal") + " ごはんへ ▸", fn: function () { if (typeof renderMeals === "function") renderMeals(); } });
+        { label: gi("meal") + " ごはんへ ▸", fn: function () { if(window.JourneyLinks) JourneyLinks.holdSheet(); else renderMeals(); } });
       return;
     }
     const t = document.getElementById("tix-card");
@@ -4020,6 +4394,9 @@ function renderRaceRun() {
       betResult: c.betResult, trialForms: c.trialForms,
       timeline: c.timeline, commentary: c.commentary, broadcast: c.broadcast,
       broadcastScript: c.broadcastScript,
+      watchSection:c.watchSection?.race === c.race ? c.watchSection :
+        c.fieldWatch?.raceId===c.race.id ? {race:c.race,id:"seram",index:c.fieldWatch.phase==="mid"?1:2} : null,
+      paperPair:window.MizuPaper?.pair?.(c),
       // ★台本を書いたときの解説者をそのまま渡す。ここを渡さないとレース画面が
       //   独自に抽選し直し、名前と顔だけ別人になる（ウンメの札でサケが喋る）。
       raceCommentator: c.raceCommentator
@@ -4496,7 +4873,7 @@ function renderResult() {
     c.recap = buildRecap({
       race: c.race, raceResult: c.raceResult, oddsResult: c.oddsResult,
       bet: c.bet, betResult: c.betResult, broadcastData: c.broadcast,
-      commentary: c.commentary
+      timeline: c.timeline, commentary: c.commentary
     });
   }
   if (!c.recapTab) c.recapTab = "result";
@@ -4507,10 +4884,13 @@ function renderResult() {
     const winnerOd = c.oddsResult.oddsData.find(o => o.dragonId === c.raceResult.entries[0].dragon.id);
     const recipient = state.player;
     const prepareTalk = () => {
-      runEventHooks("afterRaceResult", { race: c.race, hit: r.hit, popularityRank: winnerOd.popularityRank, bigLoss: !r.hit && r.wager >= 500 });
+      const firstGift = window.Dialogue && window.FirstFlight?.storyLoan && !state.player.flags?.sakeGiftSeen &&
+        typeof advisorMet === "function" && advisorMet("sake") && typeof chapterRead === "function" && chapterRead("1") ? {} : null;
+      runEventHooks("afterRaceResult", { race: c.race, hit: r.hit, popularityRank: winnerOd.popularityRank,
+        bigLoss: !r.hit && r.wager >= 500, firstGift });
       const rescue = state.player.coins <= 0 ? runEventHooks("onBankruptcy", { race: c.race }) : null;
       if (typeof maybePlayPoroArcOnWin === "function") maybePlayPoroArcOnWin();
-      playSakeOutfitGiftVN();
+      playSakeOutfitGiftVN(false, firstGift?.loan);
       if (rescue && rescue.then) rescue.then(() => ((window.Dialogue && Dialogue.play) ? Dialogue.play([]) : null))
         .then(() => { if (state.player === recipient && state.current === c && state.player.coins <= 0 && state.ui.screen === "result") renderHome(); });
     };
@@ -4546,7 +4926,13 @@ function drawRecapScreen() {
   const ps = recap.payoutSummary;
   if (ps) {
     app.appendChild(buildResultHero(ps, resultTierOf(ps), c));
+    window.MizuPaper?.appendResult(app, c);
+    window.RaceCompare?.appendResult(app,c);
     try { const _bd = resultBoardEl(c); if (_bd) app.appendChild(_bd); } catch (e) {}
+    if (state.player.completedRaces === 1 && window.FirstFlight) {
+      const first = FirstFlight.filmButton(state.player, "結果に戻る");
+      if (first) app.appendChild(first);
+    }
     // ★C-3 根拠の答え合わせ（A-2の宣言と対）＋C-2 不的中の敗因1行。
     //   記録は1レース1回だけ（タブ切替の再描画で二重計上しないよう c._reasonScored で門番）。
     const rk = c.betReasonUsed || state.player.betReason;
@@ -4575,8 +4961,29 @@ function drawRecapScreen() {
         _trace +
         (_miss ? `<div class="rsr-miss">${_miss}</div>` : "") +
         (_rv.revenged ? `<div class="rsr-revenge">${gi("swords")} ${_rv.name} に、借りを返した。</div>` : "") +
-        (oracleId && c.bet.type !== "wide" ? '<div class="rsr-stat">神眼で知った一着。この券は理由別の通算に含めません。</div>' :
+        (oracleId && c.bet.type !== "wide" ? '<div class="rsr-stat">教わった一着。理由別の成績には含めません。</div>' :
           `<div class="rsr-stat">${R.ic} ${R.name}での予想　<b>${st.w}勝${st.l}敗</b>${ownPartner ? "（今回、自分で選んだ相手は" + ownPartner.dragon.name + "）" : ""}</div>`);
+      if (_trace && c.timeline && window.ShinganCinema?.show) {
+        const s = betStoryOf(c);
+        for (const [j, cell] of [...box.querySelectorAll(".rsr-tr")].entries()) {
+          const name = cell.querySelector("small")?.textContent || ["序盤","中盤","終盤"][j];
+          const part = el("button", cell.className + " ff-segment");
+          part.type = "button";
+          part.setAttribute("aria-label", s.name + "の" + name + "を再生　" + cell.textContent);
+          part.append(...cell.childNodes);
+          cell.replaceWith(part);
+          part.onclick = async () => {
+            if (part.disabled || !part.isConnected || state.current !== c) return;
+            const from = j === 0 ? 0 : raceSplitTime(c.timeline, j / 3);
+            const to = j === 2 ? 1 : raceSplitTime(c.timeline, (j + 1) / 3);
+            part.disabled = true;
+            try {
+              await ShinganCinema.show({ race:c.race, raceResult:c.raceResult, oddsResult:c.oddsResult, timeline:c.timeline },
+                { focus:s.id, notebook:true, from, to, title:s.name + "　" + name, next:"結果に戻る" });
+            } finally { part.disabled = false; if (part.isConnected) part.focus({preventScroll:true}); }
+          };
+        }
+      }
       // ★負けた相手を「名前のある相手」にする＝図鑑へ1タップで飛べる導線。
       //   ここで初めて、負けが次のレースの動機になる。
       if (!ps.hit && typeof rivalPickFrom === "function") {
@@ -4595,6 +5002,7 @@ function drawRecapScreen() {
     }
   }
   // 📦 今回の獲得（リワード台帳）：配当以外も含め「このレースで何が増えたか」を1枚に明示。
+  appendJourneyVoices(app, c.milestoneVoices);
   appendRaceStudyResult(app, c);
   if (typeof appendReadingJournalResult === "function") appendReadingJournalResult(app, c);
   // ボーナス系バナーもここに統合（桜井流「ごほうびは分かりやすく・まとめて見せる」）。
@@ -4664,25 +5072,8 @@ function drawRecapScreen() {
   //   しかも後者は3つの条件を1行に詰めた内部の言葉で、毎戦これを読まされていた（Codex の通し試験：
   //   「失敗のたびの…大きな次ランク条件を処理し、次の投票を作る感覚になる」）。
   //   主役＝ホームの札と同じ目標（goals.js nextGoal・伏せ字の決まりも同じ）。ランクは「いちばん近い道」だけを1行で添える。
-  //   押すと目標の一覧へ。達成の判定・ランクの条件は読むだけ。
-  try {
-    const _ng = (typeof nextGoal === "function") ? nextGoal() : null;
-    const goals = (typeof nextGoals === "function") ? nextGoals(state) : [];
-    const _rk = goals.find(g => g.kind === "rank");
-    let _h = "";
-    if (_ng) {
-      const _hint = (typeof goalHintSafe === "function") ? goalHintSafe(_ng) : "";
-      _h += `<span class="rng-k">いまの目標</span>` +
-        `<span class="rng-t">${(typeof goalIconSvg === "function") ? goalIconSvg(_ng) : ((typeof goalIconSafe === "function") ? goalIconSafe(_ng) : _ng.icon)} ${(typeof goalTitleSafe === "function") ? goalTitleSafe(_ng) : _ng.title}</span>` +
-        (_hint ? `<span class="rng-h">${(typeof mmGiText === "function") ? mmGiText(_hint) : _hint}</span>` : "");
-    }
-    if (_rk) _h += `<span class="rng-r">${giRankU()} ${String(_rk.label).split(" ")[0]}へ　<b>${_rk.short || _rk.sub}</b></span>`;   // 1行に収めるため、ランクの呼び名（地方小杯 など）は一覧のほうに任せる
-    if (_h) {
-      const _gb = el("button", "rs-nextgoal", _h + `<span class="rng-go">▸</span>`);
-      _gb.onclick = () => { if (typeof renderGoals === "function") renderGoals(); };
-      app.appendChild(_gb);
-    }
-  } catch (e) {}
+  const goalButton = buildResultGoal();
+  if (goalButton) app.appendChild(goalButton);
 
   // --- Tab bar ---
   // E4：1章は分析/次のヒントを伏せる（勘レース）。現タブが伏せ対象なら結果へ戻す（保険）。
@@ -4727,6 +5118,17 @@ function drawRecapScreen() {
   const dock = el("div", "rs-dock");
   const raceTalkSlot = el("div", "race-talk-slot");
   raceTalkSlot.id = "race-talk-slot";
+  const intent = window.JourneyLinks?.backAction("result");
+  if (intent && ["serial","shelf"].includes(state.ui.backTo?.kind)) {
+    const b = el("button","jl-result-return",gi(intent.icon||"notebook") + " " + intent.name + "　" + intent.detail + "　›");
+    const serial=state.ui.backTo.kind==="serial" && typeof kikoSerialNext==="function" && kikoSerialNext();
+    const today=serial?.ready && !serial.ep.direct && serial.ep.id===state.ui.backTo.id && JourneyLinks.serial(serial);
+    if(today) {
+      b.textContent="連載 第"+serial.no+"回　"+kikoSerialSpot(serial.ep).name+"へ ›";
+      b.onclick=today.go;
+    }else b.onclick=intent.go;
+    dock.appendChild(b);
+  }
   const returnRow = el("div", "sa-race-return");
   window.ShinganAtlasUI?.homeward?.(returnRow, "notes");
   if (returnRow.childElementCount) {
@@ -4761,12 +5163,50 @@ function drawRecapScreen() {
   if (window.Dialogue?.refreshRaceTalk) Dialogue.refreshRaceTalk();
 }
 
+// 結果が出た時も、同じ画面で読みを手帖に残した時も、章と行き先を同時に更新する。
+function buildResultGoal() {
+  try {
+    const _ng = (typeof nextGoal === "function") ? nextGoal() : null;
+    const goals = (typeof nextGoals === "function") ? nextGoals(state) : [];
+    const _rk = goals.find(g => g.kind === "rank");
+    let _h = "";
+    const _path = _ng && ["readCh2","readCh3","meetMakura","meetCelestia"].includes(_ng.id) &&
+      typeof chapterDestination === "function" ? chapterDestination() : null;
+    if (_path) {
+      _h += `<span class="rng-k">第${_path.id}話へ</span><span class="rng-t">${gi("book")} ${_path.home.replace(/^第[０-９0-9]+話[　 ]*/, "")}</span>` +
+        (_path.type === "detour" && _path.home !== _path.label ? `<span class="rng-h">${_path.label}</span>` : "");
+    } else if (_ng) {
+      const _hint = (typeof goalHintSafe === "function") ? goalHintSafe(_ng) : "";
+      _h += `<span class="rng-k">いまの目標</span>` +
+        `<span class="rng-t">${(typeof goalIconSvg === "function") ? goalIconSvg(_ng) : ((typeof goalIconSafe === "function") ? goalIconSafe(_ng) : _ng.icon)} ${(typeof goalTitleSafe === "function") ? goalTitleSafe(_ng) : _ng.title}</span>` +
+        (_hint ? `<span class="rng-h">${(typeof mmGiText === "function") ? mmGiText(_hint) : _hint}</span>` : "");
+    }
+    if (_rk) _h += `<span class="rng-r">${giRankU()} ${String(_rk.label).split(" ")[0]}へ　<b>${_rk.short || _rk.sub}</b></span>`;   // 1行に収めるため、ランクの呼び名（地方小杯 など）は一覧のほうに任せる
+    if (_h) {
+      const _gb = el("button", "rs-nextgoal", _h + `<span class="rng-go">▸</span>`);
+      const direct = _ng?.go && (!(_ng.goIf) || _ng.goIf()) && (!_ng.directIf || _ng.directIf());
+      _gb.onclick = _path?.go || (direct ? () => _ng.go() : () => { if (typeof renderGoals === "function") renderGoals(); });
+      return _gb;
+    }
+  } catch (e) {}
+  return null;
+}
+
 function buildResultActions(c) {
-  const story = resultStoryAction();
+  const f = state.player.shingan?.festival;
+  // 窓口を出た直後は会場の記録がまだ一つもない。章の既読が戻り道の基準。
+  const inFinale = chapterRead("5") && !state.player.flags?.gameCleared;
+  const sideTrip = f?.story?.pin === "notes" && f.story.atlas && ["atlas","scrap","tide"].includes(f.story.reportStep);
+  const story = resultStoryAction()
+    || (inFinale && !sideTrip && typeof renderShinganRace === "function"
+    ? { label: "第５話の地図へ", go:renderShinganRace } : null);
   const broke = typeof playerBroke === "function" && playerBroke();
   const hungry = hungryNeedsMeal();
   const streak = c.streakInfo?.streak || 0;
+  const visit = inFinale && !sideTrip && typeof poroNextVisit==="function" ? poroNextVisit() : null;
+  const waiting = visit?.kind==="race" && poroAppraisalWaiting();
   const race = broke ? { label: "ホームで立て直す", go: renderHome }
+    : waiting ? { label: hungry ? "ごはん → 鑑定まで１戦" : "鑑定まであと１戦", go:visit.go }
     : hungry ? { label: "ごはんを食べて、次へ", go: renderMeals }
     : { label: streak >= 2 && !story ? `${gi("flame")} ${streak}連勝中　次のレースへ` : "次のレースへ", go: renderRaceSelect };
   const actions = el("div", "actions rs-actions" + (story ? " has-story-action" : ""));
@@ -4786,7 +5226,14 @@ function buildResultActions(c) {
 
 function refreshResultActions() {
   const actions = document.querySelector("#app .rs-dock .rs-actions");
-  if (state.ui.screen === "result" && actions) actions.replaceWith(buildResultActions(state.current));
+  if (state.ui.screen !== "result") return;
+  if (actions) actions.replaceWith(buildResultActions(state.current));
+  const cue = document.querySelector("#app .rs-nextgoal");
+  if (cue) {
+    const next = buildResultGoal();
+    if (next) cue.replaceWith(next);
+    else cue.remove();
+  }
 }
 
 // =========================================================================
@@ -4886,7 +5333,7 @@ function nextGoals(state) {
       const short = _near === 0 ? `あと${byHits}回、当てれば上がる`
         : _near === 2 ? `所持コインが ${fmtCoins(u.coins)} に届けば上がる`
         : `あと${byRaces}戦、走れば上がる` + (byHits !== Infinity && byHits <= byRaces ? `（当てれば、あと${byHits}回）` : "");
-      goals.push({ kind: "rank", icon: "🏅", label: `ランク${nr} ${rl}`, sub, short, pct: clamp(Math.max(...pcts) * 100, 2, 99) });
+      goals.push({ kind: "rank", icon: "🏅", label: `ランク${nr} ${rl}`, sub, short, byHits, byRaces, pct: clamp(Math.max(...pcts) * 100, 2, 99) });
     }
   }
   // next life stage (総資産)
@@ -4922,16 +5369,39 @@ function resultBoardEl(c) {
   const row = e => {
     const col = dragonColor(e.dragon), ink = (typeof dragonChipInk === "function") ? dragonChipInk(col) : "#fff";
     const od = odOf(e.dragon.id), mine = sels.indexOf(e.dragon.id) >= 0;
+    // 複勝を買った時は頭ごとに複勝。ワイドは組で決まるので、一頭の欄には人気だけ。
+    const type=c.bet?.type,price=type==="wide"?null:type==="place"?od.placeOdds:od.winOdds;
+    const tag=Number.isFinite(price)?(type==="place"?"複勝":"単勝")+price.toFixed(1)+"倍":"";
     return `<div class="rb-row${mine ? " mine" : ""}${e.rank > 3 ? " out" : " rk" + e.rank}">` +
       `<span class="rb-rk">${e.rank}<small>着</small></span>` +
       `<i class="rb-chip" style="--c:${col};--ct:${ink}"></i>` +
       `<b class="rb-nm">${e.dragon.name}</b>` +
       (mine ? `<span class="rb-mine">あなたの竜</span>` : "") +
-      `<span class="rb-od">${od.popularityRank != null ? od.popularityRank + "番人気" : ""}${od.winOdds != null ? "・" + od.winOdds.toFixed(1) + "倍" : ""}</span></div>`;
+      `<span class="rb-od">${od.popularityRank != null ? od.popularityRank + "番人気" : ""}${tag ? "<span>" + tag + "</span>" : ""}</span></div>`;
   };
   const b = el("div", "rs-board");
   b.innerHTML = `<div class="rb-head"><span class="rb-kakutei">確定</span><span class="rb-race">${c.race ? raceFullName(c.race) : ""}</span></div>` +
     shown.map(row).join("");
+  if (c.timeline && window.ShinganCinema?.show) {
+    // 「勝負所」を探さなくても、その竜がどう走ったかを一度で見直せる。決着した映像だけを使う。
+    b.querySelector(".rb-head").appendChild(el("small","ff-board-tip","走りを再生"));
+    b.querySelectorAll(".rb-row").forEach((old, i) => {
+      const e = shown[i], name = typeof raceStudyName === "function" ? raceStudyName(e.dragon) : e.dragon.name;
+      const play = el("button", old.className + " ff-rewatch");
+      play.type = "button";
+      play.setAttribute("aria-label", name + " " + e.rank + "着の走りを追う　" + old.querySelector(".rb-od").textContent);
+      play.append(...old.childNodes, el("i", "ff-rewatch-tri", "▶"));
+      old.replaceWith(play);
+      play.onclick = async () => {
+        if (play.disabled || state.current !== c || !play.isConnected) return;
+        play.disabled = true;
+        try {
+          await ShinganCinema.show({ race:c.race, raceResult:c.raceResult, oddsResult:c.oddsResult, timeline:c.timeline },
+            { focus:e.dragon.id, notebook:true, title:"もう一度　" + name, next:"結果に戻る" });
+        } finally { play.disabled = false; if (play.isConnected) play.focus({ preventScroll:true }); }
+      };
+    });
+  }
   return b;
 }
 
@@ -4939,19 +5409,19 @@ function buildResultHero(ps, tier, c) {
   const info = RESULT_TIER[tier] || RESULT_TIER[0];
   const hit = !!ps.hit;
   const hero = el("div", "rs-hero rs-" + info.cls);
-  // ★結果の主役を「絵」にする（2026-11-12・ユーザー指示「まず見た目が製品になっていること」）。
-  //   それまでの答え合わせは文字と数字だけで、勝った竜の姿も、ミミの顔も出ていなかった。
-  //   左＝いまの衣装のミミ（当たり＝happy／外れ＝panic）とひとこと、右＝1着の竜と人気・オッズ。
-  //   ★すべて確定済みの結果を読むだけ（表示のみ）。絵が読めなければ、その部品だけ消える。
+  // 中継の最後で優勝竜を見せた後は、自分の券がどうなったかを絵で返す。
+  // ワイドは選んだ順で両方を出す。確定した順位と払戻金だけを読む。
   let stage = "";
   try {
-    const ents = (c && c.raceResult && c.raceResult.entries) || [];
-    const win = ents.find(e => e.rank === 1) || ents[0];
-    const wd = win && win.dragon;
-    const od = wd && c.oddsResult && (c.oddsResult.oddsData || []).find(o => o.dragonId === wd.id);
-    const mine = !!(wd && c.bet && (c.bet.selections || []).indexOf(wd.id) >= 0);
+    const entries = c.raceResult.entries;
+    const picks = c.bet.selections.map(id => entries.find(e => e.dragon.id === id)).filter(Boolean);
+    const wd = picks[0]?.dragon;
     const oid = (typeof currentOutfitId === "function") ? currentOutfitId() : "sukanpin";
-    let say = (c.recap && c.recap.mimiRecap) || "";
+    let say = c.rankReaction || (c.recap && c.recap.mimiRecap) || "";
+    if (!ReadingJournal.oracleSelection(c) && wd && c.bet.type === "win" && hit && state.player.wins === 1) {
+      const name = typeof commentaryName === "function" ? commentaryName(wd.id) : wd.name;
+      say = name + "、一着っ！　" + (state.player.completedRaces > 1 ? "やっと、やっと当てました……！" : "わたしが選んだ子ですっ！");
+    }
     // ★この一戦で財布が空になったら、ミミの一言はそれに反応する（2026-11-13・data_dialogue.js bustLine）。
     //   1戦につき1回だけ決める（タブを切り替えて描き直しても同じ文）。所持コインと無心の回数を読むだけ。
     try {
@@ -4967,41 +5437,32 @@ function buildResultHero(ps, tier, c) {
       `<div class="rs-stage ${hit ? "hit" : "miss"}" style="--waku:${wd ? dragonColor(wd) : "#8a7fc0"}">` +
         `<img class="rs-mimi" src="${outfitImg(oid, hit ? "happy" : "panic")}" alt="" decoding="async" onerror="this.onerror=null;this.src='${outfitImg(oid, "default")}'">` +
         (say ? `<div class="rs-say">${say}</div>` : "") +
-        (wd ? `<div class="rs-winner${mine ? " mine" : ""}"><img src="images/dragons/${wd.id}.png?v=${av}" alt="" decoding="async" onerror="this.remove()">` +
-              `<span class="rs-win-plate"><i>1着</i><b>${wd.name}</b>${od ? `<small>${od.popularityRank}番人気・${od.winOdds.toFixed(1)}倍</small>` : ""}</span></div>` : "") +
-      `</div>`;
+        '<div class="rs-ticket-dragons' + (picks.length > 1 ? ' pair' : '') + '">' +
+          picks.map(e => '<img src="images/dragons/' + e.dragon.id + '.png?v=' + av + '" alt="" decoding="async" onerror="this.hidden=true">').join("") +
+        '</div></div>' +
+        '<div class="rs-my-ticket"><small>' + ps.typeLabel + '</small>' + picks.map(e =>
+          '<span><b>' + (typeof commentaryName === "function" ? commentaryName(e.dragon.id) : e.dragon.name) + '</b> ' + e.rank + '着</span>'
+        ).join('') + '</div>';
   } catch (e) { stage = ""; }
-  // ★選んだ竜の札（Codex 4回め §6-4）：結果の最初の画面に「🐉 選んだ竜：モム・5着」。賭けた竜が複数なら、いちばん上位の竜。
-  //   確定済みの着順を読むだけ（表示のみ）。賭けていない・読めないときは出さない。
-  let pickTag = "";
-  try {
-    const sels = (c && c.bet && c.bet.selections) || [];
-    const ents2 = (c && c.raceResult && c.raceResult.entries) || [];
-    const mine2 = ents2.filter(e => sels.indexOf(e.dragon.id) >= 0).sort((a, b) => a.rank - b.rank);
-    if (mine2.length) {
-      const m = mine2[0], av2 = (typeof RC_DRAGON_ART_V !== "undefined") ? RC_DRAGON_ART_V : 1;
-      const nm = String(m.dragon.name).replace(/^.*竜(?=.)/, "");
-      pickTag = `<div class="rs-pick" style="--waku:${dragonColor(m.dragon)}"><img src="images/dragons/${m.dragon.id}.png?v=${av2}" alt="" decoding="async" onerror="this.remove()">` +
-        `<span><em class="rs-pick-k">選んだ竜</em><b>${nm}</b>・${m.rank}着${mine2.length > 1 ? `<small>（ほか${mine2.length - 1}頭）</small>` : ""}</span></div>`;
-    }
-  } catch (e) { pickTag = ""; }
+  const gains = c?.gainLedger;
+  const windfalls = gains ? [["図鑑",gains.collectionCoins],["注目レース参加賞",gains.featuredBonus],["連勝",gains.streakBonus]].filter(([,n]) => n > 0) : [];
+  const plus = windfalls.length ? '<div class="ff-windfall">' + windfalls.map(([title,n]) => title + " ＋" + fmtCoins(n)).join("　") +
+    '　<span>今回の合計 <b>' + fmtSigned(ps.profit + windfalls.reduce((sum,[,n]) => sum+n,0)) + '</b></span></div>' : "";
+  const promotion = gains?.rankUp ? '<div class="ff-rank-prize">' + giRankU() + ' ランク' + gains.rankUp + '　' + (RANKS[gains.rankUp]?.label || "次のクラス") + 'が開幕</div>' : "";
   hero.innerHTML =
-    stage +
+    stage + promotion +
     `<div class="rs-confetti" aria-hidden="true"></div>` +
     `<div class="rs-stamp">${info.word}</div>` +
     (hit
-      ? `<div class="rs-payout"><span class="rs-plus">+</span><span class="rs-count" id="rs-count">0</span><span class="rs-unit">コイン</span></div>`
+      ? `<div class="rs-payout"><span class="rs-unit">払戻 </span><span class="rs-count" id="rs-count">0</span><span class="rs-unit">コイン</span></div>`
       : `<div class="rs-payout rs-payout-miss">−${fmtCoins(Math.abs(ps.profit))}<span class="rs-unit"> コイン</span></div>`) +
-    `<div class="rs-sub">` +
-      (hit
-        ? `${ps.typeLabel} × ${ps.odds.toFixed(1)}倍　／　収支 <b>${fmtSigned(ps.profit)}</b>`
-        : `${ps.typeLabel}　／　今回は届かず`) +
-      `　・　所持 <b${(state.player.coins || 0) <= 0 ? ' class="rs-zero"' : ""}>${fmtCoins(state.player.coins)}</b></div>` +
-    pickTag +
+    `<div class="rs-sub">賭金 ${fmtCoins(ps.wager)}　・　${ps.odds.toFixed(1)}倍　・　` +
+      (hit ? `収支 <b>${fmtSigned(ps.profit)}</b>` : "払戻 0") + "</div>" + plus +
     `<div class="rs-streak" id="rs-streak">${streakLineHtml(c && c.streakInfo)}</div>`;
 
   // （音声操作は全画面共通の🔊FABへ一本化＝rs-mute ボタンは撤去・ユーザー指摘のUX整理）
 
+  if (hit) hero.style.setProperty("--rs-characters", Math.max(5, fmtCoins(ps.payout).length));
   // Celebrate exactly once per race; on later re-renders (tab switches) just
   // show the final number statically.
   if (!c.celebrated) {
@@ -5106,9 +5567,14 @@ function spawnConfetti(container, n, tier) {
 // §37 — daily login reward modal (shown once per session on home if a new day).
 // ★2026-07-30 ログインボーナス →「📖 きょうの『紀行』売上」（柱A）。式は state.js checkDailyLogin。
 //   内訳（印税=人望×充実度／資産の実り）を見せる＝「島でのあらゆる行動が資産になる」が毎朝伝わる。
-function showLoginBonus(info) {
-  if (!info) return;
-  const ov = el("div", "login-ov");
+function showLoginBonus(info,next) {
+  if (!info || document.querySelector(".login-ov")) return;
+  const p = state.player;
+  const intro = typeof kikoFirstIssue === "function" ? kikoFirstIssue(p) : "";
+  const ov = el("dialog", "login-ov" + (intro ? " ff-first-pay" : ""));
+  ov.setAttribute("role", "dialog");
+  ov.setAttribute("aria-modal", "true");
+  ov.setAttribute("aria-label", intro ? "ミミのドラゴンレース紀行　初めての売上" : "今日の売上");
   const strip = [1, 2, 3, 4, 5, 6, 7].map(d => {
     const cls = d < info.cycleDay ? "done" : (d === info.cycleDay ? "now" : "");
     return `<div class="lb-day ${cls}">${d === 7 ? "★" : d}</div>`;
@@ -5129,42 +5595,68 @@ function showLoginBonus(info) {
     ? `<div class="lb-part"><span>${gi("book")} 紀行の印税</span><small>記録を読みに来た読者</small><b>${fmtCoins(_read)}</b></div>` +
       `<div class="lb-part"><span>${gi("megaphone")} インプレッション</span><small>配信が届いた分 — 記録の充実 ${Math.round((info.fill || 0) * 100)}%</small><b>${fmtCoins(_imp)}</b></div>`
     : `<div class="lb-part"><span>${gi("book")} 紀行の印税</span><small>読者 × 記録の充実 ${Math.round((info.fill || 0) * 100)}%</small><b>${fmtCoins(info.royalty)}</b></div>`;
+  const base = info.base ?? (info.royalty + info.yield);
+  const more = (n, label, memo) => n > 0 ?
+    '<div class="lb-part"><span>' + label + '</span><small>' + memo + '</small><b>' + fmtCoins(n) + '</b></div>' : "";
   const partsHtml = hasParts
     ? `<div class="lb-parts">` + royaltyHtml +
         (_assetsOpen
           ? `<div class="lb-part"><span>${gi("landmark")} 資産の実り</span><small>総資産と島づくり投資が働いた分</small><b>${fmtCoins(info.yield)}</b></div>`
-          : "") +
+          : more(info.yield, "暮らしの分", "島での暮らしから得た収入")) +
+        more(base - info.yield - info.royalty, "最低保証", "基本の売上との差額") +
+        more(info.bonus - base, "連続ボーナス", info.streak + "日連続で増えた分") +
       `</div>`
     : "";
   ov.innerHTML =
     `<div class="login-card">` +
-      `<div class="lb-title">${gi("book")} 今日の印税</div>` +
-      `<div class="lb-streak">『ドラゴンレース紀行』好評連載中 — ${info.streak}日連続</div>` +
-      `<div class="lb-strip">${strip}</div>` +
+      (intro ? intro + '<div class="lb-title">島の外にも届いた、初めての売上</div>'
+        : `<div class="lb-title">${gi("book")} 今日の売上</div>` +
+          `<div class="lb-streak">『ミミのドラゴンレース紀行』好評連載中 — ${info.streak}日連続</div>` +
+          `<div class="lb-strip">${strip}</div>`) +
       partsHtml +
-      `<div class="lb-amount">＋<b id="lb-count">0</b> コイン</div>` +
-      `<button class="lb-claim">受け取る</button>` +
-      `<button class="lb-blog">${gi("book")} 受け取ってブログを見る</button>` +
-    `</div>`;
+      '<div class="lb-amount">＋<b id="lb-count">0</b> コイン</div>' +
+      (next?.note ? '<p class="lb-destination">'+next.note+'</p>' : '') +
+      '<button class="lb-claim">'+(next?.label || "受け取る")+'</button>' +
+      (next || state.ui.screen!=="kiko" ? '<button class="lb-blog">'+gi("book")+' '+(state.ui.screen==="kiko"?"受け取って紀行に戻る":"受け取って紀行を開く")+'</button>' : '')+
+      '<button type="button" class="lb-later" aria-label="受け取らずに閉じる">×</button></div>';
+  const dismiss=()=>{if(ov.open)ov.close();ov.remove();};
+  ov.addEventListener("cancel",e=>{e.preventDefault();dismiss();});
+  ov.onclick=e=>{if(e.target===ov)dismiss();};
+  ov.querySelector(".lb-later").onclick=dismiss;
   document.body.appendChild(ov);
+  ov.showModal();
   requestAnimationFrame(() => {
     try { if (window.Sfx) Sfx.play("unlock"); } catch (e) {}
     const cnt = ov.querySelector("#lb-count");
     if (cnt) { if (typeof countUp === "function") countUp(cnt, info.bonus, 800); else cnt.textContent = fmtCoins(info.bonus); }
   });
-  ov.querySelector(".lb-claim").onclick = (ev) => {
-    if (typeof claimDailyLogin === "function") claimDailyLogin(info);
-    // 🎉 S5：押したボタンから紙吹雪＋触覚（表示専用・受取額には非干渉）
-    if (typeof celebrateFrom === "function") celebrateFrom(ev.currentTarget, "reward");
-    ov.remove();
-    if (state.ui.screen === "home") renderHome();
+  const receive = () => {
+    if (!ov.isConnected || state.player !== p || !ov.open || typeof claimDailyLogin !== "function") return false;
+    if (p.lastLoginDay===info.today) {dismiss();return false;}
+    if (typeof _epochDay==="function" && info.today !== _epochDay()) {
+      dismiss();
+      showLoginBonus(kikoPayday(),next?.refresh?.()||null);
+      return false;
+    }
+    if (!p.flags.kikoStarted) p.flags.kikoStarted = true;
+    claimDailyLogin(info);
+    return true;
   };
-  // 📖 受け取ってそのままブログ（紀行）へ＝売上→本文の導線を閉じる（2026-07-30）
-  const blogBtn = ov.querySelector(".lb-blog");
-  if (blogBtn) blogBtn.onclick = () => {
-    if (typeof claimDailyLogin === "function") claimDailyLogin(info);
-    ov.remove();
-    if (typeof renderKiko === "function") renderKiko(); else if (state.ui.screen === "home") renderHome();
+  ov.querySelector(".lb-claim").onclick = ev => {
+    if (!receive()) return;
+    if (typeof celebrateFrom === "function") celebrateFrom(ev.currentTarget, "reward");
+    dismiss();
+    if(next?.go)return next.go();
+    if (state.ui.screen === "home") renderHome();
+    else if (state.ui.screen === "kiko") renderKiko();
+    else if (typeof rerenderCurrent==="function") rerenderCurrent();
+  };
+  const blogBtn=ov.querySelector(".lb-blog");
+  if(blogBtn)blogBtn.onclick=()=>{
+    if(!receive())return;
+    dismiss();
+    if(typeof renderKiko==="function")renderKiko();
+    else if(state.ui.screen==="home")renderHome();
   };
 }
 
@@ -5262,9 +5754,8 @@ function buildGameShareText() {
     `【ミミのドラゴンレース紀行】`,
     `転生したらバニーガールだった私の汎用スキル《ぱほぱほ》だけがレベルアップな件`,
     ``,
-    `市場のオッズと真の実力のズレを読む、ファンタジー公営龍レース予想カジノ。`,
-    `8竜・3賭式（単竜／複竜／ワイド竜）・5レース。`,
-    `1番人気が強いとは限らない。読めば勝てる、読まなきゃ負ける。`,
+    `窓の外を、竜が駆けていった。`,
+    `八頭の走りを読み、島をめぐり、忘れられない一戦を自分の紀行に。`,
     ``,
     `#ミミのドラゴンレース紀行 #ぱほぱほ`
   ];
@@ -5342,6 +5833,9 @@ function renderAnalysis() {
   const c = state.current;
   const analysis = buildAnalysis(c.race, c.raceResult, c.oddsResult, c.betResult, c.broadcast);
   const app = beginScreen();
+  const back = el("button", "topback-btn", "← 答え合わせに戻る");
+  back.onclick = () => renderResult();
+  app.appendChild(back);
   app.appendChild(el("h2", null, "レース後分析"));
   runEventHooks("afterRaceAnalysis", { race: c.race, analysis });
 

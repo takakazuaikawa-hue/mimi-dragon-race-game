@@ -34,7 +34,7 @@
     return frame;
   }
   // 絵地図からの寄り道。見つけるのは手帖の上、スケッチをもらえるのは現地。
-  function search(page,box,s,pick,cancel){
+  function search(page,box,s,pick,cancel,returnLabel='航路図に戻る'){
     const original=[...page.children].filter(e=>e!==box&&!e.hidden);
     for(const item of original)item.hidden=true;
     const head=el('div','rw-wanted'),list=el('div','rw-choices'),body=el('div','rw-answer');
@@ -46,7 +46,7 @@
     head.append(el('small','','ミミの手帖　／　欄外のスケッチ'),list,text);
     box.before(head);box.append(glass,ring);page.append(body);body.append(tip);
     const visit=button(body,'ro-primary','紙舟で見に行く',()=>{if(found){finish();pick(index)}});
-    const back=button(body,'ro-sub','航路図に戻る',()=>{finish();cancel()});
+    const back=button(body,'ro-sub',returnLabel,()=>{finish();cancel()});
     function finish(){
       [box.onpointerdown,box.onpointermove,box.onpointerup,box.onpointercancel]=old;
       box.onkeydown=null;box.removeAttribute('tabindex');box.removeAttribute('aria-label');
@@ -161,13 +161,39 @@
         }
       }
       if(mode==='sail'){
+        // 衝突の予告は、×に近い岩の水際だけに反射光を落とす。通れる橋や桟道には描かない。
+        if(preview?.stalled){
+          const [x,y]=preview.path.at(-1);
+          const glint=ctx.createRadialGradient(x,y,0,x,y,164);
+          glint.addColorStop(0,'#fff1a3');glint.addColorStop(.54,'#ffbc4799');glint.addColorStop(1,'#ffbc4700');
+          ctx.save();
+          for(const b of G.features){
+            if(b.h<=48)continue;
+            const t=clamp(((x-b.x)*b.dx+(y-b.y)*b.dy)/b.n,0,1);
+            const cx=b.x+t*b.dx,cy=b.y+t*b.dy;
+            if(Math.hypot(x-cx,y-cy)>b.r+58)continue;
+            const theta=Math.atan2(y-cy,x-cx);
+            ctx.strokeStyle=glint;ctx.shadowColor='#ef7f14';ctx.shadowBlur=8;
+            for(const r of [b.r+7,b.r+29]){
+              ctx.beginPath();
+              ctx.arc(cx,cy,r,theta-1.1,theta+1.1);
+              ctx.lineWidth=r===b.r+7?12:5;
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
         if(!s.wing)dot(G.wing.x,G.wing.y,'#69e7ff',32);
         for(let i=s.fish;i<G.fish.length;i++){
           const p=G.fish[i];
           dot(p.x,p.y,i===s.fish?'#ffbd46':'#fff2a4',i===s.fish?32:22);
         }
         if(G.both(s))dot(G.dock.x,G.dock.y,'#fff0a8',34);
-        dot(s.x,s.y,'#ff593c',27);
+        function skiff(){
+          ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);
+          ctx.fillStyle='#f74927';ctx.strokeStyle='#fff4cd';ctx.lineWidth=8;
+          ctx.beginPath();ctx.moveTo(46,0);ctx.lineTo(-32,-26);ctx.lineTo(-20,0);ctx.lineTo(-32,26);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+        }
         if(draft.length){
           const points=[[s.x,s.y],...draft];
           line(points,'#072e4d',15);line(points,'white',7);
@@ -181,10 +207,14 @@
               const p=G.fish[i];
               dot(p.x,p.y,'#ffba21',30);dot(p.x,p.y,'#fff9bd',13);
             }
-            if(preview.stalled)dot(...preview.path.at(-1),'#ff6650',35);
-            dot(s.x,s.y,'#ff593c',27);
+            if(preview.stalled){
+              const [x,y]=preview.path.at(-1);
+              dot(x,y,'#ffe599',38);
+              for(const sign of [-1,1])line([[x-15,y-sign*15],[x+15,y+sign*15]],'#952e16',11);
+            }
           }
         }
+        skiff();
       }
     }
     draw();
@@ -205,19 +235,21 @@
       if(document.hidden){prev=0;requestAnimationFrame(frame);return}
       if(prev)elapsed+=Math.min(echo?100:450,t-prev);
       prev=t;
-      const u=Math.min(1,elapsed/(echo?8*245:duration));
+      // 八つ目を鳴らしたフレームで消さず、水面の輪と最後の一拍を残す。
+      const beat=elapsed/245;
+      const u=Math.min(1,echo?beat/8:elapsed/duration);
       if(echo&&played<Math.floor(u*8))echo.play(played++);
       if(t-last>34||u>=1){
-        draw([],calm?1:(route?(1+128*u)/129:u),echo&&route?{song:echo.song,beat:u*8,calm}:null);
+        draw([],calm?1:(route?(1+128*u)/129:u),echo&&route?{song:echo.song,beat,calm}:null);
         last=t;
       }
-      if(u<1)requestAnimationFrame(frame);
+      if(u<1||(echo&&beat<9))requestAnimationFrame(frame);
       else echo?.done();
     };
     requestAnimationFrame(frame);
   }
   function mount(host,initial,{pause,store,finish,again,leave,leaveLabel='記事に戻る',margins=0,collect,openScraps=false}){
-    const s=G.create(initial),slow=reduced();
+    const s=G.create(initial),slow=reduced(),drawing=!!openScraps;
     s.extras|=margins;
     const game=el('section','rw-play');
     const stage=el('div','rw-stage');stage.tabIndex=0;
@@ -230,7 +262,8 @@
     const map=el('div','rw-page');map.hidden=true;
     const helm=el('div','rw-helm');helm.append(goal,tally);
     top.append(helm);
-    const mapBtn=button(top,'rw-map','航路を描く',openChart);mapBtn.setAttribute('aria-label','全景を開いて航路を描く');
+    const mapBtn=button(top,'rw-map',drawing?'絵を探す':'航路を描く',openChart);
+    if(!drawing)mapBtn.setAttribute('aria-label','全景を開いて航路を描く');
     const status=el('div','rw-status');
     const jump=button(hud,'rw-jump','跳ぶ',()=>jumpNow());
     const power=el('div','rw-power');meter.append(power);
@@ -242,9 +275,12 @@
       if(held()||s.finished)return;
       const target=aim();
       if(target===G.wing&&dist(s,target)<116){jumpNow();return}
+      seek(target);
+    });
+    function seek(target){
       clear();engage();via=G.route(s,target.x,target.y);baseline=s.t;
       stage.focus({preventScroll:true});
-    });
+    }
     let focus='',pointer=null,via=[],tip='',hintEnd=0,raf=0,alive=true,saved=0;
     let justStarted=s.trail.length<2,clock=0,queue=0,dirty=false,baseline=0;
     let wasPaused=false,finishAt=0,cancelSearch=null,side=null;
@@ -275,7 +311,18 @@
       clear();via=[];message.hidden=false;
       const detour=Number.isInteger(side);
       message.replaceChildren(detour?margin(side):clue(side),el('small','',detour?'欄外のスケッチ　／　'+s.extras.toString(2).replaceAll('0','').length+' 枚':side==='w'?'西の浅瀬　／　ミミの手帖':'東の石橋　／　ミミの手帖'),el('h2','',title),el('p','',line));
-      const next=button(message,'ro-primary',action,()=>{message.hidden=true;sound('unfold');if(detour)openChart();else stage.focus({preventScroll:true})});
+      const complete=drawing&&s.extras===7;
+      const next=button(message,'ro-primary',complete?leaveLabel:drawing?'次の風景を探す':action,()=>{
+        sound('unfold');
+        if(complete)return leave();
+        message.hidden=true;
+        if(detour)return openChart();
+        side=null;
+        if(G.both(s))return openChart();
+        seek(aim());
+      });
+      if(drawing&&!complete)button(message,'ro-sub',leaveLabel,leave);
+      message.scrollTop=0;
       next.focus({preventScroll:true});
     }
     function events(){
@@ -294,7 +341,7 @@
           water.spray(s.x,s.y,.55);sound('rondoLight',1+s.fish*.10);
           if(s.fish===1)say('あっ、１匹ついてきた！',1.55);
           if(s.school>=2)say(s.school+'匹と並走中！',1.5);
-          else if(s.fish===4)say('岩の左を回って、もう４つ！',1.9);
+          else if(s.fish===4)say('岩の左を回って、あと４匹！',1.9);
         }
         if(e==='west'||e==='east'){
           focus='';hintEnd=0;
@@ -306,8 +353,8 @@
         }
         if(e.startsWith('secret')){
           const i=Number(e.at(-1)),item=G.extras[i];sound('unfold');
-          if(again)collect?.(s.extras);
-          if(side===item){
+          if(again)collect?.(s.extras,i);
+          if(side===item||drawing&&s.extras===7){
             side=null;letter(item.name,item.line,'絵地図に戻る',i);
           }else say(item.name+'　「'+item.line+'」',4);
         }
@@ -321,32 +368,45 @@
     function openChart(){
       if(s.finished||!message.hidden||pause())return;
       clear();sync(true);engage();map.hidden=false;map.replaceChildren();map.scrollTop=0;mapBtn.disabled=true;
+      function visit(i){
+        cancelSearch=null;side=G.extras[i];close();seek(side);
+      }
+      if(drawing){
+        const {box}=chart(map,s,'blank');
+        cancelSearch=search(map,box,s,visit,leave,leaveLabel);
+        return;
+      }
+      const atPier=G.both(s);
       const head=el('header','rw-map-head');
-      head.append(el('small','','手帖の上のダコン湖'),el('h2','','どこを通ろう？'));
+      head.append(el('small','','手帖の上のダコン湖'),el('h2','',atPier?'石段の先、桟橋の下へ':'どこを通ろう？'));
       map.append(head);
       const {draw,box}=chart(map,s,'sail');
-      let route=via.slice(),pen=null,redrawn=false;
+      let route=via.slice(),pen=null,redrawn=false,editAtRock=false;
       draw(route);
-      const info=el('p','',s.fish===0?'赤い舟から金の点をひと筆で結ぶと、何匹ついてくる？':'赤い舟が、指で描いた線をたどります。');
+      const info=el('p','',atPier?'赤い舟から金の輪までなぞるか、輪をタップ。':s.fish===0?'赤い舟から金の点をひと筆で結ぶと、何匹ついてくる？':'赤い舟が、指で描いた線をたどります。');
+      info.setAttribute('aria-live','polite');
       const instruction=info.textContent;
       function forecast(){
         const prediction=G.traceCourse(s,route);
         draw(route,1,null,prediction);
         const n=prediction.caught.length;
-        info.textContent=prediction.stalled?'赤い所で岩に当たりそう。少し大回りしよう。':
+        editAtRock=prediction.stalled;
+        info.textContent=prediction.stalled?'×で岩に当たりそう。白い線の途中から引き直せるよ。':
+          prediction.finished?'ポロもいっしょに、入口までたどり着けそう！':
+          atPier?'水色の点線は舟が進む道。金の輪まで届くかな？':
           n?'金の魚があと'+n+'匹ついてきそう！'+(s.fish+n===G.fish.length?'　これで全員！':'　もう少し先まで描けるかな？'):
           s.fish<G.fish.length?'水色の点線が舟の通り道。濃い金の魚から順に結んでみよう。':'水色の点線が舟の通り道。描き直しても大丈夫。';
       }
       map.append(info);
       const places=el('div','rw-pins');map.append(places);
       for(const [key,label,done] of [['w','西　金の魚',s.fish===G.fish.length],['e','東　石橋の輪',s.wing]]){
-        const b=button(places,'',label,()=>{
+        const b=button(places,'',label+(done?'':'へ'),()=>{
           if(done){
             const selected=b.getAttribute('aria-pressed')!=='true';
             for(const btn of places.querySelectorAll('[aria-pressed]'))btn.setAttribute('aria-pressed',String(selected&&btn===b));
             view.hidden=!selected;view.replaceChildren();
             if(selected){view.append(clue(key));sound('unfold');map.scrollTop=Math.max(0,view.offsetTop+view.offsetHeight-map.clientHeight+68)}
-          }else{side=null;focus=key;via=[];close()}
+          }else{side=null;focus=key;close();seek(aim())}
         });
         if(done){
           b.setAttribute('aria-pressed','false');b.prepend(clue(key));
@@ -356,18 +416,37 @@
       const view=el('div','rw-seen');view.hidden=true;map.append(view);
       const tally=s.extras.toString(2).replaceAll('0','').length;
       const extras=button(map,'rw-scraps',(tally===3?'欄外の絵を見る':'寄り道を探す')+'　'+tally+' / 3',()=>{
-        cancelSearch=search(map,box,s,i=>{
-          cancelSearch=null;side=G.extras[i];via=G.route(s,side.x,side.y);
-          baseline=s.t;close();engage();
-        },()=>{cancelSearch=null;extras.focus({preventScroll:true})});
+        cancelSearch=search(map,box,s,visit,()=>{cancelSearch=null;extras.focus({preventScroll:true})});
       });
       const launch=button(map,'ro-primary',route.length?'この航路で進む':'舟に戻る',()=>{
         via=route;baseline=s.t;close();if(redrawn)side=null;if(via.length)engage()
       });
       function close(){map.hidden=true;mapBtn.disabled=false;stage.focus({preventScroll:true})}
-      function point(e){
+      if(atPier){
+        // 自分の線でも一筆で届く。輪から始める場合だけ、岩を避ける道を先に描いて見せる。
+        const pier=button(box,'rw-pier','',()=>{
+          route=G.route(s,G.dock.x,G.dock.y);redrawn=true;
+          launch.textContent='この航路で進む';forecast();
+        });
+        pier.style.left=100*G.dock.x/W+'%';pier.style.top=100*G.dock.y/H+'%';
+        pier.setAttribute('aria-label','金の輪までの航路を描く');
+        pier.onpointerdown=e=>e.stopPropagation();
+        if(route.length)forecast();
+      }
+      function point(e,restart=false){
         const r=box.getBoundingClientRect();
         const p=[clamp((e.clientX-r.left)*W/r.width,40,W-40),clamp((e.clientY-r.top)*H/r.height,85,H-110)];
+        if(restart){
+          let start=-1,nearest=19*W/r.width;
+          if(editAtRock&&Math.hypot(s.x-p[0],s.y-p[1])>nearest){
+            route.forEach(([x,y],i)=>{
+              const d=Math.hypot(x-p[0],y-p[1]);
+              if(d<nearest){nearest=d;start=i}
+            });
+          }
+          route=route.slice(0,start+1);editAtRock=false;
+          draw(route);
+        }
         if(!route.length||Math.hypot(p[0]-route.at(-1)[0],p[1]-route.at(-1)[1])>31){
           if(route.length<112)route.push(p);
           draw(route);launch.textContent='この航路で進む';
@@ -375,19 +454,19 @@
       }
       box.onpointerdown=e=>{
         if(!e.isPrimary||e.button!==0)return;
-        info.textContent=instruction;redrawn=true;pen=e.pointerId;box.setPointerCapture(pen);route=[];point(e);
+        info.textContent=instruction;redrawn=true;pen=e.pointerId;box.setPointerCapture(pen);point(e,true);
       };
       box.onpointermove=e=>{if(e.pointerId===pen)point(e)};
       box.onpointerup=box.onpointercancel=e=>{if(e.pointerId!==pen)return;pen=null;if(route.length)forecast()};
       if(side)button(map,'ro-sub','寄り道をやめる',()=>{via=[];side=null;close()});
-      button(map,'ro-sub','線を消す',()=>{redrawn=true;route=[];draw();info.textContent=instruction;launch.textContent='舟に戻る'});
-      button(map,'ro-sub','参道から出直す',()=>{
+      button(map,'ro-sub','線を消す',()=>{redrawn=true;route=[];editAtRock=false;draw();info.textContent=instruction;launch.textContent='舟に戻る'});
+      button(map,'ro-sub','舟を参道へ戻す',()=>{
         Object.assign(s,{x:G.start.x,y:G.start.y,lastX:G.start.x,lastY:G.start.y,vx:0,vy:0,vz:0,z:0,angle:2.93,frames:[]});
         Object.assign(s.poro,{x:s.x+40,y:s.y,z:0});dirty=true;side=null;via=[];sync(true);close();
+        say('手帖はそのまま。参道に戻ってきた！',3);
       });
       if(again)button(map,'ro-sub',leaveLabel,leave);
       launch.focus({preventScroll:true});
-      if(openScraps){openScraps=false;extras.click()}
     }
     function direction(){
       let x=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
@@ -428,7 +507,8 @@
       const p=pointer;pointer=null;stick.hidden=true;
       if(!p.drag&&e.type==='pointerup'){
         const c=water.cam;
-        side=null;via=G.route(s,c.x+(e.clientX-p.b.left)/c.zoom,c.y+(e.clientY-p.b.top)/c.zoom);
+        if(!drawing)side=null;
+        via=G.route(s,c.x+(e.clientX-p.b.left)/c.zoom,c.y+(e.clientY-p.b.top)/c.zoom);
         baseline=s.t;
       }
       motion.x=motion.y=0;
@@ -461,12 +541,12 @@
     function update(target){
       const west=target===G.fish[s.fish],done=G.both(s);
       text(goal,side?side.name:done?'桟橋の下に入口がある！':west?'金の魚に追いつこう':'青い輪に跳び込もう');
-      text(tally,done?'石段と石橋の写しがそろった！':'入口の手がかり　'+(s.fish===8?'✓ 石段':'魚 '+s.fish+'/8')+'　'+(s.wing?'✓ 橋':'橋 0/1'));
+      text(tally,side?'欄外のスケッチ　'+s.extras.toString(2).replaceAll('0','').length+' / 3':done?'石段と石橋の写しがそろった！':'入口の手がかり　'+(s.fish===8?'✓ 石段':'魚 '+s.fish+'/8')+'　'+(s.wing?'✓ 橋':'橋 0/1'));
       const tipNow=side?via.length?'印をつけた場所へ向かっています。':'水面の星をタップして、続きを進もう。':s.t<hintEnd&&done?tip:done?'桟橋の金の輪まで、紙舟を進めよう。':
         !west&&dist(s,target)<120?'今だ！「跳ぶ」で石橋の写しを取ろう。':
         s.t<hintEnd?tip:
-        justStarted?'水面をドラッグして紙舟を動かそう。':
-        west?'続けて光を通ると、魚がついてくる！':'石橋に近づいたら「跳ぶ」で輪の中へ。';
+        justStarted?'水面をなぞるか、行きたい場所をタップ。':
+        west?'続けて泳ぐと、何匹ついてくるかな？':'石橋に近づいたら「跳ぶ」で輪の中へ。';
       text(hint,tipNow);
       const ready=s.charge>=.43;
       jump.classList.toggle('rw-ready',ready);
@@ -479,7 +559,7 @@
       guide.style.left=clamp(px,70,c.w-70)+'px';
       guide.style.top=clamp(py-(west?57:done?52:87),97,c.h-123)+'px';
       guide.classList.toggle('rw-blue',!west&&!done);
-      text(guide,side?'水面の星へ':done?'桟橋の入口へ':west?'金の光 '+(s.fish+1)+' / 8':close?'ここで跳ぶ！':'青い輪へ');
+      text(guide,side?'水面の星へ':done?'桟橋の入口へ':west?(s.fish===7?'最後の魚へ':s.fish?'次の魚へ':'金の魚へ'):close?'ここで跳ぶ！':'青い輪へ');
     }
     let lastMove=0,lastPaint=0;
     function tick(now){
@@ -492,7 +572,7 @@
       queue+=dt;
       while(queue>=G.dt&&!s.finished){
         const [x,y]=direction();
-        G.step(s,x,y,!!side);
+        G.step(s,x,y,drawing||!!side);
         queue-=G.dt;
         if(x||y||s.z||Math.hypot(s.vx,s.vy)>1)dirty=true;
         if(s.events.length){events();if(held())break}
@@ -505,7 +585,7 @@
       update(target);
       if(via.length||keys.size||motion.x||motion.y||s.z||Math.hypot(s.vx,s.vy)>1||s.finished)lastMove=now;
       if(now-lastMove<1000||now-lastPaint>=80){
-        water.draw(Math.min(.18,(now-lastPaint)/1000),target,via.length?[[s.x,s.y],...via]:null,again);
+        water.draw(Math.min(.18,(now-lastPaint)/1000),target,via.length?[[s.x,s.y],...via]:null,drawing?null:again,drawing);
         lastPaint=now;
       }
       if(s.finished&&now>=finishAt){finish(G.save(s));return}

@@ -195,6 +195,19 @@
     }
     return {expose,frame,cut};
   }
+  // 最初の輪がカーブの向こうにあると、右に操るべき時に左に見える。
+  // 離陸前はポロと同じ横位置で最初の輪を通る線にカメラを合わせ、近づいたら通常の追走へ。
+  function firstView(s,eye,look,dist){
+    const g=s.goals?.[0];if(s.next||s.pair||!g||s.angle!=null||s.t>=1.85)return;
+    const pt=s.course.point(s.d,s.x),ahead=s.course.point(g.d,s.x);
+    const dir=Math.atan2(ahead.z-pt.z,ahead.x-pt.x),ux=Math.cos(dir),uz=Math.sin(dir);
+    const mix=1-between(s.t,.28,1.85);
+    eye.x+=(pt.x-dist*ux-eye.x)*mix;
+    eye.z+=(pt.z-dist*uz-eye.z)*mix;
+    const bias=(17+dist)*.006*s.x;
+    look.x+=(pt.x+17*ux+bias*uz-look.x)*mix;
+    look.z+=(pt.z+17*uz-bias*ux-look.z)*mix;
+  }
   function stage(T,scene,c,s,texture,shadows,wake,quiet){
 
     const rig=root.RondoPoro.create(T),body=rig.group;
@@ -279,6 +292,7 @@
       const along=17/dist,lead=Math.max(1.5,cam.aspect*3.3);
       const directZ=pt.z+(pt.z-base.z)*along;
       focus.set(far.x,far.y+height(c.survey,d)+1.4-sprint*2,clamp(far.z,directZ-lead,directZ+lead));
+      firstView(s,cam.position,focus,dist);
       if(s.angle!=null){
         // 顔を横切る柱や屋根を避け、旋回の中心を常にポロの体に置く。
         const angle=s.angle-pt.yaw;
@@ -344,6 +358,7 @@
     const a=c.point(d-18,x*.81),b=c.point(d+17,x*.75),f=Math.min(h*.85,w*1.12);
     const player=c.point(d,x),direct=player.z+(player.z-a.z)*17/18;
     b.z=clamp(b.z,direct-1.5,direct+1.5);
+    firstView(s,a,b,18);
     const yaw=Math.atan2(b.z-a.z,b.x-a.x),tilt=(b.y-a.y)/35;
     const horizon=h*(.41-.079*between(w/h,.74,1.7));
     function point(k,z,y=0){
@@ -623,7 +638,17 @@
       if(a.star)text('★',x+w-(i?38:56),y+h+(i?43:56),i?32:48,'#b76516');
     }
   }
-  // 写真は同じプレイ中だけ持ち歩く。セーブやほかのプレイヤーには混ぜない。
+  // 写真自体は保存しない。貼った順と位置は最大７頭ぶん。星は再び二頭の距離から求める。
+  function photoBook(raw){
+    const shots=[];
+    if(Array.isArray(raw?.shots))for(const row of raw.shots.slice(0,7)){
+      if(!partners.includes(row?.id)||shots.some(x=>x.id===row.id))continue;
+      const {id,zone,t}=row;
+      if(!Number.isInteger(zone)||zone<0||zone>3||!Number.isFinite(t)||t<0||t>5)continue;
+      shots.push({id,zone,t,flat:row.flat===true});
+    }
+    return {cover:shots.some(s=>s.id===raw?.cover)?raw.cover:shots[0]?.id||null,shots};
+  }
   const notebooks=new WeakMap();
   function open(works,record,sector=null){
     const short=sector!=null,total=short?5:15;
@@ -638,12 +663,12 @@
     const scene=add('div','kf-scene'),glass=add('canvas','kf-glass','',scene),ctx=glass.getContext('2d');
     scene.style.background='center / cover url("'+pic('works_'+W.sections[sector??0].id).src+'")';
     const top=add('div','kf-top'),leave=add('button','kf-back','‹ 戻る',top),count=add('b','','鈴　0 / 15',top),pause=add('button','','休憩',top);
-    const menu=add('div','kf-menu'),heading=add('h2','','ポロの開通飛行',menu),hint=add('p','','指を左右に動かして、下の紫の丸を金色に重ねよう。竜を誘って町まで飛べるよ。',menu);
+    const menu=add('div','kf-menu'),heading=add('h2','','ポロの開通飛行',menu),hint=add('p','','金の輪をくぐると、仲間も一緒に飛ぶよ。',menu);
     const time=add('b','kf-time','',menu),secs=t=>(t/10).toFixed(1)+'秒';
     let pace=!short&&W.recordTime(works.pace);
     if(pace){
       time.textContent='鈴15個　自己ベスト '+secs(pace[19]);
-      hint.textContent='金の輪の真ん中を抜けると加速！　門前町の四つも狙おう。';
+      hint.textContent='金の輪の真ん中を抜けると加速！';
     }
     const gates=add('div','kf-checkpoints','',menu);
     let previous;
@@ -652,17 +677,39 @@
     if(short){
       heading.textContent=W.sections[sector].name+'　五つの鈴';
       dialog.setAttribute('aria-label',heading.textContent);
-      hint.textContent='指を左右に動かして、下の紫の丸を金色に重ねよう。'+W.sections[sector].workers.filter(k=>k!=='poro').map(k=>commentaryName(k)).join('と')+'がついてくるよ。';
+      hint.textContent='金の輪をくぐると、'+W.sections[sector].workers.filter(k=>k!=='poro').map(k=>commentaryName(k)).join('と')+'がついてくるよ。';
       count.textContent='鈴 0/5　1頭';
     }
     stamp.hidden=true;
     start.disabled=pause.disabled=true;
     let s=create(c),world=null,off=false,ready=false,playing=false,raf=0,then=0,pointer=null,scale=1,first=true;
+    // 自分たちで曲げた道の最初の輪を、飛び立つ前に狙える。飛行時計や鈴の判定はまだ動かさない。
+    menu.classList.add('kf-launch');
+    const helm=add('div','kf-helm','',menu),guide=add('span','','左右になぞって、紫の丸を金色へ',helm);
+    const wheel=add('input','','',helm),goal=s.goals[0],reach=goal.who?goal.reach:goal.r;
+    const pc=v=>(v+16)*100/32+'%';
+    helm.style.setProperty('--lo',pc(Math.max(-16,goal.x-reach)));
+    helm.style.setProperty('--hi',pc(Math.min(16,goal.x+reach)));
+    menu.insertBefore(helm,start);
+    wheel.type='range';wheel.min=-16;wheel.max=16;wheel.step=.25;wheel.value=0;
+    wheel.setAttribute('aria-label','一つ目の金の輪にポロを合わせる');
+    function lineUp(x){
+      if(!first||session||off)return;
+      wheel.value=x;s.target=s.x=wheel.valueAsNumber;
+      const diff=goal.x-s.x,ok=Math.abs(diff)<=reach;
+      const near=Math.abs(diff)<1;
+      const note=near?'ぴったり！　飛んでいる間もこの調子':ok?'輪の中だ！　飛んでいる間も左右に動かせる':diff>0?'もう少し右へ　→':'←　もう少し左へ';
+      if(ok&&!helm.classList.contains('kf-on'))ping('fieldBell');
+      helm.classList.toggle('kf-on',ok);
+      guide.textContent=note;wheel.setAttribute('aria-valuetext',note);
+      refresh();
+    }
+    wheel.oninput=()=>lineUp(wheel.valueAsNumber);
     let slow=0,choice=false,lag=0;
     const quick=add('button','kf-quick','軽量表示へ');quick.hidden=true;
     let replayStart=16,studyMiss=false,reel,review=false,rolling=false,at=0,angle=null;
     const photos=add('button','kf-photos','飛行を見返す・撮影と練習',menu);
-    // 同行撮影は一周の時計にもセーブにも触れない。記録するのは選んだ写真だけ。
+    // 走破記録に触れず、選んだ写真だけを紀行に残す。
     const pairOpen=add('button','kf-pair-open','ポロと並んで撮る　／　三連写',menu);
     pairOpen.hidden=short;pairOpen.disabled=true;
     const booth=add('section','kf-booth'),lineup=add('div','kf-lineup','',booth);
@@ -674,12 +721,22 @@
     booth.hidden=true;
     let session=null,buddy=partners[0],siteNo=0;
     const owner=typeof state!=='undefined'&&state.player||{};
-    const draft=notebooks.get(owner)||{album:new Map(),cover:null};
+    const saved=photoBook(short?null:owner.kikoTandem);
+    const draft=notebooks.get(owner)||{album:new Map(),cover:saved.cover};
     if(!short)notebooks.set(owner,draft);
     const album=draft.album;
+    if(!album.size)for(const item of saved.shots){
+      const pos=tandem(c,item.id,item.zone,item.t);
+      album.set(item.id,{...item,star:Math.abs(pos.pair.gap)<.52});
+    }
+    const browse=add('button','kf-browse','',menu);browse.disabled=browse.hidden=true;
+    let saving=0,developing=false;
     const stars=()=>[...album.values()].filter(a=>a.star).length;
     function offer(){
-      if(album.size)pairOpen.textContent='ポロと並んで撮る　★ '+stars()+'/7';
+      if(!album.size||short)return;
+      pairOpen.textContent='三連写　★ '+stars()+'/7';
+      browse.textContent='写真紀行　'+album.size+'枚';browse.hidden=false;
+      menu.classList.add('kf-file');
     }
     offer();
     const nextSubject=()=>partners.find(id=>!album.has(id))||partners.find(id=>!album.get(id).star);
@@ -707,9 +764,52 @@
       next.hidden=!target;
       if(target)next.textContent='次は'+commentaryName(target);
       for(const b of strip.children)b.setAttribute('aria-pressed',String(b.dataset.id===id));
-      memo.textContent=(stars()===7?'七つ星特別号、完成！':'★ '+stars()+'/7　七頭の星で特別号に')+(album.size>1?'　顔を押すと表紙が変わります。':'')+'　下書きはページを閉じるか更新するまで。';
+      const summary=(stars()===7?'七つ星特別号、完成！':'★ '+stars()+'/7　七頭の星で特別号に')+(album.size>1?'　顔を押すと表紙が変わります。':'');
+      memo.textContent=summary;
+      const record=photoBook({cover:id,shots:[...album.values()]});
+      if(JSON.stringify(record)===JSON.stringify(owner.kikoTandem))return;
+      const token=++saving;
+      memo.textContent+='　保存中…';
+      root.ShinganOfficial.keepTandem(owner,record).then(()=>{
+        if(token===saving)memo.textContent=summary+'　旅の記録に残しました。';
+      },err=>{
+        if(token===saving)memo.textContent='このページだけの下書きです。'+err.message;
+      });
     }
-    function showBook(){
+    function printFrame(shot,flat){
+      const photo=document.createElement('canvas');photo.width=1392;photo.height=928;
+      const pen=photo.getContext('2d');
+      if(!flat&&world){world.fly(shot,photo.width,photo.height);pen.drawImage(world.surface,0,0)}
+      else pairFlat(pen,shot,photo.width,photo.height);
+      return photo;
+    }
+    async function showBook(){
+      if(developing||!album.size||off)return;
+      const missing=[...album.values()].filter(item=>!item.photo);
+      if(missing.length){
+        developing=true;
+        const label=browse.textContent,at=session;
+        browse.disabled=paste.disabled=true;
+        browse.textContent=paste.textContent='写真を開いています…';
+        try{
+          const flyers=[...missing.map(item=>item.id),'poro'];
+          const until=performance.now()+5500;
+          await flatReady;
+          while(!off&&session===at&&performance.now()<until&&
+            flyers.some(id=>!_rcRigV2Ok(id)&&!_rcDragonRigV2(id)?.bad))await new Promise(r=>setTimeout(r,45));
+          if(off||session!==at||playing)return;
+          for(const item of missing){
+            const shot=tandem(c,item.id,item.zone,item.t);
+            item.photo=printFrame(shot,item.flat||!flyers.every(_rcRigV2Ok));
+          }
+        }catch{
+          (session?cue:hint).textContent='写真を開けませんでした。もう一度試してください。';return;
+        }finally{
+          developing=false;browse.textContent=label;
+          browse.disabled=paste.disabled=false;if(session)panelState();refresh();
+        }
+      }
+      retake.textContent=session?'撮影に戻る':'飛行に戻る';
       strip.replaceChildren();
       for(const item of album.values()){
         const b=add('button','','',strip);b.dataset.id=item.id;
@@ -719,6 +819,7 @@
       }
       openPage(coverId);book.showModal();ping('unfold');
     }
+    browse.onclick=showBook;
     retake.onclick=()=>book.close();
     book.onkeydown=e=>e.stopPropagation();
     book.onclose=()=>{sheet.width=sheet.height=1;then=0;if(session)refresh()};
@@ -732,12 +833,9 @@
     paste.onclick=()=>{
       if(!session.frames){if(album.size)showBook();return}
       const shot=poseAt(session.t);
-      const photo=document.createElement('canvas');photo.width=1392;photo.height=928;
-      const ctx=photo.getContext('2d');
       try{
-        if(world){world.fly(shot,photo.width,photo.height);ctx.drawImage(world.surface,0,0)}
-        else pairFlat(ctx,shot,photo.width,photo.height);
-        album.set(buddy,{photo,id:buddy,zone:siteNo,star:Math.abs(shot.pair.gap)<.52});
+        const photo=printFrame(shot,!world);
+        album.set(buddy,{photo,id:buddy,zone:siteNo,t:session.t,flat:!world,star:Math.abs(shot.pair.gap)<.52});
         coverId=buddy;offer();showBook();panelState();if(stars()===7)ping('rondoLight');
       }catch{cue.textContent='撮り直してね。'}
       finally{refresh()}
@@ -971,6 +1069,7 @@
     function dispose(){
       if(off)return;
       off=true;release();clear();cancelAnimationFrame(raf);
+      if(!short)for(const item of album.values())item.photo=null;
       document.removeEventListener('visibilitychange',visibility);
       window.removeEventListener('blur',stop);window.removeEventListener('resize',refresh);
       dialog.remove();
@@ -984,7 +1083,7 @@
       pause.disabled=true;menu.hidden=false;
       heading.textContent='ひと休み';hint.textContent='左右になぞるか、← → で移動';
       time.textContent=pace?'自己ベスト '+secs(pace[19]):'';
-      pairOpen.hidden=true;start.textContent='続きから飛ぶ';light.hidden=!world;
+      pairOpen.hidden=browse.hidden=true;start.textContent='続きから飛ぶ';light.hidden=!world;
     }
     function land(){
       playing=false;clear();pause.hidden=true;menu.hidden=false;
@@ -1015,7 +1114,7 @@
     }
     function finish(){
       playing=false;clear();pause.disabled=false;pause.textContent='写真を保存';
-      pairOpen.hidden=photos.hidden=false;
+      pairOpen.hidden=photos.hidden=false;browse.hidden=!album.size;
       dialog.classList.add('kf-done');refresh();
       const all=s.score===15;
       ping(all?'fieldBell':'unfold');
@@ -1051,7 +1150,7 @@
       }
       gates.replaceChildren();
       if(!drill)stamp.hidden=true;
-      menu.hidden=true;clear();playing=true;first=false;
+      menu.hidden=true;clear();playing=true;first=false;helm.remove();menu.classList.remove('kf-launch');
       pause.disabled=false;scene.focus({preventScroll:true});ping('fieldGuide');wind=root.Sfx?.openingWind?.();refresh();
     }
     function hud(w,h){
@@ -1161,11 +1260,12 @@
         if(angle!=null){angle=firstAngle+(e.clientX-startX)*Math.PI*2/scene.clientWidth;refresh()}
         return;
       }
-      const b=scene.getBoundingClientRect();s.target=clamp((e.clientX-b.left-b.width*.5)*32/Math.min(b.width-60,460),-16,16);
+      const b=scene.getBoundingClientRect(),x=clamp((e.clientX-b.left-b.width*.5)*32/Math.min(b.width-60,460),-16,16);
+      if(first)lineUp(x);else s.target=x;
     }
     scene.tabIndex=-1;
     scene.onpointerdown=e=>{
-      if((!playing&&!review)||pointer!==null||e.button!==0)return;
+      if(session||(!playing&&!review&&!first)||pointer!==null||e.button!==0)return;
       if(review){startX=e.clientX;firstAngle=angle}
       pointer=e.pointerId;scene.setPointerCapture(pointer);aim(e);
     };
@@ -1186,7 +1286,13 @@
       }
       if(drill&&e.key==='Escape'){e.preventDefault();exitDrill();return}
       if(e.key==='Escape'&&playing){e.preventDefault();stop();return}
-      if(['ArrowLeft','ArrowRight','a','d'].includes(e.key)){e.preventDefault();keys.add(e.key)}
+      if(['ArrowLeft','ArrowRight','a','d'].includes(e.key)){
+        if(first){
+          if(e.target===wheel&&e.key.startsWith('Arrow'))return;
+          e.preventDefault();lineUp(s.x+(['ArrowLeft','a'].includes(e.key)?-1:1));return;
+        }
+        e.preventDefault();keys.add(e.key)
+      }
       if(e.key===' '&&playing&&e.target===scene){e.preventDefault();stop()}
     };
     dialog.onkeyup=e=>keys.delete(e.key);
@@ -1221,7 +1327,7 @@
     }
     dialog.onclose=dispose;leave.onclick=()=>session?leavePair():drill?exitDrill():review?showFilm(false):dialog.close();pause.onclick=souvenir;start.onclick=play;
     function available(){
-      ready=true;scene.style.background='';pairOpen.disabled=start.disabled=false;light.hidden=!world;scene.dataset.mode=world?'3d':'flat';
+      ready=true;scene.style.background='';browse.disabled=pairOpen.disabled=start.disabled=false;light.hidden=!world;scene.dataset.mode=world?'3d':'flat';
       if(first)start.textContent='飛び立つ';refresh();
     }
     quick.onclick=()=>{
@@ -1256,7 +1362,7 @@
         for(let j=0;j<240&&!art?.ok&&!art?.fail&&!choice&&!off;j++)await new Promise(r=>setTimeout(r,40));
         if(choice||off||!art?.ok)return;
         const escort=rcRaceFlight(race,racers,rigs,calm,44);
-        world=rcChaseCamera(race,racers,Object.fromEntries(racers.map((d,i)=>[d.id,i])), {...escort,course:c,opening:s},rcLoadRaceFronts(racers));
+        world=rcChaseCamera(race,racers,Object.fromEntries(racers.map((d,i)=>[d.id,i])), {...escort,course:c,opening:s,redrawScenery:refresh},rcLoadRaceFronts(racers));
         if(world){
           scene.prepend(world.surface);
           // 離陸前に一緒に飛ぶ最初の一頭だけを先読みし、全員分の一括転送を避ける。
@@ -1274,5 +1380,5 @@
     }
     refresh();prepare();
   }
-  root.ShintoFlight={tandem,partners,layout,create,step,stage,open,company,groupShot,streetPhoto,film};
+  root.ShintoFlight={tandem,partners,photoBook,firstView,layout,create,step,stage,open,company,groupShot,streetPhoto,film};
 })(window);

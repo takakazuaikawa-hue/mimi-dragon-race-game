@@ -52,14 +52,28 @@
     }
     return out;
   }
+  // 仲間になって戻ったら取材で見た走りに応える。席の完成台詞とは別。
+  const homecoming={
+    poro:'袖、くわえたまんまだ。そんなに一緒に行きたいのかい。',
+    fugaku:'坂を登り切ったとこ、見えた？　俺、あそこでも旗を振りたいな。',
+    raiou:'ほら、田んぼにも稲妻が走った。一歩目から見ててよかった！',
+    goka:'おっと、靴の底を見せて。あの子とおんなじ、赤い土だ！',
+    glaze:'小さい子も一緒かい？　うちの店先にも日陰がいるね。',
+    souten:'今の声、聞こえたぞ。俺も口笛で返してみるか！',
+    yomi:'もう帰ってきたのかい！　舟の綱、まだほどいてもいないよ。',
+    phenix:'ほら、うしろ！　あんたが来た道、まだ赤いよ。'
+  };
   function visitor(ui,id,here,photo=false){
     const {el}=ui,data=who(id);
     const box=el('div','ss-voice');
     const friend=workers(ui.p)[id];
     const say=el('div');
-    say.append(el('b','',data[0]),document.createTextNode('　'+data[here?3:2]));
+    say.append(el('b','',data[0]),document.createTextNode('　'+(here?homecoming[id]:data[2])));
     if(friend)say.append(el('small','',(friend.by===data[0]?'':friend.by+'から　')+(friend.kind==='photo'?'投稿、見たよ！':'招待状ありがとう！')+'　工事と撮影、手伝うよ'));
-    else if(!here||photo)say.append(el('small','',here?'写真が届いた！　工事で目印を立ててくれる':'現地で撮影すると、工事の助っ人に'));
+    else if(photo) {
+      const zone=root.ShintoWorks?.sections.find(d=>d.workers.includes(id));
+      say.append(el('small','',(zone?.name||'コース')+'の杭打ち、１本引き受けるよ！'));
+    }else if(id!=='poro')say.append(el('small','',here?'素顔の写真があれば、コース作りも手伝えるよ。':'青いカメラで撮ると、この子の好きな話がわかる'));
     box.append(face(el,id),say);
     return box;
   }
@@ -107,7 +121,8 @@
     const p=values?.pins;
     const left=p&&(p[2]<-8||Math.abs(p[2])<=8&&p[1]+p[3]<-12);
     const [j,x,tip]=left&&west[id]||stakes[id];
-    return {id,j,x,tip,by:who(id)[0]};
+    const paved=id==='goka'&&(values?.brace===4||values?.extra===4);
+    return {id,j,x,tip:paved?'石畳の外も、岩まで一頭ぶん空けよう。':tip,by:who(id)[0]};
   }
   function helpers(ui,host,index,album,onMark){
     const {el,button}=ui;
@@ -140,7 +155,7 @@
         }
         return null;
       }
-      if(id!==current?.id||current.done!=null||current.x!==next.x){
+      if(id!==current?.id||current.done!=null||current.x!==next.x||current.tip!==next.tip){
         current=next;
         name.textContent=crew[id]?crew[id].by+(crew[id].kind==='photo'?'　投稿、見たよ！':'　招待状、届いたよ！'):next.by+(album[id]?'　写真、見たよ！':'　手を貸すよ！');
         msg.textContent=next.tip;

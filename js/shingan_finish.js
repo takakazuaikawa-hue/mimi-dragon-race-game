@@ -48,8 +48,11 @@
     const temp=layer.getContext('2d',{willReadFrequently:true});
     rcDrawDragon(temp,{id:actor.id,x:116,y:315,scale,gait:pose,color:actor.color});
     const data=temp.getImageData(0,0,184,368).data;
-    let nose=0;
-    for(let j=3;j<data.length;j+=4)if(data[j]>=160)nose=Math.max(nose,(j>>2)%184);
+    let nose=0,noseY=315;
+    for(let j=3;j<data.length;j+=4)if(data[j]>=160&&(j>>2)%184>nose){
+      nose=(j>>2)%184;noseY=Math.floor((j>>2)/184);
+    }
+    actor.noseY=noseY-315;
     actor.offset=nose?116-nose:-4;
     actor.rig=version;
   }
@@ -74,7 +77,7 @@
     canvas.width=canvas.height=width;
     canvas.role='img';
     const names=winners.map(d=>commentaryName(d.id)).join('、');
-    canvas.setAttribute('aria-label',names+'の写真判定');
+    canvas.setAttribute('aria-label',onWire?'決勝線の写真判定':names+'の写真判定');
     const field=new Image();field.alt='';field.src=art;
     const range=document.createElement('input');
     range.type='range';range.min='0';range.max='400';range.value=onWire?'245':'400';
@@ -89,6 +92,20 @@
     // 決勝カメラと同じ奥から手前のレーン順。判定・予想の並びとは切り離す。
     const strip=winners.slice();
     if(typeof tlHash==='function')strip.sort((a,b)=>tlHash(a.id)-tlHash(b.id));
+    const marks=document.createElement('div');
+    marks.className='sw-register';marks.hidden=true;
+    marks.style.left=100*wire/width+'%';
+    marks.setAttribute('aria-hidden','true');
+    if(onWire){
+      strip.forEach((d,i)=>{
+        const mark=document.createElement('b');
+
+        mark.style.animationDelay=(.18+i*.18)+'s';
+        mark.textContent=commentaryName(d.id);
+        marks.append(mark);
+      });
+      view.append(marks);
+    }
     const actors=strip.map((d,i)=>{
       const id=d.id;
       _rcDragonRigV2(id);
@@ -120,6 +137,7 @@
         c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
         const pose=(i+.12)*2.21;
         setAnchor(actor,scale,pose);
+        if(!ms&&marks.children[i])marks.children[i].style.top=100*(y+(actor.noseY||0))/width+'%';
         spray(c,x,y,half,i,ms);
         rcDrawDragon(c,{id,x:x+actor.offset,y,scale,gait:pose-ms*.012,color,liveRunner:true});
       }
@@ -133,7 +151,11 @@
         view.classList.add('sw-ready');
         ready=true;
       }
-      if(!ms&&onWire){onWire();onWire=null;}
+      marks.hidden=!!ms;
+      if(!ms&&onWire){
+        canvas.setAttribute('aria-label',names+'の写真判定');
+        onWire();onWire=null;
+      }
       if(last>0&&!ms)root.Sfx?.play('journalPhoto');
       last=ms;
     }
@@ -214,6 +236,7 @@
       }
       if(seen.size)host.append(strip);
     }
+    let shoot;
     // 写真の封を解いた後だけ。プレイヤーの印と実測の時計から、その人の映像を切り出す。
     if(snap&&s.focus?.id&&Array.isArray(s.lessons)&&['pier','flag','stall'].includes(s.town)){
       const id=s.focus.id,C=root.ShinganCinema;
@@ -245,9 +268,9 @@
       const fromSeat=spots.find(q=>q.reader)||spots.find(q=>q.id===s.star)||spots.find(q=>q.id===id)||spots[0];
       if(fromSeat){
         const m=fromSeat;
+        shoot=()=>courseCamera(run,s,m.id,'判定写真へ',keep);
         clip(m.id,'自分で通した道　'+m.zone+'・'+(m.post+1)+'番',
-          n(m.id)+'から八頭を撮影　／　門前町にも寄れるよ',
-          ()=>courseCamera(run,s,m.id,'判定写真へ',keep));
+          n(m.id)+'から八頭を撮影　／　門前町にも寄れるよ',shoot);
       }
     }
     const more=add(host,'details','sw-more');
@@ -318,13 +341,16 @@
         snap.range.value=old;snap.draw();a.click();
       };
     };
+    return shoot;
   }
-  function mount(ui,run,leaders,n,after,sealedTips){
+  function mount(ui,run,leaders,n,after,sealedTips,opened=false){
     const {el,app,art}=ui;
     const box=el('section','fn-photo sw-wire');
     const title=el('header');
-    const verdict=el('strong','','右へ送る →');
-    const reveal=()=>{verdict.textContent=leaders.length===3?'三頭同着':leaders.length+'頭同着'};
+    const verdict=el('strong','','写真を右へ →');
+    verdict.setAttribute('aria-live','polite');
+    if(opened)box.classList.add('sw-reopened');
+    const reveal=()=>{box.classList.add('sw-decided');verdict.textContent=leaders.length===3?'三頭同着':leaders.length+'頭同着'};
     title.append(el('small','','マクラの判定カメラ'),verdict);
     box.append(title);app.append(box);
     const snap=portrait(box,run,leaders,reveal);
@@ -336,9 +362,10 @@
     face.append(el('i','','↑ 開く'));
     flap.append(face,back);page.append(lineup,flap);
     sheet.append(page);box.append(sheet);
-    root.ShinganFinale.liftFold(page,()=>{
-      if(page.disabled)return;
+    function unfold(){
+      if(page.disabled||!page.isConnected)return;
       page.disabled=true;
+      snap.range.disabled=false;box.classList.remove('sw-sending');
       snap.range.value='400';snap.draw();reveal();
       // 号外を渡した時に封じた手帖を開く。記録のない旧版は従来どおり復元。
       const picks=Array.isArray(sealedTips)&&sealedTips.length===leaders.length&&leaders.every(d=>sealedTips.includes(d.id))?
@@ -347,8 +374,28 @@
         const slot=el('span');slot.append(art(d.id),el('b','',n(d.id)));lineup.append(slot);
       }
       page.setAttribute('aria-label','ミミの一着予想　'+picks.map(d=>n(d.id)).join('、'));
-      root.Sfx?.play('unfold');
+      if(!opened)root.Sfx?.play('unfold');
       after(snap);
+    }
+    if(opened){unfold();return}
+    // 手帖から先に開いても、判定の三つの印を見てから、下の予想に目が移る。
+    // 自分で一度決勝線まで送った人は、その手つきのまま開ける。
+    root.ShinganFinale.liftFold(page,()=>{
+      if(page.disabled||box.classList.contains('sw-sending'))return;
+      if(box.classList.contains('sw-decided')||!snap.ready||matchMedia('(prefers-reduced-motion:reduce)').matches)return unfold();
+      const from=Number(snap.range.value),start=performance.now();
+      snap.range.disabled=true;
+      box.classList.add('sw-sending');
+      verdict.textContent='判定中…';
+      const send=t=>{
+        if(!box.isConnected)return;
+        const progress=Math.min(1,(t-start)/460);
+        snap.range.value=Math.round(from+(400-from)*progress);
+        snap.draw();
+        if(progress<1)requestAnimationFrame(send);
+        else setTimeout(unfold,1040);
+      };
+      requestAnimationFrame(send);
     });
   }
   root.ShinganFinish={courseCamera,mount,prepare,scorecard,morning,gate};

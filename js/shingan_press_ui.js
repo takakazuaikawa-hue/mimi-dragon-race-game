@@ -205,9 +205,9 @@
         }[site];
         const [who,words,student]=voice;
         const J=root.ShinganJournal,offers=J.photoTeams(s,reports);
-        const delivered=reports.find(d=>J.fulfills(site,d));
+        const delivered=J.offer(s,reports),print=reports.find(d=>J.fulfills(site,d));
         const invited=s.chase&&Object.hasOwn(offers,s.chase)&&offers[s.chase];
-        const focus=invited?.photo||delivered||reports.find(d=>offers[d.id]);
+        const focus=invited?.photo||print||reports.find(d=>offers[d.id]);
         const subject=invited?s.chase:delivered?J.guest(site):focus?.id||student;
         const invitation={
           flag:'ゴウカの旗、二本いるな。隣で走るグレイズにも一本。あの二頭で練習しないか？',
@@ -219,8 +219,10 @@
         call.append(bg,art(subject,n(subject)),el('small','',who+'から、ミミへ'),
           el('p','',invited?invited.hint:delivered?invitation[site]:focus?offers[subject].hint:words));
         if(focus){
-          const play=button(call,'▶ '+n(focus.id)+'の一枚',()=>root.ShinganJournalUI.playPage(site,focus.round??reports.indexOf(focus),focus,n),'sj-watch-film');
-          play.setAttribute('aria-label','届けた写真の前後を再生　'+n(focus.id));
+          const side=focus.side===subject&&J.partner(focus.source);
+          const target=side?focus.side:focus.id;
+          const play=button(call,'▶ '+n(target)+'の一枚',()=>root.ShinganJournalUI.playPage(site,focus.round??reports.indexOf(focus),focus,n,side),'sj-watch-film');
+          play.setAttribute('aria-label','届けた写真の前後を再生　'+n(target));
         }
         app.append(call);
         const fresh={focus:null,lessons:null,watch:null,club:null,team:null,chase:null};

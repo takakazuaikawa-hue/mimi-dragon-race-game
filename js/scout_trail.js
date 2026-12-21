@@ -74,13 +74,97 @@
     if(!to)return false;
     path.push(to);return true;
   }
+  // 「道を試す」は指を置き続けられないときにも使える下見。
+  // 本番の状態・取材フィルムには触れず、確定した一手ずつを stalkAct へ渡す。
+  const drafts=new WeakMap();
+  const marks={front:'顔の前だ。反対側の♡へ',sight:'目が合う。手前で待ってみよう',
+    sound:'足音に気づく。間にひと休み',sweep:'見回すよ。物かげへ'};
   function drawWalk(board,wrap,s){
     const at=board.querySelector('.stalk-cell[data-c="'+s.mimi.c+'"][data-r="'+s.mimi.r+'"]');
     const note=wrap.querySelector('.stalk-status');
     at.classList.add('guide5-here');
     const bounds=()=>board.getBoundingClientRect();
     let path,box,ink,tag,prior,pointer,x,y,ok;
-    let warning=null,restoreTimer;
+    let warning=null,restoreTimer,testing=false;
+    const dock=_stalkGround(s)==='dock';
+    const block=dock?'木箱':'岩';
+    const trial=el('button','guide5-try','道を試す');
+    trial.type='button';
+    trial.onclick=()=>openDraft();
+    const foot=wrap.querySelector('.stalk-foot');
+    foot.insertBefore(trial,foot.querySelector('.stalk-wait'));
+    const pad=el('div','guide5-draft');
+    pad.setAttribute('role','group');
+    pad.setAttribute('aria-label','道の下見');
+    const message=el('small','guide5-prediction');
+    message.role='status';
+    function action(cls,title,run){
+      const b=el('button','guide5-'+cls,title);
+      b.type='button';b.onclick=run;pad.append(b);
+      return b;
+    }
+    const close=action('cancel-draft','やめる',()=>{reset();trial.focus({preventScroll:true})});
+    const undo=action('back','１手戻す',()=>{if(path.length>1){path.pop();preview()}});
+    const pause=action('pause','待つ',()=>advance(0,0));
+    const walk=action('walk','進む',()=>{if(!walk.disabled){reset();travel()}});
+    pad.append(message);
+    function advance(dx,dy){
+      const last=path.at(-1);
+      if(last.reached||last.cause||last.loss)return;
+      const to=stalkStep(last,dx,dy);
+      if(!to){
+        const c=last.mimi.c+dx,r=last.mimi.r+dy;
+        message.textContent=c<0||r<0||c>=STALK_COLS||r>=STALK_ROWS?'この先は行き止まり':
+          _stalkCell(c,r,s)==='R'?block+'は通れない。陰なら隠れられる':'横の♡から話そう';
+        return;
+      }
+      path.push(to);root.Sfx?.play('tick');preview();
+    }
+    function openDraft(target){
+      if(testing||s!==_stalk||pointer!=null||!board.isConnected||board.classList.contains('guide5-planning'))return;
+      testing=true;
+      board.after(pad);
+      board.classList.add('guide5-trial');
+      drafts.set(s,e=>{
+        const key=e.key;
+        if(key==='Escape'){close.click();return true}
+        if(key===' '&&pad.contains(e.target))return false;
+        if(key==='Backspace')undo.click();
+        else if(key===' ')pause.click();
+        else if(key==='ArrowLeft')advance(-1,0);
+        else if(key==='ArrowRight')advance(1,0);
+        else if(key==='ArrowUp')advance(0,-1);
+        else if(key==='ArrowDown')advance(0,1);
+        else return false;
+        e.preventDefault();return true;
+      });
+      begin();
+      if(target)note.textContent=target+'まで、ミミの隣から１マスずつ';
+      if(document.activeElement===trial)close.focus({preventScroll:true});
+      if(pad.getBoundingClientRect().bottom>innerHeight)pad.scrollIntoView({block:'nearest'});
+    }
+    function updateTrial(next,failed){
+      const turns=path.length-1,stop=next.reached||failed;
+      undo.disabled=!turns;
+      pause.disabled=!!stop;
+      walk.disabled=!turns||!!failed;
+      walk.textContent=turns?turns+'手進む':'進む';
+      const wait=!stop&&stalkStep(next,0,0);
+      pause.classList.toggle('guide5-risk',!!(wait?.cause||wait?.loss));
+      pause.textContent=wait?.cause?'待つ ！':'待つ';
+      const shot=next.glimpse&&!s.glimpse;
+      board.classList.toggle('guide5-taken',!!shot);
+      message.textContent=failed?(marks[next.cause]||'手数が足りない')+'　›　１手戻す':
+        next.reached?(s.outing?(next.glimpse?'写真を持って合流できる':'写真がまだ。カメラに寄ってみよう'):next.glimpse?'写真の話ができる！':'写真を撮らずに話せる'):
+        turns?((shot?'撮影できる　／　':'')+'残り'+(STALK_TURNS-next.turn)+'手　· 安全　！ 見つかる'):'進むまで、何度でも引き直せるよ';
+      note.textContent='下見　'+(!turns?'ミミの隣から１マスずつ':failed?(next.cause?'ここで見つかる！':'手数切れ'):next.reached?'♡に届いた！':next.motion||'顔の向きを見よう');
+      for(const cell of board.querySelectorAll('.stalk-cell')){
+        const dx=+cell.dataset.c-next.mimi.c,dy=+cell.dataset.r-next.mimi.r;
+        const t=!stop&&Math.abs(dx)+Math.abs(dy)===1&&stalkStep(next,dx,dy);
+        if(t)cell.dataset.guide=t.cause||t.loss?'！':t.reached?'♡':'·';
+        else delete cell.dataset.guide;
+      }
+    }
     function clearHint(){
       clearTimeout(restoreTimer);
       if(warning){
@@ -105,6 +189,7 @@
       const failed=!ok||next.cause||next.loss;
       ink.setAttribute('points',path.map(t=>[t.mimi.c*10+5,t.mimi.r*10+5].join(',')).join(' '));
       tag.style.left=(m.c+.5)*100/STALK_COLS+'%';tag.style.top=(m.r+.5)*100/STALK_ROWS+'%';
+      tag.hidden=path.length===1;
       tag.textContent=failed?'！':next.reached?'♡':String(path.length-1);
       board.classList.toggle('guide5-block',!!failed);
       const shadow=board.querySelector('.guide5-echo');
@@ -122,12 +207,11 @@
       note.textContent=failed?(next.cause?'見つかる！':next.loss?'足あとが足りない':'通れないよ')+'　指を戻して引き直そう':
         path.length===1?'行きたいマスまでなぞろう':
         (path.length-1)+'歩　'+(next.glimpse&&!s.glimpse?'撮影！　':'')+(next.reached?(s.outing?'合流！':'話せる！'):next.motion||'離すと歩く');
+      if(testing)updateTrial(next,failed);
     }
-    at.onpointerdown=e=>{
-      if(e.button!==0||!e.isPrimary||pointer!=null||board.classList.contains('guide5-planning'))return;
-      pointer=e.pointerId;at.setPointerCapture(pointer);
-      clearHint();prior=note.innerHTML;path=[s];box=bounds();ok=true;
-      x=e.clientX;y=e.clientY;
+    function begin(){
+      // 原因は「直前に見つかった一歩」のもの。残りの警戒と手数は持ち越す。
+      clearHint();prior=note.innerHTML;path=[s.cause?{...s,cause:null}:s];box=bounds();ok=true;
       const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
       svg.setAttribute('class','guide5-line');svg.setAttribute('viewBox','0 0 70 80');
       ink=document.createElementNS(svg.namespaceURI,'polyline');svg.append(ink);
@@ -135,7 +219,34 @@
       const shadow=board.querySelector('.stalk-drg-img').cloneNode();
       shadow.className='guide5-echo';
       board.classList.add('guide5-sketch');board.append(svg,tag,shadow);preview();
+    }
+    at.onpointerdown=e=>{
+      if(testing||e.button!==0||!e.isPrimary||pointer!=null||board.classList.contains('guide5-planning'))return;
+      pointer=e.pointerId;at.setPointerCapture(pointer);
+      x=e.clientX;y=e.clientY;
+      begin();
     };
+    board.addEventListener('click',e=>{
+      const cell=e.target.closest('.stalk-cell');
+      if(!cell||board.classList.contains('guide5-planning')||s!==_stalk||pointer!=null)return;
+      if(!testing&&cell.classList.contains('go'))return;
+      e.stopPropagation();
+      const c=+cell.dataset.c,r=+cell.dataset.r;
+      if(testing){
+        const m=path.at(-1).mimi;
+        if(Math.abs(c-m.c)+Math.abs(r-m.r)===1)advance(c-m.c,r-m.r);
+        else if(!pause.disabled)message.textContent='足あとから、上下左右のどれかに１歩ずつ';
+        return;
+      }
+      if(cell===at&&path&&(!ok||path.length>1))return;
+      if(_stalkCell(c,r,s)==='R'||(s.drg.c===c&&s.drg.r===r)){
+        clearHint();prior=note.innerHTML;
+        const tip=_stalkCell(c,r,s)==='R'?block+'は通れない。陰なら隠れられる':'横の♡まで回り込もう';
+        cell.classList.add('guide5-rejected');
+        note.textContent=tip;warning={cell,tip};
+        restoreTimer=setTimeout(clearHint,2300);
+      }else openDraft(cell===at?'':cell.querySelector('.sk-lens')?'カメラ':cell.classList.contains('goal')?'♡':'ここ');
+    },true);
     at.oncontextmenu=e=>e.preventDefault();
     function track(e){
       if(pointer!==e.pointerId||!board.isConnected)return;
@@ -150,26 +261,35 @@
       x=e.clientX;y=e.clientY;
       if(old!==path.at(-1)||valid!==ok)preview();
     }
+    function reset(){
+      testing=false;drafts.delete(s);pad.remove();
+      board.classList.remove('guide5-trial','guide5-taken');
+      for(const cell of board.querySelectorAll('[data-guide]'))delete cell.dataset.guide;
+      note.innerHTML=prior;
+      board.classList.remove('guide5-sketch','guide5-block','guide5-shift');
+      for(const cell of board.querySelectorAll('.guide5-seen,.guide5-heart'))cell.classList.remove('guide5-seen','guide5-heart');
+      ink.parentNode.remove();tag.remove();board.querySelector('.guide5-echo').remove();
+    }
     function finish(e){
       if(pointer!==e.pointerId)return;
       const commit=e.type==='pointerup';
       if(commit)track(e);
       pointer=null;
       if(!board.isConnected)return;
-      note.innerHTML=prior;
-      board.classList.remove('guide5-sketch','guide5-block','guide5-shift');
-      for(const cell of board.querySelectorAll('.guide5-seen,.guide5-heart'))cell.classList.remove('guide5-seen','guide5-heart');
-      ink.parentNode.remove();tag.remove();board.querySelector('.guide5-echo').remove();
+      reset();
       if(!commit)return;
       if(!ok||path.at(-1).cause||path.at(-1).loss)return rejected();
-      if(path.length===1)return;
+      if(path.length>1)travel();
+    }
+    function travel(){
       const plan=path.slice(1);
       const pace=matchMedia('(prefers-reduced-motion: reduce)').matches?68:162;
       function go(expected){
         if(!plan.length||expected!==_stalk||state.ui.screen!=='scout'||!wrap.isConnected||
           document.hidden||document.querySelector('dialog[open],.navpop-ov,.guide5-layer,.guide5-sketch'))return;
         const step=plan.shift().mimi;
-        stalkAct('move',step.c-expected.mimi.c,step.r-expected.mimi.r);
+        const dx=step.c-expected.mimi.c,dy=step.r-expected.mimi.r;
+        stalkAct(dx||dy?'move':'wait',dx,dy);
         const result=_stalk;
         if(result&&!result.over&&result!==expected&&plan.length)setTimeout(()=>go(result),pace);
       }
@@ -211,10 +331,10 @@
       for(const b of row.children)b.setAttribute('aria-pressed',String(b.dataset.id===id));
       foot.disabled=!!id;
       if(!id){
-        tip.textContent=change?name(s.aided)+'から交代！　最後の一歩はミミで':friends.length>1&&!s.glimpse?'仲間と移動　撮影で交代できるよ':'仲間と一度だけ移動';note.innerHTML=original;return;
+        tip.textContent=change?name(s.aided)+'から交代！　最後の一歩はミミで':friends.length>1&&!s.glimpse?'顔を押すと近道　撮影で交代':'仲間の顔を押して近道を探す';note.innerHTML=original;return;
       }
       const moves=plans.get(id);
-      tip.textContent=name(id)+'　'+routes[id][0];
+      tip.textContent=name(id)+'　'+routes[id][0]+(moves.length?'　／　金色へ':'');
       note.replaceChildren(el('span','guide5-rule',routes[id][1]));
       const layer=el('div','guide5-layer');
       board.append(layer);
@@ -259,14 +379,16 @@
     select(null);
   }
   function keys(s,e){
-    if(!s.report||!s.lookout||s.aided&&!relay(s))return false;
+    if(!s.report||!s.lookout)return false;
+    if(drafts.has(s)){drafts.get(s)(e);return true}
+    if(e.key===' '&&e.target.closest?.('.sk-field button'))return true;
+    if(s.aided&&!relay(s))return false;
     const layer=document.querySelector('.sk-field .guide5-layer');
     if(e.key==='Escape'&&layer){layer.click();return true}
     if(/^[1-7]$/.test(e.key)){
       const b=document.querySelectorAll('.sk-field .guide5-pal')[+e.key-1];
       if(b){b.click();return true}
     }
-    if(e.key===' '&&e.target.closest?.('.sk-field button'))return true;
     if(layer&&(e.key.startsWith('Arrow')||e.key===' ')){
       e.preventDefault();
       const moves=[...layer.querySelectorAll('button')];

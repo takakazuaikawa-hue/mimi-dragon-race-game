@@ -426,7 +426,7 @@ function _snsNextPostId(s, day) {
   if (!Number.isSafeInteger(s.myPostSerial) || s.myPostSerial < 0) {
     // Old saves have no counter. Reactions can outlive the forty visible posts.
     s.myPostSerial = 0;
-    const ids = s.myPosts.map(p => p.id).concat(Object.keys(s.reacts), Object.keys(s.liked), Object.keys(s.replies));
+    const ids = s.myPosts.map(p => p.id).concat(Object.keys(s.reacts), Object.keys(s.liked), Object.keys(s.replies),snsBookmarks().map(item=>item.id));
     for (const id of ids) {
       const match = /^my_-?\d+_(\d+)$/.exec(id);
       if (match) s.myPostSerial = Math.max(s.myPostSerial, Number(match[1]));
@@ -454,6 +454,40 @@ function myPosts() {
   if (_snsSeparateDuplicatePosts(s)) _snsSave();
   return s.myPosts.slice().reverse();
 }
+// 保存したものだけを切り抜く。日替わりの抽選と最近の投稿40件は変えず、
+// 一覧から流れた後も、手紙と一緒に読み返せる。話の解放判定は元の台帳に任せる。
+function snsBookmarks(){
+  const items=snsData().bookmarks;
+  return Array.isArray(items)?items.filter(entry=>typeof entry?.id==="string").slice(0,40):[];
+}
+function snsClipList(){
+  const island=new Map(SNS_DAILY.filter(_snsDailyOk).concat(timelinePosts()).map(po=>[po.id,po]));
+  const own=new Map(myPosts().map(post=>[post.id,post]));
+  const items=[];
+  for(const {id,copy} of snsBookmarks()){
+    const post=own.get(id)||(copy?.id===id&&/^my_-?\d+_\d+$/.test(id)&&typeof copy.img==="string"&&copy.img.startsWith("images/")?copy:null);
+    if(post)items.push({my:true,post,img:post.img});
+    else if(island.has(id)){
+      const po={...island.get(id),ago:""};
+      items.push({po,img:_snsPostImg(po)});
+    }
+  }
+  return items;
+}
+function snsToggleClip(id){
+  const s=snsData(),old=s.bookmarks;
+  const rows=snsBookmarks(),marked=rows.some(item=>item.id===id);
+  if(marked)s.bookmarks=rows.filter(item=>item.id!==id);
+  else{
+    if(rows.length>=40)return "保存は40件まで。保存一覧で解除できます。";
+    const copy=myPosts().find(post=>post.id===id);
+    if(!copy&&!timelinePosts().some(po=>po.id===id)&&!SNS_DAILY.some(po=>po.id===id&&_snsDailyOk(po)))return "投稿が見つかりません";
+    s.bookmarks=[copy?{id,copy}:{id},...rows];
+  }
+  if(saveGame())return "";
+  if(old===undefined)delete s.bookmarks;else s.bookmarks=old;
+  return "保存できませんでした。空き容量を確認してください。";
+}
 // Capture provenance when the player posts from a real map viewer. Reading an
 // old post never re-evaluates today's meal album or invents a past visit.
 function snsPlacePostSource(ref, img) {
@@ -469,13 +503,29 @@ function snsPlacePostSource(ref, img) {
   var meal = ref.kind === "gourmet" && typeof MEALS !== "undefined" ? MEALS.find(function (m) { return m.spot === ref.spotId; }) : null;
   var tasted = meal && ((p.meals || {}).eaten || {})[meal.id] === true;
   var stars = Number((kz.photoStars || {})[ref.spotId]);
+  var angle = kz.photoAngles?.[ref.spotId];
+  // 撮った直後に投稿する写真は、以前の最高点と構図にすり替えない。入力から星を受け取らない。
+  if (ref.pencil === true) {
+    // スミカに持っていった写真には当時の構図と丸を残す。撮り直し後も最高点の方へすり替えない。
+    var circled=typeof SumikaMap!=="undefined" && SumikaMap.first(p);
+    if (ref.kind!=="photo" || ref.shot || !circled || circled.id!==ref.spotId || circled.src!==img) return null;
+    angle=circled.angle; stars=circled.stars;
+  } else if (ref.shot === true) {
+    var now=kz.placeShots?.[ref.spotId];
+    if (ref.kind!=="photo" || !now || !Number.isInteger(now.stars) ||
+        !(now.stars>=1 && now.stars<=stars && stars<=3) || !["wide","tight","tilt"].includes(now.angle)) return null;
+    angle=now.angle; stars=now.stars;
+  }
   return { version: 1, spotId: ref.spotId, kind: ref.kind, spotName: spot.name,
+    ...(circled ? {pencil:true,x:circled.x,y:circled.y} : {}),
+    ...(ref.kind === "photo" && stars >= 1 && stars <= 3 && ["wide","tight","tilt"].includes(angle) ? { angle } : {}),
     visited: !!(kz.spotsSeen || {})[ref.spotId], photoStars: ref.kind === "photo" && Number.isInteger(stars) && stars >= 1 && stars <= 3 ? stars : 0,
     mealId: tasted ? meal.id : null, mealName: tasted ? meal.name : null };
 }
 function snsPlacePostCaption(ref, img) {
   var source = snsPlacePostSource(ref, img);
   if (!source) return null;
+  if (source.pencil) return source.spotName + "。わたしが気になったのは、ここです。";
   if (source.kind === "gourmet") return source.mealId ? "前に味わった「" + source.mealName + "」のお店📸" : source.spotName + "の、気になる一皿📸";
   return source.spotName + (source.photoStars ? "で撮影した一枚📸" : source.visited ? "に寄った記念📸" : "、気になる景色📸");
 }
@@ -575,9 +625,24 @@ function snsRondoThreads(posts) {
   }
   return threads;
 }
+// 取材が終わった場所の、今選んでいる案。写真だけでは投稿や返信にならない。
+function snsProposalPages(){
+  if(typeof IslandDiscovery==="undefined")return [];
+  const notes=_snsP().islandDiscovery;
+  return IslandDiscovery.exportDiscoveries(notes).filter(d=>d.planId)
+    .map(d=>IslandDiscovery.planLetter(notes,d.caseId,d.planId,true)).filter(Boolean);
+}
+function snsProposalLetter(ref,img,publishing=false){
+  if(ref?.kind!=="proposal"||typeof IslandDiscovery==="undefined")return null;
+  const letter=IslandDiscovery.planLetter(_snsP().islandDiscovery,ref.id,ref.planId,publishing);
+  return letter&&letter.img===img ? letter : null;
+}
 function snsPersonalPostSubject(ref, img, publishing) {
   if (!ref || typeof ref.id !== 'string') return null;
+  if(ref.kind==='proposal')return snsProposalLetter(ref,img,publishing)?.ref || null;
+  if(ref.kind==='raceFrame'&&typeof MakuraCamera!=='undefined')return MakuraCamera.subject(_snsP(),ref,img);
   if(ref.kind==='course'&&typeof ShintoNotice!=='undefined')return ShintoNotice.subject(ref,img,publishing);
+  if(ref.kind==='stall'&&typeof StallKitchen!=='undefined')return StallKitchen.subject(ref,img,publishing);
   if(ref.kind==='parade'&&typeof StableParadeUI!=='undefined')return StableParadeUI.subject(ref,img,publishing);
   if(ref.kind==='field'&&typeof ScoutField!=='undefined')return ScoutField.subject(ref,img,publishing);
   if(ref.kind==='rondo'&&img===SNS_RONDO_ART&&typeof RondoRuins!=='undefined'){
@@ -609,7 +674,7 @@ const SNS_FIELD_ROUTES = {
   ],
   dragon: [
     ['ryusha','dragon_carry','竜舎で魚を受け取る小さな翼竜がいるよ。食べるのか、どこかへ運ぶのか、口元を見てみて。'],
-    ['ryu_mizunomi','trace_toes','水のみ場では、水際より手前で足が止まった跡も探せる。爪先はどちら向きかな。'],
+    ['ryu_mizunomi','trace_toes','水のみ場で、川に背を向けた爪あとを見たんだ。水を飲みに来たんじゃないのかな。'],
     ['kazami_yagura','trace_quill','櫓なら吹き流しと岩棚が一緒に見える。竜が動く前、布と首のどちらが先に動くかな。']
   ],
   water: [
@@ -651,22 +716,30 @@ function snsWaterQuestions() {
   return [water, {...bottles, say:next[2], label:next[0] === 'kirimina' ? '霧港で、帰り荷を見てみる' : '壺小路で、工房の棚を見てみる', spotId:next[0]}];
 }
 function snsFieldReply(subject, place) {
+  if(subject?.kind==='proposal'&&typeof IslandDiscovery!=='undefined')
+    return IslandDiscovery.planLetter(_snsP().islandDiscovery,subject.id,subject.planId,true)?.reply || null;
   if(subject?.kind==='course'&&typeof ShintoNotice!=='undefined')return ShintoNotice.reply(subject);
   if(subject?.kind==='parade'&&typeof StableParadeUI!=='undefined')return StableParadeUI.reply(subject);
+  if(subject?.kind==='stall'&&typeof StallKitchen!=='undefined')return StallKitchen.reply(subject);
   if(subject?.kind==='field'&&typeof ScoutField!=='undefined')return ScoutField.reply(subject.id);
   if(subject?.kind==='rondo')return snsRondoReply(subject);
   let reply, route;
   if (subject?.kind === 'outfit') {
     route = 'cloth'; reply = {by:'夜市の繕い屋',ic:'🧵',back:'「' + subject.name + '」を載せたんだね。私は布を見ると、誰がどこを直して長く着たかが気になるの。'};
+  } else if (subject?.kind === 'raceFrame') {
+    route = 'dragon';
+    reply = {by:'風見の櫓の番人',ic:'🪶',back:'あ、' + subject.name + '！　走るとき、こんな顔するんだ。ぼくはいつも足もとばっかりで。'};
   } else if (subject?.kind === 'dragon') {
     route = 'dragon'; reply = {by:'竜舎の餌番',ic:'🐟',back:'「' + subject.name + '」って、名前で紹介してくれたのがうれしいな。うちでも一頭ずつ、餌を受け取ったあとの様子が違うよ。'};
   } else if (subject?.kind === 'meal') {
     route = 'water'; reply = {by:'市場の水汲み当番',ic:'🏺',back:'「' + subject.name + '」の一枚、ありがとう。料理の写真を見ると、店へ最初の水を届ける朝を思い出すよ。'};
   } else if (place) {
     reply = _snsPlaceReply(place);
-    if (place.kind === 'gourmet' || ['market','tanada'].includes(place.spotId)) {
+    if (place.pencil) reply = {by:place.spotName+"の近所の人",ic:"💬",
+      back:"丸で囲んだとこ、見えたよ。毎日通ってるのに、写真にすると目が行くもんだね。"};
+    if (place.kind === 'gourmet' || ['market','tanada','makemeshi','kachimeshi'].includes(place.spotId)) {
       route = 'water';
-      if (place.mealId) reply = {by:'市場の水汲み当番',ic:'🏺',back:'「' + place.mealName + '」を味わったことがあるんだね。うちは料理の前に、甕の札を確かめるところから朝が始まるよ。'};
+      if (!place.pencil && place.mealId) reply = {by:'市場の水汲み当番',ic:'🏺',back:'「' + place.mealName + '」を味わったことがあるんだね。うちは料理の前に、甕の札を確かめるところから朝が始まるよ。'};
     } else if (['furununo','shiranami','mall'].includes(place.spotId)) route = 'cloth';
     else if (['ryusha','ryu_mizunomi','kazami_yagura','tsubasa_dana'].includes(place.spotId)) route = 'dragon';
     else route = 'harbor';
@@ -675,7 +748,7 @@ function snsFieldReply(subject, place) {
   if (typeof chapterRead !== 'function' || !chapterRead('3')) return reply;
   if (route === 'water' && reply.by === '市場の水汲み当番' && snsWaterQuestions().length) return reply;
   const records = typeof IslandDiscovery !== 'undefined' ? IslandDiscovery.normalize(_snsP().islandDiscovery) : null;
-  const reachable = SNS_FIELD_ROUTES[route].filter(([id]) => snsRouteOpen(id));
+  const reachable = SNS_FIELD_ROUTES[route].filter(([id]) => snsRouteOpen(id) && (subject?.kind !== "raceFrame" || id !== "ryusha"));
   const next = reachable.find(([,clue]) => !records?.evidence.includes(clue));
   if (next) return {...reply, back:reply.back + ' ' + next[2], spotId:next[0]};
   if (reachable.length) {
@@ -699,13 +772,16 @@ function myPostReplies(post) {
 }
 function addMyPost(text, img, ref) {
   var s = snsData();
-  const backed=ref?.kind==='parade'||ref?.kind==='course';
+  const backed=ref?.kind==='stall'||ref?.kind==='proposal'||ref?.kind==='parade'||ref?.kind==='course'||ref?.kind==='raceFrame'||ref?.kind==='rondo'||ref?.kind==='field';
   if(backed&&!snsPersonalPostSubject(ref,img,true))return null;
-  const original=backed&&{myPosts:s.myPosts.map(p=>({...p})),myPostSerial:s.myPostSerial,postCount:s.postCount};
+  const place=ref?.kind==="photo" || ref?.kind==="gourmet";
+  const confirmed=place && snsPlacePostSource(ref,img);
+  if ((ref?.shot===true || ref?.pencil===true) && !confirmed) return null;
+  const original=(backed||confirmed)&&{myPosts:s.myPosts.map(p=>({...p})),myPostSerial:s.myPostSerial,postCount:s.postCount};
   _snsSeparateDuplicatePosts(s);
   var day = _snsDay();
   var post = { id: _snsNextPostId(s, day), text: String(text || "").slice(0, 140), img: img || SNS_CAMERA[0].img, day: day };
-  var source = snsPlacePostSource(ref, post.img);
+  var source = confirmed || snsPlacePostSource(ref, post.img);
   if (source) post.source = source;
   const subject = snsPersonalPostSubject(ref,post.img,true);
   if (subject) post.subject = subject;
@@ -714,11 +790,11 @@ function addMyPost(text, img, ref) {
   s.myPosts.push(post);
   if (s.myPosts.length > 40) s.myPosts = s.myPosts.slice(-40);   // 上限
   s.postCount = (s.postCount || 0) + 1;   // ★2026-12-11 通算の投稿数（上限40で切れない）
-  if(backed){
+  if(original){
     if(!saveGame()){Object.assign(s,original);return null}
   }else _snsSave();
-  // ★2026-12-11 投稿に世界が反応する（event_registry の onSnsPost）。投稿の確定を先に描かせてから鳴らす。
-  try { var _pc = s.postCount; setTimeout(function () { if (typeof runEventHooks === "function") runEventHooks("onSnsPost", { post: post, totalPosts: _pc }); }, 600); } catch (e) {}
+  // 返信や次の取材に移った後で会話を始めない。節目の印は今つけ、写真から任意に聞ける。
+  if (typeof runEventHooks === "function") runEventHooks("onSnsPost", { post, totalPosts:s.postCount, onSheet:[] });
   return post;
 }
 // 投稿のリアクション数＝フォロワー連動＋経過日で“じわっと伸びる”（コスメ）。
