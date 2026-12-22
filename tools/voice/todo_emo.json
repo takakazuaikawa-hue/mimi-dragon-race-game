@@ -561,6 +561,28 @@
   "src": "js/data_dialogue.js:225"
  },
  {
+  "id": "mimi/data_dialogue_56067edc",
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_56067edc",
+  "text": "ロッソ！　あの曲がり方、もう一度見せてくださいっ！",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:287"
+ },
+ {
+  "id": "mimi/data_dialogue_fd3464ff",
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_fd3464ff",
+  "text": "ルベル！　朝に見上げたときより、ずっと近い……！",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:288"
+ },
+ {
   "id": "mimi/data_dialogue_fcd1e4e5",
   "voice": "mimi",
   "speaker": "mimi",
@@ -581,6 +603,72 @@
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:307"
+ },
+ {
+  "id": "narrator/first_flight_006b93b1",
+  "voice": "narrator",
+  "speaker": "narrator",
+  "key": "first_flight_006b93b1",
+  "text": "赤い翼の竜を追って、港から坂の上まで。日が傾くころ、大きな門の前で、ミミはとうとう倒れた。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:11"
+ },
+ {
+  "id": "mimi/first_flight_99ecadc5",
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "first_flight_99ecadc5",
+  "text": "あっ、朝の赤い翼！　わたし、あの子を追いかけて、ここまで来たんです……！",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:12"
+ },
+ {
+  "id": "sake/first_flight_54a67c22",
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "first_flight_54a67c22",
+  "text": "ルベルだ。このあと走る。八頭で競って、一着を当てたやつには、賭けた分が何倍にもなって返る。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:13"
+ },
+ {
+  "id": "narrator/first_flight_c7a2257e",
+  "voice": "narrator",
+  "speaker": "narrator",
+  "key": "first_flight_c7a2257e",
+  "text": "緑の翼の竜を追って、港から坂の上まで。日が傾くころ、大きな門の前で、ミミはとうとう倒れた。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:17"
+ },
+ {
+  "id": "mimi/first_flight_5a8da27e",
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "first_flight_5a8da27e",
+  "text": "あっ、朝の緑の翼！　わたし、あの子を追いかけて、ここまで来たんです……！",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:18"
+ },
+ {
+  "id": "sake/first_flight_3c212bff",
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "first_flight_3c212bff",
+  "text": "ロッソだ。このあと走る。八頭で競って、一着を当てたやつには、賭けた分が何倍にもなって返る。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:19"
  },
  {
   "id": "mimi/event_registry_169f8957",

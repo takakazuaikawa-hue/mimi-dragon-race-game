@@ -1,29 +1,5 @@
 [
  {
-  "id": "narrator/data_dialogue_0a0f460a",
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_0a0f460a",
-  "text": "竜の影を追って、港から坂の上まで。日が傾くころ、大きな門の前で、ミミはとうとう倒れた。",
-  "expr": "",
-  "tts": "りゅうの影を追って、港から坂の上まで。日が傾くころ、大きな門の前で、ミ​ミはとうとう倒れた。⏸️",
-  "emo": "物語の冒頭。空腹のまま竜を追い、門前で力尽きる。落ち着いた語りで、最後は静かに沈む。",
-  "src": "js/data_dialogue.js:96",
-  "why": "新しい"
- },
- {
-  "id": "narrator/data_dialogue_103f2376",
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_103f2376",
-  "text": "……鼻の先に、湯気。",
-  "expr": "",
-  "tts": "⏸️……鼻の先に、ゆげ。",
-  "emo": "行き倒れた鼻先に、温かい匂いが届く。ささやくように静かで、少し希望がにじむ語り。",
-  "src": "js/data_dialogue.js:97",
-  "why": "新しい"
- },
- {
   "id": "sake/data_dialogue_bbc41091",
   "voice": "sake",
   "speaker": "sake",
@@ -168,30 +144,6 @@
   "why": "新しい"
  },
  {
-  "id": "mimi/data_dialogue_56067edc",
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_56067edc",
-  "text": "ロッソ！　あの曲がり方、もう一度見せてくださいっ！",
-  "expr": "",
-  "tts": "ロッソ！😆　あの曲がり方、もう一度見せてくださいっ！",
-  "emo": "出走直前、買った竜に夢中で呼びかける。わくわくした大きめの声。",
-  "src": "js/data_dialogue.js:287",
-  "why": "新しい"
- },
- {
-  "id": "mimi/data_dialogue_fd3464ff",
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_fd3464ff",
-  "text": "ルベル！　朝に見上げたときより、ずっと近い……！",
-  "expr": "",
-  "tts": "ルベル！😲　朝に見上げたときより、ずっと近い……！",
-  "emo": "出走直前、朝の竜を間近に見て息をのむ。驚きと喜びで声が弾む。",
-  "src": "js/data_dialogue.js:288",
-  "why": "新しい"
- },
- {
   "id": "mimi/data_dialogue_8871a480",
   "voice": "mimi",
   "speaker": "mimi",
@@ -213,78 +165,6 @@
   "tts": "行けーっ！　……わっ、もう声が出ちゃいました！🫣",
   "emo": "出走直前、思わず応援を叫び、自分の声に驚いて照れる。",
   "src": "js/data_dialogue.js:291",
-  "why": "新しい"
- },
- {
-  "id": "narrator/first_flight_006b93b1",
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "first_flight_006b93b1",
-  "text": "赤い翼の竜を追って、港から坂の上まで。日が傾くころ、大きな門の前で、ミミはとうとう倒れた。",
-  "expr": "",
-  "tts": "赤い翼のりゅうを追って、港から坂の上まで。日が傾くころ、大きな門の前で、ミ​ミはとうとう倒れた。⏸️",
-  "emo": "物語の冒頭。空腹のまま赤い翼の竜を追い、門前で力尽きる。落ち着いた語りで、最後は静かに沈む。",
-  "src": "js/first_flight.js:11",
-  "why": "新しい"
- },
- {
-  "id": "mimi/first_flight_99ecadc5",
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "first_flight_99ecadc5",
-  "text": "あっ、朝の赤い翼！　わたし、あの子を追いかけて、ここまで来たんです……！",
-  "expr": "",
-  "tts": "あっ、朝の赤い翼！😲　わたし、あの子を追いかけて、ここまで来たんです……！😆",
-  "emo": "朝見上げた赤い竜を見つけ、疲れも忘れて弾む声。驚きと嬉しさ。",
-  "src": "js/first_flight.js:12",
-  "why": "新しい"
- },
- {
-  "id": "sake/first_flight_54a67c22",
-  "voice": "sake",
-  "speaker": "sake",
-  "key": "first_flight_54a67c22",
-  "text": "ルベルだ。このあと走る。八頭で競って、一着を当てたやつには、賭けた分が何倍にもなって返る。",
-  "expr": "",
-  "tts": "ルベルだ。⏸️ このあと走る。はっとうで競って、いっちゃくを当てたやつには、賭けた分が何倍にもなって返る。😌",
-  "emo": "サケが竜の名を教え、レースを手短に説明する。落ち着いた低めの声で、最後に少し誘うように。",
-  "src": "js/first_flight.js:13",
-  "why": "新しい"
- },
- {
-  "id": "narrator/first_flight_c7a2257e",
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "first_flight_c7a2257e",
-  "text": "緑の翼の竜を追って、港から坂の上まで。日が傾くころ、大きな門の前で、ミミはとうとう倒れた。",
-  "expr": "",
-  "tts": "緑の翼のりゅうを追って、港から坂の上まで。日が傾くころ、大きな門の前で、ミ​ミはとうとう倒れた。⏸️",
-  "emo": "物語の冒頭。空腹のまま緑の翼の竜を追い、門前で力尽きる。落ち着いた語りで、最後は静かに沈む。",
-  "src": "js/first_flight.js:17",
-  "why": "新しい"
- },
- {
-  "id": "mimi/first_flight_5a8da27e",
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "first_flight_5a8da27e",
-  "text": "あっ、朝の緑の翼！　わたし、あの子を追いかけて、ここまで来たんです……！",
-  "expr": "",
-  "tts": "あっ、朝の緑の翼！😲　わたし、あの子を追いかけて、ここまで来たんです……！😆",
-  "emo": "朝見上げた緑の竜を見つけ、疲れも忘れて弾む声。驚きと嬉しさ。",
-  "src": "js/first_flight.js:18",
-  "why": "新しい"
- },
- {
-  "id": "sake/first_flight_3c212bff",
-  "voice": "sake",
-  "speaker": "sake",
-  "key": "first_flight_3c212bff",
-  "text": "ロッソだ。このあと走る。八頭で競って、一着を当てたやつには、賭けた分が何倍にもなって返る。",
-  "expr": "",
-  "tts": "ロッソだ。⏸️ このあと走る。はっとうで競って、いっちゃくを当てたやつには、賭けた分が何倍にもなって返る。😌",
-  "emo": "サケが竜の名を教え、レースを手短に説明する。落ち着いた低めの声で、最後に少し誘うように。",
-  "src": "js/first_flight.js:19",
   "why": "新しい"
  },
  {
