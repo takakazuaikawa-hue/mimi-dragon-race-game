@@ -263,6 +263,7 @@ function renderKonronMap() {
   state.ui.screen = "konron_map";
   _kmArea = null; _kmSpot = null; _ktCat = "all";
   const app = beginScreen();
+  window.FirstVisits?.arrive("map");
   app.classList.add("kt-page");
 
   // ① ヒーロー（全景＋明朝の大見出し＋金のアクセント）

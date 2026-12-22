@@ -5,6 +5,7 @@
  * ・会話の1行が出た瞬間に dialogue.js が Voice.playLine(line) を呼ぶ。
  *   manifest に「話者＋文」が見つかった時だけ鳴らす（文を直した行・差し込みのある行は無音＝画面だけ）。
  * ・声は常に1本。次の行・スキップ・会話の終わりで止める。声の間はBGMを3割下げる。
+ * ・大きさは音量パネルの「会話の声」（localStorage "mimi_voicevol"・0〜1・既定0.5）。
  * ・消音（Sfx の消音）に従う。声だけ切る設定は localStorage "mimi_voice_off"="1"。
  * 表示専用。レースの数値には一切触れない。
  */
@@ -12,7 +13,11 @@
   "use strict";
   var BASE = "voice/";
   var ALIAS = { stranger: "celestia", sake_udada: "sake" };
-  var OFF_KEY = "mimi_voice_off", VOL = 0.95;
+  var OFF_KEY = "mimi_voice_off", LEVEL_KEY = "mimi_voicevol";
+  // 収録は約-15LUFS。以前の 0.95 では、会話中のBGM（約-27LUFS）より10dB以上大きかった。
+  //   既定（つまみ50%）で BGM より少し前に出る大きさにする。100%でも以前より小さい。
+  var VOL = 0.7, level = 0.5;
+  try { var saved = parseFloat(localStorage.getItem(LEVEL_KEY)); if (saved >= 0 && saved <= 1) level = saved; } catch (e) {}
   var man = null, loading = null, cur = null, curKey = null, cache = new Map(), generation = 0;
 
   function norm(t) {
@@ -82,7 +87,7 @@
     var a = audioFor(k);
     try { a.currentTime = 0; } catch (e) {}
     a.muted = silent;
-    a.volume = VOL;
+    if (global.Sfx && Sfx.setElementVolume) Sfx.setElementVolume(a, VOL * level); else a.volume = VOL * level;
     cur = a; curKey = k;
     function started() {
       if (generation !== ticket || cur !== a || silent) return;
@@ -116,6 +121,12 @@
     },
     isPlaying: function () { return !!(cur && !cur.paused && !cur.ended); },
     setOff: function (off) { try { localStorage.setItem(OFF_KEY, off ? "1" : "0"); } catch (e) {} if (off) stop(); },
+    getVolume: function () { return level; },
+    setVolume: function (v) {
+      level = Math.max(0, Math.min(1, +v || 0));
+      try { localStorage.setItem(LEVEL_KEY, String(level)); } catch (e) {}
+      if (cur) { if (global.Sfx && Sfx.setElementVolume) Sfx.setElementVolume(cur, VOL * level); else cur.volume = VOL * level; }
+    },
     isOff: isOff, preferenceOff: preferenceOff,
     _debug: function () { return { loaded: !!man, count: man ? Object.keys(man.lines || {}).length : 0, curKey: curKey }; }
   };

@@ -834,6 +834,26 @@ var Sfx = (function () {
   // ★2026-07-30 当たり音（sting）＝短いmp3の単発再生。BGMは奪わず、鳴る瞬間だけ下げる（duck）。
   //   合成音(play)と違い実ファイルなので、BGMと同じ曲別ゲイン(TRACK_GAIN)を適用して音量を揃える。
   //   ファイルが無ければ黙って何も起きない（onerror＝no-op）。
+  // <audio> の音量。iPhone の Safari は audio.volume への代入を無視して常に最大で鳴らすので、
+  //   その端末だけ Web Audio の音量つまみを通す。まだ音の許可が無い間は、つながず素のまま鳴らす（無音にしない）。
+  var volumeWorks = null, faders = typeof WeakMap === "function" ? new WeakMap() : null;
+  function setElementVolume(a, v) {
+    v = Math.max(0, Math.min(1, v));
+    try {
+      if (volumeWorks === null) { var probe = document.createElement("audio"); probe.volume = 0.5; volumeWorks = probe.volume === 0.5; }
+      if (volumeWorks || !faders) { a.volume = v; return; }
+      var fader = faders.get(a);
+      if (!fader) {
+        if (!ensure() || ctx.state !== "running") return;
+        fader = ctx.createGain();
+        ctx.createMediaElementSource(a).connect(fader);
+        fader.connect(ctx.destination);
+        faders.set(a, fader);
+      }
+      fader.gain.value = v;
+    } catch (e) {}
+  }
+
   var STING_BASE = 0.55;
   function sting(file) {
     if (muted) return;
@@ -841,7 +861,7 @@ var Sfx = (function () {
       var gain = 1;
       try { if (typeof TRACK_GAIN !== "undefined" && TRACK_GAIN[file] > 0) gain = TRACK_GAIN[file]; } catch (e) {}
       var a = new Audio("bgm/uibgm/" + file);
-      a.volume = Math.max(0, Math.min(1, STING_BASE * sfxLevel * gain));
+      setElementVolume(a, STING_BASE * sfxLevel * gain);
       a.onerror = function () {};
       var p = a.play(); if (p && p.catch) p.catch(function () {});
       try { if (window.RaceBgm && RaceBgm.duck) RaceBgm.duck(); } catch (e) {}
@@ -877,6 +897,7 @@ var Sfx = (function () {
     setVolume: setVolume,
     getVolume: getVolume,
     unlock: unlock,
+    setElementVolume: setElementVolume,
     // ★BGM(HTML audio)を Web Audio 経由へ流し込むために共有する。
     //   iOS は HTML audio だけサイレントスイッチを無視するので、Web Audio を通せば
     //   BGMも本体の消音に従うようになる（bgm.js の routeThroughWebAudio が使う）。

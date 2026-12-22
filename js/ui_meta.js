@@ -447,6 +447,7 @@ function renderMeals(requestedTier) {
   const _arrived = state.ui.screen !== "meals" && !want;   // ほかの画面から来た（段タブの切替や、食べたあとの描き直しではない）
   state.ui.screen = "meals";
   const app = beginScreen();
+  window.FirstVisits?.arrive("meals");
   app.classList.add("ml-page");   // 食事＝夜の屋台通り（提灯の灯り・2026-12-08）
   app.appendChild(el("h2", "gi-h2", `<span class="gi-h2-seal">${gi("meal")}</span>食事 ― みみの食べ歩き <img class="news-men news-men--h2" src="images/kurashi/men_gurume.webp" alt="グルメ面" onerror="this.remove()">`));
   const _mealHero = el("div", "meal-hero");   // 中身は段が確定してから入れる（下）

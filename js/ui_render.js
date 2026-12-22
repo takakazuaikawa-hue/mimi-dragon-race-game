@@ -560,6 +560,7 @@ function playSakeOutfitGiftVN(resume=false, loan=false) {
     delete f.sakeGiftLoan;
     if (typeof saveGame === "function") saveGame();
     if (state.ui.screen === "result" && typeof rerenderCurrent === "function") rerenderCurrent();
+    else if (state.ui.screen === "home") homeQueueArrive({});   // 祝いの話のあとで、紀行を書き始める場面へ
   });
   return true;
 }
@@ -576,15 +577,8 @@ function restoreSakeGiftOffer() {
 // ホーム側は cut-in（progression.js）→「今すぐ見る▸」→ここ、の順で繋ぐ。表示メタのみ・コイン非消費。
 function playMallIntroVN() {
   const f = state.player.flags || (state.player.flags = {});
-  if (f.mallIntroSeen || !window.Dialogue) return false;
-  f.mallIntroSeen = true;
-  Dialogue.play([
-    ["sake", "気になる服があるのか？　見てこい。"],
-    ["mimi", "わあっ、あの白いの……耳を出しても大丈夫ですか？", "happy"],
-    ["sake", "ブニクロか。……帰りの飯代は残しとけよ。"]
-  ]);
-  if (typeof saveGame === "function") saveGame();
-  return true;
+  if (f.mallIntroSeen) return false;
+  return !!window.FirstVisits?.arrive("mall");   // 台詞は first_visits.js
 }
 
 // 📱 配信モード判定：スマホ購入（第4話マクラ後）で配信ホーム化＝LIVE/視聴者/フォロワー/コメント入力/ハート/
@@ -703,7 +697,8 @@ function showVolumePanel() {
       `<input type="range" class="vol-slider vol-bgm" min="0" max="100" value="${bgmV}"><span class="vol-pct vol-bgm-pct">${bgmV}%</span></div>` +
     `<div class="vol-row"><span class="vol-ic">${gi("volume")}</span><span class="vol-lb">効果音</span>` +
       `<input type="range" class="vol-slider vol-sfx" min="0" max="100" value="${sfxV}"><span class="vol-pct vol-sfx-pct">${sfxV}%</span></div>` +
-    `<div class="vol-row"><span class="vol-ic">${gi("comment")}</span><span class="vol-lb">会話の声</span><button class="set-toggle vol-voice-btn" aria-label="会話の声"></button></div>` +
+    `<div class="vol-row"><span class="vol-ic">${gi("comment")}</span><span class="vol-lb">会話の声</span>` +
+      `<input type="range" class="vol-slider vol-voice" min="0" max="100" value="${!window.Voice || Voice.preferenceOff() ? 0 : Math.round(Voice.getVolume() * 100)}" aria-label="会話の声の大きさ"><span class="vol-pct vol-voice-pct"></span></div>` +
     // ★端末の消音スイッチとの主導権。Webから消音状態は読めないので「いま消音中」とは出せない。
     //   代わりに、どちらを上位にするかを本人に選ばせる（既定＝端末を尊重）。
     `<div class="vol-row vol-force"><span class="vol-ic">${gi("phone")}</span>` +
@@ -731,15 +726,15 @@ function showVolumePanel() {
     // ONにした直後は「鳴るようになった」ことが分かるよう1音鳴らす（ミュート中は鳴らさない）
     if (on && window.Sfx && Sfx.play && !isMuted()) { try { Sfx.play("click"); } catch (e) {} }
   };
-  const voiceBtn = box.querySelector(".vol-voice-btn");
+  const voiceS = box.querySelector(".vol-voice"), voiceP = box.querySelector(".vol-voice-pct");
+  // 0％まで下げると、声を切る。
+  voiceS.oninput = () => { const v = +voiceS.value; syncVoice(); Voice.setOff(!v); if (v) Voice.setVolume(v / 100); };
+  // 離した瞬間に、サケのひと言で大きさを確かめられる。
+  voiceS.onchange = () => { if (window.Voice && !document.querySelector(".dlg-overlay:not(.hidden)")) Voice.playLine({ s: "sake", t: "講義はしない。まず一回、好きな竜に賭けてこい。……話は、その後だ。" }); };
   function syncVoice() {
-    const on = !!window.Voice && !Voice.preferenceOff();
-    voiceBtn.textContent = on ? "ON" : "OFF";
-    voiceBtn.classList.toggle("on", on);
-    voiceBtn.setAttribute("aria-pressed", String(on));
-    voiceBtn.disabled = !window.Voice || isMuted();
+    voiceS.disabled = !window.Voice || isMuted();
+    voiceP.textContent = +voiceS.value ? voiceS.value + "%" : "OFF";
   }
-  voiceBtn.onclick = () => { Voice.setOff(!Voice.preferenceOff()); syncVoice(); };
   const syncMuted = () => { syncVoice(); const m = isMuted(); bgmS.disabled = m; sfxS.disabled = m; box.classList.toggle("vol-muted", m); };
   syncMuted();
   bgmS.oninput = () => { const v = +bgmS.value; bgmP.textContent = v + "%"; if (window.RaceBgm && RaceBgm.setVolume) RaceBgm.setVolume(v / 100); };
@@ -2230,6 +2225,7 @@ function renderCollection() {
   }
   state.ui.screen = "collection";
   const app = beginScreen();
+  window.FirstVisits?.arrive("dex");
   const _h = el("h2", "dex-h", "竜図鑑");
   const _help = el("button", "dex-help", "？");
   _help.setAttribute("aria-label", "竜図鑑の見かた");
@@ -5660,7 +5656,6 @@ function showLoginBonus(info,next) {
       showLoginBonus(kikoPayday(),next?.refresh?.()||null);
       return false;
     }
-    if (!p.flags.kikoStarted) p.flags.kikoStarted = true;
     claimDailyLogin(info);
     return true;
   };

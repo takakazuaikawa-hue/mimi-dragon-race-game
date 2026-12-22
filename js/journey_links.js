@@ -324,7 +324,7 @@
       add("着替える", "手持ちの服を見る", () => showMimiViewer(), "sparkles");
       add("暮らしを整える", "うちのこと、島のこと", () => renderAssets(),"trees");
     } else {
-      if (played) {
+      if (played && kikoBegun()) {
         const pay = typeof kikoPayday === "function" && kikoPayday();
         if (pay && chapterDestination()?.type!=="income")
           add("紀行の売上　＋"+fmtCoins(pay.bonus),"きょうの明細を確認する",()=>showLoginBonus(kikoPayday(),kikoNextOutfit()),"book");
@@ -335,7 +335,8 @@
           renderKiko();
           if(n)document.querySelector(".ks-next")?.scrollIntoView({block:"center"});
         }, "notebook");
-      } else raceLink("最初の紀行を書くには", "まず一戦、気になる竜を追ってみよう");
+      } else if (played) add("サケに呼ばれている", "見てきたことを、覚えているうちに", () => renderKiko(), "notebook");
+      else raceLink("サケに話を持っていくには", "まず一戦、気になる竜を追ってみよう");
       finding();
       films();
       if (map) {

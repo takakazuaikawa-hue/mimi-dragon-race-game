@@ -133,7 +133,11 @@ var RaceBgm = (function () {
   // いま鳴っているaudioへ音量を反映（掛け算はここ1箇所だけ＝フェード/ダッキング/スライダが喧嘩しない）。
   function _applyVolume() {
     if (!audio) return;
-    try { audio.volume = Math.max(0, Math.min(1, BGM_BASE * bgmLevel * curGain * duckMul * fadeMul)); } catch (e) {}
+    var v = Math.max(0, Math.min(1, BGM_BASE * bgmLevel * curGain * duckMul * fadeMul));
+    try {
+      if (!(_routed && _routed.has(audio)) && typeof Sfx !== "undefined" && Sfx.setElementVolume) Sfx.setElementVolume(audio, v);
+      else audio.volume = v;
+    } catch (e) {}
   }
   function _detach(a) { try { a.pause(); a.src = ""; a.load(); } catch (e) {} }
   function _clearFade() { if (fadeIv) { clearInterval(fadeIv); fadeIv = null; } fadeMul = 1; }

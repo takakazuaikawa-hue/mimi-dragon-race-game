@@ -9,20 +9,46 @@
 // 正本：docs/KIKO_READER_IA_REDESIGN.md §4。
 // =========================================================================
 
-// 初回の入金に、その人の初戦の写真とサケの一言を添える。ホームで会話を割り込ませない。
+// ── 紀行の始まり ─────────────────────────────────────────────────────
+// 書き始めたか。印（kikoStarted）だけでは足りない：2026-12-22 の一時期、画面を開いただけ・お金を受け取っただけで
+//   会話なしに印が付いた。まだ一回も書いていない序盤の人には、始まりの場面を見せ直す。
+function kikoBegun(p = state.player) {
+  const f = p?.flags || {};
+  if (f.kikoIntroSeen || p?.shingan?.festival?.active?.issue) return true;
+  if (!f.kikoStarted && !getStoryFlag("kikoStarted")) return false;
+  return (p.completedRaces || 0) > 3 || (typeof kikoSerialDone === "function" && kikoSerialDone("s01"));
+}
+
+// サケに勧められて書き始める場面（タイトル回収）。1回きり。★消さない・縮めない（ユーザーのお気に入り）。
+//   入口は二つ：初戦のあとのホーム（ui_home.js の順番の列）と、紀行のタブ。
+function playKikoIntro(done) {
+  const finish = () => { if (done) done(); };
+  if (kikoBegun() || !window.Dialogue?.play) return finish();
+  setStoryFlag("kikoStarted", true);
+  setStoryFlag("kikoIntroSeen", true);
+  Dialogue.play([
+    { s: "sake_udada", t: "……おい、ミミ。あんた、飯の味も竜の顔も、一度見たら忘れないだろう。それ、書き留めてみな。旅の見聞録ってやつだ。島の外の連中が、金を払ってでも読みたがる。", bg: "images/bg/first_meeting_gate.webp" },
+    ["mimi", "私が、本を……！　た、確かに食べたものは全部言えます。おとといの塩パスタ、麺は太めでした！", "happy"],
+    ["sake_udada", "名付けて『ドラゴンレース紀行』だ！"],
+    ["mimi", "なるほど、昨今では珍しい、早めのタイトル回収ですね！", "happy"],
+    { s: "narrator", t: "こうしてミミは、レースの合間に筆を執ることになった。島でのあらゆる見聞が『紀行』のネタになり、毎日すこしずつ、売上が届く。" }
+  ]).then(finish);
+}
+// 始まりの場面のあとは、第１回の原稿の前へ。
+function kikoOpenDraft() {
+  renderKiko();
+  requestAnimationFrame(() => document.querySelector(".ks-next")?.scrollIntoView({ block: "center" }));
+}
+
+// 初めての売上に、その人が書いた一頭の写真を添える。
 function kikoFirstIssue(p) {
-  if (!p?.completedRaces || p.shingan?.festival?.active?.issue ||
-      typeof getStoryFlag !== "function" || getStoryFlag("kikoStarted")) return "";
+  if (!p?.completedRaces || p.kikoEarned || !p.flags?.kikoIntroSeen) return "";
   const run = window.FirstFlight?.forArticle(p);
-  const met = typeof chapterRead === "function" && chapterRead("1");
   const image = run ? '<img alt="" src="images/dragons/' + run.id + '.png">' : "";
   const headline = run ? (run.met ? "朝に追いかけた" : run.spoken ? "サケに話した" : "初めて選んだ") + run.name : "はじめてのレース";
-  const text = met
-    ? "「着順なら掲示板に出てる。ミミ、お前がどこで立ち上がったか、そっちを書け」"
-    : "「次のレースまでに忘れちゃわないように。わたしが見たこと、ぜんぶ書いてみますっ！」";
   return '<section class="ff-issue"><header><span>島から配信　／　文・ミミ</span><b>ミミのドラゴンレース紀行</b></header>' +
     '<div class="ff-issue-photo">' + image + '<b>' + headline + (run ? '<small>' + run.trace + '</small>' : '') + '</b></div>' +
-    '<p><strong>' + (met ? "サケ" : "ミミ") + '</strong>' + text + '</p></section>';
+    '<p><strong>ミミ</strong>「わたしの書いたものを、読んでくれた人がいるんですか……！？」</p></section>';
 }
 
 // 第１回は実際に見た走りで書く。初戦の券と窓辺で選んだ竜が違っても、どちらも覚えておく。
@@ -291,6 +317,7 @@ function _kikoMasthead(fol, earned, rd) {
       if (kikoSerialDone(KIKO_SERIAL[i].id)) { const sp = kikoSerialSpot(KIKO_SERIAL[i]); cover = sp.photo; coverCap = sp.name; break; }
     }
   } catch (e) {}
+  const begun = kikoSerialDone("s01") || earned > 0 || !!state.player.kikoArts?.length;
   const _av = (typeof mimiAvatarStyle === "function") ? mimiAvatarStyle() : "";
   const head = el("div", "kk-mast");
   head.innerHTML =
@@ -299,9 +326,10 @@ function _kikoMasthead(fol, earned, rd) {
     `<div class="kk-mast-in">` +
       `<div class="kk-mast-k">KONRON ISLAND JOURNAL</div>` +
       `<h1 class="kk-mast-t"><span>ミミの</span>ドラゴンレース紀行</h1>` +
-      `<div class="kk-mast-by"><span class="kk-av" style="${_av}"></span><span>文・写真　ミミ・パホパホ</span><span class="kk-live">連載中</span></div>` +
-      `<div class="kk-mast-st"><span>読者 <b>${fol.toLocaleString("ja-JP")}</b> 人</span><i></i><span>累計売上 <b>${fmtCoins(earned)}</b></span></div>` +
-      (rd ? `<div class="kk-mast-delta">前回から <b>+${rd.diff.toLocaleString("ja-JP")}</b> 人${rd.why ? `（${rd.why}）` : ""}</div>` : "") +
+      `<div class="kk-mast-by"><span class="kk-av" style="${_av}"></span><span>文・写真　ミミ・パホパホ</span>${begun ? '<span class="kk-live">連載中</span>' : ""}</div>` +
+      // 第１回を書く前から「連載中・読者◯人」とは言わない。
+      (!begun ? `<div class="kk-mast-st"><span>第１回　これから書くところ</span></div>` : `<div class="kk-mast-st"><span>読者 <b>${fol.toLocaleString("ja-JP")}</b> 人</span><i></i><span>累計売上 <b>${fmtCoins(earned)}</b></span></div>`) +
+      (begun && rd ? `<div class="kk-mast-delta">前回から <b>+${rd.diff.toLocaleString("ja-JP")}</b> 人${rd.why ? `（${rd.why}）` : ""}</div>` : "") +
     `</div>` +
     `<span class="kk-mast-cap">表紙：${coverCap}</span>`;
   return head;
@@ -721,7 +749,10 @@ function renderKikoEpisode(id, opts) {
 // ── 📖 紀行ブログ本体 ─────────────────────────────────────────────────
 // 「今日の売上」はプレイヤーが見たい時だけ。受け取るまで何度でも見られる。
 function kikoPayday() {
-  if (!(state.player?.completedRaces>0) || typeof checkDailyLogin !== "function") return null;
+  const p = state.player;
+  if (!(p?.completedRaces>0) || typeof checkDailyLogin !== "function" || !kikoBegun(p)) return null;
+  // 売上は、第１回を書いてから。書く前に「売れた」とは言わない（前から受け取っている人は、そのまま）。
+  if (p.flags?.kikoIntroSeen && !p.kikoEarned && !kikoSerialDone("s01")) return null;
   return checkDailyLogin();
 }
 function kikoNextOutfit() {
@@ -741,7 +772,7 @@ function kikoPayLink(host){
   if (!info) return;
   const pay=el("button","kk-pay");
   pay.type="button";
-  const first=!state.player.flags?.kikoStarted;
+  const first=!state.player.kikoEarned;
   const title=first?"初めての売上":"きょうの売上";
   pay.innerHTML='<span>'+gi("book")+' '+title+'</span><b>＋'+fmtCoins(info.bonus)+' <small>コイン</small></b><i>明細 ›</i>';
   pay.onclick=()=>showLoginBonus(kikoPayday(),kikoNextOutfit());
@@ -792,8 +823,7 @@ function renderKiko() {
       `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ始まっていません</b><small>まずは1戦、走ってみよう。島の姉御が、なにか勧めてくるらしい。</small></div></div>`);
     return;
   }
-  // ホームを経由しない場合も、開いた画面に初回の案内をまとめる。
-  const firstIssue = kikoFirstIssue(p);
+  if (!kikoBegun(p) && window.Dialogue?.play) { playKikoIntro(kikoOpenDraft); return; }
 
   const backTo = state.ui._kikoBack;
   state.ui.screen = "kiko";
@@ -801,12 +831,6 @@ function renderKiko() {
   if (typeof recomputeAssets === "function") recomputeAssets(state);
   const app = beginScreen();
   app.classList.add("kiko-page");   // ★明るいWEBメディア面（画面スコープ・前例=kt-page/lr-page）
-  // 初回の明細に付ける原稿は、記事を読みたい人の前に遅れて出さない。
-  if (!kikoPayday() && !getStoryFlag("kikoStarted")) {
-    if (firstIssue) app.insertAdjacentHTML("beforeend",firstIssue);
-    setStoryFlag("kikoStarted",true);
-  }
-
   const fol = (typeof goalFollowers === "function") ? goalFollowers() : 0;
   const earned = p.kikoEarned || 0;
   const cs = (typeof collectionScoreParts === "function") ? collectionScoreParts() : { pct: 0 };

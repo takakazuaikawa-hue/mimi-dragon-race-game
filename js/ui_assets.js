@@ -64,6 +64,7 @@ function renderAssets() {
   const st = lifeTreeStats();
   const app = beginScreen();
   app.classList.add("lv-page");   // 暮らしの画面群＝ランプの灯る木の部屋（2026-12-08）
+  window.FirstVisits?.arrive("assets");
   // ★2026-12-08：紙面（lr-page・クリーム地）はやめ、ほかの暮らしの画面と同じ暗い金にそろえた（画面ごとに地の色が変わるのを解消）。
   //   紙面に戻すなら次の行を生かす： app.classList.add("lr-page");
   const _h2 = el("h2", null, `暮らしと資産 <button class="info-q" title="お金のしくみ">？</button>`);
@@ -98,6 +99,8 @@ function renderAssets() {
       ? `<div class="lr-room-info"><div class="lr-room-lbl">資産</div>` +
           `<div class="lr-room-total">${fmtCoins(total)}</div>` +
           `<div class="lr-room-p">内訳を見る ▸</div></div>`
+      // 借用書の場面より先に来た人へ、まだ聞いていない借金の額を見せない。
+      : (p.completedRaces || 0) < 5 && !p.flags?._event_fired_debt_intro ? ""
       : `<div class="lr-room-info"><div class="lr-room-lbl">${gi("coin")} のこり借金（自力分）</div>` +
           `<div class="lr-room-total lr-debt">−${fmtCoins((typeof mimiDebtLeft === "function") ? mimiDebtLeft() : 0)}</div>` +
           `<div class="lr-room-p">${(typeof mimiDebtAwaitsWin === "function" && mimiDebtAwaitsWin()) ? "のこりは、1勝して返す" : "名を上げて返す"} ／ サケ立替 297万</div></div>`);

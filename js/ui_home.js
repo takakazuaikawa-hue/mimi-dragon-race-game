@@ -182,7 +182,7 @@ function homeWalletLineDone() {
 // grants＝この到着で出したくらしの授与の枚数（2枚めからは短く＝lifetree_grants.js lifeGrantShowOne の quick）。
 //   どちらも、別の画面からホームへ来たときに0へ戻す（ホームの上での描き直し＝売上の受け取りなどは同じ到着のまま）。
 const HOME_Q = { items: [], cur: null, seq: 0, timer: 0, startAt: 0, shown: 0, grants: 0, player: null };
-const HOME_Q_ORDER = { say: 10, grant: 20, unlock: 30, toast: 35, kiko: 40, login: 41, advice: 50 };
+const HOME_Q_ORDER = { kiko: 5, say: 10, grant: 20, unlock: 30, toast: 35, login: 41, advice: 50 };   // kiko＝紀行の始まり（1回きり・何よりも先）
 const HOME_Q_GAP = 420;      // 1つ閉じてから次を出すまでの息
 const HOME_Q_FIRST = 600;    // ホームに着いて（描いて）から最初の1つまで
 
@@ -371,6 +371,18 @@ function homeQueueArrive(o) {
         start: function () { return progressionCheckOnHome("toast") === true; },
         finished: function (el) { return el > 200 && !document.querySelector(".unlock-toast"); } });
     }
+    // 初戦のあとの最初のホームで、サケに勧められて紀行を書き始める。続けて第１回の原稿を開く。
+    //   初陣祝いの話がまだ残っている時は、そちらが先（聞き終わると ui_render.js がもう一度この列を呼ぶ）。
+    const startDiary = () => (p.completedRaces || 0) >= 1 && !p.flags?.sakeGiftWaiting &&
+      typeof advisorMet === "function" && advisorMet("sake") && typeof kikoBegun === "function" && !kikoBegun(p);
+    if (startDiary()) homeQueuePush({ key: "kikoIntro", order: HOME_Q_ORDER.kiko, maxMs: 300000,
+      valid: startDiary,
+      start: function () {
+        const it = this; it._done = false;
+        playKikoIntro(function () { it._done = true; if (state.player === p && state.ui.screen === "home") kikoOpenDraft(); });
+        return true;
+      },
+      finished: function () { return !!this._done; } });
   } catch (e) {}
   _hqKick(o.delay != null ? o.delay : HOME_Q_FIRST);
 }
@@ -1491,9 +1503,12 @@ function renderHome(arrival) {
   // 📖紀行＝ミミのブログ（全記録のハブ）。売上が受け取れる日はドット。
   const _kikoDue = (() => {
     try { if (typeof kikoHasUnread === "function" && kikoHasUnread()) return true; } catch (e) {}   // 未読の新記事
-    try { return !!checkDailyLogin(); } catch (e) { return false; }
+    try { return !!kikoPayday(); } catch (e) { return false; }
   })();
-  if ((p.completedRaces || 0) >= 1) {
+  if ((p.completedRaces || 0) >= 1 && !kikoBegun(p)) {
+    // まだ書き始めていない＝名前も売上も出さない。押すと、サケに勧められる場面から始まる。
+    bar.appendChild(tikTab(gi("notebook"), "？？？", () => renderKiko(), { dot: true, img: "kiko" }));
+  } else if ((p.completedRaces || 0) >= 1) {
     const diary=tikTab(gi("notebook"), "紀行", () => renderKiko(), { dot: _kikoDue && !due, img: "kiko" });
     if (due) {
       diary.setAttribute("aria-label","紀行　売上 "+fmtCoins(due.bonus)+"コインを確認");
@@ -1501,7 +1516,7 @@ function renderHome(arrival) {
     }
     bar.appendChild(diary);
   } else {
-    bar.appendChild(tikTab(gi("notebook"), "紀行", () => showInfoPopup(gi("notebook") + " ？？？",
+    bar.appendChild(tikTab(gi("notebook"), "？？？", () => showInfoPopup(gi("notebook") + " ？？？",
       `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ始まっていません</b><small>まずは1戦、走ってみよう。島の姉御が、なにか勧めてくるらしい。</small></div></div>`), { locked: true, img: "kiko" }));
   }
   // 📱メディア＝物語（ドキュメンタリー）＋SNS＋手紙。未読はドット。

@@ -32,7 +32,7 @@ var NEXT_SUGGEST = [
   //   今回は**条件がそろった時だけ**（全18回＝1周で最大18度）なので、飯より上に置いても本線を塞がない。
   //   取材が必要な回では現地の執筆欄へ。
   { at: "result", weight: 95, icon: "✍️", label: "連載の取材に出かける", sub: "『島ぐらし』の次の回が、書けそう",
-    cond: function () { try { return typeof kikoSerialReady === "function" && kikoSerialReady() && getStoryFlag("kikoStarted"); } catch (e) { return false; } },
+    cond: function () { try { return typeof kikoSerialReady === "function" && kikoSerialReady() && kikoBegun(); } catch (e) { return false; } },
     go: function () { renderKiko(); }, route: "serial" },
   // ── レース結果（負け）──
   { at: "result", weight: 90, icon: "🍜", label: "負け飯で立て直す", sub: "負けても腹は減る。明日の一杯へ",
