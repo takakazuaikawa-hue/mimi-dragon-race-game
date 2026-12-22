@@ -1,5 +1,7 @@
 # 進行・物語の設計（決定版） — 何をして・何が解放され・何ができて・どうなるか
 
+> **序盤（第4話まで）の順番と間隔は、2026-12-23から [プレイヤーの道のり](PLAYER_JOURNEY.md) が正本。** 下の表の総資産・戦数の条件は、当時の記録。
+
 リリース前の確定設計。**全機能は表示専用/ゲートのみ＝レースの着順・オッズ・配当・FinalPower は不変**
 （唯一の例外＝神眼コンサルトの「1着＝単勝1.1倍保証」。[[race-math-immutable]]）。
 関連：docs/HOME_BG_SPEC.md（背景）・docs/PARIMUTUEL_ORACLE_VS_HOUSE.md（思想）・docs/epilogue_extinction_design.md（終章）。

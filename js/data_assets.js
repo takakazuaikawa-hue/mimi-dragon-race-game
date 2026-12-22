@@ -471,12 +471,33 @@ function advisorMet(castKey) {
 // ★章を読んだ時点の走った回数（ui_story.js が既読の印と一緒に付ける）。次の章は「前の章を読んだあとに1戦以上」走ってから
 //   （2026-11-23・Codex 再監査「章を早く読むと、後の章と地域がまとめて開く」）。先に島を回っていた人の発見や手帖はそのまま活きる。
 //   印が無い古いセーブは、従来どおり待たせない。
-function raceSinceChapter(id) {
+//   ★1戦では足りなかった（2026-12-23・ユーザー「ほとんど何もしていないのに３話になった」）。話で覚えたことを
+//     自分で使ってみるだけの間をおく。正本＝docs/PLAYER_JOURNEY.md。予兆にもう会っている人は待たせない。
+const CHAPTER_TWO_RACES = 6;
+const CHAPTER_GAP = { "2": 4, "3": 4, "4": 4 };   // 読んだ章 → 次の話までのレース数
+function chapterGapLeft(id) {
   try {
-    const at = state.player && state.player.flags ? state.player.flags["_chapter_read_race_" + id] : null;
-    if (typeof at !== "number") return true;
-    return ((state.player && state.player.completedRaces) || 0) > at;
-  } catch (e) { return true; }
+    const f = (state.player && state.player.flags) || {}, at = f["_chapter_read_race_" + id];
+    if (typeof at !== "number" || f["_omen_" + (Number(id) + 1)]) return 0;
+    return Math.max(0, at + (CHAPTER_GAP[id] || 1) - (state.player.completedRaces || 0));
+  } catch (e) { return 0; }
+}
+function raceSinceChapter(id) { return chapterGapLeft(id) === 0; }
+// 第３話は「島で暮らすお金の話」。その前に、島で食べて、島を歩いた経験を置く（印の無い古いセーブは問わない）。
+function islandWalked() { return Object.keys((state.player?.kurashi || {}).spotsSeen || {}).length > 0; }
+function chapterThreeLifeMet() {
+  const f = state.player?.flags || {};
+  if (typeof f._chapter_read_race_2 !== "number" || f._omen_3) return true;
+  return islandWalked() && (typeof mealEatenCount !== "function" || mealEatenCount() > 0);
+}
+function chapterTwoRacesLeft() {
+  if (state.player?.flags?._unlocked_story_2) return 0;   // もう知らせた話は、閉じない
+  return Math.max(0, CHAPTER_TWO_RACES - (state.player?.completedRaces || 0));
+}
+// アヤに会ったか（js/first_visits.js の屋台の場面）。前から話している人も、会ったことにする。
+function ayaMet(p = state.player) {
+  const l = p?.islandLife;
+  return !!(p?.flags?.metAya || l && (l.active || l.history?.length || l.firstLocalStory));
 }
 // ★次の話は「島で出会う予兆」から始まる（2026-12-06・ユーザー「〇戦で次の話、と言われて楽しいか？」）。
 //   条件がそろっても、すぐには開かない。島のある場所に物語の気配が現れ、そこへ自分の足で行くと短い予兆の場面が流れて、
@@ -502,7 +523,7 @@ function chapterFourLifeStatus(player = state.player) {
   const photo = typeof SumikaMap !== "undefined" && SumikaMap.first(player) || null;
   const requirements = [
     { id: "photo", label: "自分で撮った写真に丸をつけ、窓口のスミカに見せる", done: !!photo, count: photo ? 1 : 0, target: 1 },
-    { id: "outing", label: "試した感想を現地でアヤに話す", done: !!outing, count: outing ? 1 : 0, target: 1 },
+    { id: "outing", label: ayaMet(player) ? "試した感想を現地でアヤに話す" : "屋台で隣り合った人に、味の感想を話す", done: !!outing, count: outing ? 1 : 0, target: 1 },
     { id: "finding", label: "島で気になったことを調べ、発見を1件確かめる", done: findings > 0, count: findings, target: 1 }
   ];
   return { ready: requirements.some(item => item.done), photo, outing, findings, requirements };
@@ -598,9 +619,9 @@ function chapterAvailable(chId, ignoreOmen) {
       // ミズ＝1話を読み、数戦こなし、さらに「初めて自分の服を買う」ところまで到達してから。
       // ★序盤を長く取るための要（ユーザー指示）：初陣→サケの勝負服→稼ぐ→モールが開く→
       //   ブニクロ普段着を買う、という一連の暮らしの立ち上げを、2話より前に置き切る。
-      case "2":  return chapterRead("1") && races >= 3
+      case "2":  return chapterRead("1") && chapterTwoRacesLeft() === 0
                         && (typeof outfitOwned === "function") && outfitOwned(OUTFITS.find(o => o.id === "buniqro"));
-      case "3":  return chapterRead("2") && wins >= 1 && raceSinceChapter("2") && (ignoreOmen || chapterOmenOk("3"));             // スミカ＝2話を読み、初勝利で勝ち分の守り方に直面してから
+      case "3":  return chapterRead("2") && wins >= 1 && raceSinceChapter("2") && chapterThreeLifeMet() && (ignoreOmen || chapterOmenOk("3"));             // スミカ＝2話を読み、初勝利で勝ち分の守り方に直面してから
       case "4":  return chapterRead("3") && chapterFourEntryMet() && raceSinceChapter("3") && (ignoreOmen || chapterOmenOk("4"));
       case "5":  return chapterRead("4") && chapterFiveEntryMet() && raceSinceChapter("4") && (ignoreOmen || chapterOmenOk("5"));
       // ★M3（2026-07-30）：EDの金額バイパスを廃止。総資産10億は「神眼レースの解放額」であって
@@ -614,10 +635,10 @@ function chapterAvailable(chId, ignoreOmen) {
 // 解放の人間向け条件テキスト（次號予告・目標ヒント用）。固有名は出さない（未登場ゲートR7）。
 function chapterUnlockHint(chId) {
   switch (String(chId)) {
-    case "2":  return "第1話を読み、合計3戦を終えてモールで「ブニクロ普段着」を買う";
-    case "3":  return "単勝を通算1回的中し、第2話を読んだあとに1戦走る。島で次の話の気配を見つける";
-    case "4":  return "第3話のあと1戦。スミカに写真を見せる、アヤに現地で感想を話す、島の発見を1件確かめる、のどれか一つ。最高資産100万でも読めます。";
-    case "5":  return "第4話のあと1戦走り、自分の投稿への反応をマクラと読む。島で発見2件と予想手帖か竜の取材を重ねるか、到達最高資産1億で島の次の出来事へ。";
+    case "2":  return "第1話を読み、モールで「ブニクロ普段着」を買って、新しい服でレースに出る";
+    case "3":  return "単勝で一着を当てる。島で食べて、歩いて、レースを続けていると、次の話の気配が見つかる";
+    case "4":  return "第3話のあと、レースと島歩きを続ける。スミカに写真を見せる、" + (ayaMet() ? "アヤに現地で感想を話す" : "屋台で隣り合った人に感想を話す") + "、島の発見を1件確かめる、のどれか一つ。最高資産100万でも読めます。";
+    case "5":  return "第4話のあともレースを続け、自分の投稿への反応をマクラと読む。島で発見2件と予想手帖か竜の取材を重ねるか、到達最高資産1億で島の次の出来事へ。";
     case "ED": return "第5話を読み、最終決戦をクリアすると解禁";
     default:   return "";
   }

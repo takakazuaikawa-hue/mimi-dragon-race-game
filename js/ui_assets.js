@@ -175,7 +175,9 @@ function renderAssets() {
   //   暮らしを正面の置き場所にして、称号・恩恵・次の条件を1枚にまとめた。
   //   ★次の条件は state.js gainVillageExp の実式（的中で rank×15／しきい値 Lv×100）から出す。
   //     ここに「スキルツリーを進めよう」等の実在しない条件を書かない（文章だけ古びる事故の元）。
-  if (typeof livingRankOf === "function" && typeof livingRankProgress === "function") {
+  // ★第3話で暮らしの話を聞くまでは、家と借金だけ。レベル・村・習い事は、先に通っていた人にだけ出す（docs/PLAYER_JOURNEY.md）。
+  const _lifeTold = typeof chapterRead !== "function" || chapterRead("3") || Object.values(p.activeSkills || {}).some(n => n > 0);
+  if (_lifeTold && typeof livingRankOf === "function" && typeof livingRankProgress === "function") {
     const pr = livingRankProgress(state);
     const rk = livingRankOf(pr.lv);
     // ★表の額ではなく「いま実際に受け取れる額」を出す（assets_engine.js calculateRescueCoins＝最大の賭け金の5回ぶんまで）。
@@ -282,9 +284,9 @@ function renderAssets() {
   }
   const _nextSkill = ACTIVE_SKILLS.find(s => ((p.activeSkills || {})[s.id] || 0) < s.levels.length);
   const _fee = (typeof lessonFee === "function") ? lessonFee() : 0;
-  if (_nextSkill && (p.coins || 0) >= _fee) todo.push({ ic: "🎫", label: "習い事に通える", sub: `${_nextSkill.name}・${giCoin()}${_fee.toLocaleString("ja-JP")}で通える`, onClick: () => renderActiveSkills() });
+  // 習い事に通えることは、下の「習い事」の札に書く（同じ行き先を二度並べない）。
   if (todo.length) {
-    app.appendChild(el("div", "lr-sec lr-sec--todo", `<span>すべきこと</span>`));
+    app.appendChild(el("div", "lr-sec lr-sec--todo", `<span>いま、できるようになったこと</span>`));
     const td = el("div", "lr-todo");
     todo.forEach(t => {
       const b = el("button", "lr-todo-item",
@@ -317,7 +319,7 @@ function renderAssets() {
   }
   // 🏘️ 竜の村＝暮らしレベルの中身（施設ロードマップ・解放竜）。★設定にあった重複カードを撤去した
   //   受け皿。暮らしレベルのカードから自然に降りられる位置に置く。
-  if (typeof renderVillage === "function") {
+  if (_lifeTold && typeof renderVillage === "function") {
     const _v = state.player.village || {};
     ent.appendChild(entry("🏘️", _v.name || "竜の村",
       `暮らしの育ち・救済コイン・賭金倍率`, "", () => renderVillage()));
@@ -339,7 +341,7 @@ function renderAssets() {
     }));
   }
   // 習い事：次に通える師範のミニ肖像を添える（未登場の師範なら無し＝ネタバレしない）。
-  ent.appendChild(entry("🎫", "習い事（アクティブスキル）", `称号 ${skTitles} / ${ACTIVE_SKILLS.length} 獲得 ・ ミミの暮らしの記録`, skTitles >= ACTIVE_SKILLS.length ? "コンプ!" : "", () => renderActiveSkills(), _nextSkill ? _shihanMini(_nextSkill.id) : null));
+  if (_lifeTold) ent.appendChild(entry("🎫", "習い事", _nextSkill && (p.coins || 0) >= _fee ? `${_nextSkill.name}に、${_fee.toLocaleString("ja-JP")}コインで通える` : `称号 ${skTitles} / ${ACTIVE_SKILLS.length}`, skTitles >= ACTIVE_SKILLS.length ? "コンプ!" : "", () => renderActiveSkills(), _nextSkill ? _shihanMini(_nextSkill.id) : null));
   // （📖物語は📱メディアタブへ移設＝2026-07-30 IA再編。unlockedCh は他表示で使用中のため残置）
   // 相談（顧問）はホームのナビから移設＝暮らしハブに配置（予想の視点をもらう・任意）。
   // E4：予想の相談も第2話「ミズの分析」で解禁（1章は勘レース）。表示ゲートのみ・数値不変。
@@ -365,10 +367,12 @@ function renderAssets() {
       ent.appendChild(entry("💬", "相談（顧問）", _consultSub, "", () => renderConsult(), _mizuMet ? "images/cast/mini/mizu_mini.png" : null));
     }
   }
-  app.appendChild(el("div", "lr-sec", `<span>できること</span>`));
-  app.appendChild(ent);
+  if (ent.children.length) {
+    app.appendChild(el("div", "lr-sec", `<span>暮らしのこと</span>`));
+    app.appendChild(ent);
+  }
   if (locked.children.length) {
-    app.appendChild(el("div", "lr-sec lr-sec--locked", `<span>この先で解放されること</span>`));
+    app.appendChild(el("div", "lr-sec lr-sec--locked", `<span>この先で開くこと</span>`));
     app.appendChild(locked);
   }
   if (typeof assetsConceptOpen === "function" && !assetsConceptOpen()) {

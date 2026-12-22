@@ -180,7 +180,18 @@ const KONRON_AREAS = [
 
 // ★観光は「初勝利」で解放（進行組み込み・ユーザー確定 2026-07・docs/GAME_FLOW_REDESIGN.md §1）。
 //   序盤3目標（出走→的中→勝利）の締めのご褒美として島が開く。ロックは条件明示（ホームの🔒枠）。
-function konronMapUnlocked() { return ((state.player && state.player.wins) || 0) >= 1; }
+// 一着を当てて、四戦めから。それより早く勝っても、贈り物・紀行・服の話と重ねない（もう島へ出た人は、閉じない）。
+const KM_OPEN_RACE = 4;
+function konronMapUnlocked() {
+  const p = state.player || {};
+  return (p.wins || 0) >= 1 && ((p.completedRaces || 0) >= KM_OPEN_RACE || !!p.flags?._unlocked_konron ||
+    !!p.flags?._visit_map || islandWalked() || chapterRead("2"));
+}
+// まだ開いていない時の言い方。もう勝っている人に「はじめて勝つと」と言わない。
+function konronWaitText() {
+  return (state.player?.wins || 0) >= 1 ? "サケが、島の地図を探してくれている。もう少しレースを見ていよう。" :
+    "単勝で一着を当てると、サケが島の地図をくれる。";
+}
 function _kmTotal() { return assetsPeak(state); }   // ★解放判定＝到達最高
 function _kmSpotOpen(s) {
   const tier = (s && s.tier) || 0, chapter = KM_TIER_CHAPTER[tier];
@@ -257,7 +268,7 @@ function renderKonronMap() {
   if (!konronMapUnlocked()) {   // 解放前は入口で案内（?go=直行や旧導線でも迷子にしない）
     renderHome();
     if (typeof showInfoPopup === "function") showInfoPopup(kmGi("map") + " おでかけ",
-      `<div class="mm-row"><span class="mm-ic">${kmGi("lock")}</span><div><b>単勝で一着を当てると、島へ</b><small>出走表から、いちばん先にゴールする一頭を選びます。</small></div></div>`, null, window.JourneyLinks ? { label:JourneyLinks.race().name, fn:JourneyLinks.race().go } : null);
+      `<div class="mm-row"><span class="mm-ic">${kmGi("lock")}</span><div><b>まだ開いていません</b><small>${konronWaitText()}</small></div></div>`, null, window.JourneyLinks ? { label:JourneyLinks.race().name, fn:JourneyLinks.race().go } : null);
     return;
   }
   state.ui.screen = "konron_map";
@@ -1369,12 +1380,12 @@ function _kmLocalMenu(panel,id) {
   const menuRows=panel.querySelectorAll(".km-eats .km-eat");
   const only=menuRows.length===1 && menuRows[0].matches("button") ? menuRows[0] : null;
   const offer=only?.querySelector("small")?.textContent || "";
-  if(menuRows.length)add("meal","食べる",only||q(".km-eats"),!!only,only ? offer.includes("おごり")?"おごり":offer.includes("コイン")?offer.split("コイン")[0]+"枚":"味見" : menuRows.length+"品");
-  add("hand","店番",q(".yp-visit"),true,"たこ焼き");
+  if(menuRows.length)add("meal","食べる",only||q(".km-eats"),!!only,only ? offer.includes("おごり")?"おごり":offer.includes("コイン")?offer.split("コイン")[0]+"コイン":"味見" : menuRows.length+"品");
+  add("hand","店番する",q(".yp-visit"),true,"たこ焼き");
   const go=q(".km-go");
   if (go && !(go.dataset.portal==="renderMeals" && menuRows.length)) {
     const info={
-      renderMall:["bag","買い物"],renderSns:["megaphone","SNS"],
+      renderMall:["bag","買う"],renderSns:["megaphone","SNS"],
       renderRaceSelect:["flag","出走表"],renderScout:["paw","スカウト"],renderMeals:["meal","食べ歩き"]
     }[go.dataset.portal];
     if(info)add(...info,q(".km-course-condition")||go,!q(".km-course-condition"));
@@ -1393,15 +1404,37 @@ function _kmLocalMenu(panel,id) {
     add("search","調べる",clue,false,count?"手掛かり "+count:"見直す");
   }
   const lens=q(".km-shoot-btn");
-  add("camera","撮影",lens,true,lens?.querySelector("small")?.textContent||"");
-  add("fish","釣り",q(".ipfishing-spot"),true);
+  add("camera","撮る",lens,true,lens?.querySelector("small")?.textContent||"");
+  add("fish","釣る",q(".ipfishing-spot"),true);
   const mail=q(".am-local");
   if(mail){
     add("mail",mail.querySelector('.am-invite[data-sent="yes"]')?"紙飛行機":"招待状",mail,false);
     add("paw","竜に会う",q(".am-near:not([hidden])"),true);
   }
-  add("map","となりへ",q(".kmn"),false);
-  if(menu.children.length)head.after(menu);
+  if(menu.children.length){
+    menu.prepend(Object.assign(el("div","km-local-h"),{textContent:"ここでできること"}));
+    head.after(menu);
+  }
+}
+// 場所の画面の並び＝どこか → できること → 起きたこと → この場所のこと → 次はどこへ（docs/PLAYER_JOURNEY.md）。
+function _kmArrangeSpot(panel,area,up) {
+  const line=panel.querySelector(".km-card-line");
+  if(line)panel.querySelector(".km-card-head").after(line);
+  const about=el("details","km-about");
+  about.append(Object.assign(el("summary"),{textContent:"この場所のこと"}));
+  for(const css of [".km-card-shoot",".km-content",".km-stamp",".km-gourmet"]){
+    const part=panel.querySelector(":scope > "+css);
+    if(part)about.append(part);
+  }
+  const near=panel.querySelector(".kmn");
+  if(about.children.length>1){if(near)near.before(about);else panel.append(about);}
+  if(window.IslandWays){
+    const ways=el("div","km-ways");
+    const way=(label,go)=>{const b=el("button","km-way");b.type="button";b.textContent=label;b.onclick=go;ways.append(b);};
+    if(area&&area.spots.length>1)way(area.name+"の地図",up);
+    way("島の地図",IslandWays.whole);
+    panel.append(ways);
+  }
 }
 
 function _kmReturnToPlace(id) {
@@ -1541,14 +1574,14 @@ function _kmRenderPanel(options) {
       const _pi = _kmPortalInfo(s);
       if (_pi) {
         if(_pi.notice)body+='<div class="km-course-condition">'+kmGi("lock")+" "+_pi.notice+"</div>";
-        body += _pi.open
+        // 品書きが上にある店に、もう一つ「食べ歩きへ」を並べない。
+        body += _pi.open && _pi.fn === "renderMeals" && KM_SPOT_MEALS[_kmSpot] ? "" : _pi.open
           ? `<button class="km-go" data-portal="${_pi.fn}">${_pi.label}</button>`
           : `<div class="km-card-lock">${kmGi("lock")} ${_pi.label}は、${_pi.hint}。</div>`;
       } else {
-        body += `<div class="km-card-photo">${kmGi("mountain")} 撮影スポット（眺めて楽しむ名所）</div>`;
+        body += "";
       }
-      // ★島の地図の上で、いまどこにいるか（エリアの詳しい地図・いまここの印）＋となりの景色へ（island_tour.js）
-      if (area && typeof kmTourAreaMapHtml === "function") body += `<div class="km-sec-h km-where-h">${kmGi("map")} このあたりの地図</div>` + kmTourAreaMapHtml(area, _kmSpot);
+      // 次の行き先は、近くの三か所。地区の地図と島の地図へは、その下の札から（_kmArrangeSpot）。
       if (typeof kmTourNearbyHtml === "function") body += kmTourNearbyHtml(_kmSpot);
     }
     panel.innerHTML = body;
@@ -1567,7 +1600,7 @@ function _kmRenderPanel(options) {
     if (evening) evening.onclick = kmVisitLookout;
     _kmBindVisit(panel,_kmSpot,s);
     if(open&&_kmSpot==="ennichi")window.StallKitchen?.card(panel.querySelector(".km-eats"));
-    if (open) _kmLocalMenu(panel,_kmSpot);
+    if (open) { _kmLocalMenu(panel,_kmSpot); _kmArrangeSpot(panel,area,up); }
     const bk = panel.querySelector(".km-areaback");
     if (bk) bk.onclick = up;
     const preview=panel.querySelector(".km-serial[data-preview]");
@@ -1631,7 +1664,7 @@ function _kmRenderPanel(options) {
       let _serialSpot = null; try { const _sn2 = (typeof kikoSerialNext === "function") && kikoSerialNext(); if (_sn2 && !_sn2.ep.direct) _serialSpot = _sn2.ep.spot; } catch (e) {}
       const nearby = area.spots.filter(id=>!KONRON_SPOTS[id]?.region);
       const away = area.spots.filter(id=>KONRON_SPOTS[id]?.region);
-      let other=false;
+      let other=false, closed="", closedN=0;
       nearby.concat(away).forEach(id => {
         const s = KONRON_SPOTS[id]; if (!s) return;
         if (!_kmHiddenOk(id)) return;   // ★T3 隠しスポット＝条件を満たすまで存在ごと見せない
@@ -1644,12 +1677,15 @@ function _kmRenderPanel(options) {
         }
         const activity=_kmSpotActivity(id,s,open);
         const tag=id===_serialSpot?"取材先":_stamped?kmGi("camera"):"";
-        body += `<button class="km-chip${open ? "" : " km-chip--locked"}${_stamped ? " km-chip--seen" : ""}" data-spot="${id}" style="--cc:${c.color}">` +
+        const chip = `<button class="km-chip${open ? "" : " km-chip--locked"}${_stamped ? " km-chip--seen" : ""}" data-spot="${id}" style="--cc:${c.color}">` +
           ((open&&s.photo)?'<img src="'+s.photo+'" alt="" loading="lazy">':'<span class="km-chip-ic">'+kmGi(open?c.ic:"lock")+'</span>')+
           '<span class="km-place-summary"><b>'+s.name+'</b><small>'+activity+'</small></span>'+
           (tag?'<span class="km-chip-st">'+tag+'</span>':'')+'</button>';
+        if (open) body += chip; else { closed += chip; closedN++; }
       });
       body += `</div>`;
+      // 行ける場所だけを先に選べるように。まだの場所は、たたんで下へ。
+      if (closed) body += `<details class="km-later"><summary>まだ行けない場所</summary><div class="km-chips km-places-list">${closed}</div></details>`;
       panel.innerHTML = body;
       if (typeof kmTourBindAreaMap === "function") kmTourBindAreaMap(panel);
       panel.querySelectorAll(".km-chip").forEach(ch => {

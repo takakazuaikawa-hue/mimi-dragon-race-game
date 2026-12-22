@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  function enabled() { return typeof IslandLifeLoop !== "undefined" && typeof chapterRead === "function" && chapterRead("3"); }
+  function enabled() { return typeof IslandLifeLoop !== "undefined" && typeof chapterRead === "function" && chapterRead("3") && ayaMet(); }
   function context() {
     const p = state.player, rpg = p.rpg || {}, progress = rpg.lifeProgress || {};
     const places = typeof KONRON_SPOTS === "undefined" ? [] : ["makemeshi", "backbistro", "ura_bistro", "mall"].filter(id => {
@@ -87,7 +87,7 @@
       const reply = v.notice && state.ui._lifeResponseSpot === spotId ? v.notice : echo;
       const opening = r.id === "quiet" ? "「塩パスタ、気になった？　わたしの好きが、あなたにも合うかな」" : r.id === "warm" ? "「今日は、一杯どう？　あったかいものが欲しい日ってあるよね」" : "「今日は、どの姿で歩きたい？　手持ちの一着でもいいんだよ」";
       box.classList.add("il-local");
-      box.innerHTML = '<div class="il-person"><span>aya_no_hibi</span><b>常連のアヤ</b><button class="il-help" aria-label="おすすめの会話について">？</button></div>' +
+      box.innerHTML = '<div class="il-person"><span>' + (broadcastOn() ? "aya_no_hibi" : "負け飯屋台の") + '</span><b>常連のアヤ</b><button class="il-help" aria-label="おすすめの会話について">？</button></div>' +
         `<div class="${reply === echo ? "il-echo" : "il-reply"}">${reply ? `<small>${esc(reply.title)}</small>` : ""}<p>${esc(reply ? reply.body : opening)}</p></div><button class="il-local-start">${reply ? "この寄り道の、話の続きをする" : "アヤのおすすめを、試してみる"}</button>` +
         `<details class="il-other-routes"${state.ui._lifeChooseRoutes ? " open" : ""}><summary>今日は、ほかの気分かもしれない</summary><div class="il-routes">` + v.routes.filter(x => x.id !== r.id).map(x => `<button class="il-route" data-life-other="${esc(x.id)}"><img src="${esc(x.image)}" alt="" loading="lazy"><span><small>${esc(x.mood)}</small><b>${esc(x.title)}</b></span></button>`).join("") + '</div></details>';
       bindHelp(box);
@@ -96,7 +96,7 @@
       if (v.notice && typeof appendNextStoryEncounter === "function") appendNextStoryEncounter(box, ["4"]);
       host.appendChild(box); return box;
     }
-    box.innerHTML = '<div class="il-person"><span>aya_no_hibi</span><b>常連のアヤ</b><button class="il-help" aria-label="おすすめの会話について">？</button></div>' +
+    box.innerHTML = '<div class="il-person"><span>' + (broadcastOn() ? "aya_no_hibi" : "負け飯屋台の") + '</span><b>常連のアヤ</b><button class="il-help" aria-label="おすすめの会話について">？</button></div>' +
       (echo ? `<div class="il-echo"><small>${esc(echo.title)}</small><p>${esc(echo.body)}</p></div>` : "") +
       (v.notice && (!local || state.ui._lifeResponseSpot === spotId) ? `<div class="il-reply"><small>${esc(v.notice.title)}</small><p>${esc(v.notice.body)}</p></div>` : "") +
       (a ? `<div class="il-active"><img src="${esc(a.experience && a.experience.image || a.image)}" alt=""><div><small>${a.experience && (a.experience.recalled || a.experience.beforeRecommendation) ? "前の体験を、思い返して" : "いま、気になっている寄り道"}</small><h3>${esc(a.title)}</h3><p>${esc(local && a.experience ? "「『" + a.experience.name + "』、どうだった？」" + (a.experience.recalled || a.experience.beforeRecommendation ? "前に試したときの話でいいよ。" : "") : local ? {
@@ -196,7 +196,8 @@
     if (goRace) goRace.before(button);
     else host.appendChild(button);
   };
-  window.appendIslandLifePlace = function (host, spotId) { if (state.ui._lifeNavigatingTo && state.ui._lifeNavigatingTo !== spotId) return; arrival(spotId, false); append(host, "in_person", spotId); };
+  // アヤとは、負け飯屋台で会うのが最初。会うまでは、名前も頼みごともどこにも出さない。
+  window.appendIslandLifePlace = function (host, spotId) { if (spotId === "makemeshi") window.FirstVisits?.arrive("aya"); if (state.ui._lifeNavigatingTo && state.ui._lifeNavigatingTo !== spotId) return; arrival(spotId, false); append(host, "in_person", spotId); };
   window.getIslandLifeContext = context;
   // Successful native shopping, not preview clicks, supplies the experience.
   if (typeof wearOutfit === "function") { const original = wearOutfit; wearOutfit = function (id) { const previousOutfitId = typeof currentOutfitId === "function" ? currentOutfitId() : state.player.outfit; const result = original(id); if (result && result.ok && previousOutfitId !== id) recordIslandLifeEvent({ type: "outfit", outfitId: id, previousOutfitId }); return result; }; }

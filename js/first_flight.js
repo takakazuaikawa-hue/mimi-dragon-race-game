@@ -502,6 +502,15 @@
     box.update();
     return box;
   }
+  // 二戦め・三戦めは、新しい券をひとつずつサケが教える。
+  function stepUp(no) {
+    const words = { 2: (state.player.wins ? "いい目をしてる。もう一つ、賭け方を教えておく。" : "一着は難しい、って顔だな。") + "<strong>複勝</strong>なら、三着までに入れば当たりだ。<br>そのぶん、倍率は小さい。上の札で選べる。",
+      3: "<strong>ワイド</strong>も試せるぞ。二頭選んで、二頭とも三着以内なら当たりだ。<br>迷ったら「相談」で、竜のことを調べてから決めろ。" }[no];
+    if (!words) return null;
+    const box = el("section", "ff-coach");
+    box.innerHTML = '<i aria-hidden="true"></i><div><b>サケ</b><p>' + words + '</p></div>';
+    return box;
+  }
   function replayButton(p) {
     const r = run(p);
     const btn = el("button", "ff-replay");
@@ -510,5 +519,5 @@
     btn.onclick = () => show(true);
     return btn;
   }
-  root.FirstFlight = { show, firstTime, record, run, reel, storyLoan, slip, ledger, receipt, runners, remember, point, told, forArticle, answer, meeting, mark, coach, replayButton, filmButton };
+  root.FirstFlight = { show, firstTime, record, run, reel, storyLoan, slip, ledger, receipt, runners, remember, point, told, forArticle, answer, meeting, mark, coach, stepUp, replayButton, filmButton };
 })(window);

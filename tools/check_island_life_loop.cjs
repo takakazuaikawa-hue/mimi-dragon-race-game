@@ -235,7 +235,7 @@ const vm = require("node:vm");
 let chapterAvailable = false, adapterSaves = 0;
 const adapterPlayer = { coins: 4321, completedRaces: 10, outfit: "traveler", meals: { eaten: { g_pasta: true } } };
 const adapter = { IslandLifeLoop: E, state: { player: adapterPlayer, ui: {} },
-  chapterRead: () => chapterAvailable, MEALS: [{ id: "g_pasta", name: "塩パスタ", tier: 1 }], mealTierUnlocked: () => true,
+  chapterRead: () => chapterAvailable, ayaMet: () => true, MEALS: [{ id: "g_pasta", name: "塩パスタ", tier: 1 }], mealTierUnlocked: () => true,
   OUTFITS: base.ownedOutfits, outfitOwned: () => true, outfitImg: () => null, currentOutfitId: () => adapterPlayer.outfit,
   wearOutfit: id => { if (!base.ownedOutfits.some(o => o.id === id)) return { ok: false }; adapterPlayer.outfit = id; return { ok: true }; },
   saveGame: () => { adapterSaves++; } };

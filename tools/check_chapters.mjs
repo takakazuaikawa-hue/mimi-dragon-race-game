@@ -217,6 +217,8 @@ test("スミカの地図は窓口で渡した丸だけ残る。次の一戦と�
   assert(!run("chapterFourEntryMet()"), "後日に渡した写真で過去を上書きした");
   run("k.pencilMap=[row]");
   assert(run('chapterFourEntryMet()&&!chapterAvailable("4",true)'), "直後に次の話を開いた");
+  run("p.completedRaces+=CHAPTER_GAP[3]-1");
+  assert(run('!chapterAvailable("4",true)'), "話と話の間が短い");
   run("p.completedRaces++");
   assert(run('chapterAvailable("4",true)&&!chapterAvailable("4")'), "予兆と次の一戦を区別できない");
   run("p.flags._omen_4=true;k.photoStars.ryu_mizunomi=3;k.photoAngles.ryu_mizunomi='tight';saveGame();loadGame()");

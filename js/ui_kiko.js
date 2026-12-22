@@ -857,6 +857,13 @@ function renderKiko() {
   // 📖 連載「島ぐらし」＝紀行の背骨（kiko_serial.js）。次の取材先 → あしあと → 書いた回。
   try { _kikoSerialSection(app); } catch (e) { try { console.warn("kiko serial:", e); } catch (_) {} }
 
+  // 第１回を書くまでは、原稿だけを置く。記事・分類・あゆみは、書いてから増える。
+  if (p.flags?.kikoIntroSeen && !p.kikoEarned && !kikoSerialDone("s01")) {
+    const home = el("button", "secondary", "ホームへ戻る"); home.onclick = () => renderHome();
+    const foot = el("div", "actions"); foot.appendChild(home); app.appendChild(foot);
+    return;
+  }
+
   // ✍️ 記事（実プレイの出来事から書かれたもの）。まだ1本も無ければ、従来の「今日の更新」。
   const arts = (p.kikoArts && p.kikoArts.length) ? p.kikoArts : null;
   const daily=_kikoSecHead("日々の記事", "勝った日、負けた日、食べた日。");
@@ -899,14 +906,14 @@ function renderKiko() {
     b.dataset.tab=c.tag;
     const island = c.tag==="島さんぽ" || c.tag==="フォト日記";
     if(c.locked) {
-      const hint=el("small","",island?"単勝を当てる":"初的中で開く");
+      const hint=el("small","",island?(state.player.wins?"もうすぐ開く":"単勝を当てる"):"初的中で開く");
       b.querySelector(".kc-tag").append(hint);
     }
     b.onclick = c.locked
       ? () => {
           const move = island ? window.JourneyLinks?.race("単勝の出走表へ","一番先にゴールする竜を選ぶ") :
             window.JourneyLinks?.race("複勝の出走表へ", "３着以内に入る一頭を選ぶ", "place");
-          const label = island ? "単勝で一着を当てると開きます" : "どの賭け方でも、初めての的中で図鑑が開きます";
+          const label = island ? konronWaitText() : "どの賭け方でも、初めての的中で図鑑が開きます";
           const detail = move ? move.detail : c.lockNote;
           showInfoPopup(_kikoTag(c.tag),
             `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>${label}</b><small>${detail}</small></div></div>`,

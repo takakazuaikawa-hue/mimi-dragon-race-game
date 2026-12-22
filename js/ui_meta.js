@@ -33,7 +33,7 @@ function appendNextStoryEncounter(host, allowed) {
   }
   if (!path || !["race","meal","wallet","detour"].includes(path.type)) return false;
   const race = path.type !== "detour";
-  const line = race ? (id === "4" ? "次の一戦のあと、スタンドの上段へ" : "次の一戦のあと、レース場の見える崖へ") :
+  const line = race && chapterGapLeft(String(id - 1)) > 1 ? path.home : race ? (id === "4" ? "次の一戦のあと、スタンドの上段へ" : "次の一戦のあと、レース場の見える崖へ") :
     id === "4" ? "ほかの寄り道を探す" : "次の取材先を探す";
   journeyAction(host, line, path.label, path.go);
   return true;
@@ -133,15 +133,17 @@ function renderChapterThreeJourney(revisit) {
   if (ready) appendNextStoryEncounter(app, ["4"]);
   app.appendChild(el("h3", "jj-heading", ready ? "ほかにも、こんな寄り道" : "写真のほかにも、気になることが……"));
   const routes = el("div","jj-destinations"); app.appendChild(routes);
-  journeyPlace(routes, "images/konron/spots/mall_tropical_atrium.png", "服、どっちが似合うかな？", "常連のアヤと着替えて、感想を話す · 無料",
+  const met = ayaMet();
+  if (met) journeyPlace(routes, "images/konron/spots/mall_tropical_atrium.png", "服、どっちが似合うかな？", "常連のアヤと着替えて、感想を話す · 無料",
     () => goIslandLifePlace("style"));
   journeyClue(routes, p, "water");
   const free = typeof hungerFreeMealOk === "function" && hungerFreeMealOk();
   const bowl = typeof MEALS !== "undefined" && MEALS.find(m=>m.id==="t_ramen");
   const cost = bowl && typeof mealPrice === "function" ? mealPrice(bowl) : null;
   const tag = free ? "今日はおごり" : cost ? fmtCoins(cost) + "コイン" + (cost > p.coins ? " · 手持ち不足" : "") : "有料";
-  journeyPlace(routes, "images/konron/spots/makemeshi_gourmet.webp", "アヤと、湯気の向こうで", "屋台の一杯に感想を返す · " + tag,
-    () => goIslandLifePlace("warm"));
+  journeyPlace(routes, "images/konron/spots/makemeshi_gourmet.webp", met ? "アヤと、湯気の向こうで" : "負け飯屋台で、ひと息",
+    (met ? "屋台の一杯に感想を返す · " : "湯気のそばに、いつもの席の人がいる · ") + tag,
+    () => met ? goIslandLifePlace("warm") : kmGotoSpot("makemeshi"));
   if (!ready) journeyRace(app,"3");
   journeyAction(app, "手持ち　" + fmtCoins(p.coins || 0), "暮らしと資産", () => renderAssets());
 }

@@ -480,3 +480,6 @@ dialog.jl-sheet.iw-sheet .iw-place:disabled{filter:none;opacity:1}
 dialog.jl-sheet.iw-sheet .iw-place:disabled img{filter:grayscale(.9);opacity:.66}
 dialog.jl-sheet.iw-sheet .iw-place:disabled b,dialog.jl-sheet.iw-sheet .iw-place:disabled small{color:#b8bec7}
 dialog.jl-sheet.iw-sheet .iw-place:focus-visible{outline-offset:-3px}
+/* 深さごとに、選ぶものを一種類にする。地区では地区の場所、場所ではその場でできること。島の地図へは上の帯から戻る。 */
+.kt-page:is([data-depth=area],[data-depth=spot]) :is(.kt-hero,.iw-nav,.km-stage,.iw-trace,.iw-past,.iw-map>:not(.kt-mapmod)){display:none!important}
+.kt-page:is([data-depth=area],[data-depth=spot]) .iw-actions{min-height:0}

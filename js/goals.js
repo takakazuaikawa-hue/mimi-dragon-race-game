@@ -44,13 +44,12 @@ function _gBuniqro() {
 function _gCh2Hint() {
   try {
     var read1 = (typeof chapterRead === "function") ? chapterRead("1") : true;
-    var races = (state.player && state.player.completedRaces) || 0;
     var need = [];
     if (!read1) need.push("📖 第1話を読む");
-    if (races < 3) need.push("🏁 あと" + (3 - races) + "戦 走る");
     if (!_gBuniqro()) need.push("🛍️ モールで『ブニクロ普段着』を買う");
+    else if (chapterTwoRacesLeft() > 0) need.push("🏁 新しい服で、レースに出る（あと" + chapterTwoRacesLeft() + "戦・勝敗は自由）");
     return need.length ? need.join(" ／ ") : "条件はそろった！ 📖物語で第2話を読もう。";
-  } catch (e) { return "第1話・3戦・モールで普段着を買うと第2話へ。"; }
+  } catch (e) { return "モールで普段着を買って、レースに出ると第2話へ。"; }
 }
 // ★第3〜5話のヒントも同じ型で動的化（_gCh2Hint と同じ作法）。
 //   ゲート（data_assets.js chapterAvailable "3"/"4"/"5"）が見ている値だけを読む：
@@ -78,7 +77,7 @@ function _gChHint(chId, need, reward) {
 }
 function chapterRaceHint(previous) {
   if (!_gRead(previous) || raceSinceChapter(previous)) return "";
-  return "第" + previous + "話のあとにレースをあと1戦完走する（勝敗不問）";
+  return "レースを見に行く（あと" + chapterGapLeft(previous) + "戦・勝敗は自由）";
 }
 // 条件はそろったが、まだ島で予兆に出会っていない＝行き先を言葉で指す（数字で待たせない）
 function chapterOmenHint(chId) {
@@ -93,6 +92,10 @@ function _gCh3Hint() {
     var need = [];
     if (!_gRead("2")) need.push("📖 第2話を読む");
     if (((state.player && state.player.wins) || 0) < 1) need.push("🏆 はじめての勝利（単勝で1着）");
+    if (_gRead("2") && !chapterThreeLifeMet()) {
+      if (typeof mealEatenCount === "function" && mealEatenCount() < 1) need.push("🍙 島でごはんを食べる");
+      if (!islandWalked()) need.push("🏝️ 島の地図から、行きたい場所を歩く");
+    }
     const race = chapterRaceHint("2");
     if (race) need.push(race);
     return _gChHint("3", need, "🌱くらしツリー・生活資産");
@@ -294,7 +297,7 @@ var GOALS = [
     directIf: function () { return (typeof chapterAvailable === "function") && chapterAvailable("3"); },
     done: function () { return _gFlag("_chapter_intro_3"); } },
   // hides:"poro" ＝ 発見前は名前「ポロ」を出さない（命名オチを潰さないため。発見条件の2勝は仕様どおり不変）。
-  { id: "buddy",      phase: 3, icon: "🐲", title: "相棒を見つける（2勝）",     hint: "2勝するとポロと出会い、🐲龍舎・竜スカウトが開く。", hides: "poro", maskHint: "2勝すると相棒と出会い、🐲龍舎・竜スカウトが開く。", done: function (s) { return (s.player.wins || 0) >= 2; } },
+  { id: "buddy",      phase: 3, icon: "🐲", title: "相棒を見つける（2勝）",     hint: "第2話のあと、単勝2勝でポロと出会い、🐲龍舎・竜スカウトが開く。", hides: "poro", maskHint: "第2話のあと、単勝2勝で相棒と出会い、🐲龍舎・竜スカウトが開く。", done: function (s) { return (s.player.wins || 0) >= 2; } },
   { id: "lifeTree",   phase: 3, icon: "🌱", title: "くらしツリーを育てはじめる", hint: "レースで稼いだコインで生活を解放する。",         done: function () { return _gFlag("_chapter_intro_3") && _gLifeNodes() >= 1; } },   // ★ツリーが開く（第3話）より前に、授与された節だけで達成にならないように（2026-11-13）
   { id: "oneRoom",    phase: 3, icon: "🛏️", title: "ワンルームへ引っ越す",       hint: "🌳暮らしで、コインを払って引っ越す。",     done: function () { return (typeof roomLevel === "function") && roomLevel() >= 1; } },   // ★実際に引っ越したかで判定（引っ越しはコイン制）
 
@@ -385,7 +388,11 @@ function chapterDestination() {
       if (typeof renderKonronMap === "function") renderKonronMap();
     });
   }
-  if (id === "2" && !_gBuniqro() && typeof buniqroPrice === "function" && p.coins >= buniqroPrice() && (p.completedRaces || 0) > 0) {
+  // ★話と話のあいだの一歩（docs/PLAYER_JOURNEY.md）。島での暮らしを、一つずつ自分でやってみる。
+  const step = (label, home, say, go) => ({ id, type: "step", label, home, say, go });
+  if (id === "2" && p.completedRaces > 0 && p.flags?.kikoIntroSeen && !p.kikoEarned && typeof kikoSerialDone === "function" && !kikoSerialDone("s01"))
+    return step("第１回の原稿を開く", "紀行の第１回を書く", "わたしの書いたもの、ほんとに読んでくれる人、いるんでしょうか……。", kikoOpenDraft);
+  if (id === "2" && !_gBuniqro() && typeof buniqroPrice === "function" && p.coins >= buniqroPrice() && (typeof mallUnlocked !== "function" || mallUnlocked())) {
     const fit = GOALS.find(g => g.id === "firstOutfit");
     if (fit?.go && (!fit.goIf || fit.goIf())) return route("fit", "モールで普段着を見る", "初めての普段着を選ぶ", fit.go);
   }
@@ -409,6 +416,10 @@ function chapterDestination() {
   }
   if (typeof playerBroke === "function" && playerBroke()) return route("wallet", "村のみんなを頼る", "村のみんなを頼る", () => renderHome());
   if (typeof hungryNeedsMeal === "function" && hungryNeedsMeal()) return route("meal", "ごはんを食べる", "次のレースの前に食事", () => renderMeals());
+  if ((id === "2" || id === "3") && typeof konronMapUnlocked === "function" && konronMapUnlocked() && !islandWalked())
+    return step("島の地図を開く", "島の地図で、行き先を選ぶ", "写真の中の屋台、あれ、ほんとにこの島にあるんですか！？", () => renderKonronMap());
+  if (id === "3" && typeof mealEatenCount === "function" && mealEatenCount() < 1)
+    return step("ごはんを選ぶ", "島で、はじめてのごはん", "いい匂いがします。……お腹、鳴ってません。鳴ってませんよ？", () => renderMeals());
   const single = id === "3" && !(p.wins > 0);
   let purpose = "次のレースを選ぶ";
   if (single) purpose = "単勝で一着を当てたい";
@@ -416,11 +427,15 @@ function chapterDestination() {
     if (!p.completedRaces) purpose = "初めての出走表";
     else if (!_gBuniqro()) {
       const price = typeof buniqroPrice === "function" ? buniqroPrice() : 1500;
-      purpose = "普段着まであと" + _gAmt(Math.max(0, price - p.coins)) + "コイン";
-    } else if (p.completedRaces < 3) purpose = "夜市まであと" + (3 - p.completedRaces) + "戦";
-  } else if (id === "3") purpose = "ミズの予想と見比べる";
-  else if (id === "4") purpose = "一戦のあと、スタンドの上段へ";
-  else if (id === "5") purpose = "一戦のあと、キビシス崖線へ";
+      purpose = p.coins >= price ? "普段着のお金が貯まった" : "普段着まであと" + _gAmt(price - p.coins) + "コイン";
+    } else purpose = "新しい服で、もう一戦";
+  } else if (id === "3") {
+    const left = typeof chapterGapLeft === "function" ? chapterGapLeft("2") : 0;
+    purpose = left >= 4 ? "ミズの予想と見比べる" : left === 3 && !_gFlag("firstWideHit") ? "二頭を選ぶワイドを試す" :
+      left === 2 ? "気になる竜を、もう一度追う" : "自分の丸を信じて、一戦";
+  }
+  else if (id === "4") purpose = chapterGapLeft("3") > 1 ? "暮らしの足しに、もう一戦" : "一戦のあと、スタンドの上段へ";
+  else if (id === "5") purpose = chapterGapLeft("4") > 1 ? "島の話を胸に、もう一戦" : "一戦のあと、キビシス崖線へ";
   return route("race", single ? "単勝の出走表へ" : "次の出走表へ", purpose, () => renderRaceSelect());
 }
 
@@ -432,6 +447,7 @@ function resultStoryAction() {
   }
   const path = chapterDestination();
   if (path?.type === "income" && !state.player.flags?.sakeGiftWaiting)return path;
+  if (path?.type === "step" && !state.player.flags?.sakeGiftWaiting) return path;
   if (path?.type === "place") return { ...path, label:"第" + path.id + "話へ　" + path.label };
   const goal = nextGoal();
   if (goal?.id === "firstOutfit") return { label: "モールで普段着を見る", go: goal.go };

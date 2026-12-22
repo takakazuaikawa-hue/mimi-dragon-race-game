@@ -141,6 +141,7 @@
       if(slot)slot.replaceChildren(activities());
     }
     app.dataset.way=key;
+    if(key!=="map"||(!_kmSpot&&!_kmArea))app.dataset.depth="island";
     for(const b of app.querySelectorAll(".iw-nav button"))b.setAttribute("aria-pressed",String(b.dataset.way===key));
     for(const n of app.querySelectorAll("[data-section]"))n.hidden=n.dataset.section!==key;
     if(scroll){
@@ -148,6 +149,14 @@
       top.scrollIntoView({block:"start",behavior:"instant"});
       top.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
     }
+  }
+  // 場所や地区から、島ぜんたいの地図へ。
+  function whole(){
+    _kmSpot=null;_kmArea=null;
+    _kmRenderPanel();
+    const stage=document.querySelector(".km-stage");
+    if(stage)_kmMarkSel(stage);
+    show("map",true);
   }
   function to(key){
     if(!konronMapUnlocked())return;
@@ -157,18 +166,21 @@
   function context(panel,spot,areaId,up){
     const row=panel.parentElement?.querySelector(".iw-actions");
     if(!row)return false;
+    // いま見ている深さ（島 → 地区 → 場所）。深さごとに、選ぶものを一種類にする（docs/PLAYER_JOURNEY.md）。
+    const page=panel.closest("#app");
+    if(page)page.dataset.depth=spot?"spot":areaId?"area":"island";
     if(row.querySelector(".iw-trace")?.getAttribute("aria-expanded")==="true")row.querySelector(".iw-trace").click();
     const handle=row.querySelector(".iw-position"),area=spot?_kmAreaOf(spot):KONRON_AREAS.find(a=>a.id===areaId);
     const back=!!(spot&&area?.spots.length>1);
     handle.replaceChildren();
     if(back){
-      const b=node("button","iw-up","‹ "+area.name+"の地図");
+      const b=node("button","iw-up","← "+area.name+"の地図");
       b.onclick=up;
       handle.append(b);
     }else if(spot)handle.textContent=KONRON_SPOTS[spot]?.name||"現地";
     else if(area){
-      const b=node("button","iw-up","‹ 島の全図");
-      b.onclick=()=>show("map",true);
+      const b=node("button","iw-up","← 島の地図");
+      b.onclick=whole;
       handle.append(b);
     }else handle.textContent="行きたい地区を選ぶ";
     return back;
@@ -241,12 +253,12 @@
     const map=stage.parentElement;
     const nav=node("nav","iw-nav");
     nav.setAttribute("aria-label","崑崙島のおでかけ");
-    for(const [key,title,icon] of [["map","島の地図","map"],["play","島あそび","fish"],["photo","写真で探す","camera"],["book","旅の記録","notebook"]]){
+    for(const [key,title,icon] of [["map","地図で選ぶ","map"],["play","遊びで選ぶ","fish"],["photo","写真で選ぶ","camera"],["book","旅の記録","notebook"]]){
       const b=node("button");
       b.dataset.way=key;
       b.innerHTML=kmGi(icon);
       b.append(node("span",null,title));
-      b.onclick=()=>show(key,false);
+      b.onclick=()=>key==="map"?whole():show(key,false);
       nav.append(b);
     }
     const sections={};
@@ -296,5 +308,5 @@
     if(target)target.focus({preventScroll:true});
     show(key,true);
   }
-  root.IslandWays={mount,context,show,to,start,listFor,activities,selector,pin,nearby,choosePlaces,openPlace};
+  root.IslandWays={mount,whole,context,show,to,start,listFor,activities,selector,pin,nearby,choosePlaces,openPlace};
 })(window);

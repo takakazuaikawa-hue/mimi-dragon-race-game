@@ -23,8 +23,8 @@ const UNLOCKS = [
     notifyTitle: "📖 図鑑が解放！", short: "賭けた竜たちの記録が見られます。", tab: "dragon",
     notifyBody: "予想が当たった！　賭けた竜たちの記録が「図鑑」で見られるようになりました。竜を知ることが、次の予想の武器になります。" },
   { id: "konron", icon: "🏝️", label: "おでかけ", tier: "cutin", go: "konron_map",
-    cond: function () { return ((state.player && state.player.wins) || 0) >= 1; },
-    teaser: "はじめて勝つと解放",
+    cond: function () { return typeof konronMapUnlocked === "function" && konronMapUnlocked(); },
+    teaser: "一着を当てたあと、サケが案内",
     notifyTitle: "🏝️ おでかけが解放！", short: "島のみんなが崑崙島を案内してくれます。", tab: "island",
     notifyBody: "初勝利のお祝いに、島のみんなが崑崙島をあちこち案内してくれることに。食べ歩き・買い物・絶景・推し活——島じゅうが遊び場です。" },
   { id: "mall", icon: "🛍️", label: "モール", tier: "cutin", go: "mall",
@@ -247,6 +247,10 @@ function progressionCheckOnHome(part) {
     // ★監査で穴：旧ガードは .navpop-ov だけ＝ホーム到着時にVN（dlg-overlay・スマホ購入等）や
     //   情報ポップ（mm-ov/info-ov）が出ているとcut-inが上に重なった。全部に譲る。
     if (document.querySelector(".navpop-ov, .dlg-overlay:not(.hidden), .mm-ov, .info-ov, .mv-ov, .login-ov, #lt-cutin")) return false;   // ログボ・くらしツリーの授与にも譲る
+    // ★第３話までは、新しい場所の知らせは一戦にひとつ（docs/PLAYER_JOURNEY.md）。初戦のあとは、贈り物と紀行だけで十分。
+    const _fl = (state.player.flags = state.player.flags || {}), _rc = state.player.completedRaces || 0;
+    const _told = typeof chapterRead !== "function" || chapterRead("3");   // 暮らしの話を聞いたか
+    const _calm = !_told && (_rc < 2 || _fl._newPlaceRace === _rc);
     const doCut = part !== "toast", doToast = part !== "cut";
     let cutinDone = !doCut;   // toast だけのときは、帯の枠は使い終えたものとして扱う（＝帯は出さない・印も付けない）
     // ★物語の新章＝レース直後にモーダルを出さず、ここ（次のホーム到着）で静かに1件だけ案内する（ユーザー指摘）。
@@ -260,7 +264,7 @@ function progressionCheckOnHome(part) {
       }
     }
     // 🏅 暮らしレベルの昇格（Lv.2以降）＝ホーム到着で1件。1到着1モーダルの枠を使う。
-    if (!cutinDone) {
+    if (!cutinDone && _told) {
       const _up = _livingCelebrate();
       if (_up) { _showLivingCutin(_up.lv, _up.rk); cutinDone = true; shown = true; }
     }
@@ -269,7 +273,9 @@ function progressionCheckOnHome(part) {
       let open = false; try { open = !!u.cond(); } catch (e) {}
       if (!open) continue;
       if (u.skipIf && u.skipIf()) { _markNotified(u.id); continue; }   // もう用が済んでいる知らせは、出さずに済みにする
+      if (_calm || (!_told && /^k_(tree|tier|skillmax)/.test(u.id))) continue;
       if (u.tier === "cutin" && !cutinDone) {
+        _fl._newPlaceRace = _rc;
         _markNotified(u.id);
         if (!(u.notifyFn && u.notifyFn())) _showUnlockCutin(u);
         cutinDone = true; shown = true;   // 1到着1モーダル。残りは次回へ持ち越し

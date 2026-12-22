@@ -449,7 +449,8 @@ function mallUnlocked() {
   //   ★現在の所持コインではなく maxCoinsReached（史上最高額＝減らない）で見る。
   //     所持額で見ると、服を買った瞬間にモールが閉じるという最悪の挙動になる。
   const p = (state && state.player) || {};
-  if ((p.maxCoinsReached || 0) >= ((typeof buniqroPrice === "function") ? buniqroPrice() : 2000)) return true;
+  if ((p.maxCoinsReached || 0) >= ((typeof buniqroPrice === "function") ? buniqroPrice() : 2000) &&
+      ((p.completedRaces || 0) >= 2 || (p.flags || {})._unlocked_mall)) return true;
   // 旧仕様で既に開いていたセーブは開いたまま（巻き戻さない）。
   if ((p.flags || {}).mallIntroSeen) return true;
   return !!(typeof getStoryFlag === "function" && getStoryFlag("_chapter_intro_2"));
@@ -2484,7 +2485,7 @@ function renderRaceSelect(options) {
     } else if (dest?.type === "race" && state.player.completedRaces > 0 && !window.JourneyLinks?.query()) {
       const word = dest.id === "2" && _gBuniqro() ? dest.home + "　どのレースでも、勝ち負けは自由" :
         dest.id === "3" && !(state.player.wins > 0) ? "単勝で一着を当てると、島におでかけ" :
-        Number(dest.id) >= 4 ? "どのレースでも、あと１戦で次の出会いへ" : dest.home;
+        Number(dest.id) >= 4 ? chapterGapLeft(String(dest.id - 1)) <= 1 ? "次の一戦のあと、新しい出会いへ" : dest.home : dest.home;
       app.appendChild(el("div", "jl-intent", "第" + dest.id + "話へ　" + word));
     }
   }
@@ -3227,9 +3228,15 @@ function renderRaceDetail(race, options = {}) {
 
   // 深掘り（ミズ分析/出走表/財政/神眼）は出走カードの下＝進行はスリップだけで完結する。
   const advisors = buildAdvisorHub();
-  if (coach) advisors.hidden = true;
+  // ★二戦めは複勝だけ、三戦めからワイドと相談（docs/PLAYER_JOURNEY.md）。一度に増やすのは一つずつ。
+  const raceNo = (state.player.completedRaces || 0) + 1;
+  const stepUp = !coach && raceNo <= 3 && !state.ui.wideTrial ? window.FirstFlight?.stepUp?.(raceNo) : null;
+  if (stepUp) panel.prepend(stepUp);
+  const quietSheet = !coach && raceNo === 2 && !state.ui.wideTrial;
+  if (quietSheet) { panel.classList.add("ff-second"); head.classList.add("ff-second"); }
+  if (coach || quietSheet) advisors.hidden = true;
   app.appendChild(advisors);
-  const consult = el("button", "bd-chip ff-adv-go", gi("comment") + " 相談 ↓");
+  const consult = el("button", "bd-chip ff-adv-go", gi("comment") + " 相談 ↓"); if (quietSheet) consult.style.display = "none";
   consult.type = "button";
   consult.onclick = () => {
     advisors.scrollIntoView({block:"center"});
@@ -5841,7 +5848,7 @@ function renderAnalysis() {
     app0.appendChild(el("h2", null, "レース後分析"));
     app0.appendChild(el("div", "card",
       `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ「分析」はできません</b>` +
-      `<small>いまはカンだけが頼りのミミ。<u>第2話</u>を読むと、オッズの読み方・妙味・次のヒントが手に入ります（第1話を読み、3戦走り、モールで普段着を買うと第2話が解禁）。</small></div></div>` +
+      `<small>いまはカンだけが頼りのミミ。<u>第2話</u>を読むと、オッズの読み方・妙味・次のヒントが手に入ります（モールで普段着を買って、新しい服でレースに出ると、第2話へ）。</small></div></div>` +
       `<div class="mm-row"><span class="mm-ic">${_mimiFaceIc()}</span><div><small>ミミ「ぶ、分析……？　なにそれおいしいの……？　いまはカン！　カンで勝負だよっ！（震え声）」</small></div></div>`));
     const acts = el("div", "actions");
     const bk = el("button", "secondary", "◀ 結果へ戻る"); bk.onclick = () => renderResult();

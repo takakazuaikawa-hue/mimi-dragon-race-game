@@ -98,12 +98,13 @@
       const n=chapterFiveFieldStatus(p).findings;
       return choose(n>=2?"気になった走り、手帖にもう一度描いてみたいです。":n?"もう一つ、島で見つけたものを届けたいですっ。":"一枚の写真じゃわからなかったんです。島で続きを探しませんか？");
     }
+    if(ch.type==="step")return choose(ch.say);
     if(ch.type==="fit")return choose("鏡の前で、ふつうの服を着たら、どんな顔になるでしょう。");
     if(ch.type==="income")return choose("紀行って、もう売れてるんですか？　普段着に届くかな……。");
     const stop=hungry();if(stop)return stop;
     if(ch.id==="2"){
       if(!_gBuniqro())return choose("いつか、自分のお金で服を買いたいです。……まずは次の一戦、ですよね。");
-      return choose("夜市の前に、あと"+Math.max(1,3-p.completedRaces)+"戦。今度はどの子を追いましょう？");
+      return choose("新しい服、竜に見えますかね？　今度はどの子を追いましょう？");
     }
     if(ch.id==="3")return choose(p.wins?"ミズさんの丸と、わたしの丸。一緒に見比べませんか？":"一着、今度こそ自分で当てたいですっ。");
     return choose(ch.id==="4"?"もう一戦、見ていきませんか？　スタンドの上のほうも気になります。":"もう一戦だけ。次は、どの子に声をかけましょう？");

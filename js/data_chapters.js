@@ -172,15 +172,15 @@ var CHAPTERS = [
   },
   {
     id: "2", storyId: "2", phase: 2, title: "第2話　ミズの分析予想",
-    gate: function () { return _chAvail("2"); },        // 既読1 && 完走3 && ブニクロ所持
-    adds: [CH_REQ.read(1), CH_REQ.races(3), CH_REQ.outfit("buniqro")],
+    gate: function () { return _chAvail("2"); },        // 既読1 && 完走6 && ブニクロ所持
+    adds: [CH_REQ.read(1), CH_REQ.races(6), CH_REQ.outfit("buniqro")],
     teaches: ["人気とオッズは裏返し", "分析タブの読み方"],
     budget: { races: [5, 20], minutes: [30, 45] },
     opensOnEnter: ["📊分析予想", "ミズの登場（advisorMet）"]
   },
   {
     id: "3", storyId: "3", phase: 3, title: "第3話　スミカと総資産",
-    gate: function () { return _chAvail("3"); },        // 既読2 && 単勝1勝
+    gate: function () { return _chAvail("3"); },        // 既読2 && 単勝1勝 && 4戦の間 && 島で食べた・歩いた
     adds: [CH_REQ.read(2), CH_REQ.wins(1)],
     teaches: ["資産＝コインだけではない", "★暮らしレベルの上限＝ツリーのノード数"],
     budget: { races: [20, 22], minutes: [5, 10] },

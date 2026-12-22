@@ -6,10 +6,12 @@
  *   ・1か所につき1回（state.player.flags._visit_<場所>）。途中でスキップしても、もう出さない。
  *   ・サケに会う前（第1話の前）と、初戦の前は出さない。第2話まで読んだ人（前からのセーブ）にも出さない。
  *   ・台詞は、その画面に実際にあるものだけを言う。画面を変えたら、ここの台詞も直す。
+ * アヤとの出会い（aya）は、第3話のあと負け飯屋台で。会うまで、名前も頼みごとも出さない（data_assets.js ayaMet）。
  * 紀行の始まりは ui_kiko.js の playKikoIntro。表示専用＝レースの数値・報酬には触れない。
  */
 (function (root) {
   "use strict";
+
   const flags = () => state.player.flags || (state.player.flags = {});
   const read = n => typeof chapterRead === "function" && chapterRead(n);
   const spot = id => (typeof KONRON_SPOTS !== "undefined" && KONRON_SPOTS[id]?.photo) || "images/konron/island_aerial.webp";
@@ -42,6 +44,7 @@
     map: {
       screen: "konron_map",
       ready: () => typeof _kmSpot === "undefined" || !_kmSpot,
+      late: () => !islandWalked(),   // 勝つのが遅くて、第2話のあとで地図が開いた人にも出す
       lines: () => [
         { s: "sake", t: "一着を当てたな。ほら、島の地図だ。", bg: "images/konron/island_aerial.webp", e: "smile" },
         { s: "mimi", t: "こ、こんなに広いんですか！？　わたし、まだ門の前しか知りませんっ。", e: "panic" },
@@ -72,6 +75,26 @@
         { s: "sake", t: "それだけ楽しみが残ってる。次に賭ける竜で迷ったら、ここを開け。" }
       ]
     },
+    aya: {
+      screen: "konron_map",
+      due: () => read("3") && !ayaMet(),
+      ready: () => _kmSpot === "makemeshi",
+      lines: () => [
+        { s: "narrator", t: "負け飯屋台。湯気の向こうで、隣の席の人が、七味の瓶をすっと寄せてくれた。", bg: spot("makemeshi") },
+        { s: "aya", name: "となりの人", voiceOnly: true, t: "ここ、初めて？　半分はそのまま食べて、残りに七味。二杯食べた気になるよ。" },
+        { s: "mimi", t: "一杯で、二杯……！？　天才ですかっ！", e: "happy" },
+        { s: "aya", voiceOnly: true, t: "ただの常連。アヤっていうの。……その耳、もしかして『ドラゴンレース紀行』の人？" },
+        { s: "mimi", t: "よ、読んでくれてるんですか！？　読者さん……本物だ……！", e: "panic" },
+        { s: "aya", voiceOnly: true, t: "島の外の本だから、取り寄せてる。食べる話が、いちばん好き。" },
+        { s: "aya", voiceOnly: true, t: "一杯食べたら、どうだったか聞かせて。わたしの好きと、あなたの好きは、違うかもしれないし。" },
+        { s: "mimi", t: "はいっ。……おいしすぎたら、しばらく声が出ませんけど！", e: "happy" }
+      ],
+      after() {
+        flags().metAya = true;
+        const host = document.querySelector(".km-life-host");
+        if (host && !host.querySelector(".island-life")) appendIslandLifePlace(host, "makemeshi");
+      }
+    },
     mall: {
       screen: "mall",
       lines: () => [
@@ -93,7 +116,8 @@
   function due(id) {
     const f = flags();
     if (f["_visit_" + id] || (id === "mall" && f.mallIntroSeen)) return false;
-    if (!(state.player.completedRaces > 0) || !read("1") || read("2")) return false;
+    if (SCENES[id]?.due) return SCENES[id].due();
+    if (!(state.player.completedRaces > 0) || !read("1") || read("3") || read("2") && !SCENES[id]?.late?.()) return false;
     // 結果画面に残っている初陣祝いを聞くまでは、次の場面を重ねない。
     return !f.sakeGiftWaiting;
   }
@@ -109,11 +133,18 @@
         if (++tries < 40) setTimeout(open, 300);
         return;
       }
+      Dialogue.registerCast?.("aya", { name: "アヤ", color: "#e08a6a", symbol: "🍜", side: "left" });
       const lines = scene.lines();
-      flags()["_visit_" + id] = true;
+      if (!scene.after) flags()["_visit_" + id] = true;
       if (id === "mall") flags().mallIntroSeen = true;
       if (typeof saveGame === "function") saveGame();
-      Dialogue.play(lines);
+      const told = Dialogue.play(lines);
+      if (scene.after) Promise.resolve(told).then(() => {
+        if (state.player !== player) return;
+        flags()["_visit_" + id] = true;
+        scene.after();
+        if (typeof saveGame === "function") saveGame();
+      });
     };
     setTimeout(open, 350);
     return true;

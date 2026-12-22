@@ -123,6 +123,8 @@
 .ff-first .bet-tabs,.ff-first .bd-chips { display: none !important; }
 .ff-first .bd-cs { pointer-events: none; }
 #app .ff-first .bd-cs::after { display: none; }
+/* 二戦めは複勝だけを足す。ワイドと相談は三戦めから（docs/PLAYER_JOURNEY.md） */
+.ff-second .bet-tabs [data-type="wide"],.ff-second .ff-adv-go,.ff-second .tt-try { display: none !important; }
 .ff-coach { display: flex; gap: 11px; align-items: center; margin: 0 0 10px; padding: 10px 13px 11px 10px;
   border: 1px solid #e0a45b88; border-radius: 13px; background: linear-gradient(100deg,#4a211c,#241719); text-align: left; }
 .ff-coach > i { flex: 0 0 62px; height: 62px; border-radius: 50%; border: 2px solid #e6b56c;
@@ -1897,3 +1899,28 @@ dialog.login-ov .lb-blog { font-size:13px; }
   .ig-personal.kn-has-reply .ig-paper .kn-ride{min-height:56px;line-height:1.4}
   .ig-personal.kn-has-reply .kn-ride canvas{width:17px;height:45px}
 }
+/* 行き先の一覧：ホームの札と同じ分け方。押せる物は短い名前だけを二列に。 */
+.jl-sheet .jl-group {margin-top:13px}
+.jl-sheet .jl-group h3 {margin:0 2px 5px;padding:0;border:0;background:none;font-size:12px;font-weight:700;letter-spacing:.1em;color:#e2c58b;text-align:left}
+.jl-sheet .jl-tiles {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.jl-sheet .jl-row.jl-tile {min-height:46px;padding:5px 8px;gap:9px;border:1px solid #cfe3f024;border-radius:12px;background:#1a2a37}
+.jl-sheet .jl-row.jl-tile i {width:30px;height:30px;border-radius:9px}
+.jl-sheet .jl-row.jl-tile .gi {width:18px;height:18px}
+.jl-sheet .jl-row.jl-tile b {font-size:14px}
+.jl-sheet .jl-row.jl-tile em {display:none}
+.jl-sheet .jl-row.jl-wide {grid-column:1/-1;min-height:52px;padding:7px 9px;border:1px solid #cfe3f024;border-radius:12px;background:#1a2a37}
+/* 場所の画面：できること → 起きたこと → この場所のこと → 次はどこへ */
+#km-panel .km-local-h {flex:1 0 100%;font-size:12px;font-weight:700;letter-spacing:.08em;color:#f3d38a}
+#km-panel .km-local-h+.km-local-key {background:linear-gradient(145deg,#665033,#41352a);border-color:#d6af6d88}
+#km-panel .km-local-h+.km-local-key .gi {color:#ffda86}
+#km-panel .km-about,#km-panel .km-later {margin:12px 0;border:1px solid #ffe1a930;border-radius:12px;padding:0 11px;color:#f1ead8}
+#km-panel .km-about>summary,#km-panel .km-later>summary {padding:12px 0;font-size:13px;font-weight:700;color:#f3d38a;cursor:pointer}
+#km-panel .km-about[open],#km-panel .km-later[open] {padding-bottom:11px}
+#km-panel .km-later:not(:has(.km-chip:not([hidden]))) {display:none}
+#km-panel .km-ways {display:flex;gap:7px;margin-top:9px}
+#km-panel .km-way {flex:1 1 0;min-width:0;min-height:44px;padding:8px 6px;border:1px solid #9adcd855;border-radius:11px;background:#1b3544;color:#e2f4f2;font:inherit;font-size:13px;font-weight:700;box-shadow:none;cursor:pointer}
+/* 「撮る」は上の札から。写真を頼まれて来た時だけ、ここにも出す。 */
+#km-panel:has(.km-local-menu)>.km-shoot-btn:not(.jl-arrived) {display:none}
+#app.kt-page .nx-row {margin:16px 12px 4px}
+#app.kt-page .nx-row .nx-k {color:#6d5a3d;font-size:12px}
+#app .ff-second .bet-tabs.bd-tabs {grid-template-columns:repeat(2,1fr)}

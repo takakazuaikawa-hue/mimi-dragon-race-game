@@ -348,7 +348,14 @@ function homeQueueArrive(o) {
         return w;
       }));
     }
-    const ids = (typeof lifeGrantUnseenIds === "function") ? lifeGrantUnseenIds() : [];
+    // ★くらしの授与の大きな演出は、第３話で暮らしの話を聞いてから。それまでに授かった分は、いちばん新しい一つだけ見せる。
+    //   （何のことか分からない言葉が、初戦の直後から画面を横切っていた。授かったものはそのまま残る）
+    const told = typeof chapterRead !== "function" || chapterRead("3");
+    if (told && p.flags && !p.flags._lifeGrantsTold) {
+      p.flags._lifeGrantsTold = true;
+      if (Array.isArray(p.lifeGrantUnseen)) p.lifeGrantUnseen = p.lifeGrantUnseen.slice(-1);
+    }
+    const ids = told && typeof lifeGrantUnseenIds === "function" ? lifeGrantUnseenIds() : [];
     const quiet = p.flags?.sakeGiftWaiting && p.completedRaces===1;
     if (!quiet) ids.slice(0,1).forEach(function (id) {
       homeQueuePush({ key: "grant:" + id, order: HOME_Q_ORDER.grant, gap: 300, maxMs: 12000,
@@ -1487,7 +1494,7 @@ function renderHome(arrival) {
     bar.appendChild(tikTab(gi("compass"), "おでかけ", () => { _tabSeen("island"); renderKonronMap(); }, { img: "island", dot: _tabNew("island") }));
   } else {
     bar.appendChild(tikTab(gi("compass"), "おでかけ", () => window.JourneyLinks ? JourneyLinks.open("island") : showInfoPopup(gi("compass") + " おでかけ",
-      `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ開いていません</b><small>レースで<u>はじめて勝つ</u>と、島のみんなが崑崙島を案内してくれます（食べ歩き・買い物もここから）。</small></div></div>`), { locked: true, img: "island" }));
+      `<div class="mm-row"><span class="mm-ic">${gi("lock")}</span><div><b>まだ開いていません</b><small>${konronWaitText()}</small></div></div>`), { locked: true, img: "island" }));
   }
   // 🐲竜＝龍舎（スカウト/図鑑/ポロ/グルメ）。龍舎が開く前(ポロ発見前)は図鑑単体、その前は🔒。
   if (typeof poroStableUnlocked === "function" && poroStableUnlocked()) {

@@ -270,7 +270,7 @@ function kmReveal(opt) {
       (b && b.t ? `<div class="kmr-bubble" style="--bc:${KM_TOUR_COLOR[b.s] || "#bbb"}">${bName ? `<b>${esc(bName)}</b>` : ""}<span>${esc(b.t)}</span></div>` : "") +
       '<div class="kmr-buttons">' +
       (opt.talk ? '<button type="button" class="kmr-visit">'+ opt.talk.label +'</button>' : '') +
-      `<button type="button" class="kmr-tap">${esc(opt.next || (opt.talk ? "ここを歩く" : "先へ進む"))} ▸</button></div>` +
+      `<button type="button" class="kmr-tap">${esc(opt.next || (opt.talk ? "ここで過ごす" : "先へ進む"))} ▸</button></div>` +
     `</div>`;
   const img = ov.querySelector(".kmr-img");
   if (opt.focus) img.style.objectPosition = opt.focus;
@@ -613,7 +613,7 @@ function kmTourNearbyHtml(id) {
     let pick = cand.slice(0, 3);
     if (pick.every(k => seen[k])) { const nw = cand.find(k => !seen[k]); if (nw) pick = pick.slice(0, 2).concat([nw]); }
     if (!pick.length) return "";
-    let h = `<div class="kmn"><div class="kmn-h">${_kmTourGi("footprints")} となりの景色へ</div><div class="kmn-row">`;
+    let h = `<div class="kmn"><div class="kmn-h">${_kmTourGi("footprints")} 次はどこへ</div><div class="kmn-row">`;
     pick.forEach(k => {
       const s = KONRON_SPOTS[k], r = kmTourRoute(id, k) || { ic: "", g: "", tx: "" };
       h += `<button class="kmn-card" data-spot="${k}" style="background-image:url('${s.photo}')">` +
@@ -671,12 +671,13 @@ function kmTourUpdateHereBar() {
       kmMoveTo(here,{quiet:true});
     };
     bar.append(local);
-    if(window.IslandWays){
-      const overview=el("button","iw-overview",_kmTourGi("map")+" 全図");
-      overview.type="button";overview.onclick=()=>IslandWays.show("map",true);
+    const ret = window.JourneyLinks?.backAction("konron_map");
+    // 用事の途中で来た人には「戻る」を。島の地図へは、場所の画面のいちばん下からも行ける。
+    if(window.IslandWays&&!ret){
+      const overview=el("button","iw-overview",_kmTourGi("map")+" 島の地図");
+      overview.type="button";overview.onclick=IslandWays.whole;
       bar.append(overview);
     }
-    const ret = window.JourneyLinks?.backAction("konron_map");
     if (ret) {
       const r = el("button","jl-return");
       r.type="button"; r.textContent = JourneyLinks.backLabel(ret); r.onclick = ret.go;
@@ -787,7 +788,8 @@ function kmTourPartyStrip(withFaces=false, onChoose=null) {
           const after=typeof chapterRead==='function'&&chapterRead('5')&&kmTourPartyAvailable().includes('celestia');
           const strip=kmTourPartyStrip(after);
           if(after)strip.classList.add('kmp-after');
-          mapmod.insertAdjacentElement("beforebegin",strip);
+          // 誘える人がサケだけのうちは、選ぶ欄を出さない（場所ごとの案内役がついてくる）。
+          if(kmTourPartyAvailable().length>1)mapmod.insertAdjacentElement("beforebegin",strip);
         }
         if(window.IslandWays&&window.IslandMapLabels)IslandWays.mount(app,stage);
         else {const hub=kmTourPlayHub(); if (hub) mapmod.insertAdjacentElement("beforebegin",hub);}
@@ -949,7 +951,7 @@ function kmPlayGiftReveal(d, g) {
     const ov = document.createElement("div"); ov.className = "ipg";
     ov.innerHTML = `<div class="ipg-bg" style="background-image:url('${img}')"></div><div class="ipg-rays"></div>` +
       `<div class="ipg-card"><div class="ipg-k">新しい島あそび</div><div class="ipg-ic">${kmPlayCrest(d.id, "iph-crest--xl") || h.ic || ""}</div>` +
-      `<div class="ipg-t">${g.gift || h.title || ""}</div><div class="ipg-s">おでかけの「島あそび」に加わりました</div>` +
+      `<div class="ipg-t">${g.gift || h.title || ""}</div><div class="ipg-s">おでかけの「遊びで選ぶ」に加わりました</div>` +
       `<button class="ipg-go">さっそく開く</button><button class="ipg-x">あとで</button></div>`;
     const place=_kmSpot, target=window.IslandWays?.selector(d.id);
     const local=target && ["fishing","omiyage"].includes(d.id) && d.spot?.(place,KONRON_SPOTS[place]);

@@ -288,9 +288,18 @@ function _poroGapOk(beat) { return _poroRaces() >= _poroBeatMark() + (beat?.id =
 
 // ★次に進むべき段を1つだけ返す（無ければ null）。ここがポロの物語の唯一の進行表。
 //   gap:false ＝ 間合い不要／gap:true ＝ 鑑定は一戦、顧問の後日談は二戦を空ける。
+// 出会い＝単勝2勝目。ただし、ミズに会って二戦たってから（序盤の出来事を重ねない・docs/PLAYER_JOURNEY.md）。
+function poroMeetReady() {
+  const p = state.player || {};
+  if ((p.wins || 0) < 2) return false;
+  if (typeof chapterRead !== "function" || chapterRead("3")) return true;
+  if (!chapterRead("2")) return false;
+  const at = p.flags?._chapter_read_race_2;
+  return typeof at !== "number" || (p.completedRaces || 0) >= at + 2;
+}
 function nextPoroBeat() {
   if (!_poroSeen("poroMet")) {
-    if (((state.player && state.player.wins) || 0) < 2) return null;   // 出会い＝単勝2勝目
+    if (!poroMeetReady()) return null;
     return { id: "met", gap: false, script: poroDiscoveryScript, flag: "poroMet" };
   }
   if (!poroFound()) return { id: "appraisal", gap: true, script: poroAppraisalScript, done: completePoroDiscovery };
@@ -342,7 +351,7 @@ function poroNextVisit() {
   if (poroFound()) return null;
   const p = state.player, news = poroAppraisalWaiting();
   const lead = poroRaceLead();
-  if (news ? !news.left : (p.wins || 0) >= 2) {
+  if (news ? !news.left : poroMeetReady()) {
     return {
       kind: "scene", lead, label: news ? "鑑定所の返事を開く" : "レース場の裏手をのぞく",
       go() {
@@ -389,6 +398,7 @@ function poroAppraisalWaiting() {
 function poroRaceLead() {
   const left = Math.max(0, 2 - (state.player.wins || 0));
   if (left) return "単勝をあと" + left + "回当てると、レース帰りに小さな竜と出会える。";
+  if (!_poroSeen("poroMet") && !poroMeetReady()) return "レースを見に通っていると、帰り道で小さな羽音に気づく。";
   const appraisal = poroAppraisalWaiting();
   if (appraisal && appraisal.left > 0) return "あと" + appraisal.left + "戦で鑑定所から返事が届く。どのレースでも、勝っても負けても。";
   return appraisal ? "鑑定の知らせが届いた。竜の図鑑で受け取ろう。" : "単勝２勝。レース場の裏で、小さな羽音がする。";

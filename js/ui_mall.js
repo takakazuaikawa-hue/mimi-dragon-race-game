@@ -439,8 +439,8 @@ function _scmFitting() {
       } else if (sel.id === "buniqro" && typeof chapterDestination === "function" && !chapterRead("2")) {
         const route = chapterDestination();
         if (route?.id === "2") {
-          const n = 3 - (state.player.completedRaces || 0);
-          cta.appendChild(el("div","scm-chapter-new", n > 0 ? "第２話の夜市まで、あと" + n + "戦" : route.label));
+          const n = chapterTwoRacesLeft();
+          cta.appendChild(el("div","scm-chapter-new", n > 0 ? "サケにも、竜にも見せに行こう" : route.label));
           const rb = el("button","scm-btn primary", route.type === "race" ? "この服でレースへ" : route.label);
           rb.onclick = route.go;
           cta.appendChild(rb);

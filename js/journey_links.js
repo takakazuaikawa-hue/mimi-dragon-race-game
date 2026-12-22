@@ -271,9 +271,9 @@
         return action(ch.home, why[ch.id], ch.go, ch.type === "place" ? "pin" : "book");
       }
       const headline = ch.type === "race" && ch.id === "2" && _gBuniqro()
-        ? "どのレースでも、あと" + Math.max(1, 3 - (p().completedRaces || 0)) + "戦で夜市へ"
+        ? "新しい服で、もう一戦"
         : ch.type === "race" && ch.id === "3" && !p().wins ? "一着を当てて、島を歩きたい" : ch.home;
-      return action(headline, "第" + ch.id + "話へ　" + ch.label, () => {
+      return action(headline, ch.type === "step" ? ch.label : "第" + ch.id + "話へ　" + ch.label, () => {
         if (ch.type === "race") { delete ui().runnerQuery; delete ui().placeTrial; delete ui().wideTrial; }
         ch.go();
       }, ch.type === "race" ? "flag" : "book");
@@ -284,6 +284,25 @@
       renderKiko(); document.querySelector(".sj-special")?.scrollIntoView({block:"start"});
     },"book");
     return null;
+  }
+  // 一覧に並べる時の短い名前。ホームの下の札と同じ分け方・同じ言葉にする（docs/PLAYER_JOURNEY.md）。
+  const SHORT = {"島の地図を開く":"島の地図","島で遊ぶ":"島あそび","ミミと散歩する":"散歩","ごはんを食べる":"ごはん","服を買う":"モール",
+    "スミカの地図":"スミカの地図","調査の手帖":"調査の手帖","竜からレースを探す":"竜から探す","レースを選ぶ":"出走表","次のレースを選ぶ":"出走表",
+    "竜の図鑑":"図鑑","龍舎へ":"龍舎","竜をスカウトする":"スカウト","着替える":"着替え","暮らしを整える":"家とお金",
+    "紀行を開く":"原稿と記事","写真を撮る":"今日の一枚","今日の撮影場所へ":"今日の一枚","撮った写真を見る":"写真帳",
+    "ピヨグラムを開く":"ピヨグラム","マクラに会う":"マクラの席","物語を読み返す":"これまでの話"};
+  function index() {
+    const groups = [["レース",[]],["おでかけ",[]],["竜",[]],["暮らし",[]],["紀行と物語",[]]].map(([name,rows]) => ({name,rows}));
+    const seen = new Set();
+    for (const tab of ["dragons","island","pages"]) for (const a of places(tab)) {
+      if (seen.has(a.name)) continue;
+      seen.add(a.name);
+      const at = a.icon === "flag" || a.name === "竜からレースを探す" ? 0 : tab === "island" ? (["着替える","暮らしを整える"].includes(a.name) ? 3 : 1) :
+        tab === "dragons" ? 2 : 4;
+      groups[at].rows.push(a);
+    }
+    groups[0].rows.sort((a,b) => (b.icon === "flag") - (a.icon === "flag"));
+    return groups.filter(g => g.rows.length);
   }
   function places(tab) {
     const map = konronMapUnlocked(), played = !!p().completedRaces;
@@ -299,8 +318,8 @@
       if (poroScoutUnlocked()) add("竜をスカウトする", "島のどこにいるかを探す", () => renderScout(), "compass");
       if (dexUnlocked()) add("竜の図鑑", "これまでの記録を見る", () => renderCollection(), "book");
       else if (played && !hungryNeedsMeal() && !playerBroke()) result.push(race("複勝を試してみる", "３着以内の一頭を選ぶ　初的中で図鑑へ", "place"));
-      if (map && !poroStableUnlocked() && p().wins < 2) raceLink("単勝でもう一度、一着を当てる", "レース場の裏で、新しい出会い");
-      else if (p().wins >= 2 && !poroStableUnlocked() && !poroFound() && typeof poroNextVisit === "function") {
+      if (map && chapterRead("2") && !poroStableUnlocked() && p().wins < 2) raceLink("単勝でもう一度、一着を当てる", "レース場の裏で、新しい出会い");
+      else if (chapterRead("2") && p().wins >= 2 && !poroStableUnlocked() && !poroFound() && typeof poroNextVisit === "function") {
         const visit = poroNextVisit();
         if (visit) add(visit.label, visit.lead, visit.go, "dragon");
       }
@@ -315,7 +334,7 @@
         if (typeof renderKonronWalk === "function" && typeof Scene !== "undefined")
           add("ミミと散歩する", "港町で、ミミを自分で動かす", () => renderKonronWalk("city"), "paw");
       } else if (chapterDestination()?.id !== "3" && !playerBroke() && !hungryNeedsMeal())
-        raceLink("島へ出るには、単勝で初勝利", "出走表を開く　・　単勝は１着を当てる券");
+        raceLink(p().wins ? "もう一戦、見にいく" : "島へ出るには、単勝で初勝利", p().wins ? konronWaitText() : "出走表を開く　・　単勝は１着を当てる券");
       if (chapterDestination()?.type !== "meal") add("ごはんを食べる", hungerFreeMealOk() ? "今なら一品、おごり" : "おなか " + hungerGet() + "／100　食べ歩きと自宅ごはん", () => renderMeals(),"meal");
       if (mallUnlocked()) add("服を買う", !_gBuniqro() ? "ブニクロの試着室へ" : "ショッピングモール", () => {
         if (!_gBuniqro()) GOALS.find(g => g.id === "firstOutfit").go(); else renderMall();
@@ -399,22 +418,24 @@
     x.focus({preventScroll:true});
   }
   function open(tab) {
-    sheet("行き先", (body,row) => {
+    sheet(tab === "island" ? "おでかけ" : tab === "dragons" ? "竜" : "行き先", (body,row) => {
       const ret = backAction(ui().screen), story = nextStory();
       if (ret) body.append(row(ret,"jl-resume"));
       if (story && !(["配信席","マクラと読む"].includes(ret?.name) && chapterDestination()?.type === "detour" ||
           ret?.name === "スミカの地図" && story.name.includes("スミカの地図"))) body.append(row(story,"jl-story"));
-      const nav = el("nav","jl-tabs"), cards = el("div","jl-cards");
-      const pick = key => {
-        const rows = places(key);
-        cards.replaceChildren(...rows.map(a=>row(a)));
-        for (const b of nav.children) b.setAttribute("aria-pressed",String(b.dataset.page===key));
-      };
-      for (const [id,title] of [["dragons","レース・竜"],["island","島暮らし"],["pages","取材・物語"]]) {
-        const b = t("button",null,title);
-        b.type="button"; b.dataset.page = id; b.onclick = () => pick(id); nav.append(b);
+      // まだ開いていない札から来た時は、その札の話だけを、わけと一緒に出す。
+      if (tab) { body.append(...places(tab).map(a => row(a))); return; }
+      for (const g of index()) {
+        const sec = el("section","jl-group"), grid = el("div","jl-tiles");
+        sec.append(t("h3",null,g.name),grid);
+        for (const a of g.rows) {
+          const name = SHORT[a.name];
+          const b = row(name ? { ...a, name, detail:"" } : a, name ? "jl-tile" : "jl-wide");
+          if (name && a.detail) b.title = a.detail;
+          grid.append(b);
+        }
+        body.append(sec);
       }
-      body.append(nav,cards); pick(tab || "island");
     });
   }
   const backLabel = ret => ret.name === "マクラと読む" ? ret.name : ret.name + "へ";

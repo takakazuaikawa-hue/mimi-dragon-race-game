@@ -29,9 +29,9 @@ for(const [previous,chapter,goalId] of [['2','3','readCh3'],['3','4','meetMakura
  run(c,'setStoryFlag("_chapter_read_race_"+previous,state.player.completedRaces)');
  assert.equal(run(c,'chapterAvailable(chapter)'),false);
  const waiting=run(c,'goalHintSafe(chapterGoal)');
- assert.match(waiting,new RegExp('第'+previous+'話のあとにレースをあと1戦完走する'));
+ assert.match(waiting,/レースを見に行く（あと4戦・勝敗は自由）/);
  assert.doesNotMatch(waiting,/条件はそろった|あと0|発見/);
- run(c,'state.player.completedRaces++');
+ run(c,'state.player.completedRaces+=4');
  assert.equal(run(c,'chapterAvailable(chapter)'),false,'走っただけでは島での予兆を飛ばさない');
  run(c,'setStoryFlag("_omen_"+chapter,true)');
  assert.equal(run(c,'chapterAvailable(chapter)'),true);
