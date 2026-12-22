@@ -46,6 +46,25 @@ function rcChaseLegs(T,id,body,canvas,rect,b,k,texture,winged,cull=false){
   const atlas=original.getContext("2d",{willReadFrequently:true});
   atlas.drawImage(canvas,ax,ay,aw,ah,0,0,aw,ah);
   const pixels=atlas.getImageData(0,0,aw,ah).data;
+  // The tapering limb is a closed tube. Paint the clear pixels around the
+  // scales with their nearest colour so no gap in the art opens a hole in it.
+  function paintAround(){
+    const sheet=atlas.getImageData(0,0,aw,ah),d=sheet.data;
+    for(const reverse of [false,true])for(let y=0;y<ah;y++){
+      let from=-1,age=0;
+      for(let n=0;n<aw;n++){
+        const i=4*(y*aw+(reverse?aw-1-n:n));
+        if(pixels[i+3]>=200){from=i;age=0;continue;}
+        if(from<0)continue;
+        age++;
+        // d[i+3] holds how far the first sweep carried its colour (255 = art).
+        if(reverse && d[i+3]===254 && reach[i/4]<=age)continue;
+        d[i]=pixels[from];d[i+1]=pixels[from+1];d[i+2]=pixels[from+2];d[i+3]=254;reach[i/4]=age;
+      }
+    }
+    atlas.putImageData(sheet,0,0);
+  }
+  const reach=new Uint16Array(aw*ah);
   const modelX=x=>(px(x)-b.w/2)*k,modelY=y=>(b.h-py(y))*k;
   const positions=[],uv=[],colors=[],indices=[],joints=[],weights=[],bones=[],legs=[];
   const sections=20,rows=29;
@@ -93,6 +112,24 @@ function rcChaseLegs(T,id,body,canvas,rect,b,k,texture,winged,cull=false){
     }
     if(!samples.some(Boolean))return;
     const lastSolid=samples.findLastIndex(Boolean);
+    if(curled || folded){
+      // A bent forearm crosses these rows as slivers. Follow its line with an
+      // even, muscular width instead of pinching the limb wherever it is thin.
+      const solid=samples.slice(0,lastSolid+1).filter(Boolean),floor=rect.w*(curled?.030:.027);
+      const centre=j=>{
+        const t=j/rows;
+        return px(t<=kneeAt?T.MathUtils.lerp(hip,knee,t/kneeAt):t<.79?
+          T.MathUtils.lerp(knee,wrist,(t-kneeAt)/(.79-kneeAt)):T.MathUtils.lerp(wrist,toe,(t-.79)/.21));
+      };
+      const usual=solid.map(s=>s.radius).sort((p,q)=>p-q)[solid.length>>1];
+      for(let j=0;j<=lastSolid;j++){
+        const t=j/rows,s=samples[j],wide=Math.max(floor,usual)*(1.25-.35*T.MathUtils.smoothstep(t,.1,.8));
+        // Paint each ring from a row that has enough scales to cover it.
+        const donor=s&&s.radius>floor*.7?s:solid.reduce((p,q)=>
+          Math.abs(q.row-py(top+(sole-top)*t))/rect.h-q.radius/rect.w*2.5<Math.abs(p.row-py(top+(sole-top)*t))/rect.h-p.radius/rect.w*2.5?q:p);
+        samples[j]={mid:centre(j),radius:wide,row:donor.row,paintMid:donor.mid,paintRadius:donor.radius*.8};
+      }
+    }
     for(let j=0;j<=lastSolid;j++){
       let lo=j,hi=j;
       while(lo>0 && !samples[lo])lo--;
@@ -111,7 +148,7 @@ function rcChaseLegs(T,id,body,canvas,rect,b,k,texture,winged,cull=false){
         const x=(sampleX-b.w/2)*k,my=modelY(y);
         const z=side*(flank+spread*T.MathUtils.smoothstep(t,.24,.88))+sin*depth;
         positions.push(x,my,z);
-        uv.push((paint.mid+cos*paint.radius-ax+.5)/aw,1-(paint.row-ay+.5)/ah);
+        uv.push(((paint.paintMid??paint.mid)+cos*(paint.paintRadius??paint.radius)-ax+.5)/aw,1-(paint.row-ay+.5)/ah);
         const light=.89+.08*side*sin+.035*cos;
         colors.push(light,light,light);
         const lower=T.MathUtils.smoothstep(t,.38,.65);
@@ -149,7 +186,7 @@ function rcChaseLegs(T,id,body,canvas,rect,b,k,texture,winged,cull=false){
           for(let n=0;n<=8;n++){
             const angle=n*Math.PI/4,cos=Math.cos(angle),sin=Math.sin(angle);
             positions.push(x,y+sin*rad,z+cos*rad);
-            uv.push((swatch.mid+cos*swatch.radius*.45-ax+.5)/aw,1-(swatch.row-ay+.5)/ah);
+            uv.push(((swatch.paintMid??swatch.mid)+cos*(swatch.paintRadius??swatch.radius)*.45-ax+.5)/aw,1-(swatch.row-ay+.5)/ah);
             const light=.80+.16*sin+.20*t*t;
             colors.push(light,light,light*.97);
             joints.push(joint+2,0,0,0);weights.push(1,0,0,0);
@@ -169,6 +206,7 @@ function rcChaseLegs(T,id,body,canvas,rect,b,k,texture,winged,cull=false){
       bend:Math.sign(Math.sin(a2-a1)) || (fore?-1:1)});
 
   }
+  paintAround();
   for(const side of [-1,1]){limb(false,hindX,hindY,side);limb(true,foreX,foreY,side);}
   const geo=new T.BufferGeometry();
   geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));
@@ -194,6 +232,8 @@ function rcChaseLegs(T,id,body,canvas,rect,b,k,texture,winged,cull=false){
 
   // Remove the four painted shins below the belly before shaping the torso.
   // The UVs of the moving limbs still point into the uncut, full-resolution art.
+  // The tail leaves the hip through the same corner; keep it whole.
+  const tail=rcTailRoot(canvas,Math.floor(px(hindX-.105)),Math.ceil(px(hindX+.10)),py(belly-.15));
   pen.save();pen.globalCompositeOperation="destination-out";pen.beginPath();
   pen.moveTo(px(hindX-.105),py(belly-.15));
   if(id==="miruka"){
@@ -209,7 +249,42 @@ function rcChaseLegs(T,id,body,canvas,rect,b,k,texture,winged,cull=false){
     pen.lineTo(px(foreX+.23),h);
   }
   pen.lineTo(px(hindX-.105),h);pen.closePath();pen.fill();pen.restore();
+  if(tail)pen.drawImage(tail.art,tail.x,0);
   return legs.length?{legs,hatchling:id==="poro",stride:3.50*Math.min(...legs.map(l=>l.l1+l.l2))}:null;
+}
+
+// The strip of tail above the hind foot, from the first column the shin cut
+// touches up to the thigh, where tail and leg become one mass.
+function rcTailRoot(canvas,x0,x1,cutY){
+  x0=Math.max(0,x0);x1=Math.min(canvas.width,x1);
+  if(x1-x0<4)return null;
+  const h=canvas.height,w=x1-x0,art=document.createElement("canvas");art.width=w;art.height=h;
+  const pen=art.getContext("2d",{willReadFrequently:true});pen.drawImage(canvas,x0,0,w,h,0,0,w,h);
+  const sheet=pen.getImageData(0,0,w,h),d=sheet.data;
+  let first=-1,last=-1,slope=0,joined=-1,thick=0;
+  for(let x=0;x<w;x++){
+    let top=0,end=0;
+    for(let y=0;y<h;){
+      if(d[4*(y*w+x)+3]<64){y++;continue;}
+      const from=y;while(y<h && d[4*(y*w+x)+3]>=64)y++;
+      if(from<cutY+h*.04 && y-from>end-top){top=from;end=y;}
+    }
+    let edge=end;
+    if(first<0 && end>top)first=end;
+    if(joined<0 && last>=0 && (end-top>thick*1.35+3 || end>first+x*.62+h*.03))joined=x;
+    if(joined>=0)edge=last+(x-joined)*slope;
+    else if(end>top){
+      if(last>=0)slope=slope*.9+(end-last)*.1;
+      last=end;thick=thick?thick*.9+(end-top)*.1:end-top;
+    }
+    // Hand the lower edge over to the belly curve instead of stopping short.
+    const fade=joined<0?1:Math.max(0,1-(x-joined)/(w*.45));
+    if(joined>=0)edge=cutY+(edge-cutY)*fade;
+    for(let y=0;y<h;y++)if(y<top || y>=edge)d[4*(y*w+x)+3]=0;
+  }
+  if(last<0)return null;
+  pen.putImageData(sheet,0,0);
+  return {art,x:x0};
 }
 
 function rcPoseChaseLegs(rig,phase,lift,winged,pitch,flight){
@@ -243,7 +318,9 @@ function rcPoseChaseLegs(rig,phase,lift,winged,pitch,flight){
     const reach=l1+l2;
     clearance=Math.min(clearance,arc*reach*.65);
     const x=(hinge.position.x+ankle.position.x)*.6+step*rig.stride;
-    const y=-reach*.82+arc*reach*(fore?.29:.36);
+    // Keep the paw below the belly line while it swings forwards. Lifting it
+    // any higher hides the whole foreleg inside these deep, heavy chests.
+    const y=-reach*.87+arc*reach*(fore?.13:.27);
     const radius=Math.max(Math.abs(l1-l2)+.0001,Math.min(reach-.0001,Math.hypot(x,y)));
     const acos=n=>Math.acos(Math.max(-1,Math.min(1,n)));
     const upper=Math.atan2(y,x)-bend*acos((l1*l1+radius*radius-l2*l2)/(2*l1*radius));

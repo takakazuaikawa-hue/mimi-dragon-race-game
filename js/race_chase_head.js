@@ -224,6 +224,32 @@ function rcPoroHead(T,body,img,rect,b,k,flank,texture){
   return face;
 }
 
+// Aim the head for the lens. cosine: lens against the direction of travel;
+// side: which flank it stands on. The profile and the portrait both read well,
+// but halfway between them the muzzle shears. So the dragon turns its neck a
+// little: away up to 45 degrees, then towards the lens, and passes the
+// in-between quickly, the way an animal glances at something beside the track.
+function rcAimFace(face,cosine,side){
+  const data=face?.userData;
+  if(!data?.mix)return;
+  const ease=(v,a,b)=>{const u=Math.max(0,Math.min(1,(v-a)/(b-a)));return u*u*(3-2*u);};
+  if(!data.glance){data.mix.value=ease(cosine,.44,.94);return;}
+  const seen=Math.asin(Math.max(-1,Math.min(1,cosine)))*180/Math.PI;
+  const shown=seen<=26||seen>=74?seen:
+    seen<42?26+(seen-26)*.25:seen<50?30+36*ease(seen,42,50):66+(seen-50)*(8/24);
+  data.glance.value=(side<0?-1:1)*(shown-seen)*Math.PI/180;
+  data.mix.value=ease(shown,30,64);
+}
+// Carry a point on the resting head along with that turn of the neck.
+function rcGlancePoint(face,point){
+  const data=face.userData;
+  if(!data.glance)return point;
+  const [root,reach]=data.nape,u=Math.max(0,Math.min(1,(point.x-root)/reach));
+  const a=data.glance.value*u*u*(3-2*u),x=point.x-root,z=point.z;
+  point.x=root+x*Math.cos(a)-z*Math.sin(a);point.z=x*Math.sin(a)+z*Math.cos(a);
+  return point;
+}
+
 function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
   if(id==="poro")return rcPoroHead(T,body,img,rect,b,k,flank,texture);
   const rubel=id==="rubel";
@@ -480,11 +506,13 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
   geometry.setAttribute("flankUv",new T.Float32BufferAttribute(sideUV,2));
   geometry.setAttribute("cheek",new T.Float32BufferAttribute(cheek,1));
   geometry.setAttribute("neck",new T.Float32BufferAttribute(rim,1));geometry.setIndex(idx);
-  const mix={value:0};
+  const mix={value:0},glance={value:0};
+  const nape=[((rect.x-b.x+cut*rect.w)/b.w-.5)*b.w*k,(eyeX-cut)*.72*rect.w*k];
   const material=new T.MeshBasicMaterial({map:texture(img),side:T.DoubleSide});
   material.onBeforeCompile=s=>{
+    s.uniforms.glance=glance;s.uniforms.nape={value:new T.Vector2(...nape)};
     s.uniforms.flankMap={value:flank.map};s.uniforms.frontMix=mix;
-    s.vertexShader="uniform float frontMix; attribute vec3 turnPose; attribute vec2 flankUv; attribute float neck; attribute float cheek; varying float flankAmount; varying vec2 sideUv; varying float seam;\n"+s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\ntransformed+=turnPose*frontMix;").replace("#include <uv_vertex>","#include <uv_vertex>\nsideUv=flankUv; seam=neck; flankAmount=cheek;");
+    s.vertexShader="uniform float frontMix; uniform float glance; uniform vec2 nape; attribute vec3 turnPose; attribute vec2 flankUv; attribute float neck; attribute float cheek; varying float flankAmount; varying vec2 sideUv; varying float seam;\n"+s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\ntransformed+=turnPose*frontMix; float bend=glance*smoothstep(0.,nape.y,transformed.x-nape.x); vec2 away=vec2(transformed.x-nape.x,transformed.z); transformed.x=nape.x+away.x*cos(bend)-away.y*sin(bend); transformed.z=away.x*sin(bend)+away.y*cos(bend);").replace("#include <uv_vertex>","#include <uv_vertex>\nsideUv=flankUv; seam=neck; flankAmount=cheek;");
     s.fragmentShader="uniform sampler2D flankMap; uniform float frontMix; varying float flankAmount; varying vec2 sideUv; varying float seam;\n"+s.fragmentShader.replace("#include <map_fragment>",[
       "vec4 profile=texture2D(flankMap,sideUv), portrait=texture2D(map,vMapUv);",
       // Reveal the nose first and the outside cheek last. The narrow
@@ -492,7 +520,7 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
       "float threshold=.20+.58*flankAmount;",
       "float blend=smoothstep(threshold-.11,threshold+.11,frontMix)*(1.0-max(0.,seam));",
       "if(seam>2.5){",
-      "  if(portrait.a<.36 || profile.a+smoothstep(.10,.37,frontMix)<.30)discard;",
+      "  if(frontMix<.30 || portrait.a<.36 || profile.a+smoothstep(.10,.37,frontMix)<.30)discard;",
       "  blend=max(smoothstep(.10,.55,frontMix),1.-profile.a);",
       "} else if(seam>1.5){portrait=texture2D(flankMap,vMapUv);blend=frontMix*(1.-smoothstep(.10,.65,profile.a));} else blend=max(blend,-seam);",
       "float a=mix(profile.a,portrait.a,blend); if(a<.36)discard;",
@@ -504,15 +532,23 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
   flank.onBeforeCompile=function(s,renderer){
     configureBody.call(this,s,renderer);
     s.uniforms.headCut={value:margin};
+    // In profile the horns are the side painting's own, swept as they were
+    // drawn; the pair rounded for the portrait takes over as the head turns.
+    Object.assign(s.uniforms,{glance,nape:{value:new T.Vector2(...nape)},frontMix:mix,
+      crownBase:{value:crownRows>0?sideUV[((crownRows*cols+1)*2)+1]:margin.z}});
+    s.vertexShader="uniform float glance; uniform vec2 nape;\n"+s.vertexShader.replace("#include <project_vertex>",
+      "float bend=glance*smoothstep(0.,nape.y,transformed.x-nape.x); vec2 away=vec2(transformed.x-nape.x,transformed.z); transformed.x=nape.x+away.x*cos(bend)-away.y*sin(bend); transformed.z=away.x*sin(bend)+away.y*cos(bend);\n#include <project_vertex>");
+    // Below the chin only the soft fringe of the painted jaw is left.
+    s.uniforms.jawCut={value:(rect.x-b.x+(eyeX-.045)*rect.w)/b.w};
     // Keep the neck beneath Miruka's open cheeks. Only the old horns must
     // be removed all the way to the rear of the crown.
     s.uniforms.neckJoin={value:new T.Vector3(1-(rect.y-b.y+.55*rect.h)/b.h,
       1-(rect.y-b.y+.465*rect.h)/b.h,miruka?.187*rect.w/b.w:0)};
-    s.fragmentShader="uniform vec3 headCut; uniform vec3 neckJoin;\n"+s.fragmentShader.replace("#include <alphatest_fragment>",
-      "float headStart=headCut.x+neckJoin.z*(1.-smoothstep(neckJoin.x,neckJoin.y,vMapUv.y)); if(vMapUv.x>=headStart && vMapUv.y>=headCut.y && vMapUv.y<=headCut.z)discard;\n#include <alphatest_fragment>");
+    s.fragmentShader="uniform vec3 headCut; uniform vec3 neckJoin; uniform float jawCut; uniform float frontMix; uniform float crownBase;\n"+s.fragmentShader.replace("#include <alphatest_fragment>",
+      "float headStart=headCut.x+neckJoin.z*(1.-smoothstep(neckJoin.x,neckJoin.y,vMapUv.y)); if(vMapUv.x>=headStart && vMapUv.y>=headCut.y && vMapUv.y<=(frontMix<.30?crownBase:headCut.z))discard; if(vMapUv.x>=jawCut && vMapUv.y<headCut.y)discard;\n#include <alphatest_fragment>");
   };
   flank.needsUpdate=true;
-  const head=new T.Mesh(geometry,material);head.userData.mix=mix;
+  const head=new T.Mesh(geometry,material);Object.assign(head.userData,{mix,glance,nape});
   // A pair of vertices on the muzzle ring, with the same portrait morph as
   // the skin. The exhale therefore stays on the snout even when seen head-on.
   head.userData.nares=[-.27,.27].map(q=>{

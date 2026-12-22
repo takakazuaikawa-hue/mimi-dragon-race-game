@@ -314,7 +314,8 @@ function bcFormatLine(template,values){
   });
   return complete ? text : null;
 }
-function bcRaceDesk(timeline,script,nameOf){
+// mimi＝ミミがまだ実況に慣れていない間の話し手（js/mimi_caster.js）。渡さなければ今までの実況。
+function bcRaceDesk(timeline,script,nameOf,mimi){
   const seconds=timeline.durationSecHint,wire=timeline.crossings[0].tau;
   const tracks={call:[],color:[]},events=[];
   const gap=(a,b,t)=>(timeline.progressAt(a,t)-timeline.progressAt(b,t))*timeline.distanceMeters;
@@ -389,6 +390,7 @@ function bcRaceDesk(timeline,script,nameOf){
       analysis:nameOf(d.id)+"、序盤に温存した脚がここで生きました。"});
   }
   events.sort((a,b)=>a.tau-b.tau);
+  if(mimi)mimi.prepare(events);
   function latest(rows,t){
     let lo=0,hi=rows.length;
     while(lo<hi){const mid=(lo+hi)>>1;if(rows[mid].tau<=t)lo=mid+1;else hi=mid;}
@@ -401,8 +403,10 @@ function bcRaceDesk(timeline,script,nameOf){
     if(c.chasing){const [a,b]=c.chasing,rank=order.indexOf(b);if(rank<1 || order[rank-1]!==a || trend(a,b,t)>=-.5)return false;}
     return true;
   }
-  return function at(t,order=timeline.standingsAt(t)){
+  let settled=null;
+  function at(t,order=timeline.standingsAt(t)){
     const call=tracks.call[latest(tracks.call,t)],color=tracks.color[latest(tracks.color,t)];
+    if(t>=wire && mimi)return {call:mimi.goal(t),color:color?.tag==="goal"?color.line:""};
     if(t>=wire)return {call:call?.tag==="goal"?call.line:nameOf(timeline.crossings[0].id)+"、ゴール！",color:color?.tag==="goal"?color.line:""};
     let action=null,kick=null;
     for(let i=latest(events,t);i>=0 && (t-events[i].tau)*seconds<=4.5;i--){
@@ -413,8 +417,12 @@ function bcRaceDesk(timeline,script,nameOf){
     const lastEvent=events[latest(events,t)];
     const current=valid(call,t,order) && (!lastEvent || call.tau>=lastEvent.tau);
     const colorCurrent=valid(color,t,order) && (!lastEvent || color.tau>=lastEvent.tau || color.tag==="course" || color.tag==="chat");
+    if(mimi)return {call:settled?settled(t):action?mimi.event(action):mimi.ambient(t,order),
+      color:kick?.analysis || (colorCurrent&&color.line) || mimi.standing(t,order),urgent:!!action};
     return {call:action?.line || (current?call.line:positions(order)),color:kick?.analysis || (colorCurrent?color.line:""),urgent:!!action};
-  };
+  }
+  if(mimi)settled=mimi.settle(t=>at(t).call);
+  return at;
 }
 
 function buildBroadcast(timeline, ctx, opts) {

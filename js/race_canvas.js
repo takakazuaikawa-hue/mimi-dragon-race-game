@@ -2605,7 +2605,8 @@ function startRaceCanvas(container, ctx) {
   //   局面ごとに「何を語るか」を決めた台本を、そのまま流す。
   //   ロード画面の裏で組み立てておいたものがあれば、それを使う（再計算しない）。
   let telopSchedule = [];
-  let _bcAnalysis = null, raceDesk = null;
+  let _bcAnalysis = null, raceDesk = null, _mimiDesk = null;
+  const _mimiStage = (typeof mimiCasterStage === "function") ? mimiCasterStage() : 3;   // ミミの実況の慣れ具合（js/mimi_caster.js）
   try {
     if(recording?.desk)raceDesk=recording.desk;
     else if (typeof buildBroadcast === "function") {
@@ -2614,9 +2615,12 @@ function startRaceCanvas(container, ctx) {
         { race, bet, oddsResult, raceResult, trialForms: ctx.trialForms },
         { commentator: _commentator,
           nameOf: (id) => (typeof commentaryName === "function" ? commentaryName(id) : id) });
-      telopSchedule = (bc.script || []).map(x => ({ tau: x.tau, line: x.line, side: x.side, tag: x.tag, lead: x.lead, sec: x.sec, fired: false }));
+      const seed = 3 * ((state.player && state.player.bcSeed) || 0);
+      const script = (typeof mimiCasterScript === "function") ? mimiCasterScript(bc.script || [], _mimiStage, seed) : (bc.script || []);
+      if (_mimiStage < 3) _mimiDesk = mimiCasterDesk(timeline, script, commentaryName, _mimiStage, seed);
+      telopSchedule = script.map(x => ({ tau: x.tau, line: x.line, side: x.side, tag: x.tag, lead: x.lead, sec: x.sec, fired: false }));
       _bcAnalysis = bc.analysis || null;
-      raceDesk=bcRaceDesk(timeline,bc.script,commentaryName);
+      raceDesk=bcRaceDesk(timeline,script,commentaryName,_mimiDesk);
     }
   } catch (e) { telopSchedule = []; }
 
@@ -2841,6 +2845,8 @@ function startRaceCanvas(container, ctx) {
     const caster = (typeof RACE_CASTER !== "undefined") ? RACE_CASTER : { name: "ミミ", img: "", color: "#e6b24a" };
     if (imgL) imgL.src = caster.img;
     if (nmL) { nmL.textContent = caster.name; }
+    const roleL = wrap.querySelector("#rc-yt-l .rc-mic-role");
+    if (roleL && typeof MIMI_CASTER_ROLE !== "undefined") roleL.textContent = MIMI_CASTER_ROLE[_mimiStage];
     if (_ytEl.l) _ytEl.l.style.setProperty("--c", caster.color);
     if (_commentator) {
       if (imgR) imgR.src = _commentator.img;
@@ -2857,7 +2863,7 @@ function startRaceCanvas(container, ctx) {
   const visibleCall={call:null,color:null};
   function syncRaceCall(time,order,photoPending=false,record=true){
     const next=raceDesk(time,order);
-    if(photoPending){next.call="決勝線を通過！ 写真判定です。";next.color="";}
+    if(photoPending){next.call=_mimiDesk?_mimiDesk.photo:"決勝線を通過！ 写真判定です。";next.color="";}
     for(const side of ["color","call"]){
       if(visibleCall[side]===next[side])continue;
       visibleCall[side]=next[side];

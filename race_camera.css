@@ -127,6 +127,25 @@
 #app .rs-actions .rs-next {background:#e6c78d;color:#30271c;}
 #app :is(.rs-actions,.bd-head,.bet-tabs) button:focus-visible {outline:2px solid #f5d59b;outline-offset:2px;}
 
+/* PC・タブレット：実況は離れて座っても読める大きさにする（2026-12-22）。話者の顔と名前、順位の塔も合わせる。 */
+@media(min-width:760px) and (min-height:561px){
+  #app .rc-v2 .rc-yt {padding-top:44px;}
+  #app .rc-v2 .rc-yt-side .rc-yt-bub {min-height:104px;padding-top:36px;font-size:clamp(20px,2vw,24px);font-weight:700;line-height:1.42;}
+  #app .rc-v2 .rc-yt-side .rc-yt-manju {height:32px;gap:8px;}
+  #app .rc-v2 .rc-yt-manju img {width:32px;height:32px;}
+  #app .rc-v2 .rc-yt-name {font-size:16px;padding-left:7px;border-left-width:3px;}
+  #app .rc-v2 .rc-mic-role {font-size:14px;}
+  #app .rc-v2 .rc-board.rc-board--compact {width:184px;--rcb-h:32px;}
+  #app .rc-v2 .rc-board .rcb-row {font-size:16px;}
+  #app .rc-v2 .rc-board .rcb-foot {font-size:12px;}
+  #app .rc-v2 .rc-phase,#app .rc-v2 .rc-meeting-title>span {font-size:14px;}
+  #app .rc-v2 .rc-mine .rcm-nm {font-size:17px;}
+  #app .rc-v2 .rc-mine .rcm-rk {font-size:26px;}
+  #app .rc-v2 .rc-mine .rcm-rk small,#app .rc-v2 .rc-mine .rcm-msg,#app .rc-v2 .rc-meeting .rcm-msg b {font-size:14px;}
+  #app .rc-v2 .rc-controls button {font-size:15px;}
+  #app .rc-v2 .rc-bearing-name,#app .rc-v2 .rc-ctl-label,#app .rc-v2 .rc-bearing-value {font-size:13px;}
+}
+
 /* Keep the course visible behind the pocket-sized standings. */
 @media (max-width: 600px), (pointer: coarse) and (max-height: 520px) {
   #app .rc-v2 .rc-board {

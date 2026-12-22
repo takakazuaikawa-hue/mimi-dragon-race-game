@@ -591,7 +591,11 @@ function rcTableauChase(T,scene,tableau,course,land,width,texture){
       'if(vFogDepth<45.)discard;\n#include <opaque_fragment>');
     shader.vertexShader="uniform float siteTime; attribute vec4 localPoint,siteBasis;\n"+shader.vertexShader.replace("#include <begin_vertex>",
       "#include <begin_vertex>\n{vec3 p=localPoint.xyz,d=vec3(0.);float k=localPoint.w,t=siteTime+siteBasis.w;"+motion[tableau.kind]+
-      "transformed+=vec3(d.x*siteBasis.x+d.z*siteBasis.y,d.y*siteBasis.z,-d.x*siteBasis.y+d.z*siteBasis.x);}");
+      "transformed+=vec3(d.x*siteBasis.x+d.z*siteBasis.y,d.y*siteBasis.z,-d.x*siteBasis.y+d.z*siteBasis.x);"+
+      // A bird or kite crossing right in front of the lens would fill the frame
+      // with one flat triangle. Fold it away before it gets that close.
+      (tableau.kind==="vent" || course.survey?"":"vec3 hub=position-vec3(p.x*siteBasis.x+p.z*siteBasis.y,(p.y-"+(tableau.kind==="sail"?"4.":"11.")+")*siteBasis.z,-p.x*siteBasis.y+p.z*siteBasis.x);"+
+        "transformed=mix(hub,transformed,smoothstep(17.,30.,distance(hub,cameraPosition)));")+"}");
   };
   const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;scene.add(mesh);
   return t=>{clock.value=t;};

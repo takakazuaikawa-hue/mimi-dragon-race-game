@@ -823,17 +823,21 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       for(let x=0;x<=nx;x++){
         const u=(root-b.x-b.w*x/nx)/length;
         if(u<=0 || u>1.04)continue;
-        let top=0;
-        while(top<=ny && alpha[4*(top*(nx+1)+x)+3]<48)top++;
-        let end=top;
-        while(end<=ny && alpha[4*(end*(nx+1)+x)+3]>=48)end++;
+        // Flames, fans and curls split one column into several runs. Take the
+        // longest as the tail itself; every run in the column stays flat with it.
+        let top=0,end=0;
+        for(let y=0;y<=ny;){
+          if(alpha[4*(y*(nx+1)+x)+3]<48){y++;continue;}
+          const from=y;while(y<=ny && alpha[4*(y*(nx+1)+x)+3]>=48)y++;
+          if(y-from>end-top){top=from;end=y;}
+        }
         const center=(top+end-1)/2;
         const weight=T.MathUtils.smoothstep(u,0,.96);
         const height=(end-top)*b.h*k/ny;
         // Feather fans and the upright sickle on Konron keep their painted height.
         const narrow=dr.id==="phenix" || dr.id==="konron"?0:
           Math.min(.25,Math.max(0,(height-(.25+.85*(1-u)))*.48))*weight;
-        for(let y=Math.max(0,top-2);y<=Math.min(ny,end+1);y++){
+        for(let y=0;y<=ny;y++){
           const i=y*(nx+1)+x;tailWeight[i]=weight;
           tailY[i]=(y-center)*b.h*k/ny*narrow;
         }
@@ -1321,7 +1325,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
         // fitting each puff separately would move the lens with every breath.
         const muzzle=model.face?.userData.nares?.[0];
         if(muzzle && !quietScenery && !finishCamera){
-          eye.copy(muzzle.pos).addScaledVector(muzzle.turn,model.face.userData.mix.value);
+          rcGlancePoint(model.face,eye.copy(muzzle.pos).addScaledVector(muzzle.turn,model.face.userData.mix.value));
           eye.x+=1.65;eye.applyMatrix4(model.face.matrixWorld);framePoint();
         }
         for(const wing of model.wings)for(const i of wing.rim){
@@ -1442,8 +1446,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
       const heading=model.group.rotation.y;
       const cosine=(toCamera.x*Math.cos(heading)-toCamera.z*Math.sin(heading))/
         Math.max(.001,Math.hypot(toCamera.x,toCamera.z));
-      const blend=T.MathUtils.smoothstep(cosine,.44,.94);
-      model.face.userData.mix.value=blend;
+      rcAimFace(model.face,cosine,toCamera.x*Math.sin(heading)+toCamera.z*Math.cos(heading));
     }
     if(shintoSky)shintoSky.position.copy(camera.position);
     if(routeSky)routeSky(subject?routeP:head);
@@ -1723,7 +1726,7 @@ function rcChaseCamera(race, dragons, lanes, flight, portraits=rcLoadRaceFronts(
         }
         animateRunner(m,dr,beat,pose,d,pt.yaw,anchor.copy(m.group.position));
         m.shadow.renderOrder=1;
-        if(m.face?.userData.mix)m.face.userData.mix.value=s.done?.31:0;
+        if(m.face?.userData.mix){m.face.userData.mix.value=s.done && !m.face.userData.glance?.31:0;if(m.face.userData.glance)m.face.userData.glance.value=0;}
         patrol.set(id,m);
       }
     }
@@ -1796,7 +1799,7 @@ function rcChaseBreath(T,scene,texture){
         const puff=rcBreathParcel(beat,i);if(!puff)continue;
         const color=colors[beat.tint];
         for(const nare of face.userData.nares){
-          origin.copy(nare.pos).addScaledVector(nare.turn,face.userData.mix.value);
+          rcGlancePoint(face,origin.copy(nare.pos).addScaledVector(nare.turn,face.userData.mix.value));
           origin.x+=puff.ahead;origin.y+=puff.up;origin.z+=Math.sign(nare.pos.z)*puff.spread;
           origin.applyMatrix4(face.matrixWorld);
           for(let v=0;v<4;v++){

@@ -92,17 +92,21 @@ function _dexDragonModel(T,scene,textures,dragon,liveRig,closed) {
       for(let x=0;x<=nx;x++){
         const u=(root-b.x-b.w*x/nx)/length;
         if(u<=0 || u>1.04)continue;
-        let top=0;
-        while(top<=ny && alpha[4*(top*(nx+1)+x)+3]<48)top++;
-        let end=top;
-        while(end<=ny && alpha[4*(end*(nx+1)+x)+3]>=48)end++;
+        // Flames, fans and curls split one column into several runs. Take the
+        // longest as the tail itself; every run in the column stays flat with it.
+        let top=0,end=0;
+        for(let y=0;y<=ny;){
+          if(alpha[4*(y*(nx+1)+x)+3]<48){y++;continue;}
+          const from=y;while(y<=ny && alpha[4*(y*(nx+1)+x)+3]>=48)y++;
+          if(y-from>end-top){top=from;end=y;}
+        }
         const center=(top+end-1)/2;
         const weight=T.MathUtils.smoothstep(u,0,.96);
         const height=(end-top)*b.h*k/ny;
         // Feather fans and the upright sickle on Konron keep their painted height.
         const narrow=dr.id==="phenix" || dr.id==="konron"?0:
           Math.min(.25,Math.max(0,(height-(.25+.85*(1-u)))*.48))*weight;
-        for(let y=Math.max(0,top-2);y<=Math.min(ny,end+1);y++){
+        for(let y=0;y<=ny;y++){
           const i=y*(nx+1)+x;tailWeight[i]=weight;
           tailY[i]=(y-center)*b.h*k/ny*narrow;
         }
@@ -349,7 +353,7 @@ function _dex3dRun(ov, dr, rig, fail) {
     if (m.face && m.face.userData.mix) {
       offset.subVectors(camera.position, m.group.position);
       const cosine = offset.x / Math.max(.001, Math.hypot(offset.x, offset.z));
-      m.face.userData.mix.value = T.MathUtils.smoothstep(cosine, .44, .94);
+      rcAimFace(m.face, cosine, offset.z);
     }
     renderer.render(scene, camera);
   };
