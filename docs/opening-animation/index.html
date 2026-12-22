@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>第一話 映像用絵コンテ｜紙の向こうの翼</title>
+  <style>
+    :root { color-scheme:dark; background:#191714; color:#f5ede0; font:16px/1.65 system-ui,sans-serif; --accent:#f4c888; --muted:#d1c3b2; --line:#5c4e40; }
+    * { box-sizing:border-box; } body { margin:0; }
+    main { max-width:1150px; margin:auto; padding:clamp(16px,4vw,48px); }
+    h1,h2,h3,p { margin:0; } h1 { font-size:clamp(30px,6vw,53px); line-height:1.16; }
+    h2 { font-size:clamp(20px,3vw,27px); } h3 { font-size:18px; }
+    p + p { margin-top:.65em; } .muted { color:var(--muted); }
+    a { color:var(--accent); text-underline-offset:.18em; }
+    header p { max-width:68ch; margin-top:14px; }
+    .shots { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; margin:27px 0; }
+    article { min-width:0; border-top:1px solid var(--line); padding-top:10px; }
+    time { color:var(--accent); font-variant-numeric:tabular-nums; }
+    .frames { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin-block:9px 11px; }
+    .frames.three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .feature,.reaction { grid-column:1 / -1; }
+    .feature h3 { font-size:clamp(19px,3vw,28px); }
+    .reaction .frames { max-width:500px; }
+    .trial { display:grid; grid-template-columns:minmax(0,275px) minmax(0,1fr); gap:24px; align-items:center; margin-top:26px; }
+    .trial video { width:100%; max-width:275px; aspect-ratio:9/16; background:#100f0f; border-radius:8px; }
+    .trial p { max-width:47ch; }
+    .dragon-refs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:12px 0; }
+    .dragon-refs img { display:block; width:100%; height:clamp(82px,19vw,176px); object-fit:contain; background:#26252a; border-radius:5px; }
+    .art-keys { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:16px 0; }
+    .art-keys img { display:block; width:100%; height:auto; aspect-ratio:9/16; border-radius:5px; }
+    .walk-poses { max-width:630px; }
+    .walk-poses img { display:block; width:100%; height:auto; border-radius:5px; }
+    figure { margin:0; min-width:0; } canvas { display:block; width:100%; height:auto; aspect-ratio:9/16; background:#ecd9b7; border-radius:5px; }
+    figcaption { font-size:13px; color:var(--muted); margin-top:5px; }
+    article p { font-size:14px; }
+    .notes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; margin-top:24px; }
+    .notes section { border-top:1px solid var(--line); padding-top:12px; }
+    .notes ul { margin:6px 0 0; padding-left:21px; } .notes li + li { margin-top:5px; }
+    .research { margin-top:26px; border-top:1px solid var(--line); padding-top:12px; }
+    .research summary { color:var(--accent); font-weight:700; font-size:19px; }
+    .research h3 { margin-top:17px; }
+    .research li + li { margin-top:9px; }
+    .research ul,.research ol { padding-left:22px; }
+    footer { border-top:1px solid var(--line); margin-top:24px; padding-top:12px; }
+    @media(max-width:710px) { .shots,.notes,.trial { grid-template-columns:1fr; } }
+    @media(max-width:480px) { .art-keys { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media print { :root { color-scheme:light; background:white; color:#302820; --muted:#504438; --line:#b6a491; --accent:#69421b; } article,section { break-inside:avoid; } }
+  </style>
+  <script src="corner-visual.js" defer></script>
+  <script src="mimi-cel.js" defer></script>
+  <script src="shot-boards.js" defer></script>
+  <script src="pilot-cut.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>紙の向こうの翼</h1>
+    <p>第一話の映像。ルベルとロッソが正面へ迫り、ロッソが内側から抜く。ミミは出走表でその名前を見つけ、夕日の観覧通路へ歩き出す。</p>
+    <p><a href="#flight-composite">音付きの通し版を再生</a> · <a href="#mimi-walk-preflight">歩行カットと絵コンテ</a></p>
+  </header>
+  <section id="head-on-flight" aria-labelledby="head-on-flight-title">
+    <h2 id="head-on-flight-title">ロッソが内側からルベルを抜く</h2>
+    <div class="art-keys">
+      <figure><a href="opening-head-on-far.png"><img src="opening-head-on-far.png" width="941" height="1672" alt="カーブの奥から、赤いルベルと緑のロッソが正面に飛んでくる"></a><figcaption>遠景。内柵と客席の間を赤いルベルが先行し、緑のロッソが内側を追う。</figcaption></figure>
+      <figure><a href="opening-head-on-pass.png"><img src="opening-head-on-pass.png" width="941" height="1672" alt="緑のロッソが赤いルベルを抜き、内柵側から観客のすぐそばへ迫る"></a><figcaption>追い越し直後。左のロッソが前へ出て、コース上でもロッソの影が先に観客へ迫る。</figcaption></figure>
+    </div>
+    <p>カメラは内柵の観客の位置。紫の旗と二頭の影で、距離と先頭の入れ替わりを追う。</p>
+    <ol>
+      <li><time>0〜1.25秒</time> コーナーの奥で、外側のルベルが半身先行する。</li>
+      <li><time>1.25〜2.6秒</time> ロッソが内側の短い軌道を取り、翼を打ち下ろして並ぶ。</li>
+      <li><time>2.6〜4秒</time> ロッソが内側から抜き、手前の観客の脇へ迫る。先頭が変わったことを一拍見せ、翼が視界をかすめたところでミミに切り返す。</li>
+    </ol>
+    <div class="trial">
+      <video controls playsinline preload="metadata" aria-label="横から見たロッソの打ち下ろしと追い上げ">
+        <source src="opening-aerial-bank-insert.mp4" type="video/mp4">
+        <a href="opening-aerial-bank-insert.mp4">生成済みの羽ばたきを再生</a>
+      </video>
+      <div><h3>横から見た羽ばたき</h3><p>先に生成した横からのテイクの2.54〜3.46秒。ロッソが翼を打って加速する様子を別の観戦位置から見られる。</p></div>
+    </div>
+  </section>
+  <section class="trial" id="flight-composite" aria-labelledby="flight-composite-title">
+    <video controls playsinline preload="metadata" poster="opening-head-on-far.png" aria-label="ロッソが内側から抜き、ミミが石畳を歩いて会場に出る">
+      <source src="opening-overtake.mp4" type="video/mp4">
+      <a href="opening-overtake.mp4">追い越しから観覧通路まで再生</a>
+    </video>
+    <div>
+      <h2 id="flight-composite-title">追い越しから観覧通路へ</h2>
+      <p>緑のロッソは左の内柵沿いを追い、約2秒で赤いルベルに並ぶ。ひと打ちで緑の顔と影が手前に出る。3.875秒で、翼の影を受けてから目を開くミミに切り返す。</p>
+      <p>ミミの口元がほどけ、出走表の「旋爪竜ロッソ」に指が止まる。ミミは紙を手に二歩で敷居を越え、夕日の観覧通路で足を止める。</p>
+      <p><a href="opening-overtake.mp4">音付きの編集版</a> · <a href="opening-character-motion.mp4">前の仮編集</a> · <a href="opening-threshold-generated.mp4">幕が開く生成テイク</a></p>
+      <p><a href="opening-threshold-vista-v2.png">観覧通路と島の原画</a> · <a href="opening-threshold-mimi-v2.png">出走表を持つミミの原画</a></p>
+      <p><a href="flight-dragon-rubel.png">ルベルの飛行原画</a> · <a href="#rosso-anatomy">ロッソの正規絵と修正原画</a></p>
+      <p><a href="#ai-finish-quote">動画生成で仕上げるカット</a> · <a href="#closing-quote">生成済みの締めカット</a></p>
+    </div>
+  </section>
+  <section id="mimi-walk-preflight" aria-labelledby="mimi-walk-title">
+    <h2 id="mimi-walk-title">ミミが歩いて敷居を越える</h2>
+    <p><a href="opening-mimi-walk.mp4">採用した歩行カットを再生</a>。布巻きの左足が先に外へ着き、続いて裸足の右足が敷居を越える。左かかとが着く瞬間には裾と右脚が一部重なる。ミミは両足で止まり、会場を見上げる。</p>
+    <div class="trial">
+      <video controls playsinline preload="metadata" aria-label="動画生成に渡すミミの歩行参照">
+        <source src="opening-mimi-walk-reference.mp4" type="video/mp4">
+        <a href="opening-mimi-walk-reference.mp4">4秒の歩行参照を再生</a>
+      </video>
+      <div>
+        <p>動画生成に渡す4秒の動き。左は布巻きの足を示す薄茶、右は裸足を示す青灰。金の敷居と周囲の石畳の目地で、足が止まる位置を追う。</p>
+        <ol>
+          <li><time>0〜1.42秒</time> 右足で支え、左足が敷居を越える。</li>
+          <li><time>1.42〜1.80秒</time> 左かかとが外の石に着く。かかとの位置を保ち、つま先を下ろす。</li>
+          <li><time>1.80〜2.88秒</time> 左膝が体重を受け、腰が左足の上へ移る。右足が床を離れ、左足は同じ石に留まる。</li>
+          <li><time>2.88〜4秒</time> 右かかと、右足裏の順に着く。両足で止まり、ミミが客席の向こうを見上げる。</li>
+        </ol>
+      </div>
+    </div>
+    <div class="frames walk-poses">
+      <figure><a href="opening-mimi-walk-guide-heel.jpg"><img src="opening-mimi-walk-guide-heel.jpg" width="316" height="430" alt="左のかかとが敷居の外側の石に着き、右のつま先が手前を押す"></a><figcaption>1.46秒。左かかとの真下に影が付く。</figcaption></figure>
+      <figure><a href="opening-mimi-walk-guide-weight.jpg"><img src="opening-mimi-walk-guide-weight.jpg" width="316" height="430" alt="左足の位置を保って腰がその上へ移り、右足が床を離れている"></a><figcaption>2.04秒。左足を置いたまま腰が移り、右足が浮く。</figcaption></figure>
+    </div>
+    <p>姿・衣装・会場の見た目は開始と終了の原画、歩行のタイミングと接地は動画で指定する。モデルには固定カメラで両足と敷居が見える画角を渡す。<a href="opening-mimi-walk-start.png">開始原画</a> · <a href="opening-mimi-walk-end.png">終了原画</a> · <a href="https://higgsfield.ai/creator-hub/help-center/ai-models/how-do-i-use-seedance">Seedanceの参照仕様</a></p>
+    <p>足裏が下りきる辺りは、右のすねが左つま先に一瞬重なる。生成結果の試写では、敷居の目地と左かかとの位置を見比べ、左膝と腰が体重を受けてから右足が離れるところを確認する。</p>
+    <p><strong>素材込みで64クレジット、1テイク生成。</strong> HiggsfieldのSeedance 2.5で開始・終了原画と歩行参照動画を使い、縦1080p・音付きの4秒を生成。足を止めた余韻まで含め、原本の0.25〜3.625秒を通し版に採用した。</p>
+  </section>
+  <section id="ai-finish-quote" aria-labelledby="ai-finish-quote-title">
+    <h2 id="ai-finish-quote-title">動画生成で仕上げるカット</h2>
+    <p>HiggsfieldのSeedance 2.5で、横からの競り合いと正面の追い越しを各1テイク生成。正面は今回承認された64クレジットで、開始・終了原画を使った縦1080p、4秒、音付き。ミミのまぶたと口元は既存の原画に作画を加えた。</p>
+    <ol>
+      <li><strong>正面からの追い越し。</strong> コース上の別々の影で飛翔の軌道と先頭の入れ替わりを追う。<a href="#head-on-flight">開始・終了原画</a></li>
+      <li><strong>ミミの踏み出し。</strong> 出走表でロッソの名前を見つけたミミが、紙を手に二歩進み、夕日の観覧通路に出る。<a href="#mimi-walk-preflight">生成結果と動きの参照動画</a></li>
+    </ol>
+  </section>
+  <section id="closing-quote" aria-labelledby="closing-quote-title">
+    <h2 id="closing-quote-title">締めのカットの見積もり</h2>
+    <p>HiggsfieldのSeedance 2.5。縦9:16、4秒、1080p、高ビットレート。門の内側と観覧通路の構図2枚、動き参照1本を登録して確認。音声あり・なしともに1テイク64クレジット。</p>
+    <p>最初に作った幕開けの生成テイク。現在の通し版は、新たに生成した二歩のカットで締める。</p>
+  </section>
+  <section id="rosso-anatomy" aria-labelledby="rosso-anatomy-title">
+    <h2 id="rosso-anatomy-title">ロッソの正規絵と飛行原画</h2>
+    <div class="dragon-refs">
+      <figure>
+        <a href="../../images/dragons/rosso.png"><img src="../../images/dragons/rosso.png" loading="lazy" alt="正規のロッソ。胸郭の上の一対の翼と、胸と腰から伸びる四脚"></a>
+        <figcaption>正規の立ち絵</figcaption>
+      </figure>
+      <figure>
+        <a href="flight-dragon-rosso-repaint.png"><img src="flight-dragon-rosso-repaint.png" loading="lazy" alt="正規の輪郭に沿って夕景の塗りを施したロッソ"></a>
+        <figcaption>飛行原画。胸の上から一対の翼、胸の下から前脚、尾の前の腰から後脚が伸びる。</figcaption>
+      </figure>
+    </div>
+    <p>正規絵の姿勢と骨格を基準に、夕方の光を加えた。旋回は胴の傾きと翼端のたわみで表し、肩と脚の付け根を保つ。</p>
+  </section>
+  <section class="trial" aria-labelledby="preview-title">
+    <video controls playsinline preload="metadata" poster="pilot-race-key.png" aria-label="ルベルとロッソが空中で競り合う第一話の改訂試写">
+      <source src="pilot-v2.mp4" type="video/mp4">
+      <a href="pilot-v2.mp4">改訂試写のMP4を開く</a>
+    </video>
+    <div>
+      <h2 id="preview-title">第一話の改訂試写</h2>
+      <p>4.40秒、外の赤翼竜ルベルに、旋爪竜ロッソが内側を保って迫る。7.20秒、紙を押さえたままのミミへ切り返す。</p>
+      <p class="muted">前半3カットは尺を見る絵コンテ。客席の全景、二頭の飛行、ミミの目の演技を動かしたローカル仮編集。羽ばたきと風は仮音。</p>
+      <p><a href="pilot-v2.mp4">改訂試写のMP4を開く</a></p>
+      <p><a href="pilot-mimi-key.png">ミミの開眼原画</a> · <a href="pilot-mimi-down.png">紙を見る原画</a> · <a href="pilot-race-key.png">空中旋回の原画</a></p>
+      <p><a href="#art-references">会場とミミの完成見本・照合した元絵</a></p>
+      <p><a href="#dragon-references">本番の参照竜を見る</a></p>
+      <p><a href="#first-race">第一話から初戦へのつながり</a> · <a href="#shoot-quote">カット別見積もり</a></p>
+      <p><a href="#production-research">実制作の事例と、今回の仕上げ方針</a></p>
+    </div>
+  </section>
+  <section class="shots" aria-label="6カットの主要なコマ">
+    <article>
+      <time>0.00–0.90秒</time>
+      <h3>1　紙が門を隠す</h3>
+      <div class="frames">
+        <figure><canvas width="270" height="480" data-board="paper-start" role="img" aria-label="机の上の出走表と左の丼、奥に門"></canvas><figcaption>卓の奥に門が見える</figcaption></figure>
+        <figure><canvas width="270" height="480" data-board="paper-up" role="img" aria-label="持ち上がった紙の右上角が門の前を横切る"></canvas><figcaption>紙端が明るい開口を横切る</figcaption></figure>
+      </div>
+      <p><b>座ったミミの高さ・40mm相当・固定。</b>丼は左、紙は右、門は奥。風で紙の手前側が先に浮き、角が画面中央右をかすめる。丼も門柱も画面内の位置を保つ。音は紙の立つ短い音。</p>
+    </article>
+    <article>
+      <time>0.90–1.50秒</time>
+      <h3>2　ミミの指が紙に追いつく</h3>
+      <div class="frames">
+        <figure><canvas width="270" height="480" data-board="pin-start" role="img" aria-label="浮いた紙の端へ画面左下から指を伸ばす"></canvas><figcaption>指が滑る紙端を追う</figcaption></figure>
+        <figure><canvas width="270" height="480" data-board="pin-stop" role="img" aria-label="ミミの指が紙を伏せて押さえる"></canvas><figcaption>紙が伏せ、端だけが震える</figcaption></figure>
+      </div>
+      <p><b>手元・60mm相当・固定。</b>爪先だけでなく指の腹で紙を受け止める。手の接触後、紙が卓に落ちる順を守る。親指と人差し指が残ったところで切る。出走表の文字と番号は本編のUIに任せる。</p>
+    </article>
+    <article>
+      <time>1.50–2.55秒</time>
+      <h3>3　空いた開口を本物の翼が横切る</h3>
+      <div class="frames three">
+        <figure><canvas width="270" height="480" data-board="wing-fold" role="img" aria-label="ミミの肩越し。門の奥に畳んだ翼の竜、柵と係員"></canvas><figcaption>係員の隣で竜が踏み替える</figcaption></figure>
+        <figure><canvas width="270" height="480" data-board="wing-cross" role="img" aria-label="翼端が先ほど紙の角があった位置を横切る"></canvas><figcaption>翼端が紙の角と同じ位置を通る</figcaption></figure>
+        <figure><canvas width="270" height="480" data-board="wing-open" role="img" aria-label="大きく開いた翼と、同じ奥行きに立つ係員"></canvas><figcaption>開き切った翼と固定の尺度</figcaption></figure>
+      </div>
+      <p><b>ミミの肩越し・28mm相当・固定。</b>出走前の一頭が脚を置き直し、肩、翼の折れ目、翼端の順に開く。翼が門を覆ったところで、同じ紫の門を目印に客席上段へ切る。</p>
+    </article>
+    <article class="feature" id="race-reveal">
+      <time>2.55–4.40秒</time>
+      <h3>4　発走線から対岸まで、竜が競う場所を見せる</h3>
+      <div class="frames three">
+        <figure><canvas width="540" height="960" data-board="stadium-arrive" role="img" aria-label="観客席最上段からの超引き。紫の門の脇に翼を開いた竜、下には発走線、その先には対岸へ曲がる走路と三層の客席"></canvas><figcaption>2.55秒　紫の門と同じ竜を見つける</figcaption></figure>
+        <figure><canvas width="540" height="960" data-board="stadium-ready" role="img" aria-label="同じ画角で、別の二頭が係員に伴われ発走区画に寄る"></canvas><figcaption>3.25秒　続く二頭が発走区画に並ぶ</figcaption></figure>
+        <figure><canvas width="540" height="960" data-board="stadium-cheer" role="img" aria-label="対岸の紫のコーナー標へ向かう赤と緑の飛竜。手前の観客が立つ"></canvas><figcaption>4.10秒　対岸の二頭をコーナーまで追う</figcaption></figure>
+      </div>
+      <p><b>客席上段からの超引き・22mm相当・固定。</b>手前に観客の肩と待機する竜、中央に発走線とカーブ、奥に三層の客席。対岸上空を飛ぶルベルとロッソが紫のコーナー標へ向かい、同じ二頭の寄りへ切る。</p>
+    </article>
+    <article class="feature" id="corner-duel">
+      <time>4.40–7.20秒</time>
+      <h3>5　翼を傾け、内の短い弧で差を詰める</h3>
+      <div class="frames three">
+        <figure><canvas width="540" height="960" data-board="corner-entry" role="img" aria-label="赤銅色の竜が先にコーナーに入り、緑の竜が内側から追う"></canvas><figcaption>進入　外の赤銅色が前</figcaption></figure>
+        <figure><canvas width="540" height="960" data-board="corner-closing" role="img" aria-label="緑の竜が翼を傾け、空中の短い弧で赤銅色の竜に迫る"></canvas><figcaption>旋回　ロッソが羽ばたき、内側のまま迫る</figcaption></figure>
+        <figure><canvas width="540" height="960" data-board="corner-level" role="img" aria-label="コーナー出口で二頭の肩がほぼ揃う"></canvas><figcaption>出口　肩が並んだところで切る</figcaption></figure>
+      </div>
+      <p><b>コーナーの内側・28mm相当・二頭を空中で追う。</b>ルベルは高めの線を滑空する。ロッソは一度強く羽ばたき、内翼を下げて短い弧を保つ。脚と地面の影を離して見せ、柵と観客席の流れで速度を出す。出口でほぼ肩が揃ったらミミへ戻る。</p>
+      <div id="dragon-references">
+        <h3>本番の参照竜</h3>
+        <div class="dragon-refs">
+          <figure>
+            <a href="../../images/dragons/rubel.png"><img src="../../images/dragons/rubel.png" alt="赤い鱗と翼膜をもつ赤翼竜ルベルの現行ゲーム絵"></a>
+            <figcaption><b>外側・赤翼竜ルベル</b>　逃げ型。頭と胴を伸ばした滑空の姿勢で、進入時に前へ出る。</figcaption>
+          </figure>
+          <figure>
+            <a href="../../images/dragons/rosso.png"><img src="../../images/dragons/rosso.png" alt="緑の鱗、細長い頭、大きな翼膜をもつ旋爪竜ロッソの現行ゲーム絵"></a>
+            <figcaption><b>内側・旋爪竜ロッソ</b>　差し型で小回りが得意。翼を傾け、短い弧で差を詰める役。</figcaption>
+          </figure>
+        </div>
+        <p class="muted">どちらも初戦の出走メンバー。現行絵を参照して、ルベルは長く低い胴・銅色の腹・上がった尾端、ロッソは後ろへ伸びる角・大きな翼膜・長い爪を描き分けた。鱗と翼膜の細部は仕上げ前。</p>
+      </div>
+    </article>
+    <article class="reaction">
+      <time>7.20–8.50秒</time>
+      <h3>6　指は紙に、目はコーナーへ</h3>
+      <div class="frames">
+        <figure><canvas width="270" height="480" data-board="mimi-low" role="img" aria-label="同じ姿勢のミミ。手で紙を押さえ、視線は下"></canvas><figcaption>指を離さず、目線だけ上がる前</figcaption></figure>
+        <figure><canvas width="270" height="480" data-board="mimi-high" role="img" aria-label="輪郭を保ったまま瞳で翼の先を追うミミ"></canvas><figcaption>翼の先を見た一拍で会話へ</figcaption></figure>
+      </div>
+      <p><b>同じ側からの頬寄り・65mm相当・固定。</b>下端に紙を押さえた指を残す。折れた耳と髪飾り、頬と顎を同じ画角で描き起こし、眉とまぶたが開いて瞳が右上へ走る一拍で息をのむ。既存の「……紙より、ずっと大きい。」につなぐ。</p>
+    </article>
+  </section>
+  <div class="notes">
+    <section aria-labelledby="continuity">
+      <h2 id="continuity">画をつなぐ条件</h2>
+      <ul>
+        <li>机の左に丼、右に紙、奥に紫の門。全カットを同じ側から撮る。1の紙端と3の翼端が画面中央右の同じ位置を通るよう、原画の位置を重ねて合わせる。</li>
+        <li>カット3と4は同じ側から見て、門と竜の位置、翼膜の色をつなぐ。発走区画の準備として描き、映像のあとでプレイヤーが出走表から見る竜を選ぶ。</li>
+        <li>全景の待機区画とカット5の飛行コースを区別する。無音でも二頭が地面を離れていること、外側と内側、進入と出口での差が読めるかを確認する。</li>
+      </ul>
+    </section>
+    <section aria-labelledby="face">
+      <h2 id="face">顎と頬の検品</h2>
+      <ul>
+        <li>カット6の顔は同じ角度で描き起こし、一枚の承認原画を使う。瞳とまぶた以外を別表情から貼り合わせる処理や、顔全体の変形補間を外す。</li>
+        <li>顔が出る全フレームを実寸と375px幅で送り、承認原画を重ねて耳の根元・頬・顎先を照合する。1フレームでも線が崩れれば差し戻し。基準原画の保持版で同じ芝居が読めるかも比較する。</li>
+        <li>5の進入・旋回・出口を動画で先に確認する。6の目の演技は描き分けで組む。仮編集の確認後に、必要なカットだけ見積もる。</li>
+      </ul>
+    </section>
+  </div>
+  <section id="art-references" aria-labelledby="art-references-title">
+    <h2 id="art-references-title">会場とミミの完成見本</h2>
+    <p>既存の門前、終盤の会場、ミミの初期衣装を参照して、静止画3点を新規制作した。画像を開くと原寸を確認できる。</p>
+    <div class="art-keys">
+      <figure>
+        <a href="opening-art-wide.png"><img src="opening-art-wide.png" loading="lazy" width="941" height="1672" alt="夕暮れの海と火山を背に、客席上段から楕円形のレース場を見渡す"></a>
+        <figcaption><b>会場全景</b>　右手の門を入ると発走線、その先に対岸の紫の旗が見える。</figcaption>
+      </figure>
+      <figure>
+        <a href="opening-art-corner-v2.png"><img src="opening-art-corner-v2.png" loading="lazy" width="941" height="1672" alt="内柵の紫の旗越しに見る旋回区間。夕空の下で観客席のアーチが連なる"></a>
+        <figcaption><b>コーナーの寄り</b>　同じ旗と客席を内柵から見る。二頭が飛ぶ空間を空けた背景画。</figcaption>
+      </figure>
+      <figure>
+        <a href="opening-art-mimi-v2.png"><img src="opening-art-mimi-v2.png" loading="lazy" width="941" height="1671" alt="ミミが指で出走表を押さえ、夕日が差す門の右上へ目を上げる"></a>
+        <figcaption><b>翼を見上げるミミ</b>　折れた耳とほつれ、髪飾り、頬から顎の輪郭を初期衣装の元絵と照合。</figcaption>
+      </figure>
+    </div>
+    <p>上位モデルと元絵を照合し、全景と寄りの紫旗を同じ走路側の独立した台に揃えた。ミミは片方だけ折れた耳と頬から顎の形を保ち、台詞欄の上で指が紙に触れるよう机と手を上げた。</p>
+    <h3>聖龍レース場</h3>
+    <div class="dragon-refs">
+      <figure>
+        <a href="../../images/bg/first_meeting_gate.webp"><img src="../../images/bg/first_meeting_gate.webp" loading="lazy" alt="夕暮れの聖龍レース場の入口。紫と金の門、奥に客席、手前に売店"></a>
+        <figcaption><b>第一話の実ゲーム背景。</b>夕方の光、門の紫と金、客席と売店の質感の基準。</figcaption>
+      </figure>
+      <figure>
+        <a href="../../images/story/late/arena_before_dawn.webp"><img src="../../images/story/late/arena_before_dawn.webp" loading="lazy" alt="夜明け前の聖龍レース場。高台に楕円形の競技場、海と火山が見える"></a>
+        <figcaption><b>終盤の会場絵。</b>外観と島のスケールの参考。第一話の光とカメラ位置は第一話の背景と絵コンテに合わせる。</figcaption>
+      </figure>
+    </div>
+    <p>第一話の門から発走線を通り、全景右側の紫の旗を目指す。コーナー画では内柵の旗からアーチの客席を見通す。二頭の軌道と客席との距離を照合できるよう、竜は別に重ねられる背景画にしてある。</p>
+    <h3>ミミの初期衣装と表情</h3>
+    <div class="dragon-refs">
+      <figure>
+        <a href="../../images/cast/mimi/mimi_sukanpin_default.webp"><img src="../../images/cast/mimi/mimi_sukanpin_default.webp" loading="lazy" alt="ミミの初期衣装の通常立ち絵。片耳が折れ、髪に飾りがある"></a>
+        <figcaption><b>通常立ち絵。</b>左右の耳の違い、髪束と髪飾り、初期衣装の布と継ぎ目。</figcaption>
+      </figure>
+      <figure>
+        <a href="../../images/cast/mimi/mimi_sukanpin_panic.webp"><img src="../../images/cast/mimi/mimi_sukanpin_panic.webp" loading="lazy" alt="初期衣装のミミが目を見開く立ち絵"></a>
+        <figcaption><b>開眼の立ち絵。</b>目と虹彩の描き方、頬と顎の形の資料。台詞前の表情は力を抜いた驚きにする。</figcaption>
+      </figure>
+    </div>
+    <p>翼を見上げた瞬間の斜め横の見本。紙に目を落とした表情は、この絵の耳・髪飾り・頬から顎を固定して、瞳とまぶたを調整する。</p>
+    <p class="muted">動画にする前に、客席・内柵・旗の奥行きと二頭の軌道を合成で照合する。有料の動画生成は素材を添えた見積もりと確認後。</p>
+    <p><a href="opening-art-prompts.md">使用したImageGenプロンプト</a></p>
+  </section>
+  <section id="first-race" aria-labelledby="first-race-title">
+    <h2 id="first-race-title">第一話から初戦へ</h2>
+    <ol>
+      <li>サケと名乗り合った後、門の風で出走表がめくれる台詞から映像が始まる。ロッソが内側からルベルを抜き、ミミが顔を上げる。</li>
+      <li>「……紙より、ずっと大きい。」の間も映像が続き、出走表の「旋爪竜ロッソ」でミミの指が止まる。</li>
+      <li>サケの「見てこい。」を背に、ミミが二歩で敷居を越える。台詞を送ると新人競竜杯の出走表へ進む。</li>
+    </ol>
+    <p>音付きの通し版では、出走表に指が止まったあと、ミミが会場へ歩いて出る。ゲーム内の台詞付き映像は既存の無音再生を使い、台詞送りと動きの軽減に対応する。</p>
+  </section>
+  <section id="shoot-quote" aria-labelledby="shoot-quote-title">
+    <h2 id="shoot-quote-title">カットごとの見積もり</h2>
+    <ol>
+      <li>風でめくれる出走表 — 0クレジット。描き起こしと紙の合成。</li>
+      <li>ミミが指で紙を押さえる — 0クレジット。手と紙を描き分ける。</li>
+      <li>係員の隣で翼が開く — 0クレジット。翼に合わせて描き分ける。</li>
+      <li>客席上段からの全景 — 0クレジット。客席と門を固定し、奥を飛ぶ二頭を合成。</li>
+      <li>空中での競り合い — 前回は64クレジット／1テイク。HiggsfieldのSeedance 2.5、Omni Reference、縦9:16、1080p、高ビットレート、生成音声あり。素材更新後に再見積もり。</li>
+      <li>ミミが目を開く — 0クレジット。同じ輪郭の原画で目の芝居を付ける。</li>
+    </ol>
+    <p>前回の見積もりは、下翼を残していたロッソの原画と動き参照を使った額。縦9:16・1080p高ビットレート・4秒で、音声ありとなしはそれぞれ64クレジットだった。新しい原画と映像を使った見積もりは未取得。</p>
+    <p class="muted">2026年11月27日にHiggsfieldで見積もり取得。候補は1080p高ビットレート・音声あり。動画生成の発注とクレジット消費は0。</p>
+  </section>
+  <details class="research" id="production-preflight">
+    <summary>前回の仮編集で見つかった点（2026年11月27日）</summary>
+    <p>下記は改訂前の仮編集に対する記録。現在の試写はページ冒頭の動画。</p>
+    <h3>台本とレースの接続</h3>
+    <p>旧字幕は「直前の組」。第一話の会話直後に開く新人競竜杯の初戦にもルベルとロッソがいる。ゲーム内の「試走」は当日の調子として本戦の計算に渡る。固定映像を本戦や試走の結果と読まれると、見た差がそのまま初戦の手掛かりに見える。</p>
+    <p>第一話の発走前に置く案では、字幕とカットを発走前の飛行として揃える。映像は二頭の飛び方を見せ、順位の提示は出走表から始まる実際のレースへ残す。全景の紫の門と対岸のコーナー標を寄りにも残し、どこを見ているかを字幕なしで確かめる。 <a href="../../js/data_races.js">初戦の出走データ</a> ／ <a href="../../js/ui_story.js">会話から出走表への接続</a></p>
+    <h3>旋回と画面上の前後</h3>
+    <p>旧版はロッソが内側を保って飛ぶのに、コンテに「内に入る」と記載。さらに出口のカメラでロッソが抜いたように見え、緑の翼も切れた。改訂版では軌道、画角、コンテを合わせた。 <a href="corner-visual.js">仮編集の軌道と投影</a></p>
+    <h3>二頭の意匠とミミの顎</h3>
+    <ul>
+      <li>二頭の現行ゲーム絵は1000×747の側面が基準。仮モデルは同じ形を配色と縮尺などで分けている。ルベルは低く長い赤い胴と尾端、ロッソは長い爪・後ろへ伸びる角・広い翼膜を残す。既存の胴・翼・尾の分割絵も現行絵に合うかを比較し、横・斜め前を白黒で見ても二頭を識別できるようにする。 <a href="../../images/dragons_v2_rigs/rubel/rig.json">ルベルの既存リグ</a> ／ <a href="../../images/dragons_v2_rigs/rosso/rig.json">ロッソの既存リグ</a></li>
+      <li>旧ラフは耳の形や髪飾りが初期立ち絵と違った。改訂版は同じ角度の原画を描き起こし、眉と目だけを動かした。 <a href="mimi-cel.js">ミミの原画と目の作画</a></li>
+    </ul>
+    <h3>本編での見え方と費用</h3>
+    <ul>
+      <li>配置はサケと名乗り合った後の既存ナレーションの位置。8.1秒を強制せず、送り・スキップ・読み込み失敗・動きを抑える設定で会話から出走表まで進めることを確認する。試写の仮音は、ゲームでミュートのまま再生する動画と区別する。</li>
+      <li>見積もり前に用意するのは「二頭と客席・門の仕上げ見本一枚」「字幕と仮音を外した競り合いの参照映像」「ミミの同画角の輪郭原画」。有料の候補は空中コーナー一カット。編集後の2.8秒と発注する素材の前後の余裕を区別し、方式・実際の尺・解像度・1回分の見積もりを揃えて確認してから発注する。</li>
+    </ul>
+  </details>
+  <details class="research" id="production-research">
+    <summary>実制作レポートから決めた仕上げ方針（2026年11月27日）</summary>
+    <h3>この段階で判断できること</h3>
+    <p>試写の4.4〜7.2秒には、内外二頭の飛行軌道、翼を傾ける向き、差が縮む時刻、カメラを追従させる位置が入っている。これを仕上げの基準に使える。本番で使う竜の翼膜・鱗・顔つき、夕方の客席の絵柄は、承認された仕上げ見本一枚で先に照合する。今回と同じ二頭の飛行を生成モデルで仕上げた検証結果はまだない。</p>
+    <h3>実際の制作と比較から得た判断</h3>
+    <ul>
+      <li>アニメーターのReo Lavertuは飛行カットの経路と速度を決めてから宙返りのポーズを作り、カメラが竜の動きに追従するよう急停止や揺り戻しを修正した。Rodeo FXの登壇では、旋回とは別に滑空・羽ばたきの姿勢を作り、竜ごとの飛び方を演出している。今回も二頭の距離を先に確定し、赤銅色の滑空と緑の強い一打を別々に調整する。 <a href="https://www.reolavertu.com/dragon-scene">Lavertuの実制作</a> ／ <a href="https://www.autodesk.com/autodesk-university/class/Rodeo-FX-Animation-Department-How-to-Make-a-Dragon-Fly-2024">Rodeo FXの制作講演</a></li>
+      <li>Eric Hsiaoは『LONG WAY DOWN』のカメラと移動をBlenderで決め、Seedance 2.5に参照映像を渡した。『THE THAW』で使えるテイクの小さな不具合はAfter Effectsで修正した。Higgsfieldの提携クリエイターの事例で、短い試行で同じ結果が出ることまでは示さない。 <a href="https://higgsfield.ai/blog/eric-hsiao-the-thaw-ai-drama">Hsiaoの制作記録</a></li>
+      <li>AZTechnologyの実作例では、背景の崖が途中で変わり、仮映像に描いたガイド線も結果に残った。箱のような翼の輪郭も引き継がれた。現在の「直前の組」は試写用なので、参照用を書き出す際は文字と仮音を分け、竜のシルエットだけは本番形状に寄せる。記事は過去のスポンサー素材を使った作業記録。 <a href="https://aztech3d.com/en/guides/higgsfield-blender-blockout-to-video/#8-failures-where-we-wasted-credits">実際の失敗と修正</a></li>
+      <li>CHIHIROはアニメOPの15秒素材から約9秒を採用した一方、別のカットでは刀の向きや軌跡が合わず見送った。Hanagasumi NoahもKling 4.0の中間原画を使い、前後半を各3回試しても途中で主人公の顔が変わったと報告している。指と紙の接触、ミミの顔、二頭の相対位置は、終点の印象に加えて途中のコマも確認する。 <a href="https://note.com/chihirodesign/n/n5f59583c620d">CHIHIROの採用・見送り比較</a> ／ <a href="https://note.com/noaailab/n/n586a4a3b96fc">Noa AI Labの六ジャンル検証</a></li>
+      <li>個人短編『Selfie』では、原画を参照してもキャラクターの目に白目と瞳孔が加わり続けた。短編『Pete』の担当者による比較でも、途切れた顎線は線の端を整えて描き直している。『Dear Upstairs Neighbors』では、表情を読ませるために顔だけ生成の変化を弱めるマスクを使った。専用ツールの再現を前提にせず、こちらは顔の輪郭を原画のレイヤーとして保持する。 <a href="https://greenzeta.com/selfie/">『Selfie』作者の記録</a> ／ <a href="https://norawillett.com/sketchUI/index.html">『Pete』の線画修正の実演</a> ／ <a href="https://www.awn.com/animationworld/dear-upstairs-neighbors-connie-he-paints-over-noise-above">Connie Heのマスク解説</a></li>
+      <li>Fuserの一回ずつの比較では、二人が高速で交差する場面でKling 4.0の方が輪郭を分けて保った。João Queirósの別の比較では、複合動作の物理表現でSeedance 2.5が上だったが、どちらも不安定だった。条件も題材も異なり、特定モデルの順位をこの竜のカットにそのまま当てはめられない。 <a href="https://fuser.studio/articles/kling-4-vs-seedance-2-5">Fuserの比較素材</a> ／ <a href="https://visions.joaoqueiros.com/blog/kling-4-0-vs-seedance-2-5-six-prompt-test-openart/">Queirósの比較素材（OpenArt協賛）</a></li>
+    </ul>
+    <h3>このカットに適用する工程</h3>
+    <ol>
+      <li><b>コーナーの下準備。</b> 4.4〜7.2秒を文字・仮音のない参照用に分ける。ルベルとロッソの正面・側面・斜め前の確認用原画は上記のゲーム絵から起こす。背景は門と客席の層が同じ位置にある仕上げ見本一枚を用意する。進入・最も傾けた所・出口で、輪郭と真下の影の間隔を照合する。</li>
+      <li><b>顔と手元。</b> ミミの頬から顎、耳の付け根、衣装は決めた角度の輪郭原画を保持し、瞳・まぶたと指を描き分ける。紙の接触、出走表の文字、羽ばたきの音と歓声は作画・合成・編集に置く。</li>
+      <li><b>生成を試す場合。</b> 参照用動画と仕上げ見本が揃った時点で、空中コーナー一カットの見積もりを取得する。第一候補は動きの入力を使えるSeedance 2.5。Kling 4.0の始・中・終指定は代替案。11月27日に接続先の対応形式を確認。Seedanceの参照生成は4秒から、Klingの画像から動画は3秒から。Seedanceの動画編集は入力尺で課金されるため別の見積もりになる。実際の尺と解像度を決めたうえで一件ずつ確認する。 <a href="https://open.higgsfield.ai/models/bytedance/seedance-2.5/reference-to-video/api-reference">Seedance 2.5の入力仕様</a> ／ <a href="https://open.higgsfield.ai/models/kling-video/v4.0/image-to-video/api-reference">Kling 4.0の入力仕様</a></li>
+      <li><b>採用の確認。</b> 実寸で翼が見える全コマを確認し、375px幅で無音の試写を行う。外が先、内が迫る、ほぼ並んで切る順を読み取れること。翼・尾の本数、二頭の識別、柵と翼先の隙間、背景の門の位置が保たれること。ミミは顔の全コマを原画と重ねて顎線を確認する。演出が崩れたテイクは採用対象から外し、固定した軌道と輪郭の素材を合成で仕上げる。</li>
+    </ol>
+    <p class="muted">今回の調査と接続先の仕様確認に生成クレジットの使用は0。試写は既存のローカル版。</p>
+  </details>
+  <footer class="muted"><a href="../OPENING_AND_FINAL_RACE_STORYBOARD.html">序盤と最終開催の全体設計</a>　今回の図は構図と動作を確認するラフ。制作見積もり前。</footer>
+</main>
+</body>
+</html>

@@ -11,6 +11,7 @@
 //        キャッシュ事故の元。過去に 20260704q / 20260705-meals が混在した実績あり）
 //     3) js/css/html に Git 競合マーカーが残っていないか
 //     4) index.html の <script> 開閉タグ数が一致しているか
+//     5) 端末用の名前・タブ・ヘッダー・README が manifest.json の作品名と一致するか
 //
 //   終了コード: 問題があれば 1（CI/フックからそのまま使える）。
 // =========================================================================
@@ -70,6 +71,21 @@ const open = (html.match(/<script[\s>]/g) || []).length;
 const close = (html.match(/<\/script>/g) || []).length;
 if (open !== close) fail(`<script> 開 ${open} / 閉 ${close} が不一致`);
 else ok(`<script> 開閉ともに ${open}`);
+
+// ---- 5) ホーム画面への追加、ブラウザのタブ、ゲーム内の作品名 ----
+console.log("5) 作品名の統一");
+const manifest = JSON.parse(readFileSync(join(ROOT, "manifest.json"), "utf8"));
+const title = manifest.name;
+const labels = {
+  "アプリの短縮名": manifest.short_name,
+  "iOS の名前": html.match(/<meta name="apple-mobile-web-app-title" content="([^"]+)"/)?.[1],
+  "タブ": html.match(/<title>([^<]+)<\/title>/)?.[1],
+  "共通ヘッダー": html.match(/<header id="header">[\s\S]*?<h1>(.*?)<\/h1>/)?.[1].replaceAll("<wbr>", ""),
+  "README": readFileSync(join(ROOT, "README.md"), "utf8").split(/\r?\n/)[0].replace(/^# /, ""),
+};
+const badLabels = Object.keys(labels).filter(key => !title || labels[key] !== title);
+if (badLabels.length) fail("作品名と異なる表示: " + badLabels.join("、"));
+else ok(title);
 
 // ---- 結果 ----
 console.log("");

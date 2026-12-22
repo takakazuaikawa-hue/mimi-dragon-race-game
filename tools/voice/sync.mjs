@@ -1,4 +1,4 @@
-// 台本が変わった時の声の差し替えを一本で回す（聖龍爆走録ミミ）。
+// 台本が変わった時の声の差し替えを一本で回す（ミミのドラゴンレース紀行）。
 // 使い方: node tools/voice/sync.mjs [--prune]
 //  1) 台本から声の付く台詞を抜き直す（extract-vn-lines.mjs）
 //  2) 気持ちの表（emo/*.json）と読みの辞書（readings.json）を当てる（apply-emo.mjs）
@@ -21,7 +21,7 @@ for (const r of rows) {
   if (!r.emo) continue;
   const f = path.join(ROOT, "voice", r.voice, r.key + ".m4a"), say = r.tts || r.text, old = man.lines[r.id];
   if (!fs.existsSync(f)) todo.push({ ...r, why: "新しい" });
-  else if (old && old.say && old.say !== h(say)) todo.push({ ...r, why: "読み直し" });
+  else if (old && old.say && old.say !== h(say) && old.say !== h(say.replace(/​/g, ""))) todo.push({ ...r, why: "読み直し" });
 }
 fs.writeFileSync(T("todo_emo.json"), JSON.stringify(noEmo, null, 1));
 fs.writeFileSync(T("todo_gen.json"), JSON.stringify(todo, null, 1));

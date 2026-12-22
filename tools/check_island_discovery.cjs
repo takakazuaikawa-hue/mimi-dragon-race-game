@@ -27,6 +27,18 @@ for (const spot of spots) for (const o of E.getView(all, at(spot)).observations)
 all = freeze(E.normalize(all));   // 手帳の並びは台帳順にそろえる（訪ねる順で並びが変わっても同じ状態）
 assert.equal(all.evidence.length, 23);
 assert.equal(E.getView(all, base).cases.length, 12);
+// どちらから始めてももう一方の観察へ。最終調査や封鎖中の場所へ飛ばない。
+for (const c of E.getView(all,base).cases) {
+  assert.equal(c.lead,null);
+  for (const [index,e] of c.evidence.entries()) {
+    const other=c.evidence[1-index], first=E.observe(empty,e.id,at(e.spotId));
+    const find=(openSpots=spots)=>E.getView(first,{...base,openSpots}).cases.find(x=>x.id===c.id);
+    assert.deepEqual(find().lead,{spotId:other.spotId,observeId:other.id},c.id);
+    assert.equal(find(spots.filter(x=>x!==other.spotId)).lead,null,c.id);
+    assert(E.getView(first,at(other.spotId)).observations.some(x=>x.id===find().lead.observeId&&!x.collected));
+    assert(!find().canPropose&&!find().inspection&&!find().finding);
+  }
+}
 // Display order is reproducible, with both later hypothesis positions and both
 // method positions used. Data IDs and the solved findings remain unchanged.
 const positions = [], methodPositions = [];
@@ -48,6 +60,7 @@ assert.deepEqual(E.propose(all, "water", "upstream", ["water_jars", "cloth_marks
 assert.deepEqual(E.propose(all, "water", "upstream", water.evidence.map(e => e.id), at("market", { openSpots: ["market"] })), all);
 assert.deepEqual(E.plan(all, "water", "care", base), all, "planning granted an undiscovered place");
 
+const trails = new Set(), findings = new Set();
 let complete = all, foundCount = 0, refutedCount = 0, incompleteCount = 0;
 for (const c of E.getView(all, base).cases) {
   const ids = c.evidence.map(e => e.id);
@@ -75,7 +88,17 @@ for (const c of E.getView(all, base).cases) {
         const r = result.refutations[0];
         assert.equal(r.spotId, h.spotId);
         assert.ok(r.body.length > 35, "failure did not explain local evidence");
-        if (r.outcome === "refuted") refutedCount++; else { assert.equal(r.outcome, "inconclusive"); incompleteCount++; }
+        if (r.outcome === "refuted") {
+          const study=panel.inspection.study;
+          assert(study?.question, "現場の問いがない "+c.id+"/"+h.id);
+          assert.deepEqual(study.tools.map(t=>t.evidenceId).sort(),ids.slice().sort());
+          const test=study.tools.find(t=>t.id===m.id);
+          assert(test?.action && !test.title && !test.body, "結果を見せるのは現地で試してから");
+          assert(!findings.has(r.body),"方法を変えても同じ答え "+c.id+"/"+h.id);
+          findings.add(r.body);
+          trails.add(c.id+"/"+h.id);
+          refutedCount++;
+        } else { assert.equal(r.outcome, "inconclusive"); incompleteCount++; }
         assert.deepEqual(E.inspect(tested, c.id, m.id, at(h.spotId)), tested, "repeat inspection farmed state");
         assert.deepEqual(E.getView(E.normalize(JSON.parse(JSON.stringify(tested))), at(h.spotId)).cases.find(v => v.id === c.id).refutations, result.refutations);
       }
@@ -92,11 +115,25 @@ for (const c of E.getView(all, base).cases) {
     assert.ok(["infra", "commerce", "public", "industry", "dragon"].includes(pv.plan.investment));
     assert.match(E.getView(planned, base).notice.body, /まだ実行していません/);
     assert.deepEqual(planned.findings, complete.findings);
+    const card=E.planLetter(planned,c.id,p.id,true);
+    assert.equal(card.img,solved.finding.image);
+    assert.equal(card.cap,p.detail);
+    assert.equal(card.ref.name,p.label);
+    assert.ok(card.reply.by&&card.reply.back);
+    assert.ok(E.getView(empty,at(card.clue.spotId)).observations.some(o=>o.id===card.clue.id));
+    assert.equal(E.planLetter(empty,c.id,p.id),null);
+    const alt=solved.plans.find(x=>x.id!==p.id);
+    assert.equal(E.planLetter(planned,c.id,alt.id,true),null);
+    const changed=E.plan(planned,c.id,alt.id,base);
+    assert.deepEqual(E.planLetter(changed,c.id,p.id),card);
+    assert.notEqual(E.planLetter(changed,c.id,alt.id,true).reply.back,card.reply.back);
     complete = planned;
   }
 }
 assert.equal(foundCount, 12);
 assert.equal(refutedCount, 48);
+assert.equal(trails.size,24);
+assert.equal(findings.size,48);
 assert.equal(incompleteCount, 13);
 assert.equal(E.exportDiscoveries(complete).length, 12);
 
@@ -116,19 +153,23 @@ assert.match(supplyRefutation.body, /受取欄が空白/);
 assert.match(supplyRefutation.body, /輸入を増やすだけでは/);
 assert.match(supplyRefutation.title, /一部は説明できた/,'a partially useful supply hypothesis must not be framed as wholly false');
 const tradeFinding = E.getView(complete, base).cases.find(c => c.id === "trade").finding;
-assert.match(tradeFinding.body, /器そのものが足りない注文と、器が届かず待つ注文は違う/);
+assert.match(tradeFinding.body, /新しい瓶が要るのは一部だけ/);
+assert.match(tradeFinding.body, /工房が待っていた.*お店から戻って.*同じ箱に入ったまま.*仕分け/);
 assert.match(tradeFinding.reply, /まだ渡せていない|工房の手に届くまで/);
 
 // A site survey is not a built ranch. Only actual dragon Lv4 changes its kind,
 // and the old survey remains an old survey until the player checks again.
 const candidate = E.getView(complete, base).cases.find(c => c.id === "pasture").finding;
 assert.equal(candidate.kind, "pasture_candidate");
-assert.match(candidate.body, /まだ牧場が建ったわけではない/);
+assert.match(candidate.body, /牧場の候補.*小高い草地.*野の竜.*道/);
+assert.doesNotMatch(candidate.body,/建った|完成した|今ある牧場/);
 assert.equal(E.getView(complete, at("ryu_mizunomi", { dragonLevel: 4 })).cases.find(c => c.id === "pasture").finding.kind, "pasture_candidate");
 const built = E.inspect(complete, "pasture", "paths", at("ryu_mizunomi", { dragonLevel: 4 }));
 assert.equal(E.getView(built, base).cases.find(c => c.id === "pasture").finding.kind, "pasture_route");
 assert.equal(E.exportDiscoveries(built).length, 12, "rechecking after construction duplicated a reward");
-assert.match(E.getView(built, base).cases.find(c => c.id === "pasture").finding.body, /新たに建てた記録ではなく/);
+const surveyed = E.getView(built, base).cases.find(c => c.id === "pasture").finding.body;
+assert.match(surveyed, /今ある牧場のまわりを歩いた.*水場までの道/);
+assert.doesNotMatch(surveyed, /候補|建てた|完成した/);
 assert.equal(E.getView(E.inspect(built, "pasture", "paths", at("ryu_mizunomi")), base).cases.find(c => c.id === "pasture").finding.kind, "pasture_route");
 
 const exported = freeze(E.exportDiscoveries(complete));
@@ -208,10 +249,10 @@ assert.equal(E.acceptKeepsake(sakeJoined,'legend_ring',at('kirimina',{companionI
 assert.equal(E.tryTool(sakeJoined,'legend_ring','thread',at('kirimina',{companionId:'mizu',availableCompanions:['mizu']})).toolUse.legend_ring.successfulCompanionId,'sake');
 assert.deepEqual(E.acceptKeepsake(received,'legend_ring',at('kirimina')),received);
 assert.equal(E.inspect(received,'legend_ring','repair',at('kirimina')).findings.legend_ring.toolConfirmed,true);
-assert.equal(E.describeDiscovery(E.exportDiscoveries(received)[0]).finding.body.includes('私も練習用'),true);
+assert.equal(E.describeDiscovery(E.exportDiscoveries(received)[0]).finding.body.includes('わたしも練習用'),true);
 const legacy=JSON.parse(JSON.stringify(received));delete legacy.findings.legend_ring.toolConfirmed;delete legacy.toolUse;
 assert(E.normalize(legacy).findings.legend_ring,'legacy keepsakes must be retained');
-assert(!E.describeDiscovery(E.exportDiscoveries(legacy)[0]).finding.body.includes('私も練習用'),'do not invent tool use in an old discovery');
+assert(!E.describeDiscovery(E.exportDiscoveries(legacy)[0]).finding.body.includes('わたしも練習用'),'do not invent tool use in an old discovery');
 const damaged=JSON.parse(JSON.stringify(received));delete damaged.toolUse;
 assert.equal(E.normalize(damaged).findings.legend_ring,undefined,'new confirmed tool use needs its saved evidence');
 const lowTrace=E.observe(empty,'trace_toes',at('ryu_mizunomi'));
@@ -232,5 +273,31 @@ assert.doesNotMatch(JSON.stringify(S.dialogue('legend_ring','clue','mizu','ring_
 for(const id of ['dragon_trace','legend_ring'])for(const stage of ['clue','retry','found','return'])for(const companion of Object.keys(S.companions))assert(S.dialogue(id,stage,companion).length>0);
 assert(S.dialogue('legend_ring','found','sumika').some(l=>/ミミ様/.test(l.t)));
 assert(S.dialogue('dragon_trace','found','poro').every(l=>l.s!=='poro'),'Poro must not speak human language');
+// 二枚目の話を先にしない。片方から始めても、五通りの聞き方ができる。
+const leaks={
+  card_pier:/毎年|宛名|十七|はがき|差出人/,trace_quill:/さっき|足跡|爪先|手すり/,
+  ashiyu_pipe:/三段目|猫/,old_fence:/三本指|鍋/,bell_harbor:/二度|屋台/,
+  ring_rubbing:/修理帳|サヨ/,ring_mending:/写し/,mango_stones:/東三|かき氷/,
+  wind_return:/魚/,water_fork:/甕|雫の札/
+};
+for(const c of E.getView(all,base).cases) for (const e of c.evidence){
+  const one=E.observe(empty,e.id,at(e.spotId));
+  const page=E.getView(one,base).cases.find(x=>x.id===c.id);
+  assert.deepEqual(S.firstPage(c.id,e.id),{title:page.title,question:page.question});
+  const voices=new Set();
+  for(const person of Object.keys(S.companions)){
+    const ask=known=>S.dialogue(c.id,'clue',person,e.id,known);
+    const reply=ask([e.id]), full=ask(c.evidence.map(o=>o.id));
+    assert.equal(reply.length,1);
+    assert.equal(reply[0].s,person==='solo'?'mimi':person==='poro'?'narrator':person);
+    assert(reply[0].t);
+    voices.add(reply[0].t);
+    if(leaks[e.id])assert.doesNotMatch(page.title+page.question+reply[0].t,leaks[e.id]);
+    assert.notDeepEqual(reply,full);
+    assert.equal(full.at(-1).s,'mimi');
+    assert.deepEqual(full,ask(c.evidence.map(o=>o.id).reverse()));
+  }
+  assert.equal(voices.size,5);
+}
 assert.doesNotMatch(JSON.stringify(S.cases),/loreLv|scouted|speed.*:/);
 console.log(JSON.stringify({ ok: true, chains: 12, observations: 23, localInspectionBranches: 43, discoveries: foundCount, localRefutations: refutedCount, incompleteMethods: incompleteCount, persistentProposals: 14, guardedCompanions:true,originalCompanyRetained:true,noCurrencyRaceOrConstructionWrites: true, boundedWhitelistExport: true }));

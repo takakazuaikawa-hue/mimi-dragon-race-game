@@ -26,6 +26,15 @@ async function robe() {
   c.Dialogue = { play: () => { c.open = true; return new Promise(resolve => pending.push(() => { c.open = false; resolve(); })); } };
   c.showInfoPopup = (title, body, close) => popups.push({ title, close }); c.renderHome = () => {};
   vm.runInContext('state.player.flags._chapter_intro_5=true;epilogueStart();epData().meter=80;', c);
+  vm.runInContext("state.ui.screen='home';epData().meter=8;epPushAmount(1)", c);
+  assert.equal(pending.length, 0);
+  assert.equal(c.maybeGrantDragonRobe(), false, 'returning home after chapter five never gives the robe');
+  vm.runInContext("state.ui.screen='shingan';state.player.shingan={festival:{story:{step:'till'}}}", c);
+  assert.equal(c.maybeGrantDragonRobe(), false, 'going to the counter is not entering the stable');
+  vm.runInContext("state.player.shingan.festival.story.step='ready'", c);
+  vm.runInContext("state.player.outfitsBought=['dragonrobe']",c);
+  assert.equal(c.maybeGrantDragonRobe(),false,'do not re-gift the previously purchasable robe');
+  vm.runInContext("state.player.outfitsBought=[]",c);
   assert.equal(c.maybeGrantDragonRobe(), true, 'the eight-friend route receives the promised pre-finale garment');
   assert.equal(c.maybeGrantDragonRobe(), false, 'an open gift scene cannot be queued twice');
   pending.shift()(); await Promise.resolve();

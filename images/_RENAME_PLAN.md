@@ -1,4 +1,4 @@
-# リネーム計画 — 聖龍爆走録ミミ 画像ボード
+# リネーム計画 — ミミのドラゴンレース紀行 画像ボード
 
 命名規則：`{NN}_{category}_{element}_{version}.png`
 （NN=生成時系列 01–38、category= char/sheet/stage/story）
@@ -24,7 +24,7 @@
 | 17 | 8f66162e-aef3-492b-b97b-4d50a7ccea10.png | `17_sheet_celestia-clean_v3.png` | 設定シート |
 | 18 | 8a4e1a22-b480-420e-b111-939f2675916a.png | `18_sheet_celestia-galaxy_v4.png` | 設定シート |
 | 19 | b239a74a-3494-4dd1-8b7d-5ae68827ccc1.png | `19_char_celestia-standing-galaxy_FINAL.png` | 立ち絵★(採用) |
-| 20 | 70d3d109-9c57-4718-adab-90fee1d4d047.png | `20_sheet_celestia-galaxy_v5-final.png` | 設定シート★(基準) |
+| 20 | 70d3d109-9c57-4718-adab-90fee1d4d047.png | `20_sheet_celestia-galaxy_v5-final.png` | 旧設定シート v5。現行は[人物設定原典](../docs/CELESTIA.md) |
 | 21 | 54896242-b2d0-473f-9cbb-785c63607751.png | `21_char_sumika-standing_v1.png` | 立ち絵★(採用) |
 | 22 | e64f257f-9856-45cb-9775-25bf67e51264.png | `22_char_sumika-keyart_v1.png` | キーアート |
 | 23 | 015314e3-02f3-4004-b449-a1630c09477e.png | `23_char_sumika-pose_v2.png` | 立ち絵 |

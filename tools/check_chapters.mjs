@@ -35,7 +35,7 @@ const FILES = [
   "utils", "data_dragons", "data_dragons_ext", "data_ranks", "data_races", "data_assets",
   "state", "assets_engine", "event_hooks", "lifetree_engine", "goals", "progression",
   "shingan_race", "epilogue_engine", "poro", "data_chapters", "reading_journal",
-  "island_life_loop", "island_discovery_stories", "island_discovery", "scout_engine"
+  "island_life_loop", "island_discovery_stories", "island_discovery", "scout_engine", "sumika_map"
 ];
 
 function fresh() {
@@ -198,6 +198,31 @@ test("アヤに現地で自分の体験を話すと第四話へ進み、本音�
   assert(!run('chapterAvailable("4")'), "第三話を飛ばした");
   run('setStoryFlag("_chapter_intro_3",true);chapterApply("4",{read:true})');
   assert(run('chapterVerify("4").length===0 && advisorMet("makura") && purse()===initial && assetsPeak(state)<storyUnlockAt("4")'), "資産を付与したか、低資産で第四話を検算できない");
+});
+
+test("スミカの地図は窓口で渡した丸だけ残る。次の一戦と予兆・第五話の取材は別", () => {
+  const ctx = fresh();
+  const run = code => runInContext(code, ctx);
+  run(`chapterApply("3",{read:true}); const p=state.player;
+    const KONRON_SPOTS={admin:{name:"窓口",photo:"admin.webp"},ryu_mizunomi:{name:"竜の水のみ場",photo:"pool.webp"}};
+    p.flags._chapter_read_race_3 = p.completedRaces = 7;
+    const k=p.kurashi={spotsSeen:{ryu_mizunomi:1},photoStars:{ryu_mizunomi:1},photoAngles:{ryu_mizunomi:"wide"}};
+    const row={id:"ryu_mizunomi",stars:1,angle:"wide",x:17,y:73,race:7,at:"admin",inChapter:true};`);
+  assert(!run("chapterFourEntryMet()"), "撮っただけで進んだ");
+  run("k.pencilMap=[row]");
+  assert(!run("chapterFourEntryMet()"), "窓口に立ち寄っていない");
+  run("k.spotsSeen.admin=1;k.pencilMap=[{...row,x:undefined},{...row,stars:2},{...row,at:'tanada'},{...row,race:8}]");
+  assert(!run("chapterFourEntryMet()"), "写真や丸の出典が欠けた");
+  run("k.pencilMap=[{...row,inChapter:false}]");
+  assert(!run("chapterFourEntryMet()"), "後日に渡した写真で過去を上書きした");
+  run("k.pencilMap=[row]");
+  assert(run('chapterFourEntryMet()&&!chapterAvailable("4",true)'), "直後に次の話を開いた");
+  run("p.completedRaces++");
+  assert(run('chapterAvailable("4",true)&&!chapterAvailable("4")'), "予兆と次の一戦を区別できない");
+  run("p.flags._omen_4=true;k.photoStars.ryu_mizunomi=3;k.photoAngles.ryu_mizunomi='tight';saveGame();loadGame()");
+  assert(run('chapterAvailable("4") && !chapterFiveFieldStatus().findings && !chapterAvailable("5")'), "写真を島の発見数に混ぜた");
+  const result=run("chapterFourLifeStatus().photo");
+  assert(result && result.angle==="wide" && result.stars===1 && result.x===17 && result.y===73 && result.reply.includes("鉢"), "丸をつけた写真と返事が変わった");
 });
 
 test("無料の現地調査で第四話を開き、第五話に同じ発見を持ち越す", () => {

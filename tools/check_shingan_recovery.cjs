@@ -23,7 +23,7 @@ function win(r) {
 }
 let start=win(draft);
 assert.equal(start.active.receipt.success,true);
-assert.equal(F.outcome(start).success,false);
+assert.equal(F.outcome(start).recovery.complete,false);
 assert.equal(F.recoveryView(start).cash,800);
 const step=(r,desk,contract,s=bare)=>F.settleRecovery(r,r.active.id,r.revision,{desk,contract},s);
 const ledger=r=>F.recoveryView(r);
@@ -44,8 +44,8 @@ const good=replay(start,adapt);
 const constant=replay(start,Array(4).fill(["place","local"]));
 const noRace=replay(start,Array(4).fill(["market","local"]));
 assert.equal(F.outcome(good).success,true);
-assert.equal(F.outcome(constant).success,false);
-assert.equal(F.outcome(noRace).success,false);
+assert.equal(F.outcome(constant).recovery.complete,false);
+assert.equal(F.outcome(noRace).recovery.complete,false);
 assert.equal(ledger(good).remaining.length,0);
 assert.equal(ledger(good).history.length,4);
 assert.equal(ledger(good).cash,24733);
@@ -53,7 +53,7 @@ assert.equal(ledger(good).history.reduce((sum,r)=>sum+r.standingCost,0),21000);
 assert.equal(ledger(constant).cash,0);
 assert.equal(ledger(constant).debt,4111);
 assert.equal(ledger(constant).periodNet,-4911);
-assert.equal(F.outcome(replay(constant,Array(4).fill(["place","local"]))).success,false);
+assert.equal(F.outcome(replay(constant,Array(4).fill(["place","local"]))).recovery.complete,false);
 // A big opening reserve or three profitable recent seasons cannot conceal an annual loss.
 const weakYear=ledger(good).history.map((r,i)=>({...r,net:i===0?-4000:1000}));
 const open=ledger(good).opening;

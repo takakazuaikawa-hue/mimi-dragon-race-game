@@ -19,7 +19,7 @@ bad anatomy, deformed hands, off-model, inconsistent colors, modern city, cars, 
 - **ミズ・アオラ**：青髪ショートボブ＋**眼鏡**、セーラー風カジュアル＋ID記者証、データ端末（オッズ画面）、缶コーヒー。青系。
 - **スミカ・ラグナ**：黒髪、**竜人**（角・膜翼・鱗尾）、白ブラウス＋黒ベストの秘書、鍵束/書類/羽ペン。緑金。
 - **マクラ・クラウン・バズーカー**：紫ツインテ、金×紫の派手衣装、バズーカ型マイク/カメラ、配信者ハイテンション。紫金。
-- **セレスティア・ブラックメテオ**：黒髪、星空/銀河ドレス、星のコンパス、（任意で目元の淘汰ノイズ）、超然。紫。
+- **セレスティア・ブラックメテオ**　[人物設定原典](../docs/CELESTIA.md)の[全身](../docs/art/celestia-20261214/celestia-04.png)と[顔・神眼](../docs/art/celestia-20261214/celestia-iris-04.png)を参照。星空ドレスと茶革の旅行リュック。神眼は④「紅藤・桜色」。消失ノイズはミミの視点で指定された場面に限る。
 - **ミミ（主役）**：バニー耳＋薄茶ロング、緑金の予想家衣装、出走券/予想紙を持つ、明るく負けず嫌い（画像39準拠）。
 
 ---
@@ -62,7 +62,7 @@ through a tidy island residence, household/asset theme, warm green-gold interior
 ```
 ### story/5.png 第5話「セレスティアの神眼」
 ```
-{共通}, Celestia Blackmeteor (galaxy gown, star compass, faint eye-noise) standing above the race city
+{共通}, Celestia Blackmeteor (starry dress, brown travel backpack, star compass, violet-to-cherry-pink divine eyes) standing above the race city
 under a starry sky, vast cosmic "world ceiling" mood, Mimi looking up small in foreground, 16:9, no UI/text
 ```
 ### story/ED.png エンディング「次の物語へ」

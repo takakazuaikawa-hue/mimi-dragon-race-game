@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>門を抜けるミミの合成台</title>
+<style>
+  body { margin:0; min-height:100vh; background:#21161c; display:grid; place-items:center; }
+  canvas { display:block; width:min(100vw,56.25vh); height:auto; }
+</style>
+<canvas id="threshold" width="720" height="1280" aria-label="出走表を持ったミミが夕日の門を抜ける"></canvas>
+<script src="flight-composite.js"></script>
+<script>
+"use strict";
+const surface = document.querySelector("#threshold");
+const view = surface.getContext("2d");
+const sceneWidth = 941, sceneHeight = 1672;
+
+function zoneWeight(x,y,cx,cy,rx,ry) {
+  const amount = Math.max(0,1-((x-cx)/rx)**2-((y-cy)/ry)**2);
+  return amount*amount;
+}
+
+function prepareWalker(image) {
+  const width = 300;
+  const height = Math.round(image.height*width/image.width);
+  const g = flightCanvas(width,Math.ceil(height*1.20));
+  g.drawImage(image,0,0,width,height);
+  const next=g.createImageData(width,g.canvas.height);
+  const original=g.getImageData(0,0,width,g.canvas.height).data;
+  for(let i=3;i<original.length;i+=4){
+    const alpha=original[i];
+    original[i]=alpha<70 ? Math.round(70*easeFlight((alpha-20)/50)) : alpha;
+  }
+  const base=new Uint8ClampedArray(original);
+  const shinTop=Math.round(.739*height);
+  // Draw the farther bare foot first, followed by the wrapped foot.
+  const legs=[
+    {left:.500,right:.571,center:.535,ankle:.842,sole:.878},
+    {left:.383,right:.500,center:.463,ankle:.924,sole:.986}
+  ];
+  for(let y=shinTop;y<height;y++) for(let x=0;x<width;x++){
+    if(legs.some(leg=>x/width>=leg.left&&x/width<leg.right)){
+      base[(y*width+x)*4+3]=0;
+    }
+  }
+  return (feet,wind) => {
+    next.data.set(base);
+    // Breeze moves the edge of the hair. Keep the head and paper in place.
+    for(let y=0;y<height*.63;y++) for(let x=0;x<width*.36;x++){
+      const response=zoneWeight(x/width,y/height,.16,.40,.20,.23);
+      const shifted=Math.max(0,Math.round(x+wind*response));
+      const src=(y*width+shifted)*4,dst=(y*width+x)*4;
+      for(let c=0;c<4;c++)next.data[dst+c]=base[src+c];
+    }
+    for(const [index,leg] of legs.entries()){
+      const foot=feet[index];
+      const ankle=leg.ankle*height;
+      const sole=leg.sole*height;
+      const newSole=Math.max(shinTop+24+(sole-ankle)*foot.depth,foot.v*height);
+      const newAnkle=newSole-(sole-ankle)*foot.depth;
+      const shinRows=newAnkle-shinTop;
+      const sideTravel=shinRows*.72;
+      const dx=Math.min(sideTravel,Math.max(-sideTravel,(foot.u-leg.center)*width));
+      const end=Math.min(g.canvas.height,Math.ceil(newSole+5));
+      for(let y=shinTop;y<end;y++){
+        const travel=easeFlight((y-shinTop)/shinRows);
+        const sx=Math.round(travel*dx);
+        const originalY=Math.min(height-1,Math.round(y<newAnkle
+          ? mixFlight(shinTop,ankle,(y-shinTop)/shinRows) : ankle+(y-newAnkle)/foot.depth));
+        const left=Math.ceil(leg.left*width),right=Math.ceil(leg.right*width);
+        for(let x=left;x<right;x++){
+          const newX=x+sx;
+          if(newX<0||newX>=width)continue;
+          const src=(originalY*width+x)*4,dst=(y*width+newX)*4;
+          if(original[src+3]===0)continue;
+          for(let c=0;c<4;c++)next.data[dst+c]=original[src+c];
+        }
+      }
+    }
+    g.putImageData(next,0,0);
+    return {image:g.canvas,sourceHeight:height};
+  };
+}
+
+function drawThreshold(vista,walker,time) {
+  const move=easeFlight(time/2.47);
+  const lean=easeFlight((time-.23)/1.04);
+  const follow=easeFlight((time-1.05)/1.24);
+  const step=.42*lean+.58*follow;
+  const outside=easeFlight((time-.76)/1.64);
+  const zoom=1+.225*move;
+  const w=sceneWidth*zoom, h=sceneHeight*zoom;
+  const bx=(sceneWidth-w)*.41, by=(sceneHeight-h)*.48;
+  view.save();
+  view.scale(surface.width/sceneWidth,surface.height/sceneHeight);
+  view.drawImage(vista,bx,by,w,h);
+  view.save();
+  view.translate(bx,by); view.scale(zoom,zoom);
+  const gloss=view.createRadialGradient(172,452,13,172,452,568);
+  gloss.addColorStop(0,`rgba(255,215,139,${outside*.16})`);
+  gloss.addColorStop(1,"rgba(255,215,139,0)");
+  view.fillStyle=gloss;view.fillRect(0,0,820,1100);
+  // Direct sunlight stops at the sill. Mimi moves across it with the sheet.
+  const x=mixFlight(467,535,step);
+  const y=1279-57*lean-69*follow;
+  const figureHeight=mixFlight(688,612,step);
+  const figureWidth=figureHeight*2/3;
+  const forward=easeFlight((time-.08)/.91);
+  const rear=easeFlight((time-.99)/1.15);
+  const feet=[
+    {x:mixFlight(492,540,forward),ground:mixFlight(1212,1140,forward),
+      lift:13*Math.sin(forward*Math.PI),depth:1-.22*easeFlight((forward-.74)/.26)},
+    {x:mixFlight(460,523,rear),ground:mixFlight(1285,1129,rear),
+      lift:35*Math.sin(rear*Math.PI),depth:1-.32*easeFlight((rear-.76)/.24)}
+  ];
+  const cel=walker(feet.map(foot=>({
+    u:.48+(foot.x-x)/figureWidth,
+    v:.977+(foot.ground-foot.lift-y)/figureHeight,
+    depth:foot.depth
+  })),4*Math.sin(time*3.3)*(1-.52*follow));
+  for(const foot of feet){
+    airShadow(view,foot.x,foot.ground+1,21,.48*(1-foot.lift/56));
+  }
+  view.save();
+  view.translate(x+32,y+7);view.rotate(.31);
+  const shadow=view.createRadialGradient(0,0,8,0,0,96);
+  shadow.addColorStop(0,"rgba(64,34,38,.56)");
+  shadow.addColorStop(1,"rgba(64,34,38,0)");
+  view.scale(1,.34);
+  view.fillStyle=shadow;view.fillRect(-99,-99,198,198);view.restore();
+  view.save();
+  view.translate(x,y);
+  view.filter=`brightness(${mixFlight(.70,1.065,outside)}) saturate(${mixFlight(.83,1.02,outside)})`;
+  view.drawImage(cel.image,-figureWidth*.48,-figureHeight*.977,figureWidth,
+    figureHeight*cel.image.height/cel.sourceHeight);
+  view.restore();view.restore();view.restore();
+}
+
+window.revealReady=Promise.all([
+  flightImage("opening-threshold-vista-v2.png"),flightImage("opening-threshold-mimi-v2.png")
+]).then(([vista,mimi])=>{
+  const walker=prepareWalker(mimi);
+  window.renderReveal=time=>drawThreshold(vista,walker,time);
+  window.renderReveal(2.85);
+});
+</script>
+</html>

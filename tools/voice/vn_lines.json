@@ -2115,8 +2115,8 @@
   "id": 193,
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_4123335a",
-  "text": "ミミさん、毎朝入ってるあのお金、なんだか知ってます？　半分は印税。紀行の読者が、記録を読みに来てる分。",
+  "key": "event_registry_e6dde3a4",
+  "text": "ミミちゃん、毎朝入ってるあのお金、なにか知ってる？　半分は印税。紀行の読者が、記録を読みに来てる分。",
   "expr": "",
   "tts": "",
   "emo": "",
@@ -2137,8 +2137,8 @@
   "id": 195,
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_9b4e8f83",
-  "text": "インプレッション。配信が“届いた”数のことです。スマホ持った時点で、ミミさんはもう届く側なんですよ。",
+  "key": "event_registry_b797c741",
+  "text": "インプレッション。配信が“届いた”数のこと。スマホを持った時点で、ミミちゃんはもう届く側なんだよ。",
   "expr": "",
   "tts": "",
   "emo": "",
@@ -2159,8 +2159,8 @@
   "id": 197,
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_05a2b3bd",
-  "text": "それがいいんですよ。読者を増やすのは走りと勝ち星。届く中身を厚くするのは、図鑑と写真と食べ歩き。",
+  "key": "event_registry_30518712",
+  "text": "それがいいの。読者を増やすのは走りと勝ち星。届く中身を厚くするのは、図鑑と写真と食べ歩き。",
   "expr": "",
   "tts": "",
   "emo": "",
@@ -2170,8 +2170,8 @@
   "id": 198,
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_e0bb1523",
-  "text": "どっちも伸びると、掛け算で入りが増える。……ミミさん、両方やってるでしょ。だから増えてるんです。",
+  "key": "event_registry_ab472a48",
+  "text": "どっちも伸びると、掛け算で入りが増える。……ミミちゃん、両方やってるでしょ。だから増えてるんだよ。",
   "expr": "",
   "tts": "",
   "emo": "",
@@ -2333,28 +2333,6 @@
  },
  {
   "id": 213,
-  "voice": "mizu",
-  "speaker": "mizu",
-  "key": "event_registry_6fcaf9de",
-  "text": "波乱ね、あはん。市場が見落とした価値が、いま顕れたのよ。こういう一戦を拾える者が、勝ち残るの。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:536"
- },
- {
-  "id": 214,
-  "voice": "mizu",
-  "speaker": "mizu",
-  "key": "event_registry_f83f3f97",
-  "text": "順当な決着ね。人気を素直に買うのも、立派な投資よ。あはん。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:544"
- },
- {
-  "id": 215,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_075d2d71",
@@ -2362,10 +2340,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:566"
+  "src": "js/event_registry.js:548"
  },
  {
-  "id": 216,
+  "id": 214,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_be8efb61",
@@ -2373,10 +2351,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:579"
+  "src": "js/event_registry.js:561"
  },
  {
-  "id": 217,
+  "id": 215,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_61cc9176",
@@ -2384,10 +2362,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:581"
+  "src": "js/event_registry.js:563"
  },
  {
-  "id": 218,
+  "id": 216,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_6b027f44",
@@ -2395,10 +2373,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:595"
+  "src": "js/event_registry.js:577"
  },
  {
-  "id": 219,
+  "id": 217,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_dd4a7190",
@@ -2406,10 +2384,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:647"
+  "src": "js/event_registry.js:629"
  },
  {
-  "id": 220,
+  "id": 218,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_abec474d",
@@ -2417,10 +2395,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:655"
+  "src": "js/event_registry.js:637"
  },
  {
-  "id": 221,
+  "id": 219,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_c9b3738d",
@@ -2428,10 +2406,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:663"
+  "src": "js/event_registry.js:645"
  },
  {
-  "id": 222,
+  "id": 220,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_f5ce8dff",
@@ -2439,10 +2417,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:672"
+  "src": "js/event_registry.js:654"
  },
  {
-  "id": 223,
+  "id": 221,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_b8b878e1",
@@ -2450,10 +2428,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:674"
+  "src": "js/event_registry.js:656"
  },
  {
-  "id": 224,
+  "id": 222,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_dd120c43",
@@ -2461,10 +2439,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:687"
+  "src": "js/event_registry.js:669"
  },
  {
-  "id": 225,
+  "id": 223,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_37ae7fc1",
@@ -2472,10 +2450,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:698"
+  "src": "js/event_registry.js:680"
  },
  {
-  "id": 226,
+  "id": 224,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_0c61b0ea",
@@ -2483,10 +2461,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:711"
+  "src": "js/event_registry.js:693"
  },
  {
-  "id": 227,
+  "id": 225,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_f8068426",
@@ -2494,10 +2472,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:720"
+  "src": "js/event_registry.js:702"
  },
  {
-  "id": 228,
+  "id": 226,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_937ce3d6",
@@ -2505,10 +2483,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:728"
+  "src": "js/event_registry.js:710"
  },
  {
-  "id": 229,
+  "id": 227,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_b77cf41b",
@@ -2516,10 +2494,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:736"
+  "src": "js/event_registry.js:718"
  },
  {
-  "id": 230,
+  "id": 228,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_864e5e72",
@@ -2527,10 +2505,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:752"
+  "src": "js/event_registry.js:734"
  },
  {
-  "id": 231,
+  "id": 229,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_7213687f",
@@ -2538,10 +2516,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:753"
+  "src": "js/event_registry.js:735"
  },
  {
-  "id": 232,
+  "id": 230,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_6832ce48",
@@ -2549,10 +2527,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:754"
+  "src": "js/event_registry.js:736"
  },
  {
-  "id": 233,
+  "id": 231,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_5bc58348",
@@ -2560,10 +2538,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:755"
+  "src": "js/event_registry.js:737"
  },
  {
-  "id": 234,
+  "id": 232,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_3e935df5",
@@ -2571,10 +2549,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:756"
+  "src": "js/event_registry.js:738"
  },
  {
-  "id": 235,
+  "id": 233,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_0df17234",
@@ -2582,10 +2560,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:767"
+  "src": "js/event_registry.js:749"
  },
  {
-  "id": 236,
+  "id": 234,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_dc0b7e99",
@@ -2593,10 +2571,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:768"
+  "src": "js/event_registry.js:750"
  },
  {
-  "id": 237,
+  "id": 235,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_cce96d4d",
@@ -2604,10 +2582,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:769"
+  "src": "js/event_registry.js:751"
  },
  {
-  "id": 238,
+  "id": 236,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_3d679c97",
@@ -2615,10 +2593,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:770"
+  "src": "js/event_registry.js:752"
  },
  {
-  "id": 239,
+  "id": 237,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_21bd2f61",
@@ -2626,10 +2604,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:771"
+  "src": "js/event_registry.js:753"
  },
  {
-  "id": 240,
+  "id": 238,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_5fe009ac",
@@ -2637,10 +2615,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:782"
+  "src": "js/event_registry.js:764"
  },
  {
-  "id": 241,
+  "id": 239,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_fec556a6",
@@ -2648,10 +2626,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:783"
+  "src": "js/event_registry.js:765"
  },
  {
-  "id": 242,
+  "id": 240,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_7f3ecb71",
@@ -2659,10 +2637,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:784"
+  "src": "js/event_registry.js:766"
  },
  {
-  "id": 243,
+  "id": 241,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_cc657891",
@@ -2670,10 +2648,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:785"
+  "src": "js/event_registry.js:767"
  },
  {
-  "id": 244,
+  "id": 242,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_f4a579e4",
@@ -2681,10 +2659,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:786"
+  "src": "js/event_registry.js:768"
  },
  {
-  "id": 245,
+  "id": 243,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_9b68dcce",
@@ -2692,10 +2670,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:787"
+  "src": "js/event_registry.js:769"
  },
  {
-  "id": 246,
+  "id": 244,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "event_registry_6a81c714",
@@ -2703,10 +2681,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:801"
+  "src": "js/event_registry.js:783"
  },
  {
-  "id": 247,
+  "id": 245,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "event_registry_15031a31",
@@ -2714,10 +2692,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:802"
+  "src": "js/event_registry.js:784"
  },
  {
-  "id": 248,
+  "id": 246,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_055beec1",
@@ -2725,10 +2703,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:803"
+  "src": "js/event_registry.js:785"
  },
  {
-  "id": 249,
+  "id": 247,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_078e1ca6",
@@ -2736,10 +2714,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:804"
+  "src": "js/event_registry.js:786"
  },
  {
-  "id": 250,
+  "id": 248,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "event_registry_f6b34568",
@@ -2747,10 +2725,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:805"
+  "src": "js/event_registry.js:787"
  },
  {
-  "id": 251,
+  "id": 249,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_2fb14c7a",
@@ -2758,10 +2736,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:829"
+  "src": "js/event_registry.js:811"
  },
  {
-  "id": 252,
+  "id": 250,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_25137daf",
@@ -2769,10 +2747,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:835"
+  "src": "js/event_registry.js:817"
  },
  {
-  "id": 253,
+  "id": 251,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_b6b326be",
@@ -2780,21 +2758,21 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:840"
+  "src": "js/event_registry.js:822"
  },
  {
-  "id": 254,
+  "id": 252,
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_2ad5aa0f",
-  "text": "25品！？ もうグルメ配信者だろそれ。竜より飯で有名になるぞ！",
+  "key": "event_registry_2d6e2544",
+  "text": "25品！？ もうグルメ配信じゃん。竜よりごはんで有名になっちゃうよ！",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:845"
+  "src": "js/event_registry.js:827"
  },
  {
-  "id": 255,
+  "id": 253,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_e1227861",
@@ -2802,10 +2780,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:851"
+  "src": "js/event_registry.js:833"
  },
  {
-  "id": 256,
+  "id": 254,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_a873b132",
@@ -2813,10 +2791,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:856"
+  "src": "js/event_registry.js:838"
  },
  {
-  "id": 257,
+  "id": 255,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_dceb5efe",
@@ -2824,10 +2802,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:861"
+  "src": "js/event_registry.js:843"
  },
  {
-  "id": 258,
+  "id": 256,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "event_registry_629aa97a",
@@ -2835,10 +2813,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:866"
+  "src": "js/event_registry.js:848"
  },
  {
-  "id": 259,
+  "id": 257,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_f17cec24",
@@ -2846,10 +2824,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:872"
+  "src": "js/event_registry.js:854"
  },
  {
-  "id": 260,
+  "id": 258,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_790d2a2e",
@@ -2857,10 +2835,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:877"
+  "src": "js/event_registry.js:859"
  },
  {
-  "id": 261,
+  "id": 259,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_ae8176f5",
@@ -2868,21 +2846,21 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:884"
+  "src": "js/event_registry.js:866"
  },
  {
-  "id": 262,
+  "id": 260,
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_714cff7e",
-  "text": "衣装10着！ 毎回ちがう画が撮れるって、それだけで強いぜ？",
+  "key": "event_registry_2ac5257c",
+  "text": "衣装10着！ 毎回ちがう画が撮れるって、それだけで強いよ？",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:889"
+  "src": "js/event_registry.js:871"
  },
  {
-  "id": 263,
+  "id": 261,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_5bd7f44f",
@@ -2890,10 +2868,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:895"
+  "src": "js/event_registry.js:877"
  },
  {
-  "id": 264,
+  "id": 262,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_0d70aca5",
@@ -2901,10 +2879,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:955"
+  "src": "js/event_registry.js:937"
  },
  {
-  "id": 265,
+  "id": 263,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_2ceab282",
@@ -2912,10 +2890,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:966"
+  "src": "js/event_registry.js:948"
  },
  {
-  "id": 266,
+  "id": 264,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_fbbcb506",
@@ -2923,43 +2901,43 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:978"
+  "src": "js/event_registry.js:960"
+ },
+ {
+  "id": 265,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_cb91b780",
+  "text": "予想が当たらない日でも、ごはんの画は伸びる。覚えといて、それって強さだから。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:971"
+ },
+ {
+  "id": 266,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_4ca50638",
+  "text": "ねえ、あの★3の写真。……あれ、ミミちゃんが撮ったの？",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:981"
  },
  {
   "id": 267,
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_3637ce1b",
-  "text": "予想が当たらない日でも、飯の画は伸びる。覚えとけ、それが強さだ。",
+  "key": "event_registry_4067966c",
+  "text": "竜を「速い生き物」じゃなく「きれいな生き物」として撮れる人、そう多くないよ。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:989"
+  "src": "js/event_registry.js:983"
  },
  {
   "id": 268,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "event_registry_301e2494",
-  "text": "おい、あの★3の写真。……あれ、お前が撮ったのか。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:999"
- },
- {
-  "id": 269,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "event_registry_c2d31920",
-  "text": "竜を「速い生き物」じゃなく「きれいな生き物」として撮れる奴は、そう多くねぇよ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:1001"
- },
- {
-  "id": 270,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_4662c8b9",
@@ -2967,10 +2945,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1013"
+  "src": "js/event_registry.js:995"
  },
  {
-  "id": 271,
+  "id": 269,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_4eb400aa",
@@ -2978,10 +2956,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1023"
+  "src": "js/event_registry.js:1005"
  },
  {
-  "id": 272,
+  "id": 270,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_f77d0b5f",
@@ -2989,10 +2967,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1025"
+  "src": "js/event_registry.js:1007"
  },
  {
-  "id": 273,
+  "id": 271,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_9b10f85a",
@@ -3000,10 +2978,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1037"
+  "src": "js/event_registry.js:1019"
  },
  {
-  "id": 274,
+  "id": 272,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_0903c8bb",
@@ -3011,10 +2989,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1039"
+  "src": "js/event_registry.js:1021"
  },
  {
-  "id": 275,
+  "id": 273,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "event_registry_9d665c6f",
@@ -3022,10 +3000,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1064"
+  "src": "js/event_registry.js:1046"
  },
  {
-  "id": 276,
+  "id": 274,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "event_registry_f76b88d0",
@@ -3033,10 +3011,10 @@
   "expr": "serious",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1066"
+  "src": "js/event_registry.js:1048"
  },
  {
-  "id": 277,
+  "id": 275,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "event_registry_a72b1c88",
@@ -3044,10 +3022,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1074"
+  "src": "js/event_registry.js:1056"
  },
  {
-  "id": 278,
+  "id": 276,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "event_registry_c28eb1e9",
@@ -3055,10 +3033,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1082"
+  "src": "js/event_registry.js:1064"
  },
  {
-  "id": 279,
+  "id": 277,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "event_registry_1d017023",
@@ -3066,10 +3044,10 @@
   "expr": "serious",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1090"
+  "src": "js/event_registry.js:1072"
  },
  {
-  "id": 280,
+  "id": 278,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_48b7e9f3",
@@ -3077,10 +3055,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1092"
+  "src": "js/event_registry.js:1074"
  },
  {
-  "id": 281,
+  "id": 279,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "event_registry_d3240fcb",
@@ -3088,10 +3066,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1094"
+  "src": "js/event_registry.js:1076"
  },
  {
-  "id": 282,
+  "id": 280,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "event_registry_b8ba1670",
@@ -3099,10 +3077,10 @@
   "expr": "serious",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1102"
+  "src": "js/event_registry.js:1084"
  },
  {
-  "id": 283,
+  "id": 281,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "event_registry_439c7199",
@@ -3110,43 +3088,43 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1104"
+  "src": "js/event_registry.js:1086"
+ },
+ {
+  "id": 282,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_f5e906ca",
+  "text": "毎日おなじ熱量で叫んでたら、あたし三日で喉つぶれる。……抜くとこ抜くのも、技術なんだよ。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1095"
+ },
+ {
+  "id": 283,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_92c9fbfc",
+  "text": "勝った竜より、負けて泣いてるお客さんのほうが画になる日がある。……意地悪で言ってないよ。それも競技の顔だから。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1101"
  },
  {
   "id": 284,
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_0439c1c0",
-  "text": "毎日おなじ熱量で叫んでたら、俺、三日で潰れる。……抜くとこ抜くのも技術だ。",
+  "key": "event_registry_cac93d7e",
+  "text": "ミミちゃんの名前、実況席で噛まなくなったよ。最初は「よ、予想家ミミさん」だったのにね。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1113"
+  "src": "js/event_registry.js:1108"
  },
  {
   "id": 285,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "event_registry_a26a064b",
-  "text": "勝った竜より、負けて泣いてる客のほうが画になる時がある。……悪趣味じゃねぇぞ、それが競技だ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:1119"
- },
- {
-  "id": 286,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "event_registry_c8734eb1",
-  "text": "お前の名前、実況席で噛まなくなったよ。最初は「よ、予想家ミミさん」だったのにな。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:1126"
- },
- {
-  "id": 287,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_5444cab2",
@@ -3154,65 +3132,43 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1128"
+  "src": "js/event_registry.js:1110"
+ },
+ {
+  "id": 286,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_16deb93e",
+  "text": "仕事だもん。……まあ、それだけでもないけど。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1111"
+ },
+ {
+  "id": 287,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_d9316fdf",
+  "text": "ここからが長いよ。伸びが止まったみたいに感じる時期が、必ず来る。……そこでやめちゃう人を、何人も見てきた。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1117"
  },
  {
   "id": 288,
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_c93e3944",
-  "text": "仕事だからな。……まあ、それだけでもねぇけど。",
+  "key": "event_registry_7116108e",
+  "text": "配信、始めたんだね。……見られる側は、外した日のぶんも全部残る。それでもやるなら、あたしは全力で応援する。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1129"
+  "src": "js/event_registry.js:1123"
  },
  {
   "id": 289,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "event_registry_4dd28276",
-  "text": "ここからが長いぞ。伸びが止まったように感じる時期が必ず来る。……そこで辞める奴を、何人も見た。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:1135"
- },
- {
-  "id": 290,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "event_registry_2d7abaab",
-  "text": "配信、始めたんだってな。……見られる側は、外した時が全部残る。それでもやるなら、応援する。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:1141"
- },
- {
-  "id": 291,
-  "voice": "mizu",
-  "speaker": "mizu",
-  "key": "event_registry_429bfcd1",
-  "text": "……あら。いちばん人気のない子が、いちばん前に居るわ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:1151"
- },
- {
-  "id": 292,
-  "voice": "mizu",
-  "speaker": "mizu",
-  "key": "event_registry_dc3ce5ef",
-  "text": "数字は嘘をつかない。でもね、全部は言わないの。あはん、そこが面白いところ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:1153"
- },
- {
-  "id": 293,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_a9d36fc2",
@@ -3220,10 +3176,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1161"
+  "src": "js/event_registry.js:1140"
  },
  {
-  "id": 294,
+  "id": 290,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_4e34eb01",
@@ -3231,10 +3187,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1163"
+  "src": "js/event_registry.js:1142"
  },
  {
-  "id": 295,
+  "id": 291,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_b08b6237",
@@ -3242,10 +3198,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1171"
+  "src": "js/event_registry.js:1150"
  },
  {
-  "id": 296,
+  "id": 292,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_50857f51",
@@ -3253,10 +3209,142 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1173"
+  "src": "js/event_registry.js:1152"
+ },
+ {
+  "id": 293,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_ee932f9e",
+  "text": "はい通知きた！　初投稿、いまタイムラインの一番上。……ミミちゃん、手、震えてない？",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1164"
+ },
+ {
+  "id": 294,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "event_registry_20e4c28a",
+  "text": "ふ、震えてます……！　これ、もう島の人に見えてるんですか？",
+  "expr": "panic",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1165"
+ },
+ {
+  "id": 295,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_58a30dd5",
+  "text": "見えてる。最初の三十分で、だいたい常連さんが来る。数字は気にしない、来た人の名前だけ見て。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1166"
+ },
+ {
+  "id": 296,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "event_registry_3d8399a2",
+  "text": "……あ、旗のおじさん。いちばん最初に、ハートくれてます。",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1167"
  },
  {
   "id": 297,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "event_registry_ec5c11ab",
+  "text": "五枚目、載せました。……並べて見ると、わたし、食べものばっかり撮ってますね。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1174"
+ },
+ {
+  "id": 298,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_c17af5ed",
+  "text": "それがミミちゃんのチャンネルの色。迷ったら、自分がいちばん長く見てたものを撮ればいいよ。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1175"
+ },
+ {
+  "id": 299,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_88a6433b",
+  "text": "投稿十五本。アーカイブって呼べる量になってきた。昔の投稿にも、まだハートが増えてるの知ってる？",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1182"
+ },
+ {
+  "id": 300,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "event_registry_b32f569e",
+  "text": "えっ、最初の写真にも……！？　あの日のこと、誰かがいま見てくれてるんですね。",
+  "expr": "surprised",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1183"
+ },
+ {
+  "id": 301,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_f21605ae",
+  "text": "そう。残るってのは、こわいだけじゃないんだよ。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1184"
+ },
+ {
+  "id": 302,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_d20f87bd",
+  "text": "ミミちゃん、投稿伸びてる！　同じ一枚が、知らない人のとこまで回ってる。いわゆる、バズ。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1192"
+ },
+ {
+  "id": 303,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "event_registry_e3b2b98b",
+  "text": "ばず……！？　な、なにか悪いことしましたか、わたし！？",
+  "expr": "panic",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1193"
+ },
+ {
+  "id": 304,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_b3c53183",
+  "text": "してないしてない。……ただ、明日も同じ温度で投稿してね。伸びた次の日にやめちゃう人、多いから。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1194"
+ },
+ {
+  "id": 305,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "epilogue_engine_0336768e",
@@ -3267,7 +3355,7 @@
   "src": "js/epilogue_engine.js:28"
  },
  {
-  "id": 298,
+  "id": 306,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_3bed6ce4",
@@ -3278,7 +3366,7 @@
   "src": "js/epilogue_engine.js:29"
  },
  {
-  "id": 299,
+  "id": 307,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_685c63a8",
@@ -3289,7 +3377,7 @@
   "src": "js/epilogue_engine.js:30"
  },
  {
-  "id": 300,
+  "id": 308,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_106d3717",
@@ -3300,7 +3388,7 @@
   "src": "js/epilogue_engine.js:31"
  },
  {
-  "id": 301,
+  "id": 309,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_998ef106",
@@ -3311,7 +3399,7 @@
   "src": "js/epilogue_engine.js:32"
  },
  {
-  "id": 302,
+  "id": 310,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_975fac1d",
@@ -3322,7 +3410,7 @@
   "src": "js/epilogue_engine.js:33"
  },
  {
-  "id": 303,
+  "id": 311,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_64882c4f",
@@ -3333,7 +3421,7 @@
   "src": "js/epilogue_engine.js:34"
  },
  {
-  "id": 304,
+  "id": 312,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_3ca7f526",
@@ -3344,7 +3432,7 @@
   "src": "js/epilogue_engine.js:35"
  },
  {
-  "id": 305,
+  "id": 313,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_088b41df",
@@ -3355,7 +3443,7 @@
   "src": "js/epilogue_engine.js:36"
  },
  {
-  "id": 306,
+  "id": 314,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_b13434cf",
@@ -3366,7 +3454,7 @@
   "src": "js/epilogue_engine.js:37"
  },
  {
-  "id": 307,
+  "id": 315,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_b060dc5a",
@@ -3377,7 +3465,7 @@
   "src": "js/epilogue_engine.js:41"
  },
  {
-  "id": 308,
+  "id": 316,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_d9d00e36",
@@ -3388,7 +3476,7 @@
   "src": "js/epilogue_engine.js:42"
  },
  {
-  "id": 309,
+  "id": 317,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_059203be",
@@ -3399,7 +3487,7 @@
   "src": "js/epilogue_engine.js:43"
  },
  {
-  "id": 310,
+  "id": 318,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "epilogue_engine_9ce4ed80",
@@ -3410,7 +3498,7 @@
   "src": "js/epilogue_engine.js:49"
  },
  {
-  "id": 311,
+  "id": 319,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_ed756141",
@@ -3421,7 +3509,7 @@
   "src": "js/epilogue_engine.js:50"
  },
  {
-  "id": 312,
+  "id": 320,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_1ef8bea0",
@@ -3432,7 +3520,7 @@
   "src": "js/epilogue_engine.js:51"
  },
  {
-  "id": 313,
+  "id": 321,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_8e734251",
@@ -3443,7 +3531,7 @@
   "src": "js/epilogue_engine.js:52"
  },
  {
-  "id": 314,
+  "id": 322,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_6b18d163",
@@ -3454,7 +3542,7 @@
   "src": "js/epilogue_engine.js:53"
  },
  {
-  "id": 315,
+  "id": 323,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_d974303a",
@@ -3465,7 +3553,7 @@
   "src": "js/epilogue_engine.js:54"
  },
  {
-  "id": 316,
+  "id": 324,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "epilogue_engine_9aa19452",
@@ -3473,10 +3561,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:236"
+  "src": "js/epilogue_engine.js:246"
  },
  {
-  "id": 317,
+  "id": 325,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_fec545ec",
@@ -3484,10 +3572,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:239"
+  "src": "js/epilogue_engine.js:249"
  },
  {
-  "id": 318,
+  "id": 326,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "epilogue_engine_3af882ec",
@@ -3495,10 +3583,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:240"
+  "src": "js/epilogue_engine.js:250"
  },
  {
-  "id": 319,
+  "id": 327,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "epilogue_engine_e205e1c3",
@@ -3506,10 +3594,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:245"
+  "src": "js/epilogue_engine.js:255"
  },
  {
-  "id": 320,
+  "id": 328,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_8767dec8",
@@ -3517,10 +3605,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:248"
+  "src": "js/epilogue_engine.js:258"
  },
  {
-  "id": 321,
+  "id": 329,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "epilogue_engine_1ddb81df",
@@ -3528,10 +3616,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:551"
+  "src": "js/epilogue_engine.js:563"
  },
  {
-  "id": 322,
+  "id": 330,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_92bbb2f1",
@@ -3539,10 +3627,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:553"
+  "src": "js/epilogue_engine.js:565"
  },
  {
-  "id": 323,
+  "id": 331,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "epilogue_engine_9f0abe78",
@@ -3550,10 +3638,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:565"
+  "src": "js/epilogue_engine.js:577"
  },
  {
-  "id": 324,
+  "id": 332,
   "voice": "sake",
   "speaker": "sake",
   "key": "epilogue_engine_bc8f3790",
@@ -3561,10 +3649,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:569"
+  "src": "js/epilogue_engine.js:581"
  },
  {
-  "id": 325,
+  "id": 333,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "epilogue_engine_5442fe8b",
@@ -3572,10 +3660,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:572"
+  "src": "js/epilogue_engine.js:584"
  },
  {
-  "id": 326,
+  "id": 334,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "epilogue_engine_f54ce338",
@@ -3583,10 +3671,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:578"
+  "src": "js/epilogue_engine.js:590"
  },
  {
-  "id": 327,
+  "id": 335,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "epilogue_engine_1f7d68e1",
@@ -3594,10 +3682,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:579"
+  "src": "js/epilogue_engine.js:591"
  },
  {
-  "id": 328,
+  "id": 336,
   "voice": "makura",
   "speaker": "makura",
   "key": "epilogue_engine_20c09e52",
@@ -3605,10 +3693,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:580"
+  "src": "js/epilogue_engine.js:592"
  },
  {
-  "id": 329,
+  "id": 337,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_0b00a749",
@@ -3616,10 +3704,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:581"
+  "src": "js/epilogue_engine.js:593"
  },
  {
-  "id": 330,
+  "id": 338,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_dff843df",
@@ -3627,10 +3715,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:583"
+  "src": "js/epilogue_engine.js:595"
  },
  {
-  "id": 331,
+  "id": 339,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_09078052",
@@ -3638,10 +3726,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:585"
+  "src": "js/epilogue_engine.js:597"
  },
  {
-  "id": 332,
+  "id": 340,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "shingan_race_ee5cdacc",
@@ -3649,10 +3737,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:445"
+  "src": "js/shingan_race.js:469"
  },
  {
-  "id": 333,
+  "id": 341,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "shingan_race_2d241141",
@@ -3660,10 +3748,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:446"
+  "src": "js/shingan_race.js:470"
  },
  {
-  "id": 334,
+  "id": 342,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_035e1d2d",
@@ -3671,10 +3759,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:447"
+  "src": "js/shingan_race.js:471"
  },
  {
-  "id": 335,
+  "id": 343,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "shingan_race_6df43933",
@@ -3682,10 +3770,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:448"
+  "src": "js/shingan_race.js:472"
  },
  {
-  "id": 336,
+  "id": 344,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_9ecefa3b",
@@ -3693,10 +3781,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:449"
+  "src": "js/shingan_race.js:473"
  },
  {
-  "id": 337,
+  "id": 345,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_222d3263",
@@ -3704,10 +3792,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:450"
+  "src": "js/shingan_race.js:474"
  },
  {
-  "id": 338,
+  "id": 346,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "shingan_race_903cb9d4",
@@ -3715,10 +3803,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:451"
+  "src": "js/shingan_race.js:475"
  },
  {
-  "id": 339,
+  "id": 347,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_ec43641b",
@@ -3726,10 +3814,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:452"
+  "src": "js/shingan_race.js:476"
  },
  {
-  "id": 340,
+  "id": 348,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_5c3d9df4",
@@ -3737,10 +3825,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:453"
+  "src": "js/shingan_race.js:477"
  },
  {
-  "id": 341,
+  "id": 349,
   "voice": "makura",
   "speaker": "makura",
   "key": "shingan_race_ea9153ab",
@@ -3748,10 +3836,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:455"
+  "src": "js/shingan_race.js:479"
  },
  {
-  "id": 342,
+  "id": 350,
   "voice": "makura",
   "speaker": "makura",
   "key": "shingan_race_09e6173e",
@@ -3759,10 +3847,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:456"
+  "src": "js/shingan_race.js:480"
  },
  {
-  "id": 343,
+  "id": 351,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "shingan_race_f55aec9a",
@@ -3770,10 +3858,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:457"
+  "src": "js/shingan_race.js:481"
  },
  {
-  "id": 344,
+  "id": 352,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_8e779a24",
@@ -3781,10 +3869,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:458"
+  "src": "js/shingan_race.js:482"
  },
  {
-  "id": 345,
+  "id": 353,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "shingan_race_2204e4f5",
@@ -3792,10 +3880,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:522"
+  "src": "js/shingan_race.js:546"
  },
  {
-  "id": 346,
+  "id": 354,
   "voice": "makura",
   "speaker": "makura",
   "key": "shingan_race_62129b05",
@@ -3803,10 +3891,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:523"
+  "src": "js/shingan_race.js:547"
  },
  {
-  "id": 347,
+  "id": 355,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_10436219",
@@ -3814,10 +3902,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:528"
+  "src": "js/shingan_race.js:552"
  },
  {
-  "id": 348,
+  "id": 356,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_07ec451f",
@@ -3825,10 +3913,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:529"
+  "src": "js/shingan_race.js:553"
  },
  {
-  "id": 349,
+  "id": 357,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "shingan_race_198f7c3e",
@@ -3836,10 +3924,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:530"
+  "src": "js/shingan_race.js:554"
  },
  {
-  "id": 350,
+  "id": 358,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_1ebf9072",
@@ -3847,10 +3935,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:534"
+  "src": "js/shingan_race.js:558"
  },
  {
-  "id": 351,
+  "id": 359,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_b19338f6",
@@ -3858,10 +3946,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:535"
+  "src": "js/shingan_race.js:559"
  },
  {
-  "id": 352,
+  "id": 360,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "shingan_race_b66d369d",
@@ -3869,10 +3957,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:536"
+  "src": "js/shingan_race.js:560"
  },
  {
-  "id": 353,
+  "id": 361,
   "voice": "makura",
   "speaker": "makura",
   "key": "shingan_race_9aefebf6",
@@ -3880,10 +3968,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:563"
+  "src": "js/shingan_race.js:587"
  },
  {
-  "id": 354,
+  "id": 362,
   "voice": "makura",
   "speaker": "makura",
   "key": "shingan_race_c3831daf",
@@ -3891,10 +3979,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:564"
+  "src": "js/shingan_race.js:588"
  },
  {
-  "id": 355,
+  "id": 363,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_7e16508d",
@@ -3902,10 +3990,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:566"
+  "src": "js/shingan_race.js:590"
  },
  {
-  "id": 356,
+  "id": 364,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_e9f156b3",
@@ -3913,10 +4001,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:567"
+  "src": "js/shingan_race.js:591"
  },
  {
-  "id": 357,
+  "id": 365,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_26bfc928",
@@ -3924,10 +4012,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:568"
+  "src": "js/shingan_race.js:592"
  },
  {
-  "id": 358,
+  "id": 366,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "shingan_race_b87fa76a",
@@ -3935,10 +4023,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:569"
+  "src": "js/shingan_race.js:593"
  },
  {
-  "id": 359,
+  "id": 367,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_7dcac1c5",
@@ -3946,10 +4034,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:570"
+  "src": "js/shingan_race.js:594"
  },
  {
-  "id": 360,
+  "id": 368,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "shingan_race_f8aba429",
@@ -3957,10 +4045,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:571"
+  "src": "js/shingan_race.js:595"
  },
  {
-  "id": 361,
+  "id": 369,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_b2a52390",
@@ -3968,10 +4056,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:937"
+  "src": "js/ui_konron_map.js:977"
  },
  {
-  "id": 362,
+  "id": 370,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_a1d60767",
@@ -3979,10 +4067,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:938"
+  "src": "js/ui_konron_map.js:978"
  },
  {
-  "id": 363,
+  "id": 371,
   "voice": "sake",
   "speaker": "sake",
   "key": "ui_konron_map_bc848827",
@@ -3990,10 +4078,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:942"
+  "src": "js/ui_konron_map.js:982"
  },
  {
-  "id": 364,
+  "id": 372,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_4ffcb3e1",
@@ -4001,10 +4089,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:944"
+  "src": "js/ui_konron_map.js:984"
  },
  {
-  "id": 365,
+  "id": 373,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_6ceb4c4e",
@@ -4012,10 +4100,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:949"
+  "src": "js/ui_konron_map.js:989"
  },
  {
-  "id": 366,
+  "id": 374,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "ui_konron_map_12ee0adf",
@@ -4023,10 +4111,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:950"
+  "src": "js/ui_konron_map.js:990"
  },
  {
-  "id": 367,
+  "id": 375,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_2aaca621",
@@ -4034,10 +4122,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:955"
+  "src": "js/ui_konron_map.js:995"
  },
  {
-  "id": 368,
+  "id": 376,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "ui_konron_map_a67a11cb",
@@ -4045,10 +4133,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:956"
+  "src": "js/ui_konron_map.js:996"
  },
  {
-  "id": 369,
+  "id": 377,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_0f20fdeb",
@@ -4056,10 +4144,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:961"
+  "src": "js/ui_konron_map.js:1001"
  },
  {
-  "id": 370,
+  "id": 378,
   "voice": "makura",
   "speaker": "makura",
   "key": "ui_konron_map_0e0750d8",
@@ -4067,10 +4155,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:962"
+  "src": "js/ui_konron_map.js:1002"
  },
  {
-  "id": 371,
+  "id": 379,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "ui_konron_map_8dc9da01",
@@ -4078,10 +4166,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:966"
+  "src": "js/ui_konron_map.js:1006"
  },
  {
-  "id": 372,
+  "id": 380,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_aa2f76ca",
@@ -4089,10 +4177,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:967"
+  "src": "js/ui_konron_map.js:1007"
  },
  {
-  "id": 373,
+  "id": 381,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_83638285",
@@ -4100,10 +4188,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:973"
+  "src": "js/ui_konron_map.js:1013"
  },
  {
-  "id": 374,
+  "id": 382,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_konron_map_c4838bc7",
@@ -4111,10 +4199,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:974"
+  "src": "js/ui_konron_map.js:1014"
  },
  {
-  "id": 375,
+  "id": 383,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_konron_map_81175bf0",
@@ -4122,10 +4210,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:982"
+  "src": "js/ui_konron_map.js:1022"
  },
  {
-  "id": 376,
+  "id": 384,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_ce6539ac",
@@ -4133,10 +4221,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:983"
+  "src": "js/ui_konron_map.js:1023"
  },
  {
-  "id": 377,
+  "id": 385,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_konron_map_d95c1f1d",
@@ -4144,10 +4232,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:1002"
+  "src": "js/ui_konron_map.js:1042"
  },
  {
-  "id": 378,
+  "id": 386,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_konron_map_bd65dd36",
@@ -4155,10 +4243,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:1007"
+  "src": "js/ui_konron_map.js:1047"
  },
  {
-  "id": 379,
+  "id": 387,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_konron_map_b6bcd2b3",
@@ -4166,10 +4254,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:1018"
+  "src": "js/ui_konron_map.js:1058"
  },
  {
-  "id": 380,
+  "id": 388,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_konron_map_ab3b212a",
@@ -4177,10 +4265,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:1022"
+  "src": "js/ui_konron_map.js:1062"
  },
  {
-  "id": 381,
+  "id": 389,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_15944758",
@@ -4191,7 +4279,7 @@
   "src": "js/meals.js:25"
  },
  {
-  "id": 382,
+  "id": 390,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_17c07906",
@@ -4202,7 +4290,7 @@
   "src": "js/meals.js:29"
  },
  {
-  "id": 383,
+  "id": 391,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_b275c348",
@@ -4213,7 +4301,7 @@
   "src": "js/meals.js:33"
  },
  {
-  "id": 384,
+  "id": 392,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_1244f013",
@@ -4224,7 +4312,7 @@
   "src": "js/meals.js:37"
  },
  {
-  "id": 385,
+  "id": 393,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_ca71b3c3",
@@ -4235,7 +4323,7 @@
   "src": "js/meals.js:41"
  },
  {
-  "id": 386,
+  "id": 394,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_104aa263",
@@ -4246,7 +4334,7 @@
   "src": "js/meals.js:46"
  },
  {
-  "id": 387,
+  "id": 395,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_23ccea03",
@@ -4257,7 +4345,7 @@
   "src": "js/meals.js:49"
  },
  {
-  "id": 388,
+  "id": 396,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_78178dfb",
@@ -4268,7 +4356,7 @@
   "src": "js/meals.js:52"
  },
  {
-  "id": 389,
+  "id": 397,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_80f5f952",
@@ -4279,7 +4367,7 @@
   "src": "js/meals.js:55"
  },
  {
-  "id": 390,
+  "id": 398,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_9d940b0f",
@@ -4290,7 +4378,7 @@
   "src": "js/meals.js:58"
  },
  {
-  "id": 391,
+  "id": 399,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_e95a17b2",
@@ -4301,7 +4389,7 @@
   "src": "js/meals.js:117"
  },
  {
-  "id": 392,
+  "id": 400,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_6b2a899d",
@@ -4312,7 +4400,7 @@
   "src": "js/meals.js:121"
  },
  {
-  "id": 393,
+  "id": 401,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_a90787dd",
@@ -4323,7 +4411,7 @@
   "src": "js/meals.js:125"
  },
  {
-  "id": 394,
+  "id": 402,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_54689c36",
@@ -4334,7 +4422,7 @@
   "src": "js/meals.js:130"
  },
  {
-  "id": 395,
+  "id": 403,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_5d5f1c1f",
@@ -4345,7 +4433,7 @@
   "src": "js/meals.js:133"
  },
  {
-  "id": 396,
+  "id": 404,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_1dc8b62a",
@@ -4356,7 +4444,7 @@
   "src": "js/meals.js:136"
  },
  {
-  "id": 397,
+  "id": 405,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_2ee4e4d3",
@@ -4367,7 +4455,7 @@
   "src": "js/meals.js:171"
  },
  {
-  "id": 398,
+  "id": 406,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_7ebb8344",
@@ -4378,7 +4466,7 @@
   "src": "js/meals.js:175"
  },
  {
-  "id": 399,
+  "id": 407,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_3c81ac6d",
@@ -4389,7 +4477,7 @@
   "src": "js/meals.js:179"
  },
  {
-  "id": 400,
+  "id": 408,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_99b292bf",
@@ -4400,7 +4488,7 @@
   "src": "js/meals.js:183"
  },
  {
-  "id": 401,
+  "id": 409,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_d6142466",
@@ -4411,7 +4499,7 @@
   "src": "js/meals.js:188"
  },
  {
-  "id": 402,
+  "id": 410,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_2a6fab50",
@@ -4422,7 +4510,7 @@
   "src": "js/meals.js:191"
  },
  {
-  "id": 403,
+  "id": 411,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_0d1f8f7b",
@@ -4433,7 +4521,7 @@
   "src": "js/meals.js:194"
  },
  {
-  "id": 404,
+  "id": 412,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_43d16654",
@@ -4444,7 +4532,7 @@
   "src": "js/meals.js:197"
  },
  {
-  "id": 405,
+  "id": 413,
   "voice": "sake",
   "speaker": "sake",
   "key": "ui_render_160b255a",
@@ -4452,10 +4540,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:340"
+  "src": "js/ui_render.js:418"
  },
  {
-  "id": 406,
+  "id": 414,
   "voice": "sake",
   "speaker": "sake",
   "key": "ui_render_28c6a51c",
@@ -4463,10 +4551,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:342"
+  "src": "js/ui_render.js:420"
  },
  {
-  "id": 407,
+  "id": 415,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_render_6510cd98",
@@ -4474,10 +4562,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:343"
+  "src": "js/ui_render.js:421"
  },
  {
-  "id": 408,
+  "id": 416,
   "voice": "sake",
   "speaker": "sake",
   "key": "ui_render_5385b1ae",
@@ -4485,10 +4573,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:344"
+  "src": "js/ui_render.js:422"
  },
  {
-  "id": 409,
+  "id": 417,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_render_6bff3986",
@@ -4496,10 +4584,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:346"
+  "src": "js/ui_render.js:424"
  },
  {
-  "id": 410,
+  "id": 418,
   "voice": "sake",
   "speaker": "sake",
   "key": "ui_render_609ccc32",
@@ -4507,10 +4595,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:347"
+  "src": "js/ui_render.js:425"
  },
  {
-  "id": 411,
+  "id": 419,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_render_6c65412e",
@@ -4518,10 +4606,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:348"
+  "src": "js/ui_render.js:426"
  },
  {
-  "id": 412,
+  "id": 420,
   "voice": "sake",
   "speaker": "sake",
   "key": "ui_render_be78fcf3",
@@ -4529,10 +4617,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:349"
+  "src": "js/ui_render.js:427"
  },
  {
-  "id": 413,
+  "id": 421,
   "voice": "sake",
   "speaker": "sake",
   "key": "ui_render_e252b0aa",
@@ -4540,10 +4628,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:355"
+  "src": "js/ui_render.js:433"
  },
  {
-  "id": 414,
+  "id": 422,
   "voice": "sake",
   "speaker": "sake",
   "key": "ui_render_79702153",
@@ -4551,10 +4639,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:405"
+  "src": "js/ui_render.js:483"
  },
  {
-  "id": 415,
+  "id": 423,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_render_246910ca",
@@ -4562,10 +4650,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:406"
+  "src": "js/ui_render.js:484"
  },
  {
-  "id": 416,
+  "id": 424,
   "voice": "sake",
   "speaker": "sake",
   "key": "ui_render_1d810c72",
@@ -4573,10 +4661,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:407"
+  "src": "js/ui_render.js:485"
  },
  {
-  "id": 417,
+  "id": 425,
   "voice": "makura",
   "speaker": "makura",
   "key": "ui_render_d5d0e375",
@@ -4584,10 +4672,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:449"
+  "src": "js/ui_render.js:527"
  },
  {
-  "id": 418,
+  "id": 426,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_render_5d5ca673",
@@ -4595,10 +4683,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:450"
+  "src": "js/ui_render.js:528"
  },
  {
-  "id": 419,
+  "id": 427,
   "voice": "makura",
   "speaker": "makura",
   "key": "ui_render_2ea7f957",
@@ -4606,10 +4694,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:451"
+  "src": "js/ui_render.js:529"
  },
  {
-  "id": 420,
+  "id": 428,
   "voice": "makura",
   "speaker": "makura",
   "key": "ui_render_7272f13c",
@@ -4617,10 +4705,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:452"
+  "src": "js/ui_render.js:530"
  },
  {
-  "id": 421,
+  "id": 429,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_render_c816a645",
@@ -4628,10 +4716,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:453"
+  "src": "js/ui_render.js:531"
  },
  {
-  "id": 422,
+  "id": 430,
   "voice": "makura",
   "speaker": "makura",
   "key": "ui_render_479d084e",
@@ -4639,10 +4727,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:462"
+  "src": "js/ui_render.js:540"
  },
  {
-  "id": 423,
+  "id": 431,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_render_e598d50c",
@@ -4650,10 +4738,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:463"
+  "src": "js/ui_render.js:541"
  },
  {
-  "id": 424,
+  "id": 432,
   "voice": "makura",
   "speaker": "makura",
   "key": "ui_render_2a1133d6",
@@ -4661,10 +4749,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:464"
+  "src": "js/ui_render.js:542"
  },
  {
-  "id": 425,
+  "id": 433,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_render_a72678a7",
@@ -4672,10 +4760,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:465"
+  "src": "js/ui_render.js:543"
  },
  {
-  "id": 426,
+  "id": 434,
   "voice": "makura",
   "speaker": "makura",
   "key": "ui_render_59eb5dd4",
@@ -4683,10 +4771,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:466"
+  "src": "js/ui_render.js:544"
  },
  {
-  "id": 427,
+  "id": 435,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_render_b1cae417",
@@ -4694,10 +4782,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:467"
+  "src": "js/ui_render.js:545"
  },
  {
-  "id": 428,
+  "id": 436,
   "voice": "makura",
   "speaker": "makura",
   "key": "ui_render_e181f486",
@@ -4705,10 +4793,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:468"
+  "src": "js/ui_render.js:546"
  },
  {
-  "id": 429,
+  "id": 437,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_render_ee0e69bb",
@@ -4716,10 +4804,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:469"
+  "src": "js/ui_render.js:547"
  },
  {
-  "id": 430,
+  "id": 438,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "data_ending_948f0a0d",
@@ -4730,7 +4818,7 @@
   "src": "js/data_ending.js:56"
  },
  {
-  "id": 431,
+  "id": 439,
   "voice": "sake",
   "speaker": "sake",
   "key": "data_ending_2e98abd5",
@@ -4741,7 +4829,7 @@
   "src": "js/data_ending.js:57"
  },
  {
-  "id": 432,
+  "id": 440,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_ending_2988590e",
@@ -4752,7 +4840,7 @@
   "src": "js/data_ending.js:58"
  },
  {
-  "id": 433,
+  "id": 441,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "data_ending_cbbb0929",
@@ -4763,7 +4851,7 @@
   "src": "js/data_ending.js:59"
  },
  {
-  "id": 434,
+  "id": 442,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_ending_dff49b36",
@@ -4774,7 +4862,7 @@
   "src": "js/data_ending.js:60"
  },
  {
-  "id": 435,
+  "id": 443,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "data_ending_3bb5ab06",
@@ -4785,7 +4873,7 @@
   "src": "js/data_ending.js:61"
  },
  {
-  "id": 436,
+  "id": 444,
   "voice": "makura",
   "speaker": "makura",
   "key": "data_ending_70346d8e",
@@ -4796,7 +4884,7 @@
   "src": "js/data_ending.js:62"
  },
  {
-  "id": 437,
+  "id": 445,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "data_ending_d1f7da97",
@@ -4807,7 +4895,7 @@
   "src": "js/data_ending.js:63"
  },
  {
-  "id": 438,
+  "id": 446,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_ending_4accfef9",
@@ -4818,7 +4906,7 @@
   "src": "js/data_ending.js:64"
  },
  {
-  "id": 439,
+  "id": 447,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "data_ending_6c970abf",
@@ -4829,7 +4917,7 @@
   "src": "js/data_ending.js:65"
  },
  {
-  "id": 440,
+  "id": 448,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_scout_1e01dab8",
@@ -4837,10 +4925,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_scout.js:588"
+  "src": "js/ui_scout.js:608"
  },
  {
-  "id": 441,
+  "id": 449,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_scout_060c1679",
@@ -4848,10 +4936,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_scout.js:590"
+  "src": "js/ui_scout.js:610"
  },
  {
-  "id": 442,
+  "id": 450,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_scout_3d7dd2af",
@@ -4859,10 +4947,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/ui_scout.js:592"
+  "src": "js/ui_scout.js:612"
  },
  {
-  "id": 443,
+  "id": 451,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_scout_f2d9c8ad",
@@ -4870,10 +4958,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_scout.js:593"
+  "src": "js/ui_scout.js:613"
  },
  {
-  "id": 444,
+  "id": 452,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_scout_6cfee87f",
@@ -4881,10 +4969,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/ui_scout.js:594"
+  "src": "js/ui_scout.js:614"
  },
  {
-  "id": 445,
+  "id": 453,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_scout_d4df7a95",
@@ -4892,10 +4980,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_scout.js:596"
+  "src": "js/ui_scout.js:616"
  },
  {
-  "id": 446,
+  "id": 454,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_scout_e5cfb37d",
@@ -4903,10 +4991,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/ui_scout.js:597"
+  "src": "js/ui_scout.js:617"
  },
  {
-  "id": 447,
+  "id": 455,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_scout_cb92d789",
@@ -4914,10 +5002,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_scout.js:598"
+  "src": "js/ui_scout.js:618"
  },
  {
-  "id": 448,
+  "id": 456,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "ui_kiko_561cb5f0",
@@ -4928,7 +5016,7 @@
   "src": "js/ui_kiko.js:20"
  },
  {
-  "id": 449,
+  "id": 457,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_kiko_0f5aa5fb",
@@ -4939,7 +5027,7 @@
   "src": "js/ui_kiko.js:21"
  },
  {
-  "id": 450,
+  "id": 458,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "ui_kiko_83c5cc0f",
@@ -4950,7 +5038,7 @@
   "src": "js/ui_kiko.js:22"
  },
  {
-  "id": 451,
+  "id": 459,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_kiko_0cc5efcd",
@@ -4961,7 +5049,7 @@
   "src": "js/ui_kiko.js:23"
  },
  {
-  "id": 452,
+  "id": 460,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_kiko_d88ba1da",
@@ -4972,7 +5060,7 @@
   "src": "js/ui_kiko.js:24"
  },
  {
-  "id": 453,
+  "id": 461,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_races_54e748b8",
@@ -4983,7 +5071,7 @@
   "src": "js/data_races.js:274"
  },
  {
-  "id": 454,
+  "id": 462,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "data_races_d0b2f8e8",
@@ -4994,7 +5082,7 @@
   "src": "js/data_races.js:275"
  },
  {
-  "id": 455,
+  "id": 463,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "poro_d810c7b8",
@@ -5005,7 +5093,7 @@
   "src": "js/poro.js:125"
  },
  {
-  "id": 456,
+  "id": 464,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_c9ae7ec9",
@@ -5016,7 +5104,7 @@
   "src": "js/poro.js:126"
  },
  {
-  "id": 457,
+  "id": 465,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_1ece6f47",
@@ -5027,7 +5115,7 @@
   "src": "js/poro.js:128"
  },
  {
-  "id": 458,
+  "id": 466,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_90838a7a",
@@ -5038,7 +5126,7 @@
   "src": "js/poro.js:130"
  },
  {
-  "id": 459,
+  "id": 467,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_53469c8a",
@@ -5049,7 +5137,7 @@
   "src": "js/poro.js:132"
  },
  {
-  "id": 460,
+  "id": 468,
   "voice": "sake",
   "speaker": "sake",
   "key": "poro_9b453336",
@@ -5060,7 +5148,7 @@
   "src": "js/poro.js:135"
  },
  {
-  "id": 461,
+  "id": 469,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_b0d02094",
@@ -5071,7 +5159,7 @@
   "src": "js/poro.js:136"
  },
  {
-  "id": 462,
+  "id": 470,
   "voice": "sake",
   "speaker": "sake",
   "key": "poro_7811d8c5",
@@ -5082,7 +5170,7 @@
   "src": "js/poro.js:138"
  },
  {
-  "id": 463,
+  "id": 471,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_e5fd908d",
@@ -5093,7 +5181,7 @@
   "src": "js/poro.js:139"
  },
  {
-  "id": 464,
+  "id": 472,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "poro_bf002c23",
@@ -5104,7 +5192,7 @@
   "src": "js/poro.js:141"
  },
  {
-  "id": 465,
+  "id": 473,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "poro_637386d3",
@@ -5115,7 +5203,7 @@
   "src": "js/poro.js:147"
  },
  {
-  "id": 466,
+  "id": 474,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "poro_2a09c861",
@@ -5126,7 +5214,7 @@
   "src": "js/poro.js:148"
  },
  {
-  "id": 467,
+  "id": 475,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "poro_b745e69b",
@@ -5137,7 +5225,7 @@
   "src": "js/poro.js:152"
  },
  {
-  "id": 468,
+  "id": 476,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_41202ca5",
@@ -5148,7 +5236,7 @@
   "src": "js/poro.js:155"
  },
  {
-  "id": 469,
+  "id": 477,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_e5a7f3d8",
@@ -5159,7 +5247,7 @@
   "src": "js/poro.js:156"
  },
  {
-  "id": 470,
+  "id": 478,
   "voice": "sake",
   "speaker": "sake",
   "key": "poro_6bffffc5",
@@ -5170,7 +5258,7 @@
   "src": "js/poro.js:157"
  },
  {
-  "id": 471,
+  "id": 479,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_778da277",
@@ -5181,7 +5269,7 @@
   "src": "js/poro.js:158"
  },
  {
-  "id": 472,
+  "id": 480,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "poro_8dcb64de",
@@ -5192,7 +5280,7 @@
   "src": "js/poro.js:165"
  },
  {
-  "id": 473,
+  "id": 481,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "poro_23d499cb",
@@ -5203,7 +5291,7 @@
   "src": "js/poro.js:166"
  },
  {
-  "id": 474,
+  "id": 482,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_b41d62d4",
@@ -5214,7 +5302,7 @@
   "src": "js/poro.js:167"
  },
  {
-  "id": 475,
+  "id": 483,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "poro_a1a8c6e1",
@@ -5225,7 +5313,7 @@
   "src": "js/poro.js:168"
  },
  {
-  "id": 476,
+  "id": 484,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "poro_a560087c",
@@ -5236,7 +5324,7 @@
   "src": "js/poro.js:175"
  },
  {
-  "id": 477,
+  "id": 485,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "poro_c2e24fc6",
@@ -5247,7 +5335,7 @@
   "src": "js/poro.js:176"
  },
  {
-  "id": 478,
+  "id": 486,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_2610b0ab",
@@ -5258,7 +5346,7 @@
   "src": "js/poro.js:177"
  },
  {
-  "id": 479,
+  "id": 487,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "poro_71702ef5",
@@ -5269,7 +5357,7 @@
   "src": "js/poro.js:178"
  },
  {
-  "id": 480,
+  "id": 488,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "poro_f95e9720",
@@ -5280,18 +5368,18 @@
   "src": "js/poro.js:185"
  },
  {
-  "id": 481,
+  "id": 489,
   "voice": "makura",
   "speaker": "makura",
-  "key": "poro_581dc469",
-  "text": "出たァ！ 噂の紫の仔竜！ こいつぁバズらせない手はないぜ！？",
+  "key": "poro_027bc456",
+  "text": "出たっ！ 噂の紫の仔竜！ この子、バズらせない手はないよ！？",
   "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/poro.js:186"
  },
  {
-  "id": 482,
+  "id": 490,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_a03e90f5",
@@ -5302,18 +5390,18 @@
   "src": "js/poro.js:187"
  },
  {
-  "id": 483,
+  "id": 491,
   "voice": "makura",
   "speaker": "makura",
-  "key": "poro_a7a977bb",
-  "text": "そういうとこも込みで、バズるんだよなぁ。人気ってのは、正体よりキャラだぜ？",
+  "key": "poro_3bdd6f92",
+  "text": "そういうとこも込みで、バズるんだよね。人気って、正体よりキャラだから。",
   "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/poro.js:188"
  },
  {
-  "id": 484,
+  "id": 492,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "poro_1cb546c8",
@@ -5324,7 +5412,7 @@
   "src": "js/poro.js:195"
  },
  {
-  "id": 485,
+  "id": 493,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "poro_e1ee2e9d",
@@ -5335,7 +5423,7 @@
   "src": "js/poro.js:196"
  },
  {
-  "id": 486,
+  "id": 494,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_59e8875f",
@@ -5346,7 +5434,7 @@
   "src": "js/poro.js:197"
  },
  {
-  "id": 487,
+  "id": 495,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "poro_8956724c",

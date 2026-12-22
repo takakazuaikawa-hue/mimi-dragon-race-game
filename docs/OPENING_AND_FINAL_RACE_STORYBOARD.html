@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>聴夜竜騎ミミ｜序盤絵コンテと八竜の観戦設計</title>
+<style>
+  :root { color-scheme:dark; background:#161719; color:#f4ede2; font:16px/1.7 system-ui,sans-serif; --paper:#222428; --line:#4e4941; --accent:#f3c878; --muted:#cec5b8; }
+  * { box-sizing:border-box; }
+  body { margin:0; }
+  main { max-width:1150px; margin:auto; padding:clamp(18px,5vw,55px); }
+  h1,h2,h3,p { margin:0; }
+  h1 { font-size:clamp(26px,4vw,42px); line-height:1.25; }
+  h2 { margin-bottom:12px; font-size:clamp(20px,3vw,28px); }
+  h3 { font-size:17px; line-height:1.4; }
+  a { color:var(--accent); text-underline-offset:.18em; }
+  p + p { margin-top:.65rem; }
+  header > p { margin-top:14px; max-width:65ch; }
+  section { margin-top:38px; }
+  .muted { color:var(--muted); }
+  .boards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-top:16px; }
+  figure { margin:0; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--paper); }
+  .frame { position:relative; isolation:isolate; overflow:hidden; aspect-ratio:9/16; background:#323126; }
+  .frame .note { position:absolute; z-index:1; left:8px; right:8px; bottom:8px; padding:4px 8px; background:#171615e8; border-radius:5px; color:#fff0cf; font-size:12px; }
+  figcaption { padding:13px 14px 16px; }
+  figcaption p { font-size:14px; margin-top:7px; }
+  .time { color:var(--accent); font-size:13px; font-variant-numeric:tabular-nums; }
+  .controls { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-top:16px; }
+  button { font:inherit; border:1px solid var(--accent); border-radius:5px; background:#332c21; color:var(--accent); padding:5px 12px; min-height:44px; }
+  .race { aspect-ratio:9/11; padding:24px 12%; background:linear-gradient(90deg,#242e2d,#394042); }
+  .race::before { content:""; position:absolute; inset:0 14%; transform:perspective(145px) rotateX(18deg); background:repeating-linear-gradient(90deg,transparent 0 24%,#d0b88a55 25% 25.5%),linear-gradient(#61513f,#806348); border-inline:3px solid #cab289; }
+  .mark { position:absolute; left:var(--x); top:var(--y); display:grid; place-items:center; z-index:1; width:23px; aspect-ratio:1; border-radius:50%; font:bold 12px system-ui; color:#181919; background:#efe3c6; transform:translate(-50%,-50%); }
+  .mark.focus { outline:2px solid #fff2ca; outline-offset:3px; background:#ffbe72; }
+  .finish { position:absolute; top:35%; left:20%; right:20%; height:4px; background:repeating-linear-gradient(90deg,#f4e8d0 0 8px,#232323 8px 16px); }
+  .race-camera { margin-top:24px; }
+  .race-camera .controls { margin:12px 0; gap:8px; }
+  .race-camera button[aria-pressed="true"] { color:#211b15; background:var(--accent); }
+  .race-camera canvas { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:8px; background:#21282b; }
+  .production { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+  .production article { padding:15px 16px; background:var(--paper); border:1px solid var(--line); border-radius:8px; }
+  .production p, .production li { font-size:14px; }
+  .production ol, .production ul { padding-left:22px; margin:8px 0 0; }
+  .production li + li { margin-top:6px; }
+  @media(max-width:660px) {
+    .boards, .production { grid-template-columns:1fr; }
+    .frame { width:min(100%,360px); margin-inline:auto; }
+  }
+  @media print { :root { color-scheme:light; background:white; color:#222; --paper:#fbfaf8; --line:#ccc; --accent:#66471b; --muted:#444; } main { padding:0; } figure, article { break-inside:avoid; } .controls { display:none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>第一話の映像と最終開催の八竜</h1>
+    <p class="muted">第一話の絵コンテと、最終開催の観戦設計。</p>
+  </header>
+  <section aria-labelledby="opening-title">
+    <h2 id="opening-title">第一話　紙の向こうの翼</h2>
+    <p>ミミが出走表を押さえ、門を覆う翼を見る。客席上段の全景から、直前の組の空中のコーナーへ切り、内へバンクした竜が外の竜に迫る。サケと名乗り合った後に置く約8.1秒の場面。</p>
+    <p><a href="opening-animation/index.html#flight-composite">会場画と竜の新しい原画を使った旋回の仮合成を見る</a> · <a href="opening-animation/index.html">6カットの絵コンテと検品基準を見る</a></p>
+  </section>
+  <section aria-labelledby="race-title">
+    <h2 id="race-title">最終開催・発行後の観戦　八竜だけを3Dに</h2>
+    <p>「予想を発行して、開催を見届ける」の直後、帳簿を出す手前に一回。下図は画面構成のラフで、数字は仮の識別番号。スカウト済みの実名と形、発行号で注目した竜を本番の表示に使う。</p>
+    <p class="muted">対象はライオウ、フガク、グレイズ、ポロ、ヨミ、ソウテン、フェニックス、ゴウカ。</p>
+    <div class="boards">
+      <figure>
+        <div class="frame race" role="img" aria-label="八頭を見渡す斜め後方。各頭の識別番号が離れている。">
+          <span class="mark" style="--x:26%;--y:48%">1</span><span class="mark" style="--x:41%;--y:48%">2</span><span class="mark" style="--x:56%;--y:48%">3</span><span class="mark" style="--x:73%;--y:48%">4</span>
+          <span class="mark" style="--x:23%;--y:60%">5</span><span class="mark focus" style="--x:40%;--y:60%">6</span><span class="mark" style="--x:59%;--y:60%">7</span><span class="mark" style="--x:77%;--y:60%">8</span>
+          <span class="note">八頭を一画面に</span>
+        </div>
+        <figcaption><div class="time">発走前・約2秒</div><h3>候補を見つける</h3><p>斜め後方の引き。竜の体格や構えを見せ、注目した一〜二頭に細い目印。自動追尾は選択式。</p></figcaption>
+      </figure>
+      <figure>
+        <div class="frame race" role="img" aria-label="先行する一頭と、二着圏で並ぶ二頭。追走対象の番号に目印。">
+          <span class="mark" style="--x:44%;--y:24%">2</span><span class="mark focus" style="--x:33%;--y:43%">6</span><span class="mark" style="--x:60%;--y:45%">4</span>
+          <span class="mark" style="--x:64%;--y:58%">1</span><span class="mark" style="--x:36%;--y:65%">3</span>
+          <span class="note">先頭が見えても、二着争いを外さない</span>
+        </div>
+        <figcaption><div class="time">勝負区間・約7秒</div><h3>見立てた竜と、その相手を追う</h3><p>低めの斜め横から二〜三頭を同時に収める。「全体／注目」を切り替え、寄っても前後の差は残す。羽ばたきの間隔、姿勢の傾き、高度差で個性を読む。</p></figcaption>
+      </figure>
+      <figure>
+        <div class="frame race" role="img" aria-label="横一列の決勝線と、そこへ近づく注目の二頭。">
+          <span class="finish"></span>
+          <span class="mark" style="--x:37%;--y:23%">2</span><span class="mark focus" style="--x:42%;--y:45%">6</span><span class="mark" style="--x:63%;--y:47%">4</span>
+          <span class="note">通過を見届けてから着順と帳簿へ</span>
+        </div>
+        <figcaption><div class="time">決勝線・約3秒</div><h3>着順を自分の目で確かめる</h3><p>定点の画角に切り替える。ゴール通過の順と正式結果を一致させる。演出は約12秒を初期目安とし、結果へすぐ送れるようにする。</p></figcaption>
+      </figure>
+    </div>
+    <div class="race-camera">
+      <h3>同じ一瞬を、4つの角度で見比べる</h3>
+      <div class="controls" role="group" aria-label="観戦カメラの切り替え">
+        <button type="button" data-camera="wide" aria-pressed="true">八頭を見渡す</button>
+        <button type="button" data-camera="rail" aria-pressed="false">内柵の低い位置</button>
+        <button type="button" data-camera="pair" aria-pressed="false">二頭を追う</button>
+        <button type="button" data-camera="line" aria-pressed="false">決勝線の横</button>
+      </div>
+      <canvas id="race-camera-frame" width="1000" height="540" role="img" aria-label="最終直線のカメラ比較。6番と4番を強調した仮の位置図。"></canvas>
+      <p id="race-camera-caption" aria-live="polite" class="muted"></p>
+    </div>
+    <p>本番の自動カメラは、発走を広く、コーナーを内柵から一度、二着争いを斜め横から、最後は決勝線の横から映す。接戦では追尾を保って、進行方向と目印を揃える。見終えたあとも、同じ開催を別の角度で見返せる構成。</p>
+  </section>
+  <section class="production" aria-label="制作手順と採用基準">
+    <article>
+      <h3>第一話の映像の制作順</h3>
+      <ol>
+        <li>紙端と翼端の位置を合わせ、次の超引きで同じ紫の門と竜を再発見できるかを確認。</li>
+        <li>超引きは約1.85秒。手前の待機区画、発走線、カーブ、対岸の三層の客席を縦に積む。対岸の反応から直前の組の飛行へ切る。</li>
+        <li>コーナーは約2.8秒。空中で二頭を追い、内の竜が一度強く羽ばたいてからバンクし、外側の竜に差を詰める過程を描く。</li>
+        <li>ミミの頬と顎の輪郭を一枚の原画で固定し、瞳とまぶただけを描き分ける。顔が出る全フレームを実寸と375px幅で確認してから採用。</li>
+        <li>今回の仮編集で進入・旋回・出口の順を確認。必要なカット別の見積もりを、その確認後にまとめる。</li>
+      </ol>
+      <p><a href="https://higgsfield.ai/blog/script-to-ai-storyboard-shot-list">Higgsfieldの絵コンテ制作手順</a> ／ <a href="https://higgsfield.ai/blog/kling-4-0-on-higgsfield">Kling 4.0のFramesと見積もり</a></p>
+    </article>
+    <article>
+      <h3>八竜の3D試作と量産の判断</h3>
+      <ol>
+        <li>既存の試作レースにある二頭を、低詳細の立体で動かして同じ飛行を2D版と比較。まずポロとフガクで体格・翼の姿勢・高度差の見え方を見て、見届けた人に「どの二頭がどこで並んだか」を答えてもらう。</li>
+        <li>本番は公示時の抽選で着順が確定する。現在の開催記録は途中の軌跡やタイム差を持たないため、表示用データの仕様を先に確定する。同じ開催なら同じ観戦を再生し、途中でリロードしても帳簿へ進める。過去の記録は元の順位表を使う。</li>
+        <li>竜ごとに既存設定を正面・側面・背面で合わせ、骨格と飛行モーションを検品。生成3Dを使う場合も一頭ずつ。翼・尾は手調整を前提とする。Blenderのモーション付きGLBを原本候補にし、既存Canvasでの多方向スプライトと実機で比較。</li>
+        <li>375px級のスマホ実機で八頭が識別でき、最低30fpsを目安に途切れず観られること。順位・払戻・再建の既存テストを通し、表示方式やスキップで結果が変わらないことを確かめてから八頭を揃える。</li>
+      </ol>
+      <p><a href="https://docs.blender.org/manual/en/5.1/addons/import_export/scene_gltf2.html">BlenderのglTF出力</a> ／ <a href="https://docs.meshy.ai/en/webapp/guides/animate">Meshyのモーション対応</a> ／ <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices">WebGL性能の指針</a></p>
+    </article>
+  </section>
+</main>
+<script>
+
+  const raceCanvas = document.getElementById("race-camera-frame");
+  const raceContext = raceCanvas.getContext("2d");
+  const raceCaption = document.getElementById("race-camera-caption");
+  const cameraButtons = [...document.querySelectorAll("[data-camera]")];
+  const racePositions = [
+    [1, -2.65, 93.9], [2, -.32, 99.3], [3, 2.76, 93.8], [4, .88, 96.65],
+    [5, -2.95, 91.1], [6, -1.14, 96.78], [7, 2.37, 91.8], [8, .55, 90.8]
+  ];
+  const cameras = {
+    wide: { eye: [-6, 17, 86], target: [0, 0, 95], focal: 660,
+      caption: "高い位置から八頭と決勝線を見る。前後の位置関係をつかむ視点。" },
+    rail: { eye: [-7.2, 1.8, 87], target: [.2, .6, 95.7], focal: 650,
+      caption: "内柵側の低い位置から翼と体格を見る。コーナーで傾けた翼や高度差が伝わる視点。" },
+    pair: { eye: [-7, 2.9, 91], target: [0, .5, 96.5], focal: 730,
+      caption: "6番と4番を斜め横から一緒に追う。肩が並び、どちらが前へ出たか見える視点。" },
+    line: { eye: [-10, 3.5, 100], target: [.3, .3, 98.2], focal: 700,
+      caption: "決勝線の横から通過を待つ。接戦のゴールを定点で見届ける視点。" }
+  };
+  const subtract = (a, b) => a.map((v, i) => v - b[i]);
+  const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
+  const cross = ([a,b,c], [x,y,z]) => [b*z-c*y,c*x-a*z,a*y-b*x];
+  const unit = a => { const length = Math.hypot(...a); return a.map(v => v / length); };
+  function drawRaceCamera(key) {
+    const { eye, target, focal, caption } = cameras[key];
+    const g = raceContext, w = raceCanvas.width, h = raceCanvas.height;
+    const ahead = unit(subtract(target, eye));
+    const right = unit(cross([0,1,0], ahead));
+    const up = cross(ahead, right);
+    function project(p) {
+      const ray = subtract(p, eye), depth = dot(ray, ahead);
+      if (depth < .7) return null;
+      return { x: w / 2 + dot(ray, right) * focal / depth,
+        y: h * .47 - dot(ray, up) * focal / depth, depth };
+    }
+    function shape(coords, fill) {
+      const pts = coords.map(project);
+      if (pts.includes(null)) return;
+      g.beginPath();
+      pts.forEach(({x,y},i) => i ? g.lineTo(x,y) : g.moveTo(x,y));
+      g.closePath();
+      g.fillStyle = fill; g.fill();
+    }
+    function strip(x1, x2, z1, z2, height, fill) {
+      shape([[x1,height,z1],[x2,height,z1],[x2,height,z2],[x1,height,z2]],fill);
+    }
+    const sky = g.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0,"#273b43"); sky.addColorStop(1,"#162627");
+    g.fillStyle = sky; g.fillRect(0,0,w,h);
+    for (let z = 119; z >= 73; z--) {
+      strip(-4.1,4.1,z,z+1,0,z % 2 ? "#8e6950" : "#947156");
+      for (const x of [-4.15,-2.1,0,2.1,4.1]) {
+        strip(x,x+.035,z,z+1,.018,x < -4 || x > 4 ? "#e2ca97" : "#b89670");
+      }
+      strip(-4.35,-4.24,z,z+1,.88,"#c19d70");
+    }
+    for (let x = -4; x < 4; x += .5) {
+      strip(x,x+.5,99.92,100.15,.035,Math.round(x*2)%2 ? "#302d28" : "#f9e8ca");
+    }
+    const markers = racePositions.map(([id,x,z]) => ({
+      id, a:project([x,1.35,z]), ground:project([x,.03,z]), nose:project([x,1.35,z+.67])
+    })).filter(m => m.a && m.ground && m.nose).sort((a,b) => b.a.depth - a.a.depth);
+    for (const {id,a,ground,nose} of markers) {
+      const focus = id === 4 || id === 6;
+      const size = Math.max(12, Math.min(36, 200 / a.depth));
+      const direction = Math.atan2(nose.y-a.y,nose.x-a.x);
+      g.fillStyle = "#4b332a"; g.beginPath();
+      g.ellipse(ground.x,ground.y,size,size*.28,0,0,Math.PI*2); g.fill();
+      g.save(); g.translate(a.x,a.y); g.rotate(direction);
+      g.fillStyle = focus ? "#f2b970" : "#eee1c9";
+      g.beginPath(); g.ellipse(0,0,size,size*.46,0,0,Math.PI*2); g.fill();
+      g.fillStyle = focus ? "#ffe0a9" : "#e0cbaa";
+      g.beginPath(); g.moveTo(size*1.28,0); g.lineTo(size*.58,-size*.35);
+      g.lineTo(size*.58,size*.35); g.closePath(); g.fill(); g.restore();
+    }
+    for (const {id,a} of markers) {
+      g.font = (id === 4 || id === 6 ? "700 25px" : "600 19px") + " system-ui";
+      g.textAlign = "center";
+      g.lineWidth = 5;
+      g.strokeStyle = "#232321"; g.strokeText(id,a.x,a.y-20);
+      g.fillStyle = "#fff2d1"; g.fillText(id,a.x,a.y-20);
+    }
+    raceCaption.textContent = caption;
+    cameraButtons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.camera === key)));
+  }
+  if (raceContext) {
+    cameraButtons.forEach(b => b.addEventListener("click", () => drawRaceCamera(b.dataset.camera)));
+    drawRaceCamera("wide");
+  }
+</script>
+</body>
+</html>

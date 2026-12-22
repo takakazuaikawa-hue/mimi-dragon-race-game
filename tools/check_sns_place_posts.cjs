@@ -5,8 +5,21 @@ const fs = require("node:fs"), path = require("node:path"), vm = require("node:v
 const read = name => fs.readFileSync(path.join(__dirname, "../js", name), "utf8");
 const plain = value => JSON.parse(JSON.stringify(value));
 class Node {
-  constructor(tag, cls, html) { this.tag = tag; this.className = cls || ""; this.innerHTML = html || ""; this.textContent = ""; this.children = []; }
-  appendChild(node) { this.children.push(node); return node; }
+  constructor(tag, cls, html) { this.tag = tag; this.tagName = tag.toUpperCase(); this.dataset = {}; this.style = {}; this.className = cls || ""; this.innerHTML = html || ""; this.textContent = ""; this.children = []; }
+  get classList(){
+    const classes=new Set(this.className.split(" "));
+    return { contains:key=>classes.has(key),toggle:(key,on)=>{
+      if(on)classes.add(key);else classes.delete(key);
+      this.className=[...classes].join(" ");
+    }};
+  }
+  get firstElementChild(){return this.children[0]}
+  setAttribute(key,value){this[key]=String(value)}
+  append(...nodes){for(const node of nodes)this.appendChild(node)}
+  appendChild(node) {
+    if(node.parentElement)node.parentElement.children=node.parentElement.children.filter(c=>c!==node);
+    this.children.push(node);node.parentElement=this;return node;
+  }
   remove() { this.removed = true; }
 }
 const body = new Node("body");
@@ -14,8 +27,8 @@ const ctx = vm.createContext({
   state: { player: { coins: 12345, assetsPeak: 2000000, wins: 10, completedRaces: 70, kikoFans: 456,
     meals: { eaten: {}, solved: {} }, kurashi: { spotsSeen: {}, photoStars: {} }, flags: {}, sns: {} }, ui: {},
     current: { order: ["rubel", "poro"], odds: [1.2, 3.5] } },
-  assetsPeak: state => state.player.assetsPeak, saveGame: () => {}, _epochDay: () => 20775, goalFollowers: () => 1500,
-  el: (tag, cls, html) => new Node(tag, cls, html),
+  assetsPeak: state => state.player.assetsPeak, saveGame: () => true, _epochDay: () => 20775, goalFollowers: () => 1500,
+  gi: key=>key,el: (tag, cls, html) => new Node(tag, cls, html),
   _emo2gi: (e) => String(e || ""),   // 本番は ui_story.js にある。この検査では読み込まないので代わりを置く
   document: { body, createElement: tag => new Node(tag), createTextNode: text => Object.assign(new Node("#text"), { textContent: text }) }
 });
@@ -59,6 +72,17 @@ assert.match(replies(visit)[0].back, /白砂とラグーン/);
 ctx.state.player.kurashi.photoStars.sena = 3;
 const photo = add("sena");
 assert.equal(photo.source.photoStars, 3);
+ctx.state.player.kurashi.photoAngles={sena:"wide"};
+ctx.state.player.kurashi.placeShots={sena:{stars:1,angle:"tilt"}};
+const mine=ctx.addMyPost("今日は斜め",data.sena.photo,{spotId:"sena",kind:"photo",stars:3,shot:true});
+assert.equal(mine.source.photoStars,1);
+assert.equal(mine.source.angle,"tilt");
+const best=add("sena");
+assert.equal(best.source.photoStars,3);
+assert.equal(best.source.angle,"wide");
+delete ctx.state.player.kurashi.placeShots.sena;
+assert.equal(mine.source.angle,"tilt");
+assert.equal(ctx.addMyPost("失効後",data.sena.photo,{spotId:"sena",kind:"photo",shot:true}),null);
 assert.match(replies(photo)[0].back, /☆3/);
 assert.equal(replies(visit)[0].back.includes("☆3"), false);
 assert.equal(add("sena", "gourmet").source.photoStars, 0, "a landscape score was attributed to an unrelated meal photo");
@@ -111,10 +135,34 @@ assert.match(visibleText(overlay), /また見においで/);
 assert.match(visibleText(overlay), /island_local/);
 
 const beforeMorePosts = nativeState();
+// 長いタイムラインを探し直さなくても、保存した写真と返事に帰れる。
+assert.equal(ctx.snsToggleClip(photo.id),"");
+const daily=ctx.timelinePosts().find(po=>po._daily);
+assert(daily);
+assert.equal(ctx.snsToggleClip(daily.id),"");
+const oldDay=ctx._epochDay;
+ctx._epochDay=()=>20867;
+assert.equal(ctx.snsClipList()[0].po.id,daily.id);
+ctx._epochDay=oldDay;
+assert.equal(ctx.snsToggleClip(daily.id),"");
+const mark=plain(ctx.snsBookmarks());
+ctx.saveGame=()=>false;
+assert.match(ctx.snsToggleClip(photo.id),/保存できません/);
+assert.deepEqual(plain(ctx.snsBookmarks()),mark);
+assert.match(ctx.snsToggleClip(daily.id),/保存できません/);
+assert.deepEqual(plain(ctx.snsBookmarks()),mark);
+ctx.saveGame=()=>true;
 for (let i = 0; i < 50; i++) add("sena");
 assert.equal(ctx.snsData().myPosts.length, 40);
 assert.ok(ctx.snsData().myPosts.every(post => replies(post).length === 1));
 assert.equal(nativeState(), beforeMorePosts, "repeated posting farmed native progression");
+assert(!ctx.myPosts().some(p=>p.id===photo.id));
+const savedPhoto=ctx.snsClipList().find(item=>item.my&&item.post.id===photo.id);
+assert(savedPhoto);
+assert.deepEqual(replies(savedPhoto.post),replies(photo));
+assert.equal(ctx.snsToggleClip(photo.id),"");
+assert.equal(ctx.snsClipList().length,0);
+assert.equal(nativeState(),beforeMorePosts,"保存と解除で所持金かレースが変わった");
 assert.deepEqual(replies(null), []);
 // Real outfit and dragon catalogs, map gates, and discovery journal.
 for (const file of ['data_assets.js','data_dragons.js','island_discovery_stories.js','island_discovery.js','island_care.js'])
@@ -181,7 +229,76 @@ assert.equal(ctx.snsWaterQuestions()[1].caseId,'trade');
 player.islandDiscovery = D.propose(player.islandDiscovery,'trade','roundtrip',['return_cargo','vinegar_crates'],at('kirimina'));
 player.islandDiscovery = D.inspect(player.islandDiscovery,'trade','labels',at('kirimina'));
 assert.match(ctx.snsWaterQuestions()[1].label,/読み返す/);
+// A sketch can travel with a player who returned on the first floor.
+vm.runInContext(read('rondo_ruins.js'),ctx);
+player.rondoTrip={ruins:{notes:1,deepest:1,attempts:1}};
+assert.equal(ctx.snsRondoPages().length,0);
+ctx.chapterRead=id=>['3','4','5'].includes(id);
+const [yard]=ctx.snsRondoPages();
+assert.equal(ctx.snsRondoPages().length,1);
+assert.equal(ctx.snsPersonalPostSubject({kind:'rondo',id:'vault'},yard.img,true),null);
+assert.equal(ctx.snsPersonalPostSubject(yard.ref,dragonImg,true),null);
+player.rondoTrip.ruins.notes=511;
+const savedBefore=JSON.stringify(player.sns);
+ctx.saveGame=()=>false;
+assert.equal(add('sena'),null);
+assert.equal(ctx.addMyPost('失敗',yard.img,yard.ref),null);
+ctx.ScoutField={
+  subject:(ref,img,posting)=>posting&&img==='sky.webp'?ref:null,
+  reply:id=>({by:'帆を張る船乗り',back:id})
+};
+assert.equal(ctx.addMyPost('ソウテンの歌','sky.webp',{kind:'field',id:'souten'}),null);
+assert.equal(ctx.addMyPost('写真なし','空欄',{kind:'field',id:'souten'}),null);
+delete ctx.ScoutField;
+assert.equal(JSON.stringify(player.sns),savedBefore,'保存できないとき、古い投稿や返信を押し出してはいけない');
+ctx.saveGame=()=>true;
+const sketches=ctx.snsRondoPages();
+assert.equal(sketches.length,9);
+const original=nativeState();
+for(const c of sketches){
+  const p=ctx.addMyPost('本文は自由',c.img,c.ref);
+  assert.equal(p.subject.id,c.ref.id);
+  const r=replies(p);
+  assert.equal(r.length,1);
+  assert(data[r[0].spotId],c.ref.id+' reply route');
+  assert.deepEqual(replies(plain(p)),r);
+}
+assert.equal(nativeState(),original);
+console.log('9 sketches: chapter, discovery, image, replies, destinations, save OK');
+const routes={
+  dragon_trace:['kazami_yagura','wind_flags','distance'],water:['tanada','upstream','trace'],
+  history:['shiranami','shore','compare'],trade:['kirimina','roundtrip','labels'],nest:['tsubasa_dana','ledge','wait']
+};
+const fieldAt=currentSpotId=>({enabled:true,currentSpotId,openSpots:Object.keys(data)});
+const beforeBook=player.islandDiscovery;
+const sent=plain(player.sns.myPosts);
+assert.equal(ctx.snsRondoThreads().length,9);
+for(const post of sent.filter(p=>p.subject?.kind==='rondo')){
+  player.islandDiscovery=null;
+  const current=()=>ctx.snsRondoThreads([post,plain(post)]);
+  assert.equal(current().length,1);
+  const start=current()[0];
+  assert.equal(start.spotId,post.replies[0].spotId);
+  assert.equal(start.text,'');
+  player.islandDiscovery=D.observe(null,start.observe,fieldAt(start.spotId));
+  const next=current()[0];
+  assert(next.text&&next.spotId&&next.observe!==start.observe,start.id);
+  assert(!next.found);
+  player.islandDiscovery=D.observe(player.islandDiscovery,next.observe,fieldAt(next.spotId));
+  assert(current()[0].journal&&!current()[0].found);
+  const [place,h,m]=routes[start.caseId];
+  const open=fieldAt(place);
+  player.islandDiscovery=D.propose(player.islandDiscovery,start.caseId,h,[next.observe,start.observe],open);
+  player.islandDiscovery=D.inspect(player.islandDiscovery,start.caseId,m,open);
+  const done=current()[0];
+  assert(done.found&&done.text!==next.text,start.id+' followup');
+  assert.equal(done.spotId,null);
+  assert.equal(ctx.snsRondoThreads([{...post,img:dragonImg}]).length,0);
+}
+assert.deepEqual(plain(player.sns.myPosts),sent);
+player.islandDiscovery=beforeBook;
 player.wins=0;
+assert.equal(ctx.snsRondoThreads().length,0);
 assert.equal(ctx.snsWaterQuestions().length,0);
 console.log(JSON.stringify({ ok: true, subjectRequiresOwnershipAndExactImage: true, realRoutesAndRevisits:true, sourceCapturedAtPublication: true, noCaptionInference: true, viewVisitPhotoMealDistinct: true,
   noLegacyBackfill: true, unknownCastExcluded: true, residentNotMimi: true, npcReplyChoicesPreserved: true, postLimit: 40, nativeStateAndEngagementUnchanged: true }));

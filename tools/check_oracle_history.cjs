@@ -15,7 +15,7 @@ function fixture(type, ids, predicted, hit) {
   const c = {race:{id:'sample',cup:'試走杯',region:'浜',rank:1},betReasonUsed:'value',
     bet:{type,selections:ids,wager:200},betResult:{hit,wager:200,payout:hit?(type==='wide'?2200:220):0},
     raceResult:{entries:[{dragon:cast[0],rank:1},{dragon:cast[1],rank:hit?2:4}]},oddsResult:{oddsData:odds}};
-  const ctx = vm.createContext({console,Math,ReadingJournal:J,DRAGONS:cast,state:{player:p,current:c,assets:{}},document:{addEventListener(){}},STREAK_BONUS_FACTOR:{}});
+  const ctx = vm.createContext({console,Math,gi:name=>name,ReadingJournal:J,DRAGONS:cast,state:{player:p,current:c,assets:{}},document:{addEventListener(){}},STREAK_BONUS_FACTOR:{}});
   ctx.window = ctx;
   for (const file of ['kiko_articles','ui_render','ui_kiko']) vm.runInContext(read(file),ctx,{filename:file+'.js'});
   for (const name of ['gainVillageExp','checkEconomyMilestones','checkRankProgression','bumpMaxCoins','updateHeader','saveGame','updateCollectionFromRace']) ctx[name]=()=>{};

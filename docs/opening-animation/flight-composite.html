@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>空中旋回の仮合成台</title>
+<style>
+  body { margin:0; min-height:100vh; background:#19151a; display:grid; place-items:center; }
+  canvas { display:block; width:min(100vw,56.25vh); height:auto; }
+</style>
+<canvas id="shot" width="720" height="1280" aria-label="ルベルとロッソの空中旋回からミミへ切り返す仮合成"></canvas>
+<script src="flight-composite.js"></script>
+<script>
+  const shot = document.querySelector("#shot");
+  window.renderReady = prepareFlight().then(comp => {
+    const context = shot.getContext("2d");
+    window.renderFlightFrame = time => comp.draw(context, time);
+    window.renderFlightFrame(2.55);
+  });
+</script>
+</html>

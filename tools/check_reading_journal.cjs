@@ -9,6 +9,18 @@ const current = { settled: true, race: { id: "race_mid_a", cup: "中盤の一戦
   bet: { type: "place", selections: [rubel.id], wager: 100 }, betResult: { hit: true, payout: 250 },
   raceResult: { entries: [{ dragon: poro, rank: 1 }, { dragon: rubel, rank: 3 }] } };
 const before = structuredClone({ player, current });
+// 竜券はルベル、観戦はポロ。印の一頭を当たりにも予言にも加えない。
+const look={race:current.race,index:1,id:"poro",other:"rubel"};
+const filmed=J.capture(player,{...current,watchSection:look},catalog);
+assert.deepEqual(filmed.mark,{index:1,ids:["poro","rubel"]});
+assert.equal(filmed.selections.length,1);
+assert.equal(filmed.selections[0].dragonId,rubel.id);
+assert.equal(J.forRace([filmed],null,["poro"]).id,filmed.id);
+assert.deepEqual(J.pin([],filmed).notes[0].mark,filmed.mark);
+for(const bad of [{race:{...look.race}},{index:-1},{other:"poro"},{id:"not_here"}])
+  assert(!J.capture(player,{...current,watchSection:{...look,...bad}},catalog).mark);
+for(const mark of [{index:0,ids:["x"]},{index:3,ids:["poro"]},{index:0,ids:["poro","poro"]},{index:1,ids:"poro"}])
+  assert(!J.normalizeNotes([{...filmed,mark}],catalog)[0].mark);
 assert.equal(J.capture(player, { ...current, settled: false }, catalog), null, "unfinished races must not create a record");
 assert.equal(J.capture(player, { ...current, betReasonUsed: undefined }, catalog), null, "a later default reason must not fabricate the pre-race choice");
 const note = J.capture(player, current, catalog, { trace: { dragonId: rubel.id, earlyRank: 6, midRank: 4, section: "中盤の旋回", stat: "旋回", pace: "標準", popularity: 4 } });

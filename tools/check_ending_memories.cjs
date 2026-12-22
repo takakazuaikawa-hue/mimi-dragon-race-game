@@ -37,7 +37,7 @@ for (const [opinion,label] of [["again","また、これがいい"],["different"
   test("chapter five returns the actual dish and Aya response before Celestia remembers her soup: " + opinion, () => {
     const player = { completedRaces:3, meals:{eaten:{t_yakitori:true}}, islandLife:mealReply(opinion) };
     const saved = JSON.stringify(player), lines = chapterFive(player);
-    const start = lines.findIndex(l=>l.t.includes("明日の灯油"));
+    const start = lines.findIndex(l=>l.se==="ladleTap");
     const memory = lines.findIndex(l=>l.t.includes("勝負めし焼き鳥") && l.t.includes(label));
     assert(start >= 0 && memory > start && memory < lines.findIndex(l=>l.t.includes("熱いスープ")));
     assert.equal(lines[memory].s,"narrator");

@@ -143,13 +143,13 @@ test("a migrated save earns only the next new wardrobe milestone", () => {
   assert.equal(ctx.read("epData().meter"), 101);
 });
 
-test("friendship is not economic credit; asset-level, hit, win and doom retain their progression", () => {
+test("friendship is not economic credit; preparation benefits persist and ordinary races never worsen the crisis", () => {
   for (const [reason, points] of [["scoutNew",0], ["assetLevel",16], ["hit",6], ["win",11]]) {
     const ctx = fresh();
     ctx.read("epilogueStart(); epData().meter=80;");
     ctx.__reason = reason;
     ctx.read("epPush(__reason); doomTick();");
-    assert.equal(ctx.read("epData().meter"), 80-points+3, reason);
+    assert.equal(ctx.read("epData().meter"), 80-points, reason);
   }
 });
 

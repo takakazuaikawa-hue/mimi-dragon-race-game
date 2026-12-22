@@ -8,7 +8,7 @@ for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".json"))) Object.ass
 // 読み違いの辞書（tools/voice/readings.json）を読ませる文に当てる
 const READ = (() => { try { return Object.entries(JSON.parse(fs.readFileSync(path.join(ROOT, "tools/voice/readings.json"), "utf8"))).filter(([k]) => !k.startsWith("_")); } catch { return []; } })();
 const applyRead = t => READ.reduce((a, [k, v]) => a.split(k).join(v), t);
-const strip = s => s.replace(/\p{Extended_Pictographic}|‍|️/gu, "").replace(/[\s　♪]/g, "");
+const strip = s => s.replace(/\p{Extended_Pictographic}|‍|️|​/gu, "").replace(/[\s　♪]/g, "");
 const missing = [], drift = [];
 for (const r of rows) {
   r.id = `${r.voice}/${r.key}`;

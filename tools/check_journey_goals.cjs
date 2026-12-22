@@ -32,6 +32,8 @@ for(const [previous,chapter,goalId] of [['2','3','readCh3'],['3','4','meetMakura
  assert.match(waiting,new RegExp('第'+previous+'話のあとにレースをあと1戦完走する'));
  assert.doesNotMatch(waiting,/条件はそろった|あと0|発見/);
  run(c,'state.player.completedRaces++');
+ assert.equal(run(c,'chapterAvailable(chapter)'),false,'走っただけでは島での予兆を飛ばさない');
+ run(c,'setStoryFlag("_omen_"+chapter,true)');
  assert.equal(run(c,'chapterAvailable(chapter)'),true);
  assert.match(run(c,'goalHintSafe(chapterGoal)'),/条件はそろった/);
 }
@@ -40,7 +42,7 @@ for(const [previous,chapter,goalId] of [['2','3','readCh3'],['3','4','meetMakura
  run(c,'setStoryFlag("_chapter_intro_1",true)');assert.equal(run(c,'nextGoal().id'),'firstRace');
  run(c,'state.player.completedRaces=1;state.player.coins=1500;state.player.maxCoinsReached=1500;mallUnlocked=()=>true');
  assert.equal(run(c,'nextGoal().id'),'firstOutfit');
- assert.equal(run(c,'resultStoryAction().label'),'モールで普段着を試す');
+ assert.equal(run(c,'resultStoryAction().label'),'モールで普段着を見る');
  run(c,'setStoryFlag("celestiaStrangerSeen",true)');
  assert.equal(run(c,'goalDone(GOALS.find(g=>g.id==="meetCelestia"))'),false);
 }

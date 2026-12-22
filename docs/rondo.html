@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>水鏡の足あと　｜　ロンド元宮・紀行の試作</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffdf9b;--aqua:#88f2f0;--ink:#071d26;--line:#d3f4ed50;--min:"Yu Mincho","Hiragino Mincho ProN",serif}
+body{margin:0;color:#f7f4df;background:#06141c;font:14px/1.55 "Yu Gothic Medium",Meiryo,sans-serif;min-height:100svh;display:grid;place-items:center}
+body:before,.land{content:"";background:center 42%/cover url("../images/konron/spots/rondo.webp");position:fixed;inset:0;z-index:-2}
+body:before{opacity:.25;filter:blur(12px)}
+main{width:min(100%,540px);position:relative;isolation:isolate;background:linear-gradient(transparent,#092630 47%,#061a22 93%);min-height:100svh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 80px #0007}
+.land{position:absolute;height:59%;background-position:53% 43%;mask-image:linear-gradient(black 45%,transparent 100%);transition:height 1s;z-index:-1}
+header{height:clamp(110px,22svh,220px);padding:18px 22px;position:relative;background:linear-gradient(#04141bba,transparent 88%);text-shadow:0 2px 6px #001018}
+h1{font:600 clamp(24px,4svh,36px)/1.4 var(--min);letter-spacing:.14em;margin:6px 0}
+small{font-size:11px;letter-spacing:.15em;color:var(--gold)}
+button{font:inherit;cursor:pointer;color:inherit;border:1px solid var(--line);background:#0d2e38bd;min-height:42px;border-radius:9px;touch-action:manipulation}
+button:hover{background:#275360}button:active{transform:translateY(2px)}button:disabled{opacity:.33;pointer-events:none}button:focus-visible{outline:2px solid var(--gold)}
+#sound{position:absolute;right:16px;top:18px;font-size:12px;min-height:36px;padding:0 12px;border-radius:30px;background:#081a22a8}
+section{display:flex;align-items:center;justify-content:center;flex-direction:column;flex:1;padding:0 14px 16px}
+.status{display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 7px 7px;font-variant-numeric:tabular-nums;text-shadow:0 2px 4px #000}
+#chapter{font:600 17px var(--min);letter-spacing:.08em}#score{font-size:13px;letter-spacing:.08em;color:var(--gold)}
+#stage{width:min(100%,47svh);min-width:min(285px,100%);touch-action:none;user-select:none;cursor:grab;overflow:visible}
+#stage:active{cursor:grabbing}
+#hint{margin:2px 0 12px;text-align:center;min-height:23px;font-size:clamp(12px,3.4vw,15px)}
+#control{display:flex;gap:8px;width:100%;max-width:380px;justify-content:center}
+#control button{font:22px sans-serif;background:linear-gradient(#204956,#11323e);width:22%;min-height:46px}
+#control button.go{color:var(--ink);background:var(--gold);box-shadow:0 0 18px #ffd16e70}
+.nav{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.nav button{border:0;background:none;font-size:13px;color:#c0dbdb;padding:0 12px}
+.nav button:hover{text-decoration:underline}
+.piece{transition:transform .16s ease-out;filter:drop-shadow(0 0 6px currentColor)}
+.spark{animation:pulse 1.9s infinite alternate;filter:drop-shadow(0 0 5px currentColor)}
+.ring{animation:ripple 1.25s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{to{opacity:.67}}
+@keyframes ripple{from{opacity:1;transform:scale(.8)}to{opacity:0;transform:scale(1.6)}}
+@keyframes show{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+[hidden]{display:none!important}
+#after{text-align:center;width:100%;animation:show .48s both;padding:0 0 6px}
+#quote{font:600 clamp(16px,2.4svh,21px)/1.7 var(--min);margin:0 0 12px}
+#after button{padding:6px 20px;margin:3px}
+#next{color:#07232a;background:linear-gradient(105deg,#ffeac3,#ebb66a);font-weight:bold}
+.won .land{height:74%}.won #stage{opacity:.9}
+@media(max-height:710px){header{height:14svh;padding:10px 16px}h1{font-size:22px;margin:0}.nav{margin-top:2px}section{padding-bottom:5px}#hint{margin-bottom:4px}#stage{width:min(100%,50svh)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.fold #paths,.fold #pieces,.fold #tracks,.fold #tokens{opacity:0;transition:opacity .35s}
+.fold #stage{opacity:1;background:linear-gradient(#091d2899,#061d28de);border-radius:16px}
+.fold #quote{display:none}#memory circle{transition:transform .15s linear;filter:drop-shadow(0 0 5px currentColor)}
+.status{background:linear-gradient(90deg,#03182594,transparent 50%,#03182585);border-radius:9px}
+#hint{padding-top:5px}body{font-family:Meiryo,"Yu Gothic",sans-serif}
+@media(max-height:610px){#stage{min-width:0;width:min(95%,49svh)}header{min-height:64px}.nav button{min-height:35px}}
+</style>
+<main>
+<div class="land"></div>
+<header><small>ミミの紀行　／　ロンド元宮</small><h1>水鏡の足あと</h1><button id="sound" aria-pressed="true">音あり</button></header>
+<section>
+<div class="status"><span id="chapter"></span><span id="score"></span></div>
+<svg id="stage" viewBox="0 0 360 374" role="img" aria-label="上は人の道、下は水面に映る竜の道。矢印キーかスワイプで移動。">
+<defs>
+<path id="star" d="M0 -14Q2 -2 11 0Q2 2 0 14Q-2 2 -11 0Q-2 -2 0 -14"/>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#06252add"/><stop offset="1" stop-color="#16586730"/></linearGradient>
+<linearGradient id="ray"><stop stop-color="#91e5e5" stop-opacity="0"/><stop offset=".5" stop-color="#fff2cb"/><stop offset="1" stop-color="#91e5e5" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="360" height="374" fill="#05181d80" rx="18"/>
+<rect width="360" y="187" height="187" fill="url(#water)" rx="16"/>
+<path d="M0 187H360M25 191H87M239 183H315M76 183H112M144 191H213" stroke="url(#ray)" fill="none"/>
+<g id="paths"></g><g id="tracks"></g><g id="tokens"></g><g id="pieces"></g>
+</svg>
+<div id="play">
+<div id="hint" aria-live="polite"></div>
+<div id="control"></div>
+<div class="nav"><button id="undo">一歩戻る</button><button id="redo">最初から</button><button id="help">次の一歩</button></div>
+</div>
+<div id="after" hidden><div id="quote" aria-live="polite"></div><button id="again">もう一度</button><button id="next">次へ</button></div>
+</section>
+</main>
+<style>#play{width:100%;display:flex;flex-direction:column;align-items:center}</style>
+<script>
+'use strict';
+const maps=[
+  ['霧の参道','##..*#/S.*###/######','######/S...*#/##*..#'],
+  ['欠けた石段','..#..*/S...#./##*...','...*#./S.#.../.*..#*'],
+  ['ふたつの声','*..#.*/.#.*../S..#..','.*#..*/.#.*#./S..*#.'],
+  ['湖畔の約束','*...#*/.#S.../.*##.*','.*#..*/.#S.#./*..#.*']
+];
+const dirs=[-6,1,6,-1];
+function make(index){
+  const [title,...rows]=maps[index], paths=rows.map(row=>row.replaceAll('/',''));
+  const stars=paths.flatMap((row,b)=>[...row].flatMap((c,i)=>c==='*'?[18*b+i]:[]));
+  return {title,paths,stars,all:(1<<stars.length)-1,start:[...paths.map(r=>r.indexOf('S')),0]};
+}
+function advance(m,s,k){
+  const q=s.slice();
+  for(let b=0;b<2;b++){
+    const a=s[b],p=a+dirs[k];
+    if(Math.abs(a%6-p%6)>1||!m.paths[b][p]||m.paths[b][p]==='#')continue;
+    q[b]=p;
+    const idx=m.stars.indexOf(18*b+p);
+    if(idx>=0)q[2]|=1<<idx;
+  }
+  return q;
+}
+function solve(m,s){
+  const seen=new Set([s.join()]),queue=[[s,'']];
+  for(let i=0;i<queue.length;i++){
+    const [a,moves]=queue[i];
+    if(a[2]===m.all)return moves;
+    for(let k=0;k<4;k++){
+      const q=advance(m,a,k),key=q.join();
+      if(!seen.has(key)){seen.add(key);queue.push([q,moves+k])}
+    }
+  }
+  return null;
+}
+const $=id=>document.getElementById(id);
+const colors=['#ffda89','#79ebef'],arrows=['↑','→','↓','←'];
+const intros=['右へなぞって、人と竜で光を拾おう。','石段が途切れると、片方だけが進める。','人の行き止まりは、竜の近道かも。','寄り道の一頁。何歩で全部拾えるかな？'];
+const quotes=['あっ、竜さんの足あと。水に映ってます！','竜さんの隣に、人の足あとが続いてます。','水面の写しを、上に重ねてみよう。','あっ、もう一回！　もっと短い道、ありますよね？'];
+const xy=(b,i)=>[40+i%6*56,b?341-Math.floor(i/6)*56:33+Math.floor(i/6)*56];
+const at=(b,i)=>'translate('+xy(b,i).join(' ')+')';
+const ink=[
+ '<path d="M-8 -12c-5 1-5 11-1 15h6c-2-6 4-16-5-15m-1 17h6v2q-3 5-6 0zM7 -8c-8 0-2 10-4 14h6c4-5 3-14-2-14M3 8h6v2q-3 5-6 0z"/>',
+ '<path d="M-12 1q0-6-2-10 6 3 7 8l-4 4M-3 -4Q0-14 3-15L3-4 0 0ZM7-1q1-5 7-8-2 4-2 10l-1 2M-9 9Q0-7 9 9Q10 14 0 11Q-10 14-9 9"/>'
+];
+let index=0,m,historySteps=[],par,audio,sound=true,origin=null;
+const current=()=>historySteps.at(-1);
+function ping(freq,long=false){
+ if(!sound)return;
+ try{
+  audio??=new AudioContext();
+  if(audio.state==='suspended')audio.resume();
+  const osc=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+  osc.frequency.value=freq;osc.connect(g).connect(audio.destination);
+  g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.055,t+.015);
+  g.gain.exponentialRampToValueAtTime(.0001,t+(long ? .9 : .23));osc.start(t);osc.stop(t+1);
+ }catch{}
+}
+function start(i){
+ clearTimeout(repeat);folded=false;foldY=null;$('memory')?.remove();document.querySelector('main').classList.remove('fold');
+ index=i;m=make(i);par=solve(m,m.start).length;historySteps=[m.start];origin=null;
+ $('chapter').textContent=(i===3?'番外':['一','二','三'][i])+'　'+m.title;
+ let grid='',pieces='';
+ for(let b=0;b<2;b++){
+  const c=colors[b],r=m.paths[b];
+  let edges='',stones='';
+  for(let p=0;p<18;p++){
+   if(r[p]==='#')continue;
+   const [x,y]=xy(b,p);
+   for(const d of [1,6]){
+    if((d===1&&p%6===5)||!r[p+d]||r[p+d]==='#')continue;
+    edges+='M'+x+' '+y+'L'+xy(b,p+d).join(' ');
+   }
+   stones+='<g transform="'+at(b,p)+'"><path d="M-18 -10L-10 -18L12 -18L18 -11V10L10 18H-11L-18 11Z" fill="'+(b?'#123e48':'#3c392c')+'" stroke="'+c+'" stroke-opacity=".5"/><circle r="2.5" fill="'+c+'" opacity=".6"/></g>';
+  }
+  grid+='<path d="'+edges+'" fill="none" stroke="'+c+'" opacity=".45" stroke-width="3"/>'+stones;
+  pieces+='<g id="p'+b+'" class="piece" style="color:'+c+'"><circle r="19" fill="currentColor"/><circle class="ring" r="18" fill="none" stroke="currentColor"/><g fill="#112734">'+ink[b]+'</g></g>';
+ }
+ $('paths').innerHTML=grid;$('pieces').innerHTML=pieces;draw(intros[i]);
+}
+function draw(msg){
+ const q=current(),done=q[2]===m.all,steps=historySteps.length-1;
+ let trail='',tokens='',left=0;
+ for(let b=0;b<2;b++){
+  const [x,y]=xy(b,q[b]);
+  $('p'+b).style.transform='translate('+x+'px,'+y+'px)';
+  const chain=historySteps.map(s=>xy(b,s[b]).join(' '));
+  trail+='<polyline points="'+chain.join(' ')+'" fill="none" stroke="'+colors[b]+'" opacity=".68" stroke-dasharray="2 7" stroke-linecap="round" stroke-width="3"/>';
+ }
+ m.stars.forEach((a,j)=>{
+  const b=+(a>=18),got=q[2]&(1<<j);
+  if(!got)left++;
+  tokens+='<g transform="'+at(b,a%18)+'" style="color:'+colors[b]+'">'+(got?'<circle r="13" fill="none" stroke="currentColor" opacity=".7"/><use href="#star" fill="currentColor" transform="scale(.45)"/>':'<g class="spark"><use href="#star" fill="currentColor"/><use href="#star" fill="white" transform="scale(.65)"/></g>')+'</g>';
+ });
+ $('tokens').innerHTML=tokens;$('tracks').innerHTML=trail;
+ $('score').textContent=done?steps+'歩　最短 '+par+'歩':'✦ '+(m.stars.length-left)+' / '+m.stars.length+'　'+steps+'歩';
+ $('undo').disabled=!steps;$('redo').disabled=!steps;
+ $('after').hidden=!done;$('play').hidden=done;
+ document.querySelector('main').classList.toggle('won',done);
+ $('hint').textContent=msg;
+ for(const el of $('control').children)el.classList.remove('go');
+ if(done){
+  $('quote').innerHTML=index===3&&steps===par?'これがいちばん短い道ですっ！':quotes[index];
+  $('next').textContent=['石段へ','湖畔へ','写しを折り返す ↑','一頁目へ'][index];
+  origin=null;ping(659,true);setTimeout(()=>ping(988,true),150);
+ }
+}
+function move(k){
+ const s=current();if(s[2]===m.all)return;
+ const q=advance(m,s,k);
+ if(s[0]===q[0]&&s[1]===q[1]){ping(117);draw('ここは両方行き止まり。別の向きへ。');return}
+ historySteps.push(q);
+ const got=s[2]!==q[2];
+ ping(got?[392,494,587,659,784,880,988,1175][q[2].toString(2).split('1').length-2]:s[0]===q[0]?247:294,got);
+ draw(index===0&&historySteps.length<5?'↑ で人は上へ、水に映った竜は下へ。':s[0]===q[0]?'人が止まって、竜が先へ。':s[1]===q[1]?'竜が止まって、人が先へ。':'人と竜、両方の光を集めよう。');
+}
+arrows.forEach((a,k)=>{
+ const btn=document.createElement('button');btn.textContent=a;btn.setAttribute('aria-label',['上','右','下','左'][k]+'へ');btn.onclick=()=>move(k);$('control').append(btn);
+});
+$('help').onclick=()=>{
+ const path=solve(m,current());if(!path){draw('一歩戻ってみよう。');return;}
+ draw('あと'+path.length+'歩で届く道があります。まずは '+arrows[path[0]]);
+ $('control').children[path[0]].classList.add('go');
+};
+$('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'音あり':'音なし';$('sound').setAttribute('aria-pressed',String(sound));ping(392)};
+$('next').onclick=()=>index===2&&!folded?lift():start((index+1)%maps.length);
+$('again').onclick=$('redo').onclick=()=>start(index);
+$('undo').onclick=()=>{if(historySteps.length>1){historySteps.pop();draw('ここから、もう一度。')}};
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return;
+ const k=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key);
+ if(k>=0){e.preventDefault();if(k===0&&index===2&&$('play').hidden)lift();else move(k)}
+ else if(e.key==='Backspace'&&!$('play').hidden){e.preventDefault();$('undo').click()}
+});
+const board=$('stage');
+board.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0||$('play').hidden)return;
+ board.setPointerCapture(e.pointerId);
+ const rect=board.getBoundingClientRect();
+ origin={x:e.clientX,y:e.clientY,b:+(e.clientY>rect.top+rect.height/2),step:rect.width*56/360,moved:false};
+};
+board.onpointermove=e=>{
+ if(!origin||!e.isPrimary)return;
+ for(let n=0;n<6&&origin;n++){
+  const dx=e.clientX-origin.x,dy=e.clientY-origin.y;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<origin.step*.65)break;
+  origin.moved=true;
+  if(Math.abs(dx)>Math.abs(dy)){origin.x+=Math.sign(dx)*origin.step;move(dx>0?1:3)}
+  else{origin.y+=Math.sign(dy)*origin.step;move((dy<0)!==!!origin.b?0:2)}
+ }
+};
+board.onpointerup=e=>{
+ if(!origin||!e.isPrimary)return;
+ const {b,moved}=origin;origin=null;if(moved)return;
+ const r=board.getBoundingClientRect(),[x,y]=xy(b,current()[b]);
+ const dx=(e.clientX-r.left)*360/r.width-x,dy=(e.clientY-r.top)*374/r.height-y;
+ if(Math.hypot(dx,dy)<17)return;
+ move(Math.abs(dx)>Math.abs(dy)?dx>0?1:3:(dy<0)!==!!b?0:2);
+};
+board.onpointercancel=()=>{origin=null};
+
+let folded=false,foldY=null,repeat=null;
+function lift(){
+ if(folded||index!==2||current()[2]!==m.all)return;
+ folded=true;foldY=null;ping(523,true);
+ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const ns='http://www.w3.org/2000/svg';
+ const layer=document.createElementNS(ns,'g');layer.id='memory';
+ const delay=calm?0:940;
+ let src='';
+ for(let b=0;b<2;b++){
+  const path=historySteps.map(s=>xy(b,s[b]).join(' ')).join(' ');
+  src+='<g id="trace'+b+'" color="'+colors[b]+'"><polyline stroke="currentColor" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="'+path+'"/><circle id="run'+b+'" r="7" fill="currentColor" stroke="#081923" stroke-width="2"/></g>';
+ }
+ layer.innerHTML=src+'<g id="firstStep" transform="'+at(0,m.start[0])+'"><circle r="15" fill="#061d28" stroke="#ffe8ad"/><use href="#star" fill="#ffe8ad" transform="scale(.8)"/><text x="21" y="22" font-size="11" fill="#ffe8ad">始まり</text></g><g text-anchor="middle" font-family="Yu Mincho,serif" fill="#fff8df"><text x="180" y="216" font-size="16">あっ。どっちも、ここからだ。</text><text x="180" y="263" fill="#ffdc92" font-size="21" font-weight="bold">「速さを競い、共に走る」</text><text x="180" y="308" font-size="14">聖龍レースの起こり</text><text x="180" y="335" font-size="18" letter-spacing="4">爆走の契り</text></g>';
+ board.append(layer);
+ document.querySelector('main').classList.add('fold');
+ $('chapter').textContent='紀行の一頁';$('score').textContent='ロンド元宮';
+ $('quote').innerHTML='';$('next').textContent='番外に挑む';
+ const dot=i=>{for(let b=0;b<2;b++){
+  const [x,y]=xy(b,historySteps[i][b]);
+  $('run'+b).style.transform='translate('+x+'px,'+y+'px)';
+ }};
+ dot(0);
+ if(calm){dot(historySteps.length-1);$('trace0').style.transform='translate(-4px,-4px)';$('trace1').style.transform='translate(4px,378px) scaleY(-1)';return}
+ $('trace0').animate([{transform:'none'},{transform:'translate(-4px,-4px)'}],{duration:delay,fill:'forwards'});
+ $('trace1').animate([{transform:'none'},{transform:'translate(4px,378px) scaleY(-1)'}],{duration:delay,easing:'ease-in-out',fill:'forwards'});
+ $('firstStep').animate([{opacity:0},{opacity:1}],{delay,duration:560,fill:"both"});
+ layer.lastChild.animate([{opacity:0},{opacity:1}],{delay,duration:560,fill:'both'});
+ let t=0;
+ const interval=Math.max(70,Math.min(230,5000/historySteps.length));
+ const tick=()=>{
+   if(!folded)return;
+   if(!t)ping(784,true);
+   dot(t);
+   if(t+1<historySteps.length){t++;repeat=setTimeout(tick,interval)}
+ };
+ repeat=setTimeout(tick,delay);
+}
+board.addEventListener('pointerdown',e=>{
+ if(index===2&&!folded&&$('play').hidden&&e.isPrimary){foldY=e.clientY;board.setPointerCapture(e.pointerId)}
+});
+board.addEventListener('pointermove',e=>{if(foldY!==null&&foldY-e.clientY>44)lift()});
+for(const type of ['pointercancel','pointerup'])board.addEventListener(type,()=>{foldY=null});
+start(0);
+</script>
+</html>

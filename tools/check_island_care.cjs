@@ -12,6 +12,19 @@ const p = { coins: 455, completedRaces: 7, islandDiscovery: found, island: { lv:
 const before = JSON.stringify(p), tx = C.purchase(p);
 assert(tx.ok); assert.equal(tx.coins, 155); assert.equal(JSON.stringify(p), before);
 const cared = { ...p, coins: tx.coins, islandCare: tx.care };
+assert.equal(C.firstCup(cared),null);
+assert.equal(C.deliver(cared,"tanada","ice"),null);
+assert.equal(C.deliver(p,"market","ice"),null);
+assert.equal(C.deliver(cared,"market","__proto__"),null);
+for (const first of ["ice","steam"]) {
+  const sent={...cared,islandCare:C.deliver(cared,"market",first)};
+  assert.equal(C.firstCup(sent).id,first);
+  assert.equal(C.firstCup({ ...sent,islandDiscovery:null }),null);
+  assert.equal(C.firstCup(cared),null,"delivery cannot change the source save");
+  assert.equal(C.deliver(sent,"market","steam"),null);
+  assert.deepEqual(C.capture(sent),C.capture(cared));
+  assert.equal(C.purchase(sent).ok,false);
+}
 assert(C.paid(cared)); assert.equal(C.purchase(cared).ok, false);
 assert.equal(C.purchase({ ...p, coins: 299 }).ok, false);
 assert.equal(C.purchase({ ...p, islandDiscovery: null }).ok, false);

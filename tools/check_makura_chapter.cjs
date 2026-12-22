@@ -7,6 +7,8 @@ const vm = require('node:vm');
 class Element {
   constructor(tag, css, text) {
     this.tag = tag;
+    this.tagName = tag.toUpperCase();
+    this.dataset = {};
     this.textContent = text || '';
     this.children = [];
     this.style = {};
@@ -26,7 +28,7 @@ function game() {
   });
   ctx.window = ctx;
   const run = s => vm.runInContext(s, ctx);
-  for (const file of ['data_dragons','data_assets','state','event_hooks','assets_engine','meals','sns','data_dialogue','ui_render','ui_sns','ui_meta']) {
+  for (const file of ['data_dragons','data_assets','state','event_hooks','assets_engine','meals','sns','data_dialogue','ui_icons','ui_story','ui_render','ui_sns','ui_meta']) {
     const src = fs.readFileSync(path.resolve(__dirname,'../js',file+'.js'),'utf8');
     vm.runInContext(src,ctx,{ filename:file+'.js' });
   }
@@ -110,10 +112,46 @@ test('existing genuine captions work, unknown identifiers, dates, empty text and
   for (const patch of ['{id:"other"}','{img:"unknown.png"}','{text:"　 "}','{day:post.day+9,id:"my_"+(post.day+9)+"_1"}','{source:{version:1,spotId:"unknown",kind:"photo"}}']) {
     assert.equal(run('validMakuraPost({...post,...'+patch+'})'),false,patch);
   }
+  const fifth = run('DLG.chapterIntro({id:"5"})');
+  const race = fifth.findIndex(l=>l.interlude==='rosso');
+  assert(race>=0);
+  // 背景指定がないと直前の一枚絵が残り、採用した会話絵が隠れる。
+  const share=fifth.find(l=>l.e==='share');
+  assert(share?.react.some(r=>r.s==='mimi' && r.e==='curious'));
+  assert.equal(fifth[race-1].tableau,'crowd');
+  assert.equal(fifth[race].e,'whisper');
+  assert.equal(fifth[race].bg,'images/story/late/crowd.webp');
+  const seats=fifth.findIndex(l=>l.tableau==='empty');
+  assert(seats>=0);
+  assert.equal(fifth[seats+1].e,'empty');
+  assert.equal(fifth[seats+2].tableau,'book');
+  assert.equal(fifth[seats+2].e,'listening');
+  assert.equal(fifth[seats+3].e,'memory');
+  for (const i of [seats+1,seats+3]) assert.equal(fifth[i].bg,'images/story/late/empty.webp');
+  const reply=fifth[race+1];
+  assert.equal(reply.s,'mimi');
+  assert.equal(reply.e,'panic');
+  assert.equal(reply.bg,'images/story/late/crowd.webp');
+  assert.equal(reply.tableau,undefined);
+  assert(reply.react.some(r=>r.s==='celestia' && r.e==='smile'));
+  assert(!fifth.some(l=>l.tableau==='turn'));
+  assert.equal(fifth[race+2].tableau,'celestia_seat');
+  for(const use of ['main','thumbnail','fallback']) {
+    const path=run('storyArtPath("5","'+use+'")');
+    assert.equal(path,'images/story/late/'+(use==='fallback'?'rosso_lap':'celestia_terrace')+'.webp');
+  }
+  const order = [race+1, fifth.findIndex(l=>l.interlude==='eye'),
+    fifth.findIndex(l=>l.interlude==='letters'), fifth.findIndex(l=>l.interlude==='wager'),
+    fifth.findIndex(l=>l.t.includes('六戦')&&l.tableau==='sixth_race'),
+    fifth.findIndex(l=>l.tableau==='busy_night'),fifth.findIndex(l=>l.tableau==='queue_flag'),
+    fifth.findIndex(l=>l.interlude==='forecast'),
+    fifth.findIndex(l=>l.t.includes('この組なら、ライオウ')), fifth.findIndex(l=>l.tableau==='empty'), fifth.findIndex(l=>l.action==='屋台の戸を叩く'),
+    fifth.findIndex(l=>l.interlude==='stairs')];
+  assert(order.every((i,k)=>i>=0 && (!k||order[k-1]<i)));
   for(const id of ['3','4','5']) {
     const script = run('DLG.chapterIntro({id:"'+id+'"})');
     const lines = script.map(l=>l.t).join('');
-    assert(lines.includes(({3:'雨戸',4:'フガク',5:'灯油'})[id]));
+    assert(lines.includes(({3:'雨戸',4:'フガク',5:'ロッソ'})[id]));
   }
 });
 
@@ -200,4 +238,87 @@ test('rival distinguishes an actual published race article from having raced, a 
   assert(run('rival().includes("敗戦記")'));
   run('state.player.kikoArts=[{...art,cut:"bigwin"}]');
   assert(run('rival().includes("当てた一戦")'));
+});
+
+test('fifth-episode art follows the saved costume and never grants an outfit', () => {
+  const {run} = game();
+  for (const [current, bought, won, shown] of [
+    ['sukanpin', ['buniqro'], [], 'drajela'],
+    ['sukanpin', ['jungle'], [], 'jungle'],
+    ['jungle', ['jungle','drajela'], [], 'jungle'],
+    ['drajela', ['jungle','drajela'], [], 'drajela'],
+    ['jungle', ['jungle','dragonrobe'], [], 'dragonrobe'],
+    ['drajela', ['drajela'], ['dragonrobe'], 'dragonrobe']
+  ]) {
+    run('Object.assign(state.player,'+JSON.stringify({outfit:current,outfitsBought:bought,outfitsWon:won})+')');
+    const original=run('JSON.stringify(state.player)');
+    assert.equal(run('fifthStoryOutfit()'),shown);
+    for(const mood of ['default','smile','happy','panic','listening','kirin','angry','cry','shy']){
+      const file=run('fifthStorySprite("'+mood+'")');
+      assert(file.includes(shown) && fs.existsSync(path.resolve(__dirname,'..',file)),file);
+    }
+    assert.equal(run('JSON.stringify(state.player)'),original);
+  }
+});
+test('a prophecy previously used for a ticket changes the reaction, without reusing later history on replay',()=>{
+  const {run}=game();
+  run('state.player.flags.celestiaStrangerSeen=true;state.player.kikoArts=[{oracleDragonId:"gando"}]');
+  const reaction='DLG.chapterIntro({id:"5"}).find((l,i,a)=>a[i-1]?.interlude==="rosso").t';
+  assert.match(run(reaction),/教えてもらった/);
+  run('state.player.flags._chapter_intro_5=true');
+  assert.doesNotMatch(run(reaction),/教えてもらった/);
+});
+test('the cliff encounter respects the earlier cameo and Makura post; the first broadcast needs a cue',()=>{
+  const {run} = game();
+  run('state.player.flags.phoneBought=true;state.player.makuraPostMemory={day:0,id:"my_0_1",text:"練習",img:"images/dragons/rubel.png",reacts:4}');
+  for(const seen of [false,true]){
+    run('state.player.flags.celestiaStrangerSeen='+seen);
+    const lines=run('DLG.chapterIntro({id:"5"})');
+    assert.match(lines[0].t,/ルベル/);
+    assert.equal(lines.find(l=>l.s==='celestia').name,seen?'あのお姉さん':'旅の人');
+    assert.equal(lines[lines.findIndex(l=>l.interlude==='rosso')+1].t.includes('あのとき'),seen);
+    const cue=lines.findIndex(l=>l.action==='マクラに中継の合図を出す');
+    assert(cue>0 && cue<lines.findIndex(l=>l.t.includes('六戦')));
+    for(const line of lines.filter(l=>l.tableau)){
+      assert(fs.existsSync(path.resolve(__dirname,'../images/story/late/'+line.tableau+'.webp')));
+    }
+  }
+});
+
+test('the stand responds to the private pick, the official winner stays Raiou even on reread', async()=>{
+  const {run,ctx}=game();
+  const script=run('DLG.chapterIntro({id:"5"})');
+  const i=script.findIndex(l=>l.interlude==='cheer');
+  assert(i>script.findIndex(l=>l.interlude==='forecast') && i>0);
+  assert.match(script[i+1].t,/ミミの声/);
+  for(const [id,call] of [[null,'フガク'],['souten','ソウテン'],['fugaku','フガク'],['raiou','ライオウ']]){
+    ctx.ShinganFinale={forecast:async()=>id};ctx._sgName=()=>call;
+    const opts=run('storyEncounterOptions({id:"5"},true)');
+    await opts.interlude('forecast');
+    const cheers=await opts.interlude('cheer');
+    assert(cheers[0].t.includes(call));
+    assert.equal(cheers[0].tableau,'dusk_hill');
+    assert.equal(cheers[1].place,'一着　ライオウ');
+    assert.equal(cheers[1].action,'隣を振り向く');
+    assert.equal(cheers[1].t.includes('当てました'),id==='raiou');
+    assert.equal(run('state.player.flags.shrineForecast'),undefined);
+  }
+});
+
+test('the challenge holds on the open journal through the reply, then returns to the coin', async()=>{
+  const {run,ctx}=game();
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../js/shingan_finale.js'),'utf8'),ctx);
+  for (const replay of [false,true]) {
+    const opts=run('storyEncounterOptions({id:"5"},'+replay+')');
+    const lines=await opts.interlude('stairs');
+    const at=lines.findIndex(l=>l.tableau==='challenge');
+    assert(at>=0);
+    assert.equal(lines[at].s,'mimi');
+    assert.match(lines[at].t,/勝負してください/);
+    assert(lines.slice(at+1,at+3).every(l=>!l.bg && !l.shot && !l.tableau));
+    assert.equal(lines[at+3].bg,'images/bg/office.webp');
+    assert.equal(lines[at+3].e,'coin');
+    assert.equal(lines[at+4].e,'coin');
+    assert.equal(lines.at(-1).action,replay?'記事に戻る':'ホームに戻る');
+  }
 });

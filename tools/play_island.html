@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第五話 ｜ ミミのドラゴンレース紀行</title>
+<style>body{background:#132034;color:#fff2d7;line-height:2;text-align:center;margin:12vh auto}a{color:#f2cc83}
+*{box-sizing:border-box}
+body.tour{background:#0a1b2c;color:#fff6de;margin:0;line-height:1.45;text-align:left}
+.tour main{max-width:990px;margin:auto;padding:clamp(15px,4vw,38px)}
+.tour header{display:flex;align-items:baseline;justify-content:space-between;color:#f4d795;gap:10px}
+.tour h1{font:600 clamp(15px,3.5vw,23px)/1.6 serif;margin:0}
+.tour header span{font:600 13px system-ui;white-space:nowrap}
+.tour p{font:14px/1.6 system-ui;color:#bcd0da}
+nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(9px,2vw,16px);margin-top:16px}
+nav a{position:relative;display:flex;flex-direction:column;justify-content:end;overflow:hidden;isolation:isolate;text-decoration:none;padding:clamp(12px,2.5vw,26px);border:1px solid #ffcf7954;border-radius:12px;min-height:clamp(146px,20vw,206px);color:#fff1cc;background:#12263a;text-shadow:0 2px 4px #0009}
+nav a:focus-visible,nav a:hover{outline:3px solid #ffcf79;outline-offset:1px}
+nav img{position:absolute;inset:0;z-index:-2;object-fit:cover;width:100%;height:100%}
+nav a:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#061324f7,#0613249c 33%,transparent 80%)}
+nav b{font:bold clamp(17px,3.5vw,28px) serif}
+nav span{font:clamp(12px,2vw,15px)/1.5 system-ui;color:white;margin-top:6px}
+nav .first{grid-column:1/-1;min-height:clamp(195px,31vw,308px)}
+nav .first b{font-size:clamp(25px,5.5vw,45px)}
+nav .first img:last-of-type{z-index:0;object-fit:contain;inset:-5% 3% auto auto;height:89%;width:42%;filter:drop-shadow(2px 13px 9px #100c3880)}
+nav .first b,nav .first span{position:relative}
+nav .first:before{background:linear-gradient(0deg,#07172ad9,transparent 68%),linear-gradient(78deg,#071629a8,transparent 70%)}
+nav .last{grid-column:1/-1;min-height:140px}
+@media(max-width:500px){nav .first img:last-of-type{width:56%;height:72%;right:-2%}.tour header{align-items:center}.tour header span{font-size:11px}nav a{min-height:155px}}
+</style>
+<main>
+<p>試遊の進行はこのタブの中だけに残ります。</p>
+<a id="preview" href="../index.html?chapter5preview=1&new=1">第五話を最初から遊ぶ</a>
+<p id="local" hidden>音声と竜の動きを読み込むため、同じフォルダの<br><b>play_chapter5.cmd</b> を開くとゲームが始まります。</p>
+</main>
+<template id="places">
+<header><h1>ミミのドラゴンレース紀行</h1><span>第５話　試遊</span></header>
+<nav aria-label="遊び始めるところ">
+<a class="first" href="&island=1&works=1&street=1&ride=1">
+<img src="../images/story/late/course_street.webp" alt=""><img src="../images/dragons/poro.png" alt="">
+<b>ポロと門前町へ</b><span>海から峠へ。谷を抜けて、町を駆けよう。</span></a>
+<a href="&island=1&works=1"><img src="../images/story/late/works_lagoon.webp" alt="">
+<b>道をつくる</b><span>八頭と一緒に、浜から着工。</span></a>
+<a href="&island=1&works=1&street=1"><img src="../images/story/late/course_gorge_view.webp" alt="">
+<b>八頭で試走</b><span>見本の道で好きな竜を追う。</span></a>
+<a href="&island=1&rondo=1"><img src="../images/story/late/rondo_basin.webp" alt="">
+<b>元宮を探る</b><span>湖の上を飛び、遺跡の奥へ。</span></a>
+<a href="&island=1"><img src="../images/story/late/island_new_dawn.webp" alt="">
+<b>島を巡る</b><span>取材先を選んで出発。</span></a>
+<a class="last" href=""><img src="../images/story/late/shinto_dawn.webp" alt="">
+<b>第５話を最初から</b><span>セレスティアとの出会いから遊ぶ。</span></a>
+</nav>
+<p>選ぶと新しいタブで始まります。続けて遊ぶときは、遊んでいたタブに戻ってください。本編のセーブは変わりません。</p>
+</template>
+<script>
+const play=document.getElementById('preview');
+if(location.protocol==='file:'){
+  play.href='http://127.0.0.1:8797/tools/play_island.html';
+  document.getElementById('local').hidden=false;
+  const test=new Image();
+  test.onload=()=>location.replace(play.href);
+  test.src='http://127.0.0.1:8797/images/dragons/rosso.png';
+}else if(['127.0.0.1','localhost'].includes(location.hostname)){
+  if(new URLSearchParams(location.search).get('tour')==='1'){
+    const page=document.getElementById('places').content.cloneNode(true);
+    for(const a of page.querySelectorAll('a')){
+      a.href=play.href+a.getAttribute('href');a.target='_blank';a.rel='noopener';
+    }
+    document.body.className='tour';document.querySelector('main').replaceChildren(page);
+  }else location.replace(play.href);
+}else{
+  play.textContent='本編タイトルへ';
+  play.href='../index.html';
+}
+</script>
+</html>

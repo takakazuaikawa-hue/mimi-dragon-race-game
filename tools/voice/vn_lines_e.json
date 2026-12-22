@@ -50,7 +50,7 @@
   "key": "data_dialogue_238cf6a7",
   "text": "うおー！ 野生のミミ、覚醒ですっ！",
   "expr": "",
-  "tts": "うおー！😆 野生のミミ、覚醒ですっ！",
+  "tts": "うおー！😆 野生のミ​ミ、覚醒ですっ！",
   "emo": "野性的な衣装でテンションが振り切れ、雄叫びを上げる。勢いのある元気な声。",
   "src": "js/data_dialogue.js:32"
  },
@@ -435,7 +435,7 @@
   "key": "data_dialogue_90adcc7a",
   "text": "聖龍レース場の入口。膝から崩れかけたミミの前に、木の腰掛けが差し込まれた。",
   "expr": "",
-  "tts": "聖龍レース場の入口。膝から崩れかけたミミの前に、木の腰掛けが差し込まれた。",
+  "tts": "聖龍レース場の入口。膝から崩れかけたミ​ミの前に、木の腰掛けが差し込まれた。",
   "emo": "物語の場面。空腹で倒れかけたミミの前に、そっと腰掛けが差し出される。静かで温かい語り。",
   "src": "js/data_dialogue.js:94"
  },
@@ -501,7 +501,7 @@
   "key": "data_dialogue_1f0b2331",
   "text": "ミミです。お腹が鳴る前に、名乗ればよかった。",
   "expr": "default",
-  "tts": "ミミです。🫣 お腹が鳴る前に、名乗ればよかった。",
+  "tts": "ミ​ミです。🫣 お腹が鳴る前に、名乗ればよかった。",
   "emo": "名乗り遅れを恥ずかしがる。お腹が鳴ったのを思い、ちょっと照れ笑い。",
   "src": "js/data_dialogue.js:101"
  },
@@ -523,7 +523,7 @@
   "key": "data_dialogue_692de358",
   "text": "門を抜けた風に、出走表が一枚めくれた。ミミが押さえた紙の向こうで、竜の翼が開く。",
   "expr": "",
-  "tts": "門を抜けた風に、出走表が一枚めくれた。ミミが押さえた紙の向こうで、竜の翼が開く。⏸️",
+  "tts": "門を抜けたかぜに、出走表が一枚めくれた。ミ​ミが押さえた紙の向こうで、竜の翼が開く。⏸️",
   "emo": "物語の場面。風が出走表をめくり、竜の翼が開く瞬間。静かに期待が高まる語り。",
   "src": "js/data_dialogue.js:103"
  },
@@ -556,7 +556,7 @@
   "key": "data_dialogue_cada1d7a",
   "text": "夜市の端で、開いた手帳が風にあおられている。女が片手で頁を押さえ、もう片方で飛んだ鉛筆を追った。",
   "expr": "",
-  "tts": "夜市の端で、開いた手帳が風にあおられている。女が片手で頁を押さえ、もう片方で飛んだ鉛筆を追った。",
+  "tts": "夜市の端で、開いた手帳がかぜにあおられている。女が片手で頁を押さえ、もう片方で飛んだ鉛筆を追った。",
   "emo": "夜市の端の場面。風に手帳が煽られる、少し慌ただしい始まり。軽やかな語り。",
   "src": "js/data_dialogue.js:108"
  },
@@ -567,7 +567,7 @@
   "key": "data_dialogue_10530de2",
   "text": "そこのあなた、右の角をお願い。今日の仕事が風に買い叩かれるわ。",
   "expr": "panic",
-  "tts": "そこのあなた、右の角をお願い。😰 今日の仕事が風に買い叩かれるわ。",
+  "tts": "そこのあなた、右の角をお願い。😰 今日の仕事がかぜに買い叩かれるわ。",
   "emo": "ミズが飛ぶ鉛筆に慌てて、初対面のミミに頼む。余裕を保とうとしつつ焦りが漏れる。",
   "src": "js/data_dialogue.js:109"
  },
@@ -644,7 +644,7 @@
   "key": "data_dialogue_3b03b406",
   "text": "鉛筆を拾った女は、手帳を閉じなかった。ミミの指の下には、何度も消した薄い跡が残っている。",
   "expr": "",
-  "tts": "鉛筆を拾った女は、手帳を閉じなかった。ミミの指の下には、何度も消した薄い跡が残っている。",
+  "tts": "鉛筆を拾った女は、手帳を閉じなかった。ミ​ミの指の下には、何度も消した薄い跡が残っている。",
   "emo": "物語の場面。ミズが手帳を閉じず、ミミの指の下の消し跡が目に留まる。静かで温かい語り。",
   "src": "js/data_dialogue.js:116"
  },
@@ -666,7 +666,7 @@
   "key": "data_dialogue_5e53ba4e",
   "text": "ミミです。紙の裏、少し借りていいですか。わたしのも分けてみたいです。",
   "expr": "default",
-  "tts": "ミミです。紙の裏、少し借りていいですか。🥺 わたしのも分けてみたいです。",
+  "tts": "ミ​ミです。紙の裏、少し借りていいですか。🥺 わたしのも分けてみたいです。",
   "emo": "名乗って、自分のメモも分けたいと遠慮がちに頼む。おずおずして、少しわくわくする。",
   "src": "js/data_dialogue.js:118"
  },
@@ -677,7 +677,7 @@
   "key": "data_dialogue_e552caff",
   "text": "ミミは紙の裏に線を引き、『見たこと』と『まだわからないこと』と書いた。",
   "expr": "",
-  "tts": "ミミは紙の裏に線を引き、『見たこと』と『まだわからないこと』と書いた。",
+  "tts": "ミ​ミは紙の裏に線を引き、『見たこと』と『まだわからないこと』と書いた。",
   "emo": "物語の場面。ミミが紙の裏に二つの欄を書く。静かで印象的な語り。",
   "src": "js/data_dialogue.js:119"
  },
@@ -732,7 +732,7 @@
   "key": "data_dialogue_00342a15",
   "text": "行政窓口。名前を書いたミミの鉛筆が、『相談したいこと』の小さな枠で止まった。",
   "expr": "",
-  "tts": "行政窓口。名前を書いたミミの鉛筆が、『相談したいこと』の小さな枠で止まった。⏸️",
+  "tts": "行政窓口。名前を書いたミ​ミの鉛筆が、『相談したいこと』の小さな枠で止まった。⏸️",
   "emo": "物語の場面。行政窓口で、相談欄の前でミミの鉛筆が止まる。静かな緊張と迷い。",
   "src": "js/data_dialogue.js:126"
  },
@@ -743,7 +743,7 @@
   "key": "data_dialogue_bab182ad",
   "text": "ミミ様。入りきらなければ、裏もお使いください。",
   "expr": "default",
-  "tts": "ミミ様。入りきらなければ、裏もお使いください。",
+  "tts": "ミ​ミ様。入りきらなければ、裏もお使いください。",
   "emo": "スミカが書き込む欄が足りないのではと丁寧に気づかう。落ち着いた定型の丁寧語。",
   "src": "js/data_dialogue.js:127"
  },
@@ -1007,7 +1007,7 @@
   "key": "data_dialogue_60c405ae",
   "text": "ミミです。……もう撮ってます？",
   "expr": "panic",
-  "tts": "ミミです。……😰もう撮ってます？",
+  "tts": "ミ​ミです。……😰もう撮ってます？",
   "emo": "名乗り、録音されていないか気にして落ち着かない。どもって小声になる。",
   "src": "js/data_dialogue.js:166"
  },
@@ -1051,7 +1051,7 @@
   "key": "data_dialogue_ce014fd6",
   "text": "ミミがうなずいてから、録音の灯がついた。マクラは口を閉じ、旗の端を一緒に押さえた。",
   "expr": "",
-  "tts": "ミミがうなずいてから、録音の灯がついた。マクラは口を閉じ、旗の端を一緒に押さえた。⏸️",
+  "tts": "ミ​ミがうなずいてから、録音の灯がついた。マクラは口を閉じ、旗の端を一緒に押さえた。⏸️",
   "emo": "物語の場面。ミミがうなずき、録音の灯がつく。マクラが黙って旗を押さえる静かな緊張。",
   "src": "js/data_dialogue.js:170"
  },
@@ -1106,7 +1106,7 @@
   "key": "data_dialogue_bd14cadc",
   "text": "再生した声は、思ったより小さかった。ミミは耳を押さえかけ、途中で手を下ろした。",
   "expr": "",
-  "tts": "再生した声は、思ったより小さかった。ミミは耳を押さえかけ、途中で手を下ろした。⏸️",
+  "tts": "再生した声は、思ったより小さかった。ミ​ミは耳を押さえかけ、途中で手を下ろした。⏸️",
   "emo": "物語の場面。再生された自分の声の小ささにミミが耳を押さえかけ、思い直して手を下ろす。静かな語り。",
   "src": "js/data_dialogue.js:175"
  },
@@ -1128,7 +1128,7 @@
   "key": "data_dialogue_677a07d4",
   "text": "よし、二本目！　名前は一番前、息継ぎはそのあと！……急がなくていい、合図はミミちゃんから。",
   "expr": "",
-  "tts": "よし、二本目！⏩ 名前は一番前、息継ぎはそのあと！……急がなくていい、合図はミミちゃんから。😌",
+  "tts": "よし、二本目！⏩ 名前は一番前、息継ぎはそのあと！……急がなくていい、合図はミ​ミちゃんから。😌",
   "emo": "マクラが張り切って二本目の合図を出し、早口で盛り上げる。最後に急に素の気づかいに変わる。",
   "src": "js/data_dialogue.js:177"
  },
@@ -1172,7 +1172,7 @@
   "key": "data_dialogue_a78a4370",
   "text": "ね。そこに来られなかった人にも、あの坂を見せられたらいいな。ミミちゃん、自分のスマホで撮ってみたい？",
   "expr": "default",
-  "tts": "ね。😊 そこに来られなかった人にも、あの坂を見せられたらいいな。ミミちゃん、自分のスマホで撮ってみたい？",
+  "tts": "ね。😊 そこに来られなかった人にも、あの坂を見せられたらいいな。ミ​ミちゃん、自分のスマホで撮ってみたい？",
   "emo": "マクラが共感し、見せられたらと願い、スマホで撮ってみないかと誘う。配信者の素の優しい声。",
   "src": "js/data_dialogue.js:181"
  },
@@ -1205,7 +1205,7 @@
   "key": "data_dialogue_b1afbf77",
   "text": "石段を上がりきり、ミミは膝に手をついた。手帳を開いていた先客が大きなリュックをずらし、隣を空ける。",
   "expr": "",
-  "tts": "石段を上がりきり、ミミは膝に手をついた。手帳を開いていた先客が大きなリュックをずらし、隣を空ける。",
+  "tts": "石段を上がりきり、ミ​ミは膝に手をついた。手帳を開いていた先客が大きなリュックをずらし、隣を空ける。",
   "emo": "物語の場面。石段を上りきって息が上がったミミの隣に、先客が席を空ける。静かで穏やかな語り。",
   "src": "js/data_dialogue.js:207"
  },
@@ -1766,7 +1766,7 @@
   "key": "event_registry_048f27da",
   "text": "こういう日は翼の強さだけじゃない。風に煽られても、気性で立て直せる竜を見ろ。",
   "expr": "",
-  "tts": "こういう日は翼の強さだけじゃない。風に煽られても、気性で立て直せる竜を見ろ。⏸️",
+  "tts": "こういう日は翼の強さだけじゃない。かぜに煽られても、気性で立て直せる竜を見ろ。⏸️",
   "emo": "強風の日に、ミミへ竜の見方を教える。落ち着いた短い断定で、親方らしく言い聞かせる。",
   "src": "js/event_registry.js:121"
  },
@@ -1788,7 +1788,7 @@
   "key": "event_registry_5253fdfe",
   "text": "3連敗か。……いい経験しているな、ミミ。外した数だけ、竜の見方は増える。",
   "expr": "",
-  "tts": "さんれんぱいか。⏸️……いい経験しているな、ミミ。外した数だけ、竜の見方は増える。😌",
+  "tts": "さんれんぱいか。⏸️……いい経験しているな、ミ​ミ。外した数だけ、竜の見方は増える。😌",
   "emo": "三連敗して落ち込むミミに、外した経験こそ財産だと静かに励ます。ため息まじりだが温かい。",
   "src": "js/event_registry.js:196"
  },
@@ -1832,7 +1832,7 @@
   "key": "event_registry_87381589",
   "text": "ところでミミ。お前の船賃、宿代、装備の立替——ぜんぶで300万ある。",
   "expr": "",
-  "tts": "ところでミミ。⏸️お前の船賃、宿代、装備の立替——ぜんぶで、さんびゃくまんある。",
+  "tts": "ところでミ​ミ。⏸️お前の船賃、宿代、装備の立替——ぜんぶで、さんびゃくまんある。",
   "emo": "ミミの借金の話を切り出す。言いにくいことをさらっと、少し間を置いて告げる。",
   "src": "js/event_registry.js:253"
  },
@@ -1942,7 +1942,7 @@
   "key": "event_registry_398fcd19",
   "text": "ミミ様。差し出がましいのですが……ミミ様の暮らし、帳面につけてみました。",
   "expr": "",
-  "tts": "ミミ様。差し出がましいのですが……⏸️ミミ様の暮らし、帳面につけてみました。",
+  "tts": "ミ​ミ様。差し出がましいのですが……⏸️ミ​ミ様の暮らし、帳面につけてみました。",
   "emo": "ミミの暮らしを勝手に帳面に付けたことを、遠慮がちに切り出す。丁寧語で控えめに、少しだけ得意げ。",
   "src": "js/event_registry.js:326"
  },
@@ -1986,7 +1986,7 @@
   "key": "event_registry_2556ec29",
   "text": "粗末とは言わせません。ミミ様は、床で寝ておられた頃から、ちゃんとここまで積まれた。",
   "expr": "",
-  "tts": "粗末とは言わせません。ミミ様は、床で寝ておられた頃から、ちゃんとここまで積まれた。🫶",
+  "tts": "粗末とは言わせません。ミ​ミ様は、床で寝ておられた頃から、ちゃんとここまで積まれた。🫶",
   "emo": "しょぼいと言わせない、とミミを力強く励ます。いつもの丁寧語のまま、少し私情が漏れて温かい。",
   "src": "js/event_registry.js:334"
  },
@@ -2019,7 +2019,7 @@
   "key": "event_registry_b31c492e",
   "text": "ミミ、聞いた？　村への借り、ぜんぶ消えたそうよ。——完済、おめでとう。",
   "expr": "",
-  "tts": "ミミ、聞いた？　村への借り、ぜんぶ消えたそうよ。😊——完済、おめでとう。",
+  "tts": "ミ​ミ、聞いた？　村への借り、ぜんぶ消えたそうよ。😊——完済、おめでとう。",
   "emo": "借金の完済を、ミミにさらりと祝う。余裕のある長めの調子で、少しいたずらっぽく。",
   "src": "js/event_registry.js:357"
  },
@@ -2074,7 +2074,7 @@
   "key": "event_registry_bfaf5732",
   "text": "ミミ。帳場を見た。村への借り、今日でぜんぶ消えたぞ。——完済だ。よくやった。",
   "expr": "",
-  "tts": "ミミ。帳場を見た。村への借り、今日でぜんぶ消えたぞ。⏸️——完済だ。よくやった。😌",
+  "tts": "ミ​ミ。帳場を見た。村への借り、今日でぜんぶ消えたぞ。⏸️——完済だ。よくやった。😌",
   "emo": "完済を伝え、ミミをねぎらう。ぶっきらぼうだが、声に嬉しさがにじむ。",
   "src": "js/event_registry.js:379"
  },
@@ -2112,14 +2112,14 @@
   "src": "js/event_registry.js:383"
  },
  {
-  "id": "makura/event_registry_4123335a",
+  "id": "makura/event_registry_e6dde3a4",
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_4123335a",
-  "text": "ミミさん、毎朝入ってるあのお金、なんだか知ってます？　半分は印税。紀行の読者が、記録を読みに来てる分。",
+  "key": "event_registry_e6dde3a4",
+  "text": "ミミちゃん、毎朝入ってるあのお金、なにか知ってる？　半分は印税。紀行の読者が、記録を読みに来てる分。",
   "expr": "",
-  "tts": "ミミさん、毎朝入ってるあのお金、なんだか知ってます？⏩　半分は印税。紀行の読者が、記録を読みに来てる分。",
-  "emo": "スマホを買ったミミに、毎朝の収入の仕組みを配信者らしく早口で教える。軽い調子で、ふっと素に戻る。",
+  "tts": "",
+  "emo": "",
   "src": "js/event_registry.js:404"
  },
  {
@@ -2134,14 +2134,14 @@
   "src": "js/event_registry.js:406"
  },
  {
-  "id": "makura/event_registry_9b4e8f83",
+  "id": "makura/event_registry_b797c741",
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_9b4e8f83",
-  "text": "インプレッション。配信が“届いた”数のことです。スマホ持った時点で、ミミさんはもう届く側なんですよ。",
+  "key": "event_registry_b797c741",
+  "text": "インプレッション。配信が“届いた”数のこと。スマホを持った時点で、ミミちゃんはもう届く側なんだよ。",
   "expr": "",
-  "tts": "インプレッション。配信が“届いた”数のことです。⏩スマホ持った時点で、ミミさんはもう届く側なんですよ。",
-  "emo": "インプレッションの意味を、さらりと説明する。早口で軽く、最後に少し煽るように言う。",
+  "tts": "",
+  "emo": "",
   "src": "js/event_registry.js:408"
  },
  {
@@ -2156,25 +2156,25 @@
   "src": "js/event_registry.js:410"
  },
  {
-  "id": "makura/event_registry_05a2b3bd",
+  "id": "makura/event_registry_30518712",
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_05a2b3bd",
-  "text": "それがいいんですよ。読者を増やすのは走りと勝ち星。届く中身を厚くするのは、図鑑と写真と食べ歩き。",
+  "key": "event_registry_30518712",
+  "text": "それがいいの。読者を増やすのは走りと勝ち星。届く中身を厚くするのは、図鑑と写真と食べ歩き。",
   "expr": "",
-  "tts": "それがいいんですよ。⏩読者を増やすのは走りと勝ち星。届く中身を厚くするのは、図鑑と写真と食べ歩き。",
-  "emo": "食べ歩きが伸びる理由を、勢いよく説明する。早口で煽るように、力強く言い切る。",
+  "tts": "",
+  "emo": "",
   "src": "js/event_registry.js:412"
  },
  {
-  "id": "makura/event_registry_e0bb1523",
+  "id": "makura/event_registry_ab472a48",
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_e0bb1523",
-  "text": "どっちも伸びると、掛け算で入りが増える。……ミミさん、両方やってるでしょ。だから増えてるんです。",
+  "key": "event_registry_ab472a48",
+  "text": "どっちも伸びると、掛け算で入りが増える。……ミミちゃん、両方やってるでしょ。だから増えてるんだよ。",
   "expr": "",
-  "tts": "どっちも伸びると、掛け算で入りが増える。⏩……ミミさん、両方やってるでしょ。😏だから増えてるんです。",
-  "emo": "掛け算で入りが増えると教え、ミミが両方やっていると認める。早口のあと、素の一言で褒める。",
+  "tts": "",
+  "emo": "",
   "src": "js/event_registry.js:414"
  },
  {
@@ -2332,28 +2332,6 @@
   "src": "js/event_registry.js:526"
  },
  {
-  "id": "mizu/event_registry_6fcaf9de",
-  "voice": "mizu",
-  "speaker": "mizu",
-  "key": "event_registry_6fcaf9de",
-  "text": "波乱ね、あはん。市場が見落とした価値が、いま顕れたのよ。こういう一戦を拾える者が、勝ち残るの。",
-  "expr": "",
-  "tts": "波乱ね、あはん😏。市場が見落とした価値が、いま顕れたのよ。こういう一戦を拾える者が、勝ち残るの。",
-  "emo": "波乱の結果を、楽しげに分析する。余裕のある長めの調子で、最後は鋭く刺す。",
-  "src": "js/event_registry.js:536"
- },
- {
-  "id": "mizu/event_registry_f83f3f97",
-  "voice": "mizu",
-  "speaker": "mizu",
-  "key": "event_registry_f83f3f97",
-  "text": "順当な決着ね。人気を素直に買うのも、立派な投資よ。あはん。",
-  "expr": "",
-  "tts": "順当な決着ね。人気を素直に買うのも、立派な投資よ。あはん🤭。",
-  "emo": "順当な結果を、余裕を持って受け止める。落ち着いた調子で、最後に軽く笑う。",
-  "src": "js/event_registry.js:544"
- },
- {
   "id": "mimi/event_registry_075d2d71",
   "voice": "mimi",
   "speaker": "mimi",
@@ -2362,7 +2340,7 @@
   "expr": "default",
   "tts": "あ……泣き虫竜ポロちゃん。⏸️泣いてるのに……足音は、落ち着いてる気がする。気のせい、かなあ。🤔",
   "emo": "泣き虫のポロを見て、足音は落ち着いている気がして首をかしげる。小声でぽつりと独りごとのように。",
-  "src": "js/event_registry.js:566"
+  "src": "js/event_registry.js:548"
  },
  {
   "id": "sake/event_registry_be8efb61",
@@ -2373,7 +2351,7 @@
   "expr": "",
   "tts": "ポロをさんせん見たな。泣いているように見えるが、気性は安定している。複勝・ワイドで穴を拾うなら、覚えておけ。😌",
   "emo": "ポロを三戦見たミミに、見た目より気性を見る目を教える。落ち着いた断定で、最後に念を押す。",
-  "src": "js/event_registry.js:579"
+  "src": "js/event_registry.js:561"
  },
  {
   "id": "mimi/event_registry_61cc9176",
@@ -2384,7 +2362,7 @@
   "expr": "default",
   "tts": "……そっか。😌見た目じゃなくて、足音と試走を見るんですね。ひとつ、おぼえました。",
   "emo": "サケの教えに納得し、見た目より足音と試走だと気づく。しみじみとうなずいて、少し嬉しそうに。",
-  "src": "js/event_registry.js:581"
+  "src": "js/event_registry.js:563"
  },
  {
   "id": "mimi/event_registry_6b027f44",
@@ -2395,7 +2373,7 @@
   "expr": "",
   "tts": "ポロちゃん、さんちゃく以内に入った……！😲　泣いてても走れる、ちゃんと走れるんだね……ぐすっ。😭",
   "emo": "泣き虫のポロがさんちゃく以内に入り、胸が熱くなる。声が震え、鼻をすする。",
-  "src": "js/event_registry.js:595"
+  "src": "js/event_registry.js:577"
  },
  {
   "id": "sake/event_registry_dd4a7190",
@@ -2406,7 +2384,7 @@
   "expr": "",
   "tts": "……客の声、聞こえるか。⏸️ああいう日は竜より先に、財布のほうが熱くなる。",
   "emo": "大きなレースの熱気の中で、客の声を聞きながら財布を戒める。低く落ち着いた声で、少し皮肉に。",
-  "src": "js/event_registry.js:647"
+  "src": "js/event_registry.js:629"
  },
  {
   "id": "mizu/event_registry_abec474d",
@@ -2417,7 +2395,7 @@
   "expr": "",
   "tts": "竜王杯ね。桁が増えると、みんな急に“名前”で買い始めるの。😏……名前は走らないのに。ほら、妙味の匂いがしてきた。",
   "emo": "竜王杯で人が名前で買い始める様子を、皮肉っぽく楽しむ。余裕たっぷりに、最後は嗅ぎつけたようににやりと。",
-  "src": "js/event_registry.js:655"
+  "src": "js/event_registry.js:637"
  },
  {
   "id": "sake/event_registry_c9b3738d",
@@ -2428,7 +2406,7 @@
   "expr": "",
   "tts": "祝祭級だ。……この太鼓の音はな、竜の脚も客の財布も軽くする。浮つくなよ。⏸️浮ついた金がいちばん旨いのは、胴元だ。",
   "emo": "祝祭級の盛り上がりの中で、浮つくなとミミを戒める。短く断定し、最後は皮肉を込めて。",
-  "src": "js/event_registry.js:663"
+  "src": "js/event_registry.js:645"
  },
  {
   "id": "mimi/event_registry_f5ce8dff",
@@ -2439,7 +2417,7 @@
   "expr": "happy",
   "tts": "神兎大レース……竜レース界の、頂点。😲こんな場所に、わたしが立てるなんて……！🥺",
   "emo": "最高峰の大レースの舞台に立ち、感動と畏れで声が震える。息をのんでから、噛みしめるように。",
-  "src": "js/event_registry.js:672"
+  "src": "js/event_registry.js:654"
  },
  {
   "id": "sake/event_registry_b8b878e1",
@@ -2450,7 +2428,7 @@
   "expr": "",
   "tts": "長距離マラソン、最高峰の竜たち、観衆の熱狂だ。⏸️ここまで来たなら、胸を張れ。",
   "emo": "最高峰のレースを前に、ここまで来たミミを称える。力強く短い句で、最後に背中を押す。",
-  "src": "js/event_registry.js:674"
+  "src": "js/event_registry.js:656"
  },
  {
   "id": "mizu/event_registry_dd120c43",
@@ -2461,7 +2439,7 @@
   "expr": "",
   "tts": "妙味は巨額の配当よ、あはん😏。市場のハイプを冷静に剥がせる者だけが、残るの。",
   "emo": "巨額の配当の場で、市場のハイプを冷静に見ろと説く。含み笑いで余裕たっぷりに言い切る。",
-  "src": "js/event_registry.js:687"
+  "src": "js/event_registry.js:669"
  },
  {
   "id": "mimi/event_registry_37ae7fc1",
@@ -2472,7 +2450,7 @@
   "expr": "happy",
   "tts": "鳳凰竜フェニックス……！😲　黄金の翼の、伝説の竜さん。わぁ、観客が大歓声ですっ！😆",
   "emo": "伝説の竜フェニックスと大歓声に圧倒され、興奮して声が弾む。目を輝かせて感嘆する。",
-  "src": "js/event_registry.js:698"
+  "src": "js/event_registry.js:680"
  },
  {
   "id": "mizu/event_registry_0c61b0ea",
@@ -2483,7 +2461,7 @@
   "expr": "",
   "tts": "ただし市場は本命視しすぎるわ、あはん😏。これだけ買われて、まだ値ごろ……？🤔　期待値を疑いなさい。",
   "emo": "フェニックスが本命視されすぎていることを、疑いの目で冷静に指摘する。考えるように問いかけ、最後は鋭く。",
-  "src": "js/event_registry.js:711"
+  "src": "js/event_registry.js:693"
  },
  {
   "id": "sake/event_registry_f8068426",
@@ -2494,7 +2472,7 @@
   "expr": "",
   "tts": "",
   "emo": "ライカの特徴を、短く断定して解説する。落ち着いた硬い調子で、最後は少し渋く。",
-  "src": "js/event_registry.js:720"
+  "src": "js/event_registry.js:702"
  },
  {
   "id": "sake/event_registry_937ce3d6",
@@ -2505,7 +2483,7 @@
   "expr": "",
   "tts": "星光竜ステラ。差し脚で、翼も気性も安定しとる。夜や霧でも崩れん、隠れた本格派だ。😌",
   "emo": "ステラの隠れた実力を、少し感心しながら解説する。落ち着いた調子で、最後に見込みを示す。",
-  "src": "js/event_registry.js:728"
+  "src": "js/event_registry.js:710"
  },
  {
   "id": "sake/event_registry_b77cf41b",
@@ -2516,7 +2494,7 @@
   "expr": "",
   "tts": "",
   "emo": "グレイズの地味だが確かな実力を、解説する。落ち着いた断定で、最後に少し得意げに。",
-  "src": "js/event_registry.js:736"
+  "src": "js/event_registry.js:718"
  },
  {
   "id": "mizu/event_registry_864e5e72",
@@ -2527,7 +2505,7 @@
   "expr": "",
   "tts": "よんれんぱい。🤭……ふふ、いい顔になってきたじゃない。😏",
   "emo": "四連敗したミミを、楽しげにからかう。余裕のある含み笑いで、声に甘さがある。",
-  "src": "js/event_registry.js:752"
+  "src": "js/event_registry.js:734"
  },
  {
   "id": "mimi/event_registry_7213687f",
@@ -2538,7 +2516,7 @@
   "expr": "panic",
   "tts": "笑いごとじゃないですよぅ……😭お財布が、軽い……。🥺",
   "emo": "笑われて、財布が軽いことを情けなく訴える。声が小さくなり、泣きそうにすねる。",
-  "src": "js/event_registry.js:753"
+  "src": "js/event_registry.js:735"
  },
  {
   "id": "mizu/event_registry_6832ce48",
@@ -2549,7 +2527,7 @@
   "expr": "",
   "tts": "覚えておきなさい。相場はね、痛かった夜の数字だけ、ちゃんと返してくるの。⏸️",
   "emo": "痛かった夜こそ相場が返してくれると、静かに教える。余裕の落ち着いた声で、含みを持たせる。",
-  "src": "js/event_registry.js:754"
+  "src": "js/event_registry.js:736"
  },
  {
   "id": "mimi/event_registry_5bc58348",
@@ -2560,7 +2538,7 @@
   "expr": "default",
   "tts": "……返して、くれますかね。🥺",
   "emo": "本当に返してくれるのか、不安で小さくつぶやく。おずおずとした弱い声で。",
-  "src": "js/event_registry.js:755"
+  "src": "js/event_registry.js:737"
  },
  {
   "id": "mizu/event_registry_3e935df5",
@@ -2569,9 +2547,9 @@
   "key": "event_registry_3e935df5",
   "text": "返させるのよ。——荒れた日は、値札が嘘をつく。……拾いに行くわよ、ミミ。",
   "expr": "",
-  "tts": "返させるのよ。😏——荒れた日は、値札が嘘をつく。⏸️……拾いに行くわよ、ミミ。",
+  "tts": "返させるのよ。😏——荒れた日は、値札が嘘をつく。⏸️……拾いに行くわよ、ミ​ミ。",
   "emo": "自分たちの手で取り返すと、頼もしく言い切る。含み笑いのあと、声に力がこもる。",
-  "src": "js/event_registry.js:756"
+  "src": "js/event_registry.js:738"
  },
  {
   "id": "sake/event_registry_0df17234",
@@ -2582,7 +2560,7 @@
   "expr": "",
   "tts": "総資産ごひゃくまん。⏸️……ハッ、あの行き倒れがな。🤭",
   "emo": "資産が五百万になったミミに、感慨深げに鼻で笑う。少し嬉しさをにじませる低い声。",
-  "src": "js/event_registry.js:767"
+  "src": "js/event_registry.js:749"
  },
  {
   "id": "mimi/event_registry_dc0b7e99",
@@ -2593,7 +2571,7 @@
   "expr": "happy",
   "tts": "えへへ、それ、褒めてます？🫣",
   "emo": "褒められたのか皮肉なのか分からず、照れて笑って聞く。声が明るく弾む。",
-  "src": "js/event_registry.js:768"
+  "src": "js/event_registry.js:750"
  },
  {
   "id": "sake/event_registry_cce96d4d",
@@ -2604,7 +2582,7 @@
   "expr": "",
   "tts": "褒めてない。⏸️……飯は食ってるか。金が増えると、飯を忘れる奴が出る。",
   "emo": "素っ気なく否定しつつ、ミミの食事を気遣う。ぶっきらぼうだが、面倒見のよさがにじむ。",
-  "src": "js/event_registry.js:769"
+  "src": "js/event_registry.js:751"
  },
  {
   "id": "mimi/event_registry_3d679c97",
@@ -2615,7 +2593,7 @@
   "expr": "smile",
   "tts": "食べてます！😆　むしろ、食べる量は増えました！",
   "emo": "食事は大丈夫と、元気に胸を張って答える。食いしん坊らしく声が弾む。",
-  "src": "js/event_registry.js:770"
+  "src": "js/event_registry.js:752"
  },
  {
   "id": "sake/event_registry_21bd2f61",
@@ -2626,7 +2604,7 @@
   "expr": "",
   "tts": "なら、いい。😌",
   "emo": "ミミの返事に、安心して短く答える。素っ気ないが、ほっとして柔らかい。",
-  "src": "js/event_registry.js:771"
+  "src": "js/event_registry.js:753"
  },
  {
   "id": "sumika/event_registry_5fe009ac",
@@ -2635,9 +2613,9 @@
   "key": "event_registry_5fe009ac",
   "text": "ミミ様。行政より通達です。……『個人資産の急拡大について、聴取を行う』と。",
   "expr": "",
-  "tts": "ミミ様。行政より通達です。⏸️……『個人資産の急拡大について、聴取を行う』と。",
+  "tts": "ミ​ミ様。行政より通達です。⏸️……『個人資産の急拡大について、聴取を行う』と。",
   "emo": "行政から資産について聴取の通達が来たと、丁寧に告げる。定型の事務口調で、少し言いにくそうに。",
-  "src": "js/event_registry.js:782"
+  "src": "js/event_registry.js:764"
  },
  {
   "id": "mimi/event_registry_fec556a6",
@@ -2648,7 +2626,7 @@
   "expr": "panic",
   "tts": "ちょ、聴取!?😱　わたし、脱税してませんよ!?😰　領収書、ぜんぶ枕の下です！",
   "emo": "聴取と聞いて脱税を疑われたと慌て、パニックになる。早口で上ずり、情けなく言い訳をする。",
-  "src": "js/event_registry.js:783"
+  "src": "js/event_registry.js:765"
  },
  {
   "id": "sumika/event_registry_7f3ecb71",
@@ -2659,7 +2637,7 @@
   "expr": "",
   "tts": "保管場所から是正しましょう。⏸️……ですがご安心を。書類はわたくしが巻きます。😌",
   "emo": "ミミの枕の下の領収書に呆れつつ、自分が巻き取ると請け負う。丁寧語のまま、少し頼もしく、半歩だけ私情が漏れる。",
-  "src": "js/event_registry.js:784"
+  "src": "js/event_registry.js:766"
  },
  {
   "id": "sumika/event_registry_cc657891",
@@ -2670,7 +2648,7 @@
   "expr": "",
   "tts": "それに、これは好機です。行政が目をつけた——島の経済で、無視できない大きさになったということですから。🫶",
   "emo": "聴取を好機と捉え、ミミを励ます。丁寧で落ち着いた声に、誇らしさが静かににじむ。",
-  "src": "js/event_registry.js:785"
+  "src": "js/event_registry.js:767"
  },
  {
   "id": "mimi/event_registry_f4a579e4",
@@ -2681,7 +2659,7 @@
   "expr": "smile",
   "tts": "……そっか。😌わたし、島に数えられてるんだ。",
   "emo": "自分が島に数えられていることを、しみじみと実感する。静かに噛みしめるように。",
-  "src": "js/event_registry.js:786"
+  "src": "js/event_registry.js:768"
  },
  {
   "id": "sumika/event_registry_9b68dcce",
@@ -2690,9 +2668,9 @@
   "key": "event_registry_9b68dcce",
   "text": "はい。……次は、数える側に回りましょう、ミミ様。",
   "expr": "",
-  "tts": "はい。⏸️……次は、数える側に回りましょう、ミミ様。😌",
+  "tts": "はい。⏸️……次は、数える側に回りましょう、ミ​ミ様。😌",
   "emo": "ミミの言葉を受けて、次の段階を促す。丁寧に、しかし温かく、最後に少し微笑むように。",
-  "src": "js/event_registry.js:787"
+  "src": "js/event_registry.js:769"
  },
  {
   "id": "narrator/event_registry_6a81c714",
@@ -2701,9 +2679,9 @@
   "key": "event_registry_6a81c714",
   "text": "レース場の出口。予想板の前に、旅装の男がひとり。……ミミの顔を見て、ふっと笑った。",
   "expr": "",
-  "tts": "レース場の出口。予想板の前に、旅装の男がひとり。⏸️……ミミの顔を見て、ふっと笑った。",
+  "tts": "レース場の出口。予想板の前に、旅装の男がひとり。⏸️……ミ​ミの顔を見て、ふっと笑った。",
   "emo": "レース場の出口、予想板の前で、旅装の男がミミを見て笑う。静かな出会いの場面。落ち着いた語りで、最後は柔らかく。",
-  "src": "js/event_registry.js:801"
+  "src": "js/event_registry.js:783"
  },
  {
   "id": "narrator/event_registry_15031a31",
@@ -2714,7 +2692,7 @@
   "expr": "",
   "tts": "",
   "emo": "旅装の男の台詞を、静かに伝える。落ち着いた語りで、台詞の部分に少し凛とした響きを持たせる。",
-  "src": "js/event_registry.js:802"
+  "src": "js/event_registry.js:784"
  },
  {
   "id": "mimi/event_registry_055beec1",
@@ -2725,7 +2703,7 @@
   "expr": "panic",
   "tts": "え……あの人、まさか、手紙の……！😲",
   "emo": "旅装の男が手紙の差出人だと気づき、息をのんで驚く。声が上ずり、小さく震える。",
-  "src": "js/event_registry.js:803"
+  "src": "js/event_registry.js:785"
  },
  {
   "id": "mimi/event_registry_078e1ca6",
@@ -2736,7 +2714,7 @@
   "expr": "default",
   "tts": "……受けて立ちます。😌わたしは、わたしの目で選ぶだけ！",
   "emo": "男の言葉を受けて、自分の目で選ぶと静かに決意する。落ち着いて、しかし力強く。",
-  "src": "js/event_registry.js:804"
+  "src": "js/event_registry.js:786"
  },
  {
   "id": "narrator/event_registry_f6b34568",
@@ -2747,7 +2725,7 @@
   "expr": "",
   "tts": "好敵手との静かな再戦が、日常のレースに混ざっていく。⏸️——島の賭場は、今日も平常運転。",
   "emo": "好敵手との再戦が日常に混ざっていく様子を、落ち着いて語る。余韻を残す穏やかな締め。",
-  "src": "js/event_registry.js:805"
+  "src": "js/event_registry.js:787"
  },
  {
   "id": "sake/event_registry_2fb14c7a",
@@ -2758,7 +2736,7 @@
   "expr": "",
   "tts": "そうだ。まず食え。⏸️……島は、腹が減っていると狭く見える。",
   "emo": "初めて屋台の料理を食べたミミに、まず食えと言う。ぶっきらぼうだが、面倒見のよい温かさ。",
-  "src": "js/event_registry.js:829"
+  "src": "js/event_registry.js:811"
  },
  {
   "id": "mimi/event_registry_25137daf",
@@ -2769,7 +2747,7 @@
   "expr": "",
   "tts": "ごひんめ。⏸️……この島、食べ物の名前を覚えるだけで一日終わっちゃう。🤭",
   "emo": "五品目の屋台料理を食べて、食べ物の名前が多すぎて一日が終わると呆れ笑う。しみじみと、少し楽しげ。",
-  "src": "js/event_registry.js:835"
+  "src": "js/event_registry.js:817"
  },
  {
   "id": "sumika/event_registry_b6b326be",
@@ -2778,20 +2756,20 @@
   "key": "event_registry_b6b326be",
   "text": "ミミ様。食べ歩きの記録が10品を超えました。……食費ではなく、これは取材費として計上いたします。",
   "expr": "",
-  "tts": "ミミ様。食べ歩きの記録がじっぴんを超えました。⏸️……食費ではなく、これは取材費として計上いたします。🤭",
+  "tts": "ミ​ミ様。食べ歩きの記録がじっぴんを超えました。⏸️……食費ではなく、これは取材費として計上いたします。🤭",
   "emo": "食べ歩きが十品を超えたことを、取材費だと言い張る。丁寧な事務口調で、最後に私情がにじんで少し茶目っ気。",
-  "src": "js/event_registry.js:840"
+  "src": "js/event_registry.js:822"
  },
  {
-  "id": "makura/event_registry_2ad5aa0f",
+  "id": "makura/event_registry_2d6e2544",
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_2ad5aa0f",
-  "text": "25品！？ もうグルメ配信者だろそれ。竜より飯で有名になるぞ！",
+  "key": "event_registry_2d6e2544",
+  "text": "25品！？ もうグルメ配信じゃん。竜よりごはんで有名になっちゃうよ！",
   "expr": "",
-  "tts": "にじゅうごひん！？😲　もうグルメ配信者だろそれ。⏩竜より飯で有名になるぞ！😆",
-  "emo": "食べ歩きが二十五品に達したと知り、配信者らしく驚いてはやし立てる。早口で煽り、勢いよく笑う。",
-  "src": "js/event_registry.js:845"
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:827"
  },
  {
   "id": "mimi/event_registry_e1227861",
@@ -2802,7 +2780,7 @@
   "expr": "",
   "tts": "レース場の外にも、島ってこんなに広かったんだ……。😲",
   "emo": "初めて外のスポットに出て、島の広さに気づく。しみじみと驚きと嬉しさを噛みしめる。",
-  "src": "js/event_registry.js:851"
+  "src": "js/event_registry.js:833"
  },
  {
   "id": "mimi/event_registry_a873b132",
@@ -2813,7 +2791,7 @@
   "expr": "",
   "tts": "ごかしょめ。⏸️……歩いた道が、ちょっとずつ地図になってきた。😌",
   "emo": "五か所目を歩いて、道が地図になっていく実感を噛みしめる。静かに嬉しそうに。",
-  "src": "js/event_registry.js:856"
+  "src": "js/event_registry.js:838"
  },
  {
   "id": "mizu/event_registry_dceb5efe",
@@ -2824,7 +2802,7 @@
   "expr": "",
   "tts": "あなた、最近いろんな通りで見かけるわね。😏……あはん。足で見た情報は、オッズより正直よ。",
   "emo": "ミミがいろんな通りに出歩いていると指摘し、足で見た情報の価値を説く。含み笑いで余裕たっぷりに。",
-  "src": "js/event_registry.js:861"
+  "src": "js/event_registry.js:843"
  },
  {
   "id": "narrator/event_registry_629aa97a",
@@ -2833,9 +2811,9 @@
   "key": "event_registry_629aa97a",
   "text": "30か所。——この島で、ミミの知らない道のほうが少なくなってきた。",
   "expr": "",
-  "tts": "さんじっかしょ。⏸️——この島で、ミミの知らない道のほうが少なくなってきた。",
+  "tts": "さんじっかしょ。⏸️——この島で、ミ​ミの知らない道のほうが少なくなってきた。",
   "emo": "三十か所を歩いたミミを、静かに語る。落ち着いた語りで、積み重ねた時間の重みを感じさせる。",
-  "src": "js/event_registry.js:866"
+  "src": "js/event_registry.js:848"
  },
  {
   "id": "mimi/event_registry_f17cec24",
@@ -2844,9 +2822,9 @@
   "key": "event_registry_f17cec24",
   "text": "撮れた……！ これ、紀行に載せていいやつだよね。",
   "expr": "",
-  "tts": "撮れた……！😆　これ、紀行に載せていいやつだよね。",
+  "tts": "撮れた……！😆　これ、きこうに載せていいやつだよね。",
   "emo": "初めて写真が撮れて嬉しく、紀行に載せられるか期待して確かめる。声が弾み、はしゃぐ。",
-  "src": "js/event_registry.js:872"
+  "src": "js/event_registry.js:854"
  },
  {
   "id": "mimi/event_registry_790d2a2e",
@@ -2857,7 +2835,7 @@
   "expr": "",
   "tts": "ほしさん……！😆　わたし、写真の才能あるのでは……？🤭（ないです）",
   "emo": "最高評価の写真が撮れて有頂天になり、すぐ自分で否定して笑う。得意げに弾み、最後にくすっと。",
-  "src": "js/event_registry.js:877"
+  "src": "js/event_registry.js:859"
  },
  {
   "id": "mimi/event_registry_ae8176f5",
@@ -2868,18 +2846,18 @@
   "expr": "",
   "tts": "ごちゃくめ。⏸️……着るものを選べるって、こんなに気分がちがうんだ。😊",
   "emo": "五着目の服を手に入れて、着るものを選ぶ気分の違いに気づく。しみじみと嬉しそうに。",
-  "src": "js/event_registry.js:884"
+  "src": "js/event_registry.js:866"
  },
  {
-  "id": "makura/event_registry_714cff7e",
+  "id": "makura/event_registry_2ac5257c",
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_714cff7e",
-  "text": "衣装10着！ 毎回ちがう画が撮れるって、それだけで強いぜ？",
+  "key": "event_registry_2ac5257c",
+  "text": "衣装10着！ 毎回ちがう画が撮れるって、それだけで強いよ？",
   "expr": "",
-  "tts": "衣装じっちゃく！😆　毎回ちがう画が撮れるって、それだけで強いぜ？⏩",
-  "emo": "衣装が十着になったミミに、毎回違う画が撮れて強いと配信者らしく褒める。軽い早口で、少し煽るように。",
-  "src": "js/event_registry.js:889"
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:871"
  },
  {
   "id": "mimi/event_registry_5bd7f44f",
@@ -2890,7 +2868,7 @@
   "expr": "",
   "tts": "……これ、生活が一個ぶん、ちゃんとした。😌",
   "emo": "生活の拠点がひとつ整ったことを実感し、しみじみとつぶやく。小さく嬉しそうに、ほっとして。",
-  "src": "js/event_registry.js:895"
+  "src": "js/event_registry.js:877"
  },
  {
   "id": "mizu/event_registry_0d70aca5",
@@ -2901,7 +2879,7 @@
   "expr": "",
   "tts": "いいことです。😊竜は島で育つの。島を知らない人の予想は、数字だけになる。",
   "emo": "ミミが島を歩いていることを、肯定的に褒める。余裕のある長めの調子で、教えるように。",
-  "src": "js/event_registry.js:955"
+  "src": "js/event_registry.js:937"
  },
  {
   "id": "sumika/event_registry_2ceab282",
@@ -2912,7 +2890,7 @@
   "expr": "",
   "tts": "住んでる人の顔になってきた。😌悪くないわ、その顔で買いなさい。",
   "emo": "島を歩くミミが住人の顔になってきたと、感心して褒める。丁寧語ではなく気さくなため口が漏れ、温かい。",
-  "src": "js/event_registry.js:966"
+  "src": "js/event_registry.js:948"
  },
  {
   "id": "sake/event_registry_fbbcb506",
@@ -2923,40 +2901,40 @@
   "expr": "",
   "tts": "腹が減った奴の予想は荒れる。食え。⏸️それも予想のうちだ。",
   "emo": "よく食べるミミに、空腹は予想を荒らすと言って食えと言う。ぶっきらぼうだが、気遣いがにじむ。",
-  "src": "js/event_registry.js:978"
+  "src": "js/event_registry.js:960"
  },
  {
-  "id": "makura/event_registry_3637ce1b",
+  "id": "makura/event_registry_cb91b780",
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_3637ce1b",
-  "text": "予想が当たらない日でも、飯の画は伸びる。覚えとけ、それが強さだ。",
+  "key": "event_registry_cb91b780",
+  "text": "予想が当たらない日でも、ごはんの画は伸びる。覚えといて、それって強さだから。",
   "expr": "",
-  "tts": "予想が当たらない日でも、飯の画は伸びる。⏩覚えとけ、それが強さだ。😏",
-  "emo": "予想が外れても飯の画は伸びると、ミミを励ます。軽い早口の煽りから、素の一言で締める。",
-  "src": "js/event_registry.js:989"
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:971"
  },
  {
-  "id": "makura/event_registry_301e2494",
+  "id": "makura/event_registry_4ca50638",
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_301e2494",
-  "text": "おい、あの★3の写真。……あれ、お前が撮ったのか。",
+  "key": "event_registry_4ca50638",
+  "text": "ねえ、あの★3の写真。……あれ、ミミちゃんが撮ったの？",
   "expr": "",
-  "tts": "おい、あのほしさんの写真。⏩……あれ、お前が撮ったのか。😲",
-  "emo": "星三つの写真を撮ったのがミミだと気づき、驚いて確かめる。早口で気づき、最後に素の感心。",
-  "src": "js/event_registry.js:999"
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:981"
  },
  {
-  "id": "makura/event_registry_c2d31920",
+  "id": "makura/event_registry_4067966c",
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_c2d31920",
-  "text": "竜を「速い生き物」じゃなく「きれいな生き物」として撮れる奴は、そう多くねぇよ。",
+  "key": "event_registry_4067966c",
+  "text": "竜を「速い生き物」じゃなく「きれいな生き物」として撮れる人、そう多くないよ。",
   "expr": "",
-  "tts": "竜を「速い生き物」じゃなく「きれいな生き物」として撮れる奴は、そう多くねぇよ。😌",
-  "emo": "竜をきれいな生き物として撮れる才能を、素直に認めて褒める。早口を抑え、素の声で静かに感心する。",
-  "src": "js/event_registry.js:1001"
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:983"
  },
  {
   "id": "mizu/event_registry_4662c8b9",
@@ -2967,7 +2945,7 @@
   "expr": "",
   "tts": "近くで見た竜の走りは、数字より正確よ。あはん😏、それはもう分かってるでしょ？",
   "emo": "近くで見た竜の走りは数字より正確だと、ミミが分かっていると笑って確かめる。含み笑いで、からかうように。",
-  "src": "js/event_registry.js:1013"
+  "src": "js/event_registry.js:995"
  },
  {
   "id": "sumika/event_registry_4eb400aa",
@@ -2978,7 +2956,7 @@
   "expr": "",
   "tts": "今日の服、いいじゃない。😊……ちゃんとお金の使い方を覚えたのね。",
   "emo": "ミミの服がいいと気づき、お金の使い方を覚えたと褒める。気さくな調子で、最後に少し温かく。",
-  "src": "js/event_registry.js:1023"
+  "src": "js/event_registry.js:1005"
  },
  {
   "id": "sumika/event_registry_f77d0b5f",
@@ -2989,7 +2967,7 @@
   "expr": "",
   "tts": "貯めるだけの人は、いつか貯めることが目的になる。⏸️使いなさい、生きるために。",
   "emo": "貯めるだけの人への戒めを、静かに説く。落ち着いた声で、最後は力強く背中を押す。",
-  "src": "js/event_registry.js:1025"
+  "src": "js/event_registry.js:1007"
  },
  {
   "id": "sake/event_registry_9b10f85a",
@@ -3000,7 +2978,7 @@
   "expr": "",
   "tts": "……顔つきが変わったな。⏸️寝床が定まった奴の顔だ。😌",
   "emo": "ミミの顔つきが変わったと、静かに見抜いて褒める。ぶっきらぼうだが、声に温かさがにじむ。",
-  "src": "js/event_registry.js:1037"
+  "src": "js/event_registry.js:1019"
  },
  {
   "id": "sake/event_registry_0903c8bb",
@@ -3011,7 +2989,7 @@
   "expr": "",
   "tts": "焦った金は、焦った買い方をする。⏸️落ち着いた奴の金は、落ち着いて増える。",
   "emo": "焦った金は焦った買い方をすると、ミミに言い聞かせる。落ち着いた短い断定で、最後は穏やかに。",
-  "src": "js/event_registry.js:1039"
+  "src": "js/event_registry.js:1021"
  },
  {
   "id": "celestia/event_registry_9d665c6f",
@@ -3022,7 +3000,7 @@
   "expr": "smile",
   "tts": "こんな小さなレースにも、ちゃんと来るんだね。🐢……ふふ、感心してるんだよ。🤭",
   "emo": "小さなレースにも来るミミに、感心して微笑む。気さくなお姉さん口調で、ゆっくり、どこか寂しげに。",
-  "src": "js/event_registry.js:1064"
+  "src": "js/event_registry.js:1046"
  },
  {
   "id": "celestia/event_registry_f76b88d0",
@@ -3033,7 +3011,7 @@
   "expr": "serious",
   "tts": "先が視えるってことはね、驚けなくなるってことなの。⏸️あなたはまだ驚ける。それって強さだよ。🫶",
   "emo": "先が視えるとは驚けなくなることだと、ミミに静かに語る。寂しさをにじませ、ゆっくり、最後はやさしく励ます。",
-  "src": "js/event_registry.js:1066"
+  "src": "js/event_registry.js:1048"
  },
  {
   "id": "celestia/event_registry_a72b1c88",
@@ -3044,7 +3022,7 @@
   "expr": "",
   "tts": "わたしが視てるのは結果。⏸️あなたが見てるのは、走ってる竜。……同じものを見てないんだよね。🐢",
   "emo": "自分は結果を視ていて、ミミは走る竜を見ていると、静かに語る。ゆっくり、どこか寂しげで淡々と。",
-  "src": "js/event_registry.js:1074"
+  "src": "js/event_registry.js:1056"
  },
  {
   "id": "celestia/event_registry_c28eb1e9",
@@ -3055,7 +3033,7 @@
   "expr": "smile",
   "tts": "この歓声、嫌いじゃないな。😌……誰も答えを知らないから、こんなに大きくなるんだよね。",
   "emo": "歓声が嫌いじゃないと、しみじみ語る。誰も答えを知らないから大きくなると、少し寂しげに微笑む。",
-  "src": "js/event_registry.js:1082"
+  "src": "js/event_registry.js:1064"
  },
  {
   "id": "celestia/event_registry_1d017023",
@@ -3066,7 +3044,7 @@
   "expr": "serious",
   "tts": "あなたの目、だんだん澄んできたね。🐢……最初に会った頃は、もっと数字ばっかり見てたのに。",
   "emo": "ミミの目が澄んできたと、感慨深げに語る。ゆっくり、最初に会った頃を思い出して少し寂しげに。",
-  "src": "js/event_registry.js:1090"
+  "src": "js/event_registry.js:1072"
  },
  {
   "id": "mimi/event_registry_48b7e9f3",
@@ -3077,7 +3055,7 @@
   "expr": "",
   "tts": "……えっと、それ、褒められてます……？🫣",
   "emo": "セレスティアの言葉が褒め言葉か分からず、戸惑って聞き返す。照れて、おずおずと。",
-  "src": "js/event_registry.js:1092"
+  "src": "js/event_registry.js:1074"
  },
  {
   "id": "celestia/event_registry_d3240fcb",
@@ -3088,7 +3066,7 @@
   "expr": "smile",
   "tts": "さあ。🤭どっちでも。",
   "emo": "ミミの問いを、はぐらかして軽く流す。掴みどころなく穏やかに、くすっと笑って。",
-  "src": "js/event_registry.js:1094"
+  "src": "js/event_registry.js:1076"
  },
  {
   "id": "celestia/event_registry_b8ba1670",
@@ -3099,7 +3077,7 @@
   "expr": "serious",
   "tts": "……島の空気が、ちょっと軽くなってきたね。⏸️悪い意味で。🐢",
   "emo": "島の空気が悪い意味で軽くなったと、静かに警告する。ゆっくり、寂しげに、少し重く。",
-  "src": "js/event_registry.js:1102"
+  "src": "js/event_registry.js:1084"
  },
  {
   "id": "celestia/event_registry_439c7199",
@@ -3110,40 +3088,40 @@
   "expr": "",
   "tts": "急がなくていいよ。🫶でも、忘れないで。⏸️あなたが走らせてるのは、竜だけじゃないんだよ。🐢",
   "emo": "急がなくていいが、竜だけを走らせているのではないと、やさしく諭す。ゆっくり、いたわるように。",
-  "src": "js/event_registry.js:1104"
+  "src": "js/event_registry.js:1086"
  },
  {
-  "id": "makura/event_registry_0439c1c0",
+  "id": "makura/event_registry_f5e906ca",
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_0439c1c0",
-  "text": "毎日おなじ熱量で叫んでたら、俺、三日で潰れる。……抜くとこ抜くのも技術だ。",
+  "key": "event_registry_f5e906ca",
+  "text": "毎日おなじ熱量で叫んでたら、あたし三日で喉つぶれる。……抜くとこ抜くのも、技術なんだよ。",
   "expr": "",
-  "tts": "毎日おなじ熱量で叫んでたら、俺、三日で潰れる。😮‍💨……抜くとこ抜くのも技術だ。",
-  "emo": "毎日同じ熱量では潰れると、配信者の本音をこぼす。早口を抑え、素の疲れた声で、最後は納得するように。",
-  "src": "js/event_registry.js:1113"
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1095"
  },
  {
-  "id": "makura/event_registry_a26a064b",
+  "id": "makura/event_registry_92c9fbfc",
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_a26a064b",
-  "text": "勝った竜より、負けて泣いてる客のほうが画になる時がある。……悪趣味じゃねぇぞ、それが競技だ。",
+  "key": "event_registry_92c9fbfc",
+  "text": "勝った竜より、負けて泣いてるお客さんのほうが画になる日がある。……意地悪で言ってないよ。それも競技の顔だから。",
   "expr": "",
-  "tts": "勝った竜より、負けて泣いてる客のほうが画になる時がある。⏸️……悪趣味じゃねぇぞ、それが競技だ。",
-  "emo": "負けて泣く客が画になることがあると、少し言い訳しながら本音を語る。素の声で、最後は開き直るように。",
-  "src": "js/event_registry.js:1119"
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1101"
  },
  {
-  "id": "makura/event_registry_c8734eb1",
+  "id": "makura/event_registry_cac93d7e",
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_c8734eb1",
-  "text": "お前の名前、実況席で噛まなくなったよ。最初は「よ、予想家ミミさん」だったのにな。",
+  "key": "event_registry_cac93d7e",
+  "text": "ミミちゃんの名前、実況席で噛まなくなったよ。最初は「よ、予想家ミミさん」だったのにね。",
   "expr": "",
-  "tts": "お前の名前、実況席で噛まなくなったよ。🤭最初は「よ、予想家ミミさん」だったのにな。",
-  "emo": "ミミの名前を実況席で噛まなくなったと、からかうように言う。軽く笑い混じりで、少し照れくさそう。",
-  "src": "js/event_registry.js:1126"
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1108"
  },
  {
   "id": "mimi/event_registry_5444cab2",
@@ -3154,62 +3132,40 @@
   "expr": "",
   "tts": "覚えててくださったんですね……！😲🫣",
   "emo": "マクラが自分を覚えていてくれたことに、驚いて嬉しくなる。声が弾み、少し照れる。",
-  "src": "js/event_registry.js:1128"
+  "src": "js/event_registry.js:1110"
  },
  {
-  "id": "makura/event_registry_c93e3944",
+  "id": "makura/event_registry_16deb93e",
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_c93e3944",
-  "text": "仕事だからな。……まあ、それだけでもねぇけど。",
+  "key": "event_registry_16deb93e",
+  "text": "仕事だもん。……まあ、それだけでもないけど。",
   "expr": "",
-  "tts": "仕事だからな。⏸️……まあ、それだけでもねぇけど。🫣",
-  "emo": "覚えていた理由を仕事だからと言い、少し照れて素の本音を漏らす。ぶっきらぼうで、最後は小声で。",
-  "src": "js/event_registry.js:1129"
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1111"
  },
  {
-  "id": "makura/event_registry_4dd28276",
+  "id": "makura/event_registry_d9316fdf",
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_4dd28276",
-  "text": "ここからが長いぞ。伸びが止まったように感じる時期が必ず来る。……そこで辞める奴を、何人も見た。",
+  "key": "event_registry_d9316fdf",
+  "text": "ここからが長いよ。伸びが止まったみたいに感じる時期が、必ず来る。……そこでやめちゃう人を、何人も見てきた。",
   "expr": "",
-  "tts": "ここからが長いぞ。伸びが止まったように感じる時期が必ず来る。⏸️……そこで辞める奴を、何人も見た。",
-  "emo": "伸びが止まる時期が必ず来ると、経験を静かに語る。早口を抑え、素の重い声で、最後に念を押すように。",
-  "src": "js/event_registry.js:1135"
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1117"
  },
  {
-  "id": "makura/event_registry_2d7abaab",
+  "id": "makura/event_registry_7116108e",
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_2d7abaab",
-  "text": "配信、始めたんだってな。……見られる側は、外した時が全部残る。それでもやるなら、応援する。",
+  "key": "event_registry_7116108e",
+  "text": "配信、始めたんだね。……見られる側は、外した日のぶんも全部残る。それでもやるなら、あたしは全力で応援する。",
   "expr": "",
-  "tts": "配信、始めたんだってな。⏸️……見られる側は、外した時が全部残る。それでもやるなら、応援する。🫶",
-  "emo": "ミミが配信を始めたと知り、外した時が全部残る怖さを語りつつ応援する。素の声で、最後に温かく励ます。",
-  "src": "js/event_registry.js:1141"
- },
- {
-  "id": "mizu/event_registry_429bfcd1",
-  "voice": "mizu",
-  "speaker": "mizu",
-  "key": "event_registry_429bfcd1",
-  "text": "……あら。いちばん人気のない子が、いちばん前に居るわ。",
-  "expr": "",
-  "tts": "……あら。😮いちばん人気のない子が、いちばん前に居るわ。😏",
-  "emo": "いちばん人気のない竜が先頭にいると、驚きと面白さで笑う。余裕のある声に、少しだけ驚きが混じる。",
-  "src": "js/event_registry.js:1151"
- },
- {
-  "id": "mizu/event_registry_dc3ce5ef",
-  "voice": "mizu",
-  "speaker": "mizu",
-  "key": "event_registry_dc3ce5ef",
-  "text": "数字は嘘をつかない。でもね、全部は言わないの。あはん、そこが面白いところ。",
-  "expr": "",
-  "tts": "数字は嘘をつかない。でもね、全部は言わないの。あはん😏、そこが面白いところ。",
-  "emo": "数字は全部は語らないと、面白がって言う。含み笑いで余裕たっぷりに、最後は楽しげに締める。",
-  "src": "js/event_registry.js:1153"
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1123"
  },
  {
   "id": "sake/event_registry_a9d36fc2",
@@ -3220,7 +3176,7 @@
   "expr": "",
   "tts": "本命が飛んだな。⏸️……こういう日は、誰の予想も紙くずだ。",
   "emo": "本命が飛んだのを見て、淡々と皮肉を言う。ぶっきらぼうに、少し呆れたように。",
-  "src": "js/event_registry.js:1161"
+  "src": "js/event_registry.js:1140"
  },
  {
   "id": "sake/event_registry_4e34eb01",
@@ -3231,7 +3187,7 @@
   "expr": "",
   "tts": "覚えとけ。外れた日にしか見えないものがある。⏸️今日の走り、よく思い出しておけ。",
   "emo": "外れた日にしか見えないものがあると、ミミに言い聞かせる。落ち着いた断定で、最後に念を押す。",
-  "src": "js/event_registry.js:1163"
+  "src": "js/event_registry.js:1142"
  },
  {
   "id": "sumika/event_registry_b08b6237",
@@ -3242,7 +3198,7 @@
   "expr": "",
   "tts": "大きく賭けて、大きく外した。⏸️……顔を上げなさい、みっともない。",
   "emo": "大きく外して落ち込むミミを、厳しく叱咤する。丁寧語を崩し、半歩だけ私情が漏れて、きつく、でも気遣いがある。",
-  "src": "js/event_registry.js:1171"
+  "src": "js/event_registry.js:1150"
  },
  {
   "id": "sumika/event_registry_50857f51",
@@ -3253,7 +3209,139 @@
   "expr": "",
   "tts": "ここで覚えることは一つだけ。減らない場所にお金を置いておくこと。⏸️それが暮らしよ。🫶",
   "emo": "大負けのあとに、減らない場所にお金を置けと諭す。落ち着いた声で、最後は優しく、言い聞かせるように。",
-  "src": "js/event_registry.js:1173"
+  "src": "js/event_registry.js:1152"
+ },
+ {
+  "id": "makura/event_registry_ee932f9e",
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_ee932f9e",
+  "text": "はい通知きた！　初投稿、いまタイムラインの一番上。……ミミちゃん、手、震えてない？",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1164"
+ },
+ {
+  "id": "mimi/event_registry_20e4c28a",
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "event_registry_20e4c28a",
+  "text": "ふ、震えてます……！　これ、もう島の人に見えてるんですか？",
+  "expr": "panic",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1165"
+ },
+ {
+  "id": "makura/event_registry_58a30dd5",
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_58a30dd5",
+  "text": "見えてる。最初の三十分で、だいたい常連さんが来る。数字は気にしない、来た人の名前だけ見て。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1166"
+ },
+ {
+  "id": "mimi/event_registry_3d8399a2",
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "event_registry_3d8399a2",
+  "text": "……あ、旗のおじさん。いちばん最初に、ハートくれてます。",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1167"
+ },
+ {
+  "id": "mimi/event_registry_ec5c11ab",
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "event_registry_ec5c11ab",
+  "text": "五枚目、載せました。……並べて見ると、わたし、食べものばっかり撮ってますね。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1174"
+ },
+ {
+  "id": "makura/event_registry_c17af5ed",
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_c17af5ed",
+  "text": "それがミミちゃんのチャンネルの色。迷ったら、自分がいちばん長く見てたものを撮ればいいよ。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1175"
+ },
+ {
+  "id": "makura/event_registry_88a6433b",
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_88a6433b",
+  "text": "投稿十五本。アーカイブって呼べる量になってきた。昔の投稿にも、まだハートが増えてるの知ってる？",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1182"
+ },
+ {
+  "id": "mimi/event_registry_b32f569e",
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "event_registry_b32f569e",
+  "text": "えっ、最初の写真にも……！？　あの日のこと、誰かがいま見てくれてるんですね。",
+  "expr": "surprised",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1183"
+ },
+ {
+  "id": "makura/event_registry_f21605ae",
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_f21605ae",
+  "text": "そう。残るってのは、こわいだけじゃないんだよ。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1184"
+ },
+ {
+  "id": "makura/event_registry_d20f87bd",
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_d20f87bd",
+  "text": "ミミちゃん、投稿伸びてる！　同じ一枚が、知らない人のとこまで回ってる。いわゆる、バズ。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1192"
+ },
+ {
+  "id": "mimi/event_registry_e3b2b98b",
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "event_registry_e3b2b98b",
+  "text": "ばず……！？　な、なにか悪いことしましたか、わたし！？",
+  "expr": "panic",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1193"
+ },
+ {
+  "id": "makura/event_registry_b3c53183",
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "event_registry_b3c53183",
+  "text": "してないしてない。……ただ、明日も同じ温度で投稿してね。伸びた次の日にやめちゃう人、多いから。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:1194"
  },
  {
   "id": "narrator/epilogue_engine_0336768e",
@@ -3473,7 +3561,7 @@
   "expr": "",
   "tts": "その日、龍舎の戸を叩いたのは、村のみんなだった。⏸️両手に、大きな包み。",
   "emo": "終章前、村のみんなが大きな包みを持って龍舎を訪れる朝。あたたかく、少し厳かに語る。",
-  "src": "js/epilogue_engine.js:236"
+  "src": "js/epilogue_engine.js:246"
  },
  {
   "id": "mimi/epilogue_engine_fec545ec",
@@ -3484,7 +3572,7 @@
   "expr": "default",
   "tts": "……😮これ、って……。",
   "emo": "包みを前に、何が起きているのか分からず息をのむ。小さくおずおずと、胸がいっぱい。",
-  "src": "js/epilogue_engine.js:239"
+  "src": "js/epilogue_engine.js:249"
  },
  {
   "id": "narrator/epilogue_engine_3af882ec",
@@ -3495,7 +3583,7 @@
   "expr": "",
   "tts": "包みをほどくと、聖龍の翼をかたどった一着——⏸️竜帝の戴冠衣。",
   "emo": "包みの中から現れた特別な衣装を、厳かに、少し誇らしく語る。",
-  "src": "js/epilogue_engine.js:240"
+  "src": "js/epilogue_engine.js:250"
  },
  {
   "id": "sumika/epilogue_engine_e205e1c3",
@@ -3504,9 +3592,9 @@
   "key": "epilogue_engine_e205e1c3",
   "text": "採寸は済ませてあります。……ミミ様。これは贈り物ではありません。島からの、委任状です。",
   "expr": "",
-  "tts": "採寸は済ませてあります。……⏸️ミミ様。これは贈り物ではありません。😌島からの、委任状です。",
+  "tts": "採寸は済ませてあります。……⏸️ミ​ミ様。これは贈り物ではありません。😌島からの、委任状です。",
   "emo": "いつもの事務的な口調で告げつつ、最後に島の想いがこぼれる。丁寧で落ち着いた声に、ほのかな温かみ。",
-  "src": "js/epilogue_engine.js:245"
+  "src": "js/epilogue_engine.js:255"
  },
  {
   "id": "mimi/epilogue_engine_8767dec8",
@@ -3517,7 +3605,7 @@
   "expr": "happy",
   "tts": "……はい。🥺ぜったいに、見せてきます。",
   "emo": "島の想いを受け取り、涙をこらえて決意を告げる。声が震えたあと、まっすぐに。",
-  "src": "js/epilogue_engine.js:248"
+  "src": "js/epilogue_engine.js:258"
  },
  {
   "id": "narrator/epilogue_engine_1ddb81df",
@@ -3528,7 +3616,7 @@
   "expr": "",
   "tts": "夜明け前の聖龍レース場。⏸️最後のレースを前に、歓声がふくらんでいく。",
   "emo": "最後のレースを前にした夜明け前。歓声が静かにふくらむ緊張と高揚を、落ち着いて語る。",
-  "src": "js/epilogue_engine.js:551"
+  "src": "js/epilogue_engine.js:563"
  },
  {
   "id": "mimi/epilogue_engine_92bbb2f1",
@@ -3539,7 +3627,7 @@
   "expr": "happy",
   "tts": "はいっ。……😊わたしたちが積み上げてきた、ぜんぶを。",
   "emo": "最後のレースに臨む覚悟。仲間と積み上げてきたものへの誇りで、声が明るく力強い。",
-  "src": "js/epilogue_engine.js:553"
+  "src": "js/epilogue_engine.js:565"
  },
  {
   "id": "narrator/epilogue_engine_9f0abe78",
@@ -3550,7 +3638,7 @@
   "expr": "",
   "tts": "高らかにファンファーレ。最終レース――⏸️島じゅうの視線が、ゲートに集まる。",
   "emo": "ファンファーレが鳴り、最終レース開始直前。島じゅうの視線が集まる張りつめた空気を、力を込めて語る。",
-  "src": "js/epilogue_engine.js:565"
+  "src": "js/epilogue_engine.js:577"
  },
  {
   "id": "sake/epilogue_engine_bc8f3790",
@@ -3561,7 +3649,7 @@
   "expr": "",
   "tts": "ゲートの竜たちを見ろ。今日は全頭、いい面構えだ。……⏸️お前が育てた賭場だからな。😌",
   "emo": "ぶっきらぼうに、でも誇らしさと情を込めて、育ててきた賭場を見渡す。短く断定的に。",
-  "src": "js/epilogue_engine.js:569"
+  "src": "js/epilogue_engine.js:581"
  },
  {
   "id": "mizu/epilogue_engine_5442fe8b",
@@ -3572,7 +3660,7 @@
   "expr": "",
   "tts": "堅くても細くても、あなたは張り続けた。……市場はね、続けた人を覚えているのよ、あはん。😏",
   "emo": "余裕のある口ぶりで、ミミが続けてきたことを称える。最後に少しからかうように。",
-  "src": "js/epilogue_engine.js:572"
+  "src": "js/epilogue_engine.js:584"
  },
  {
   "id": "narrator/epilogue_engine_f54ce338",
@@ -3583,7 +3671,7 @@
   "expr": "",
   "tts": "ゲートが開く。先頭は、セレスティアの読みどおりの一頭。だが――⏸️",
   "emo": "ゲートが開く瞬間。先頭は予想どおりだが、何かが起きる予感を残して語尾を引く。",
-  "src": "js/epilogue_engine.js:578"
+  "src": "js/epilogue_engine.js:590"
  },
  {
   "id": "mizu/epilogue_engine_1f7d68e1",
@@ -3594,7 +3682,7 @@
   "expr": "",
   "tts": "見て。単勝はたった一点に潰れても……複勝が、ワイドが、割れて咲いてる。😊願いの乗った値よ。",
   "emo": "予想外の展開に、冷静さの中で感嘆しつつ解説する。いつもの余裕に温かさがにじむ。",
-  "src": "js/epilogue_engine.js:579"
+  "src": "js/epilogue_engine.js:591"
  },
  {
   "id": "makura/epilogue_engine_20c09e52",
@@ -3605,7 +3693,7 @@
   "expr": "",
   "tts": "⏩にちゃくに伏兵ッ！　さんちゃくはなんと万年最下位ァ！📢当たり札も、外れ札も、総立ちだァ――！",
   "emo": "大波乱の結果に実況が大興奮。早口で煽り、最後は総立ちの熱狂で声を張る。",
-  "src": "js/epilogue_engine.js:580"
+  "src": "js/epilogue_engine.js:592"
  },
  {
   "id": "mimi/epilogue_engine_0b00a749",
@@ -3616,7 +3704,7 @@
   "expr": "happy",
   "tts": "……みんな、笑ってる。😌勝っても、負けても。",
   "emo": "レース場の笑顔を見渡して、胸があたたかくなる。しみじみと、やわらかく。",
-  "src": "js/epilogue_engine.js:581"
+  "src": "js/epilogue_engine.js:593"
  },
  {
   "id": "mimi/epilogue_engine_dff843df",
@@ -3627,7 +3715,7 @@
   "expr": "default",
   "tts": "わたし、強い竜を当てたわけじゃないです。……🫶ただ、みんなが、いろんな子を好きでいただけ。",
   "emo": "自分の予想を振り返り、謙虚に、でも嬉しさをにじませて気持ちを語る。ゆっくり穏やかに。",
-  "src": "js/epilogue_engine.js:583"
+  "src": "js/epilogue_engine.js:595"
  },
  {
   "id": "mimi/epilogue_engine_09078052",
@@ -3638,7 +3726,7 @@
   "expr": "happy",
   "tts": "はいっ。……🥺また、見に来てください。😊",
   "emo": "観客へ向けて、感謝と別れを込めたあいさつ。目に涙をためつつ笑顔で、元気に。",
-  "src": "js/epilogue_engine.js:585"
+  "src": "js/epilogue_engine.js:597"
  },
  {
   "id": "narrator/shingan_race_ee5cdacc",
@@ -3649,7 +3737,7 @@
   "expr": "",
   "tts": "夜明け前の聖龍レース場。⏸️最高クラスの八頭のための、最後のゲートが組まれていく。",
   "emo": "最高クラスの最終決戦の夜明け前。静かで張りつめた空気の中、ゲートが組まれていく。",
-  "src": "js/shingan_race.js:445"
+  "src": "js/shingan_race.js:469"
  },
  {
   "id": "mimi/shingan_race_2d241141",
@@ -3660,7 +3748,7 @@
   "expr": "default",
   "tts": "セレスティアさん。😰今度の大レースで、わたしと勝負をしてください。",
   "emo": "決意を固めて、意を決してセレスティアに挑む。緊張で少し硬いが、まっすぐ。",
-  "src": "js/shingan_race.js:446"
+  "src": "js/shingan_race.js:470"
  },
  {
   "id": "celestia/shingan_race_035e1d2d",
@@ -3671,7 +3759,7 @@
   "expr": "default",
   "tts": "いいけど。……🤔どんな勝負？",
   "emo": "挑まれて、軽く受けつつ興味を示す。気さくで穏やか、ほんの少しの寂しさ。",
-  "src": "js/shingan_race.js:447"
+  "src": "js/shingan_race.js:471"
  },
  {
   "id": "mimi/shingan_race_6df43933",
@@ -3682,7 +3770,7 @@
   "expr": "default",
   "tts": "この島が本当に強くて、あなたが勝てないことを証明する勝負です。",
   "emo": "島を信じて、揺るがぬ気持ちで宣言する。緊張しつつも、強い意志で言い切る。",
-  "src": "js/shingan_race.js:448"
+  "src": "js/shingan_race.js:472"
  },
  {
   "id": "celestia/shingan_race_9ecefa3b",
@@ -3693,7 +3781,7 @@
   "expr": "default",
   "tts": "いいよ。😌でも、私が勝てないなんてことは、たぶんないと思うよ。",
   "emo": "挑戦を静かに受け入れつつ、自分の力に確かな自信を見せる。穏やかなまま、掴みどころなく。",
-  "src": "js/shingan_race.js:449"
+  "src": "js/shingan_race.js:473"
  },
  {
   "id": "celestia/shingan_race_222d3263",
@@ -3704,7 +3792,7 @@
   "expr": "default",
   "tts": "この賭場も、いいところだけど。……⏸️きっと、壊れちゃう。🐢",
   "emo": "この島を好いているが、避けられぬ終わりを知っているような寂しさ。ゆっくり、ささやくように。",
-  "src": "js/shingan_race.js:450"
+  "src": "js/shingan_race.js:474"
  },
  {
   "id": "mimi/shingan_race_903cb9d4",
@@ -3715,7 +3803,7 @@
   "expr": "default",
   "tts": "それでも。……🥺わたしは、負けたくないんです。",
   "emo": "怖さを抑えつつ、譲れない想いを絞り出す。声が震えて、最後に強くなる。",
-  "src": "js/shingan_race.js:451"
+  "src": "js/shingan_race.js:475"
  },
  {
   "id": "celestia/shingan_race_ec43641b",
@@ -3726,7 +3814,7 @@
   "expr": "default",
   "tts": "そう。😌楽しみだな。うん。",
   "emo": "ミミの覚悟に、静かに微笑んで受け止める。穏やかで少し嬉しそう。",
-  "src": "js/shingan_race.js:452"
+  "src": "js/shingan_race.js:476"
  },
  {
   "id": "celestia/shingan_race_5c3d9df4",
@@ -3737,7 +3825,7 @@
   "expr": "default",
   "tts": "——赤い目のウサギさん。🐢私に、その魂を見せてみて。",
   "emo": "静かに、しかし挑発するように。穏やかな声の奥に、深い興味と圧がある。",
-  "src": "js/shingan_race.js:453"
+  "src": "js/shingan_race.js:477"
  },
  {
   "id": "makura/shingan_race_ea9153ab",
@@ -3748,7 +3836,7 @@
   "expr": "",
   "tts": "出走表が出たぜェ！⏩最高クラスが……七頭！そんでもって、八頭目はァ——⏸️",
   "emo": "出走表発表の実況。早口で煽り、最後に溜めて驚きの一頭を引っ張る。",
-  "src": "js/shingan_race.js:455"
+  "src": "js/shingan_race.js:479"
  },
  {
   "id": "makura/shingan_race_09e6173e",
@@ -3759,7 +3847,7 @@
   "expr": "",
   "tts": "……は？😲ポ、ポロ！？あの泣き虫が、この大舞台にィ！？📢",
   "emo": "あり得ない出走馬に実況が絶句、そして絶叫。早口の煽りが裏返る。",
-  "src": "js/shingan_race.js:456"
+  "src": "js/shingan_race.js:480"
  },
  {
   "id": "mimi/shingan_race_f55aec9a",
@@ -3770,7 +3858,7 @@
   "expr": "default",
   "tts": "……はい。🫶ポロが、走りたいって。",
   "emo": "ポロの気持ちを代弁して、静かに、だが迷いなく答える。やさしく。",
-  "src": "js/shingan_race.js:457"
+  "src": "js/shingan_race.js:481"
  },
  {
   "id": "celestia/shingan_race_8e779a24",
@@ -3781,7 +3869,7 @@
   "expr": "default",
   "tts": "ふふ。🤭……いいんじゃない。その子、いちばん人の隣にいるのが上手だもの。",
   "emo": "ポロの出走に驚きつつ、微笑んで認める。やさしく、少し寂しげに。",
-  "src": "js/shingan_race.js:458"
+  "src": "js/shingan_race.js:482"
  },
  {
   "id": "narrator/shingan_race_2204e4f5",
@@ -3792,7 +3880,7 @@
   "expr": "",
   "tts": "——ゲートが開く。⏸️八つの影が、火山へ、峡谷へ、最終直線へ。",
   "emo": "最終レース、ゲートが開いた瞬間。静かに緊迫感を乗せて、大きな舞台へ走り出す八頭を語る。",
-  "src": "js/shingan_race.js:522"
+  "src": "js/shingan_race.js:546"
  },
  {
   "id": "makura/shingan_race_62129b05",
@@ -3803,7 +3891,7 @@
   "expr": "",
   "tts": "ゴォォール！⏩……お、おおっと！？一着が——二頭ォォ！📢写真判定、写真判定ィ！",
   "emo": "まさかのゴール。実況が混乱し、早口で叫ぶ。写真判定へ。",
-  "src": "js/shingan_race.js:523"
+  "src": "js/shingan_race.js:547"
  },
  {
   "id": "celestia/shingan_race_10436219",
@@ -3814,7 +3902,7 @@
   "expr": "default",
   "tts": "😮……あれ。",
   "emo": "予想外の結果に、初めて小さく驚く。ごく小さく、気づきの一言。",
-  "src": "js/shingan_race.js:528"
+  "src": "js/shingan_race.js:552"
  },
  {
   "id": "celestia/shingan_race_07ec451f",
@@ -3825,7 +3913,7 @@
   "expr": "default",
   "tts": "ふふ。🤭おもしろい子。——でも、まだみえるよ。",
   "emo": "驚きを笑みに変え、ミミを面白がる。余裕を取り戻し、静かに宣告する。",
-  "src": "js/shingan_race.js:529"
+  "src": "js/shingan_race.js:553"
  },
  {
   "id": "mimi/shingan_race_198f7c3e",
@@ -3836,7 +3924,7 @@
   "expr": "panic",
   "tts": "……😖まだ。まだ、足りない。",
   "emo": "決着がつかず、悔しさと焦りで胸が詰まる。小さく絞り出す。",
-  "src": "js/shingan_race.js:530"
+  "src": "js/shingan_race.js:554"
  },
  {
   "id": "celestia/shingan_race_1ebf9072",
@@ -3847,7 +3935,7 @@
   "expr": "default",
   "tts": "同じ予想だったけど。……⏸️私は、負けてないね。",
   "emo": "同じ予想なのに、まだ自分が負けていないと静かに受け止める。穏やかな中に少しの寂しさ。",
-  "src": "js/shingan_race.js:534"
+  "src": "js/shingan_race.js:558"
  },
  {
   "id": "celestia/shingan_race_b19338f6",
@@ -3858,7 +3946,7 @@
   "expr": "default",
   "tts": "また何度でも挑戦してきていいよ。😊",
   "emo": "気さくに、何度でも相手になると告げる。やさしく、少しだけ嬉しそうに。",
-  "src": "js/shingan_race.js:535"
+  "src": "js/shingan_race.js:559"
  },
  {
   "id": "mimi/shingan_race_b66d369d",
@@ -3869,7 +3957,7 @@
   "expr": "default",
   "tts": "……はい。😌まだ、終わりません。",
   "emo": "悔しさを抱えつつ、折れずに前を向く。静かに、しかし力強く。",
-  "src": "js/shingan_race.js:536"
+  "src": "js/shingan_race.js:560"
  },
  {
   "id": "makura/shingan_race_9aefebf6",
@@ -3880,7 +3968,7 @@
   "expr": "",
   "tts": "ゴォォール！⏩……えっ。えっ！？しゃ、写真判定！📢写真判定ンンン！！",
   "emo": "ゴール直後、信じられない展開に実況が絶叫。早口で混乱しながら写真判定を叫ぶ。",
-  "src": "js/shingan_race.js:563"
+  "src": "js/shingan_race.js:587"
  },
  {
   "id": "makura/shingan_race_c3831daf",
@@ -3891,7 +3979,7 @@
   "expr": "",
   "tts": "さ、三頭同着ォォォ！？📢神兎大レース史上、初ゥゥゥ！！",
   "emo": "史上初の三頭同着に、実況が声を裏返して叫ぶ。熱狂の頂点。",
-  "src": "js/shingan_race.js:564"
+  "src": "js/shingan_race.js:588"
  },
  {
   "id": "celestia/shingan_race_7e16508d",
@@ -3902,7 +3990,7 @@
   "expr": "default",
   "tts": "…………😮すごい。",
   "emo": "予想を超えた結果に、思わず本音がこぼれる。静かに、心から感嘆して。",
-  "src": "js/shingan_race.js:566"
+  "src": "js/shingan_race.js:590"
  },
  {
   "id": "celestia/shingan_race_e9f156b3",
@@ -3913,7 +4001,7 @@
   "expr": "default",
   "tts": "同着ってことは、払い戻しだね。😌",
   "emo": "気持ちを落ち着けて、淡々と同着の意味を確認する。穏やかな中に、わずかな感慨。",
-  "src": "js/shingan_race.js:567"
+  "src": "js/shingan_race.js:591"
  },
  {
   "id": "celestia/shingan_race_26bfc928",
@@ -3924,7 +4012,7 @@
   "expr": "default",
   "tts": "私、勝てなかったよ。🫶",
   "emo": "自分が勝てなかったという事実を、やわらかく、どこか嬉しそうに口にする。",
-  "src": "js/shingan_race.js:568"
+  "src": "js/shingan_race.js:592"
  },
  {
   "id": "mimi/shingan_race_b87fa76a",
@@ -3935,7 +4023,7 @@
   "expr": "happy",
   "tts": "……っ、はぁ。🌬️……はぁ。😮‍💨",
   "emo": "全力を出し切って、息が上がる。疲れと安堵と達成感で、声が震えて途切れる。",
-  "src": "js/shingan_race.js:569"
+  "src": "js/shingan_race.js:593"
  },
  {
   "id": "celestia/shingan_race_7dcac1c5",
@@ -3946,7 +4034,7 @@
   "expr": "default",
   "tts": "この賭場も、あなたの魂も。……🐢見せてもらえたね。🫶",
   "emo": "ミミの魂と島を見届けられた満足を、静かにやさしく伝える。余韻を残して。",
-  "src": "js/shingan_race.js:570"
+  "src": "js/shingan_race.js:594"
  },
  {
   "id": "narrator/shingan_race_f8aba429",
@@ -3957,7 +4045,7 @@
   "expr": "",
   "tts": "絶滅の神眼は、決着なき決着の前に——🐢静かに、閉じた。",
   "emo": "絶滅の神眼が静かに閉じる。決着なき決着の余韻を、静かに、ゆっくり語る。",
-  "src": "js/shingan_race.js:571"
+  "src": "js/shingan_race.js:595"
  },
  {
   "id": "mimi/ui_konron_map_b2a52390",
@@ -3968,7 +4056,7 @@
   "expr": "happy",
   "tts": "……いい匂いする。😋写真の前に、一口だけ。ね？",
   "emo": "観光の前に屋台のいい匂いに我慢できず、食いしん坊が顔を出す。小声でおねだりするように弾む。",
-  "src": "js/ui_konron_map.js:937"
+  "src": "js/ui_konron_map.js:977"
  },
  {
   "id": "mimi/ui_konron_map_a1d60767",
@@ -3979,7 +4067,7 @@
   "expr": "smile",
   "tts": "よし、ここは一枚撮っておこう。😆旅の証拠！",
   "emo": "観光地で、旅の記念に張り切って撮影を決める。明るく弾んだ声。",
-  "src": "js/ui_konron_map.js:938"
+  "src": "js/ui_konron_map.js:978"
  },
  {
   "id": "sake/ui_konron_map_bc848827",
@@ -3990,7 +4078,7 @@
   "expr": "",
   "tts": "着いたぞ。……😌いい風だ。",
   "emo": "目的地に到着し、風を感じて少し満足そう。ぶっきらぼうだが穏やかに。",
-  "src": "js/ui_konron_map.js:942"
+  "src": "js/ui_konron_map.js:982"
  },
  {
   "id": "mimi/ui_konron_map_4ffcb3e1",
@@ -4001,7 +4089,7 @@
   "expr": "panic",
   "tts": "匂い!?　景色じゃなくて!?😰……くんくん。……あ、ほんとだ、覚えた。",
   "emo": "景色ではなく匂いを褒められて驚き、慌てて確かめて納得する。ツッコミから、くんくん嗅ぐ素直な声へ。",
-  "src": "js/ui_konron_map.js:944"
+  "src": "js/ui_konron_map.js:984"
  },
  {
   "id": "mimi/ui_konron_map_6ceb4c4e",
@@ -4012,7 +4100,7 @@
   "expr": "panic",
   "tts": "旅先で原価の話やめて!?😱",
   "emo": "旅先で突然原価の話をされて、思わず悲鳴まじりにツッコむ。",
-  "src": "js/ui_konron_map.js:949"
+  "src": "js/ui_konron_map.js:989"
  },
  {
   "id": "mizu/ui_konron_map_12ee0adf",
@@ -4023,7 +4111,7 @@
   "expr": "",
   "tts": "ふふ。😏いいものを見る目は、値段を知ってから育つの。……ほら、見てらっしゃい。",
   "emo": "余裕たっぷりに、いたずらっぽく見る目を語る。ゆっくりと含みをもたせて。",
-  "src": "js/ui_konron_map.js:950"
+  "src": "js/ui_konron_map.js:990"
  },
  {
   "id": "mimi/ui_konron_map_2aaca621",
@@ -4034,7 +4122,7 @@
   "expr": "",
   "tts": "え、まだ誰も並んでな……😰",
   "emo": "行列を前提にした言葉に、状況が飲み込めず戸惑う。語尾が尻すぼみ。",
-  "src": "js/ui_konron_map.js:955"
+  "src": "js/ui_konron_map.js:995"
  },
  {
   "id": "sumika/ui_konron_map_a67a11cb",
@@ -4045,7 +4133,7 @@
   "expr": "",
   "tts": "人気施設は、並んでから考えるのが行政の知恵です。⏸️整理券をどうぞ。",
   "emo": "いつもの定型の丁寧さで、行政の知恵を淡々と告げる。真顔のまま、少しだけ私情がにじむ。",
-  "src": "js/ui_konron_map.js:956"
+  "src": "js/ui_konron_map.js:996"
  },
  {
   "id": "mimi/ui_konron_map_0f20fdeb",
@@ -4056,7 +4144,7 @@
   "expr": "panic",
   "tts": "どういう体!?😱",
   "emo": "あまりの理屈に、慌ててツッコむ。声が裏返る。",
-  "src": "js/ui_konron_map.js:961"
+  "src": "js/ui_konron_map.js:1001"
  },
  {
   "id": "makura/ui_konron_map_0e0750d8",
@@ -4067,7 +4155,7 @@
   "expr": "",
   "tts": "⏩旅はぜんぶ切り抜きどころ。……😏ここ、いいね。バズる風が吹いてる。",
   "emo": "配信者視点で旅を切り抜き素材扱い。早口の煽りから、素の感想に変わる。",
-  "src": "js/ui_konron_map.js:962"
+  "src": "js/ui_konron_map.js:1002"
  },
  {
   "id": "celestia/ui_konron_map_8dc9da01",
@@ -4078,7 +4166,7 @@
   "expr": "",
   "tts": "……🐢ここ、上から見るといちばんきれいなんだよ。",
   "emo": "高い場所のとっておきを、気さくに、少し寂しげに教える。ゆっくりやさしく。",
-  "src": "js/ui_konron_map.js:966"
+  "src": "js/ui_konron_map.js:1006"
  },
  {
   "id": "mimi/ui_konron_map_aa2f76ca",
@@ -4089,7 +4177,7 @@
   "expr": "",
   "tts": "上からの感想!?😲　わたしたち今、下にいるんですけど!?",
   "emo": "ありえない感想に、驚いてツッコむ。裏返った声。",
-  "src": "js/ui_konron_map.js:967"
+  "src": "js/ui_konron_map.js:1007"
  },
  {
   "id": "mimi/ui_konron_map_83638285",
@@ -4100,7 +4188,7 @@
   "expr": "happy",
   "tts": "あっ、ずるい！😆　わたしも入る！……ふあぁ……😌とける……。",
   "emo": "温泉に入るみんなを見て、うらやましくなって飛び込む。声が弾んだあと、とろけるように力が抜ける。",
-  "src": "js/ui_konron_map.js:973"
+  "src": "js/ui_konron_map.js:1013"
  },
  {
   "id": "narrator/ui_konron_map_c4838bc7",
@@ -4111,7 +4199,7 @@
   "expr": "",
   "tts": "ポロの尻尾が、お湯の中でゆっくり三回ゆれた。⏸️（……ごきげんだ）",
   "emo": "温泉で、ポロの尻尾がゆっくり揺れるのを微笑ましく語る。ゆったり、あたたかく。",
-  "src": "js/ui_konron_map.js:974"
+  "src": "js/ui_konron_map.js:1014"
  },
  {
   "id": "narrator/ui_konron_map_81175bf0",
@@ -4122,7 +4210,7 @@
   "expr": "",
   "tts": "ポロが足元で、ぐるりとあたりを見回している。",
   "emo": "ひとり旅の場面。ポロがそばであたりを見回しているのを、静かに語る。",
-  "src": "js/ui_konron_map.js:982"
+  "src": "js/ui_konron_map.js:1022"
  },
  {
   "id": "mimi/ui_konron_map_ce6539ac",
@@ -4133,7 +4221,7 @@
   "expr": "smile",
   "tts": "……ひとり旅も、わるくない。😌うん。",
   "emo": "ひとり旅を味わい、ふっと気持ちが落ち着く。穏やかに、少し寂しさの混じった満足。",
-  "src": "js/ui_konron_map.js:983"
+  "src": "js/ui_konron_map.js:1023"
  },
  {
   "id": "narrator/ui_konron_map_d95c1f1d",
@@ -4144,7 +4232,7 @@
   "expr": "",
   "tts": "ウロコトロ温泉郷。⏸️湯けむりの向こうで、湖の灯りが揺れている。",
   "emo": "温泉郷に着いた情景。湯けむりと湖の灯りの、静かで穏やかな空気を語る。",
-  "src": "js/ui_konron_map.js:1002"
+  "src": "js/ui_konron_map.js:1042"
  },
  {
   "id": "narrator/ui_konron_map_bd65dd36",
@@ -4155,7 +4243,7 @@
   "expr": "",
   "tts": "🐢しばらく、湯の音だけがしていた。",
   "emo": "温泉で、会話が途切れた静かな時間。ゆっくり間を置いて語る。",
-  "src": "js/ui_konron_map.js:1007"
+  "src": "js/ui_konron_map.js:1047"
  },
  {
   "id": "narrator/ui_konron_map_b6bcd2b3",
@@ -4166,7 +4254,7 @@
   "expr": "",
   "tts": "ミズが湯をすくって、ぱしゃりと落とした。",
   "emo": "湯をすくうミズの静かな仕草を、ゆったりと語る。",
-  "src": "js/ui_konron_map.js:1018"
+  "src": "js/ui_konron_map.js:1058"
  },
  {
   "id": "narrator/ui_konron_map_ab3b212a",
@@ -4177,7 +4265,7 @@
   "expr": "",
   "tts": "🐢湯けむりが、ゆっくりと湖のほうへ流れていった。",
   "emo": "温泉の場面の締め。余韻を残して、静かにゆっくり語る。",
-  "src": "js/ui_konron_map.js:1022"
+  "src": "js/ui_konron_map.js:1062"
  },
  {
   "id": "mimi/meals_15944758",
@@ -4452,7 +4540,7 @@
   "expr": "",
   "tts": "戻ったな。😌見てきた竜の話は、あるか。",
   "emo": "初めてレースを見て帰ったミミに、ぶっきらぼうに、でも気にかけて尋ねる。短く落ち着いて。",
-  "src": "js/ui_render.js:340"
+  "src": "js/ui_render.js:418"
  },
  {
   "id": "sake/ui_render_28c6a51c",
@@ -4463,7 +4551,7 @@
   "expr": "",
   "tts": "そうか。その目で見た分を、覚えておけ。……⏸️ほら、初陣祝いだ。🤭",
   "emo": "ミミの話を聞いて満足し、素っ気なく励ましつつ、照れ隠しに祝いの品を渡す。ぶっきらぼうだが温かい。",
-  "src": "js/ui_render.js:342"
+  "src": "js/ui_render.js:420"
  },
  {
   "id": "mimi/ui_render_6510cd98",
@@ -4474,7 +4562,7 @@
   "expr": "panic",
   "tts": "え、わたしに……😲服ですか？",
   "emo": "突然服を渡されて、びっくりして戸惑う。声が裏返って、おずおずと。",
-  "src": "js/ui_render.js:343"
+  "src": "js/ui_render.js:421"
  },
  {
   "id": "sake/ui_render_5385b1ae",
@@ -4485,7 +4573,7 @@
   "expr": "smile",
   "tts": "『ジャングルバニー』。葉っぱと馬券の勝負服だ。🤭走り出したやつに、着てもらいたくてな。",
   "emo": "服の名前と由来を、少し照れつつ誇らしげに説明する。短くぶっきらぼうだが、気持ちはあたたかい。",
-  "src": "js/ui_render.js:344"
+  "src": "js/ui_render.js:422"
  },
  {
   "id": "narrator/ui_render_6bff3986",
@@ -4494,9 +4582,9 @@
   "key": "ui_render_6bff3986",
   "text": "レース場の出口で、門前の女がミミに布の包みを差し出した。",
   "expr": "",
-  "tts": "レース場の出口で、門前の女がミミに布の包みを差し出した。",
+  "tts": "レース場の出口で、門前の女がミ​ミに布の包みを差し出した。",
   "emo": "レース場の出口で、門前の女が布の包みを渡す場面。静かに、あたたかく語る。",
-  "src": "js/ui_render.js:346"
+  "src": "js/ui_render.js:424"
  },
  {
   "id": "sake/ui_render_609ccc32",
@@ -4507,7 +4595,7 @@
   "expr": "",
   "tts": "走り切ったな。😌ほら、初陣祝いだ。",
   "emo": "初めてのレースを走り切ったミミを、短くねぎらう。ぶっきらぼうだが温かく。",
-  "src": "js/ui_render.js:347"
+  "src": "js/ui_render.js:425"
  },
  {
   "id": "mimi/ui_render_6c65412e",
@@ -4518,7 +4606,7 @@
   "expr": "panic",
   "tts": "え、いただいていいんですか……？🥺",
   "emo": "突然の贈り物に戸惑い、遠慮しつつ嬉しさがにじむ。おずおずと、声が小さい。",
-  "src": "js/ui_render.js:348"
+  "src": "js/ui_render.js:426"
  },
  {
   "id": "sake/ui_render_be78fcf3",
@@ -4529,7 +4617,7 @@
   "expr": "",
   "tts": "『ジャングルバニー』。走り出したやつに渡す服だ。まず、それを羽織れ。",
   "emo": "服を渡して、羽織るよう促す。短く命令形で、ぶっきらぼうな面倒見の良さ。",
-  "src": "js/ui_render.js:349"
+  "src": "js/ui_render.js:427"
  },
  {
   "id": "sake/ui_render_e252b0aa",
@@ -4540,7 +4628,7 @@
   "expr": "",
   "tts": "悪くねえ。😌服はいずれ、ちゃんとした店で自分で選べる。銭が貯まったらな。",
   "emo": "着替えたミミを見て、ぶっきらぼうに認めつつ、これからのことを伝える。やさしく、少し照れて。",
-  "src": "js/ui_render.js:355"
+  "src": "js/ui_render.js:433"
  },
  {
   "id": "sake/ui_render_79702153",
@@ -4551,7 +4639,7 @@
   "expr": "",
   "tts": "銭が貯まったな。──約束通りだ。😌ここが、島のモールだ。",
   "emo": "お金が貯まったミミを、約束通りモールへ連れてくる。少し得意げで、落ち着いた声。",
-  "src": "js/ui_render.js:405"
+  "src": "js/ui_render.js:483"
  },
  {
   "id": "mimi/ui_render_246910ca",
@@ -4562,7 +4650,7 @@
   "expr": "happy",
   "tts": "わぁ……っ。😲ちゃんとした、お店……！😆",
   "emo": "初めての本格的なお店に目を輝かせ、感動して息をのむ。声がはずみ、少しうわずる。",
-  "src": "js/ui_render.js:406"
+  "src": "js/ui_render.js:484"
  },
  {
   "id": "sake/ui_render_1d810c72",
@@ -4573,7 +4661,7 @@
   "expr": "",
   "tts": "稼いだコインで好きに選べ。試着は自由、着替えは無料だ。まずは一着、自分の銭で買ってみろ。⏸️それが一番でかい。",
   "emo": "自分のお金で服を買う初体験を、背中を押すように伝える。短文で、最後に力を込めて断定する。",
-  "src": "js/ui_render.js:407"
+  "src": "js/ui_render.js:485"
  },
  {
   "id": "makura/ui_render_d5d0e375",
@@ -4582,9 +4670,9 @@
   "key": "ui_render_d5d0e375",
   "text": "つながった。ミミ、タイムラインを見てみな。島の人たちも、ここにいるよ。",
   "expr": "default",
-  "tts": "つながった。😊ミミ、タイムラインを見てみな。島の人たちも、ここにいるよ。",
+  "tts": "つながった。😊ミ​ミ、タイムラインを見てみな。島の人たちも、ここにいるよ。",
   "emo": "配信がつながり、ミミにタイムラインを見せる。早口の煽りを抑えて、親しみやすく明るく。",
-  "src": "js/ui_render.js:449"
+  "src": "js/ui_render.js:527"
  },
  {
   "id": "mimi/ui_render_5d5ca673",
@@ -4595,7 +4683,7 @@
   "expr": "happy",
   "tts": "わ……もう、コメントついてる……！😲",
   "emo": "初めてのコメントを見つけて、驚きと嬉しさで声が上ずる。おずおずと弾む。",
-  "src": "js/ui_render.js:450"
+  "src": "js/ui_render.js:528"
  },
  {
   "id": "makura/ui_render_2ea7f957",
@@ -4606,7 +4694,7 @@
   "expr": "smile",
   "tts": "あたしなら、まず気になった景色を一枚。😌人を写すなら、その人に聞いてからね。",
   "emo": "投稿のコツを、気さくに、少し気づかいをにじませて教える。やさしく落ち着いて。",
-  "src": "js/ui_render.js:451"
+  "src": "js/ui_render.js:529"
  },
  {
   "id": "makura/ui_render_7272f13c",
@@ -4615,9 +4703,9 @@
   "key": "ui_render_7272f13c",
   "text": "ミミが島で見つけたこと、ミミの言葉で聞かせてよ。好きな投稿に反応するだけでもいい。",
   "expr": "default",
-  "tts": "ミミが島で見つけたこと、ミミの言葉で聞かせてよ。🫶好きな投稿に反応するだけでもいい。",
+  "tts": "ミ​ミが島で見つけたこと、ミ​ミの言葉で聞かせてよ。🫶好きな投稿に反応するだけでもいい。",
   "emo": "ミミの言葉を聞きたいと、ゆるく呼びかける。素の優しさで、軽く。",
-  "src": "js/ui_render.js:452"
+  "src": "js/ui_render.js:530"
  },
  {
   "id": "mimi/ui_render_c816a645",
@@ -4628,7 +4716,7 @@
   "expr": "smile",
   "tts": "……はい。😊次に島を歩いたら、載せたいものを探してみますっ。",
   "emo": "戸惑いつつも前向きに決める。少し緊張しながら、はっきりと意気込む。",
-  "src": "js/ui_render.js:453"
+  "src": "js/ui_render.js:531"
  },
  {
   "id": "makura/ui_render_479d084e",
@@ -4637,9 +4725,9 @@
   "key": "ui_render_479d084e",
   "text": "ミミ。さっきの話、覚えてる？　ミミが見つけた島のこと、外にも届けてみようよ。",
   "expr": "default",
-  "tts": "ミミ。さっきの話、覚えてる？😌ミミが見つけた島のこと、外にも届けてみようよ。",
+  "tts": "ミ​ミ。さっきの話、覚えてる？😌ミ​ミが見つけた島のこと、外にも届けてみようよ。",
   "emo": "前の会話を思い出させつつ、島のことを外に届けようと、やさしく背中を押す。気さくな調子。",
-  "src": "js/ui_render.js:462"
+  "src": "js/ui_render.js:540"
  },
  {
   "id": "mimi/ui_render_e598d50c",
@@ -4650,7 +4738,7 @@
   "expr": "default",
   "tts": "え？😲マクラさん、それって……",
   "emo": "突然の提案に、何のことかと戸惑って聞き返す。少し不安げ。",
-  "src": "js/ui_render.js:463"
+  "src": "js/ui_render.js:541"
  },
  {
   "id": "makura/ui_render_2a1133d6",
@@ -4661,7 +4749,7 @@
   "expr": "default",
   "tts": "これ、配信用のスマホ。三千コイン。😊手元が厳しければ、最初はあたしが出すよ。",
   "emo": "配信用のスマホを紹介し、お金がきびしければ出すと気前よく申し出る。気さくで頼もしい。",
-  "src": "js/ui_render.js:464"
+  "src": "js/ui_render.js:542"
  },
  {
   "id": "mimi/ui_render_a72678a7",
@@ -4672,7 +4760,7 @@
   "expr": "panic",
   "tts": "わ、わたしが配信なんて……😰できるかな……🥺",
   "emo": "配信なんて自分にできるのかと、不安と戸惑いでしりごみする。声が小さく、震える。",
-  "src": "js/ui_render.js:465"
+  "src": "js/ui_render.js:543"
  },
  {
   "id": "makura/ui_render_59eb5dd4",
@@ -4681,9 +4769,9 @@
   "key": "ui_render_59eb5dd4",
   "text": "いきなり大勢に話さなくていい。まずは、ミミがまた行きたい場所から。",
   "expr": "default",
-  "tts": "いきなり大勢に話さなくていい。🫶まずは、ミミがまた行きたい場所から。",
+  "tts": "いきなり大勢に話さなくていい。🫶まずは、ミ​ミがまた行きたい場所から。",
   "emo": "不安がるミミをやさしくなだめる。急かさずに、ゆっくり安心させるように。",
-  "src": "js/ui_render.js:466"
+  "src": "js/ui_render.js:544"
  },
  {
   "id": "mimi/ui_render_b1cae417",
@@ -4694,7 +4782,7 @@
   "expr": "happy",
   "tts": "……うん。やってみますっ！😆えいっ、買っちゃう！",
   "emo": "不安を乗り越えて決意し、勢いで買ってしまう。声が弾んで、最後に思い切って叫ぶ。",
-  "src": "js/ui_render.js:467"
+  "src": "js/ui_render.js:545"
  },
  {
   "id": "makura/ui_render_e181f486",
@@ -4705,7 +4793,7 @@
   "expr": "default",
   "tts": "じゃあ今回は、あたしから。😊食事と次の一戦の分は残しておきな。",
   "emo": "今回はおごると申し出つつ、食事と次の一戦の分は残すよう気づかう。親身で、少し姉御肌。",
-  "src": "js/ui_render.js:468"
+  "src": "js/ui_render.js:546"
  },
  {
   "id": "mimi/ui_render_ee0e69bb",
@@ -4716,7 +4804,7 @@
   "expr": "happy",
   "tts": "ありがとうございますっ……！🥺よーし——配信、はじめます！😆",
   "emo": "感謝と高揚で、はじめての配信に踏み出す。声が弾み、最後は元気いっぱいに宣言する。",
-  "src": "js/ui_render.js:469"
+  "src": "js/ui_render.js:547"
  },
  {
   "id": "narrator/data_ending_948f0a0d",
@@ -4725,7 +4813,7 @@
   "key": "data_ending_948f0a0d",
   "text": "朝の桟橋。潮風の中で、ミミはノートを鞄にしまった。",
   "expr": "",
-  "tts": "朝の桟橋。⏸️潮風の中で、ミミはノートを鞄にしまった。",
+  "tts": "朝の桟橋。⏸️潮風の中で、ミ​ミはノートを鞄にしまった。",
   "emo": "エンディング、旅立ちの朝の桟橋。潮風と静けさの中、ミミがノートをしまう情景を穏やかに語る。",
   "src": "js/data_ending.js:56"
  },
@@ -4780,7 +4868,7 @@
   "key": "data_ending_3bb5ab06",
   "text": "ミミ様。お帰りの際は、窓口にもお立ち寄りくださいませ。ご相談がなくても、結構ですので。",
   "expr": "",
-  "tts": "ミミ様。お帰りの際は、窓口にもお立ち寄りくださいませ。⏸️ご相談がなくても、結構ですので。🫣",
+  "tts": "ミ​ミ様。お帰りの際は、窓口にもお立ち寄りくださいませ。⏸️ご相談がなくても、結構ですので。🫣",
   "emo": "丁寧な定型でお見送りしつつ、最後に半歩だけ私情がもれる。落ち着いた声に、さびしさがにじむ。",
   "src": "js/data_ending.js:61"
  },
@@ -4824,7 +4912,7 @@
   "key": "data_ending_6c970abf",
   "text": "霧の向こうで船の鐘が鳴った。ミミは、朝の灯りの方へ歩き出す。",
   "expr": "",
-  "tts": "霧の向こうで船の鐘が鳴った。⏸️ミミは、朝の灯りの方へ歩き出す。🐢",
+  "tts": "霧の向こうで船の鐘が鳴った。⏸️ミ​ミは、朝の灯りの方へ歩き出す。🐢",
   "emo": "エンディングの締め。霧の向こうで鐘が鳴り、ミミが朝の灯りへ歩き出す。余韻を残してゆっくり語る。",
   "src": "js/data_ending.js:65"
  },
@@ -4837,7 +4925,7 @@
   "expr": "",
   "tts": "龍舎に、八つ目の寝床が埋まった。……⏸️その夜。だれに呼ばれたわけでもなく、竜たちが庭に集まってくる。",
   "emo": "八頭目の竜が仲間入りした夜。竜たちが庭に集まってくる、静かで不思議な場面を語る。",
-  "src": "js/ui_scout.js:588"
+  "src": "js/ui_scout.js:608"
  },
  {
   "id": "narrator/ui_scout_060c1679",
@@ -4848,7 +4936,7 @@
   "expr": "",
   "tts": "輪のまんなかで、ポロがうれしそうにころんと転がった。——🐢ここが真ん中だと言わんばかりに。",
   "emo": "輪の中心でポロがうれしそうに転がる、微笑ましい情景。やわらかく温かく語る。",
-  "src": "js/ui_scout.js:590"
+  "src": "js/ui_scout.js:610"
  },
  {
   "id": "mimi/ui_scout_3d7dd2af",
@@ -4859,7 +4947,7 @@
   "expr": "happy",
   "tts": "わ、わ。😲みんな、どうしたの……？",
   "emo": "竜たちが集まってきて、びっくりして戸惑う。おずおずと、でもどこか嬉しそう。",
-  "src": "js/ui_scout.js:592"
+  "src": "js/ui_scout.js:612"
  },
  {
   "id": "narrator/ui_scout_f2d9c8ad",
@@ -4868,9 +4956,9 @@
   "key": "ui_scout_f2d9c8ad",
   "text": "八対の目が、まっすぐミミを見ている。強いからじゃない。速いからでもない。——好きで選んだ、八頭。",
   "expr": "",
-  "tts": "八対の目が、まっすぐミミを見ている。⏸️強いからじゃない。速いからでもない。——🐢好きで選んだ、八頭。",
+  "tts": "八対の目が、まっすぐミ​ミを見ている。⏸️強いからじゃない。速いからでもない。——🐢好きで選んだ、八頭。",
   "emo": "八頭の竜がミミを見つめる荘厳な場面。選ばれた理由を、一語一語ていねいに、あたたかく語る。",
-  "src": "js/ui_scout.js:593"
+  "src": "js/ui_scout.js:613"
  },
  {
   "id": "mimi/ui_scout_6cfee87f",
@@ -4881,7 +4969,7 @@
   "expr": "default",
   "tts": "……うん。😌覚えてるよ。ひとりずつ、心が通じた日のこと。",
   "emo": "竜たちとの出会いを思い出し、胸があたたかくなる。やさしく、しみじみと。",
-  "src": "js/ui_scout.js:594"
+  "src": "js/ui_scout.js:614"
  },
  {
   "id": "mimi/ui_scout_d4df7a95",
@@ -4892,7 +4980,7 @@
   "expr": "",
   "tts": "淘汰なんかに、この島は渡さない。……🐢その時が来たら、いっしょに走ろうね。🫶",
   "emo": "島を守る決意を、竜たちに静かに誓う。穏やかな中に、強い意志。",
-  "src": "js/ui_scout.js:596"
+  "src": "js/ui_scout.js:616"
  },
  {
   "id": "mimi/ui_scout_e5cfb37d",
@@ -4903,7 +4991,7 @@
   "expr": "smile",
   "tts": "なんだろう。……🥺この子たちとなら、どんな“最後”が来ても、だいじょうぶな気がする。😌",
   "emo": "仲間への信頼が、不安を消していく。静かに、少し涙ぐんで、やさしく微笑む。",
-  "src": "js/ui_scout.js:597"
+  "src": "js/ui_scout.js:617"
  },
  {
   "id": "narrator/ui_scout_cb92d789",
@@ -4914,7 +5002,7 @@
   "expr": "",
   "tts": "八竜、そろい踏み。——⏸️この夜のことを、島はのちに「集結」と呼ぶ。🐢",
   "emo": "八竜が揃った夜を、後世の呼び名とともに、厳かに締めくくる。ゆっくり余韻を残して。",
-  "src": "js/ui_scout.js:598"
+  "src": "js/ui_scout.js:618"
  },
  {
   "id": "sake/ui_kiko_561cb5f0",
@@ -4923,7 +5011,7 @@
   "key": "ui_kiko_561cb5f0",
   "text": "……おい、ミミ。あんた、飯の味も竜の顔も、一度見たら忘れないだろう。それ、書き留めてみな。旅の見聞録ってやつだ。島の外の連中が、金を払ってでも読みたがる。",
   "expr": "",
-  "tts": "……おい。⏸️ ミミ。⏸️ あんた、飯の味も竜の顔も、一度見たら忘れないだろう。それ、書き留めてみな。旅の見聞録ってやつだ。🤭島の外の連中が、金を払ってでも読みたがる。",
+  "tts": "……おい、ミ​ミ。あんた、飯の味も竜の顔も、一度見たら忘れないだろう。それ、書き留めてみな。旅のけんぶんろくってやつだ。🤭島の外の連中が、金を払ってでも読みたがる。",
   "emo": "ミミの記憶力に目をつけて、旅の見聞録を書くよう勧める。ぶっきらぼうに、でも少し面白がって。短文で押す。",
   "src": "js/ui_kiko.js:20"
  },
@@ -4945,7 +5033,7 @@
   "key": "ui_kiko_83c5cc0f",
   "text": "名付けて『ドラゴンレース紀行』だ！",
   "expr": "",
-  "tts": "名付けて『ドラゴンレース紀行』だ！😆",
+  "tts": "名付けて『ドラゴンレースきこう』だ！😆",
   "emo": "本のタイトルを、胸を張って宣言する。短く、勢いよく。",
   "src": "js/ui_kiko.js:22"
  },
@@ -4967,7 +5055,7 @@
   "key": "ui_kiko_d88ba1da",
   "text": "こうしてミミは、レースの合間に筆を執ることになった。島でのあらゆる見聞が『紀行』のネタになり、毎日すこしずつ、売上が届く。",
   "expr": "",
-  "tts": "こうしてミミは、レースの合間に筆を執ることになった。⏸️島でのあらゆる見聞が『紀行』のネタになり、毎日すこしずつ、売上が届く。",
+  "tts": "こうしてミ​ミは、レースの合間に筆を執ることになった。⏸️島でのあらゆる見聞が『きこう』のネタになり、毎日すこしずつ、売上が届く。",
   "emo": "ミミが紀行を書き始める流れを、落ち着いて語る。ほんの少しあたたかい調子。",
   "src": "js/ui_kiko.js:24"
  },
@@ -5187,7 +5275,7 @@
   "key": "poro_8dcb64de",
   "text": "帳簿から目を上げたその人が、ミミの腕の中をちらりと見た。",
   "expr": "",
-  "tts": "帳簿から目を上げたその人が、ミミの腕の中をちらりと見た。",
+  "tts": "帳簿から目を上げたその人が、ミ​ミの腕の中をちらりと見た。",
   "emo": "帳簿から顔を上げた人が、ミミの腕の中を見やる場面。静かな緊張感を持たせて語る。",
   "src": "js/poro.js:165"
  },
@@ -5242,7 +5330,7 @@
   "key": "poro_c2e24fc6",
   "text": "ミミ様。竜は情緒ではなく設備です。寝床・水場・餌箱——三点、手配いたしました。",
   "expr": "",
-  "tts": "ミミ様。竜は情緒ではなく設備です。⏸️寝床・水場・餌箱——三点、手配いたしました。",
+  "tts": "ミ​ミ様。竜は情緒ではなく設備です。⏸️寝床・水場・餌箱——三点、手配いたしました。",
   "emo": "竜は設備だと言いつつ、てきぱきと必要なものを手配したと告げる。事務的で丁寧、さりげなく世話を焼いている。",
   "src": "js/poro.js:176"
  },
@@ -5280,14 +5368,14 @@
   "src": "js/poro.js:185"
  },
  {
-  "id": "makura/poro_581dc469",
+  "id": "makura/poro_027bc456",
   "voice": "makura",
   "speaker": "makura",
-  "key": "poro_581dc469",
-  "text": "出たァ！ 噂の紫の仔竜！ こいつぁバズらせない手はないぜ！？",
+  "key": "poro_027bc456",
+  "text": "出たっ！ 噂の紫の仔竜！ この子、バズらせない手はないよ！？",
   "expr": "",
-  "tts": "出たァ！⏩噂の紫の仔竜！📢こいつぁバズらせない手はないぜ！？😆",
-  "emo": "噂の仔竜を見つけて大興奮。早口で煽り、バズらせたくてたまらない勢い。",
+  "tts": "",
+  "emo": "",
   "src": "js/poro.js:186"
  },
  {
@@ -5302,14 +5390,14 @@
   "src": "js/poro.js:187"
  },
  {
-  "id": "makura/poro_a7a977bb",
+  "id": "makura/poro_3bdd6f92",
   "voice": "makura",
   "speaker": "makura",
-  "key": "poro_a7a977bb",
-  "text": "そういうとこも込みで、バズるんだよなぁ。人気ってのは、正体よりキャラだぜ？",
+  "key": "poro_3bdd6f92",
+  "text": "そういうとこも込みで、バズるんだよね。人気って、正体よりキャラだから。",
   "expr": "",
-  "tts": "そういうとこも込みで、バズるんだよなぁ。😏人気ってのは、正体よりキャラだぜ？",
-  "emo": "ミミの言葉を受けて、からかいつつ、配信者の本音をさらっと言う。急に素の落ち着いた一言。",
+  "tts": "",
+  "emo": "",
   "src": "js/poro.js:188"
  },
  {

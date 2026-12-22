@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>第一話アニメ 仮編集の合成台</title>
+<style>body{margin:0;background:#181618;display:grid;place-items:center;min-height:100vh}canvas{display:block;width:min(100vw,56.25vh);height:auto}</style>
+<canvas id="frame" width="1080" height="1920" aria-label="第一話の仮編集フレーム"></canvas>
+<script>
+"use strict";
+const W = 720, H = 1280, REF = 425, RH = 638;
+const canvas = document.getElementById("frame"), ctx = canvas.getContext("2d");
+const BASE = "../../images/";
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (v) => { const p = clamp(v); return p * p * (3 - 2 * p); };
+const ramp = (t, a, b) => ease((t - a) / (b - a));
+
+function surface(width, height) {
+  const c = document.createElement("canvas");
+  c.width = width; c.height = height;
+  return c;
+}
+function load(url) {
+  const image = new Image();
+  image.src = BASE + url;
+  return image.decode().then(() => image);
+}
+function path(g, points) {
+  g.beginPath();
+  points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+  g.closePath();
+}
+function cover(g, img, width, height, px = .5, py = .5, zoom = 1) {
+  const size = Math.max(width / img.width, height / img.height) * zoom;
+  const dw = img.width * size, dh = img.height * size;
+  g.drawImage(img, (width - dw) * px, (height - dh) * py, dw, dh);
+}
+function section(g, img, x, y, w, h, left, top, width, height) {
+  g.drawImage(img, x * img.width / REF, y * img.height / RH,
+    w * img.width / REF, h * img.height / RH, left, top, width, height);
+}
+
+// Remap a small part of a painted cel while holding its boundary in place.
+function warp(g, original, box, map) {
+  const factor = original.width / REF;
+  const [x, y, w, h] = box.map(value => Math.round(value * factor));
+  const region = original.getContext("2d").getImageData(x, y, w, h);
+  const draft = g.createImageData(w, h);
+  for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
+    const [rx, ry] = map((x + dx) / factor, (y + dy) / factor);
+    const sx = clamp(rx * factor - x, 0, w - 1.001);
+    const sy = clamp(ry * factor - y, 0, h - 1.001);
+    const ix = Math.floor(sx), iy = Math.floor(sy), u = sx - ix, v = sy - iy;
+    const source = (iy * w + ix) * 4, target = (dy * w + dx) * 4;
+    for (let c = 0; c < 4; c++) {
+      const a = lerp(region.data[source + c], region.data[source + c + 4], u);
+      const b = lerp(region.data[source + 4 * w + c], region.data[source + 4 * w + c + 4], u);
+      draft.data[target + c] = lerp(a, b, v);
+    }
+  }
+  g.putImageData(draft, x, y);
+}
+function mouth(g, original, x, rows, slim) {
+  const [top, upper, lower, bottom] = rows;
+  const center = (upper + lower) / 2;
+  const mapRow = (py, a, b, u, v) => lerp(u, v, (py - a) / (b - a));
+  const upperNew = center - slim / 2, lowerNew = center + slim / 2;
+  warp(g, original, [x - 20, top, 40, bottom - top], (px, py) => {
+    const weight = ease(1 - (Math.abs(px - x) - 8) / 11);
+    const row = py < upperNew ? mapRow(py, top, upperNew, top, upper)
+      : py < lowerNew ? mapRow(py, upperNew, lowerNew, upper, lower)
+      : mapRow(py, lowerNew, bottom, lower, bottom);
+    return [px, lerp(py, row, weight)];
+  });
+}
+function makeEyes(sprite) {
+  return Array.from({length:13}, (_, i) => {
+    const key = surface(sprite.width, sprite.height), g = key.getContext("2d");
+    g.drawImage(sprite, 0, 0);
+    const n = i / 12;
+    for (const [x, y] of [[197,116.6],[225,112.4]]) {
+      warp(g, sprite, [x - 10, y - 8, 20, 16], (px, py) => {
+        const influence = ease(1 - Math.hypot((px - x) / 9, (py - y) / 7));
+        return [px - 3.6 * n * influence, py + 2.8 * n * influence];
+      });
+    }
+    warp(g, sprite, [200, 0, 112, 88], (x, y) => {
+      const rise = ease((71 - y) / 62), left = ease((x - 202) / 23);
+      const edge = ease((308 - x) / 20);
+      return [x - 7 * n * rise * left * edge, y + 3 * n * rise * left * edge];
+    });
+    return key;
+  });
+}
+function softenedMouth(image, x, rows, slim) {
+  const original = surface(image.width, image.height);
+  original.getContext("2d", {willReadFrequently:true}).drawImage(image, 0, 0);
+  const work = surface(image.width, image.height), g = work.getContext("2d", {willReadFrequently:true});
+  g.drawImage(original, 0, 0);
+  mouth(g, original, x, rows, slim);
+  return work;
+}
+function makeSmile(source) {
+  const relaxed = softenedMouth(source, 219, [166,174,188,199], 5);
+  const face = surface(850, 1276), g = face.getContext("2d");
+  g.scale(2,2);
+  g.filter = "brightness(.97) saturate(.90)";
+  g.drawImage(relaxed, 30.9, -35.1, REF * .825, RH * .936);
+  g.filter = "none";
+  g.globalCompositeOperation = "destination-in";
+  g.translate(211, 122);
+  g.rotate(-.12);
+  g.scale(1.15, 1.28);
+  const edges = g.createRadialGradient(0,0,15,0,0,26);
+  edges.addColorStop(0,"white"); edges.addColorStop(.76,"rgba(255,255,255,.95)");
+  edges.addColorStop(1,"transparent");
+  g.fillStyle = edges; g.fillRect(-250,-220,600,700);
+  return face;
+}
+
+function makeArena(arena, gate) {
+  const c = surface(1020, 1531), g = c.getContext("2d", {willReadFrequently:true});
+  g.drawImage(arena, 0, 0, c.width, c.height);
+  const pixels = g.getImageData(0,0,c.width,c.height);
+  for (let y = 0; y < c.height; y++) {
+    const warm = 1 - ease((y / c.height - .30) / .64);
+    for (let x = 0; x < c.width; x++) {
+      const i = (y * c.width + x) * 4;
+      const left = .5 + .5 * (1 - x / c.width);
+      pixels.data[i] = pixels.data[i] * 1.16 + 18 * warm * left + 9;
+      pixels.data[i+1] = pixels.data[i+1] * 1.05 + 10 * warm;
+      pixels.data[i+2] = pixels.data[i+2] * .83 + 5;
+    }
+  }
+  g.putImageData(pixels,0,0);
+  const sky = surface(c.width, c.height), sg = sky.getContext("2d");
+  const mask = surface(c.width, c.height), mg = mask.getContext("2d");
+  const scale = c.width / REF;
+  const tx = Math.floor(243 * scale), ty = Math.floor(34 * scale);
+  const towerImage = g.getImageData(tx, ty, Math.floor(54 * scale), Math.floor(70 * scale));
+  const tower = surface(towerImage.width, towerImage.height);
+  for (let i = 0; i < towerImage.data.length; i += 4) {
+    const d = towerImage.data;
+    d[i + 3] = 255 * ease((d[i] - d[i + 2] - 6) / 30);
+  }
+  tower.getContext("2d").putImageData(towerImage, 0, 0);
+  sg.scale(scale, scale);
+  section(sg, gate, 50, 40, 91, 93, 0, 0, REF, 153);
+  const warmth = sg.createLinearGradient(0, 0, 0, 150);
+  warmth.addColorStop(0, "rgba(78,56,92,.22)"); warmth.addColorStop(1, "rgba(240,140,84,.12)");
+  sg.fillStyle = warmth; sg.fillRect(0, 0, REF, 153);
+  mg.scale(scale, scale);
+  mg.filter = "blur(5px)";
+  path(mg, [[-10,-10],[440,-10],[440,68],[420,67],[404,61],[376,48],[359,42],
+    [352,35],[331,48],[311,61],[289,76],[278,83],[251,86],[230,83],[215,94],
+    [189,89],[166,79],[147,100],
+    [119,106],[101,106],[89,112],[72,118],[52,123],[28,124],[-10,132]]);
+  mg.fillStyle = "#fff"; mg.fill();
+  sg.setTransform(1,0,0,1,0,0); sg.globalCompositeOperation = "destination-in";
+  sg.drawImage(mask,0,0);
+  g.drawImage(sky, 0, 0);
+  g.drawImage(tower, tx, ty);
+  g.save(); g.scale(scale, scale);
+  const haze = g.createRadialGradient(14, 139, 12, 14, 139, 238);
+  haze.addColorStop(0, "rgba(243,164,93,.30)");
+  haze.addColorStop(.7, "rgba(239,134,80,.06)");
+  haze.addColorStop(1, "rgba(239,134,80,0)");
+  g.fillStyle = haze; g.fillRect(0,0,REF,310);
+  g.restore();
+  return c;
+}
+function atmosphere(g, color, strength = 1) {
+  const edge = g.createRadialGradient(W * .49, H * .41, W * .25, W * .49, H * .43, H * .65);
+  edge.addColorStop(0, "transparent");
+  edge.addColorStop(1, "rgba(11,7,15," + (.51 * strength) + ")");
+  g.fillStyle = edge; g.fillRect(0, 0, W, H);
+  const warm = g.createRadialGradient(W * .93, H * .23, 20, W * .93, H * .24, 700);
+  warm.addColorStop(0, color); warm.addColorStop(1, "transparent");
+  g.globalCompositeOperation = "screen";
+  g.fillStyle = warm; g.fillRect(0,0,W,H);
+  g.globalCompositeOperation = "source-over";
+}
+function buildForeground(panic) {
+  const plate = surface(440, 690), g = plate.getContext("2d");
+  g.setTransform(4.4,0,0,3.13,-440,-5);
+  path(g, [[98,224],[103,62],[127,45],[141,0],[160,0],[181,27],[190,56],[176,78],
+    [177,112],[173,148],[185,176],[188,191],[208,222],[222,254],[95,254]]);
+  g.clip();
+  g.drawImage(panic,0,0,REF,RH);
+  g.globalCompositeOperation = "source-atop";
+  g.fillStyle = "rgba(43,27,31,.67)"; g.fillRect(96,0,130,255);
+  return plate;
+}
+function person(g, x, y, h, palette, t, id) {
+  const stride = Math.sin(t * 5 + id * 1.7) * .75;
+  g.save(); g.translate(x, y);
+  g.fillStyle = "rgba(31,20,28,.45)";
+  g.beginPath(); g.ellipse(h * .17, 0, h * .31, h * .09, -.2, 0, Math.PI*2); g.fill();
+  g.lineCap = "round"; g.strokeStyle = "#3c282a"; g.lineWidth = h * .10;
+  g.beginPath(); g.moveTo(-h*.11, -h*.36); g.lineTo(-h*.13-stride, -h*.03);
+  g.moveTo(h*.10, -h*.36); g.lineTo(h*.12+stride, -h*.03); g.stroke();
+  g.fillStyle = palette;
+  path(g, [[-h*.16,-h*.79],[h*.11,-h*.78],[h*.20,-h*.30],[-h*.17,-h*.30]]);
+  g.fill();
+  g.fillStyle = "#714c43";
+  g.beginPath(); g.arc(-h*.015,-h*.89,h*.115,0,Math.PI*2); g.fill();
+  g.restore();
+}
+
+const ready = (async function () {
+  const [gate, arena, panic, rawSmile] = await Promise.all([
+    load("bg/first_meeting_gate.webp"), load("story/late/arena_before_dawn.webp"),
+    load("cast/mimi/mimi_sukanpin_panic.png"), load("cast/mimi/mimi_sukanpin_smile.png")
+  ]);
+  const relaxed = softenedMouth(panic, 213.5, [123,130,141,150], 4.3);
+  const eyeKeys = makeEyes(relaxed);
+  const smile = makeSmile(rawSmile);
+  const grandstand = makeArena(arena, gate);
+  const shoulder = buildForeground(panic);
+  const background = surface(W, H), bg = background.getContext("2d");
+  bg.filter = "blur(6px) brightness(.78) saturate(.88)";
+  cover(bg, gate, W, H, .79, .38, 1.17);
+
+  function portrait(t, happy) {
+    const beat = happy ? ramp(t, 4.5, 5.6) : ramp(t, .3, 1.25);
+    const release = happy ? ramp(t, 5.64, 6.16) : 0;
+    const inspect = happy ? 1 - .29 * beat : ramp(t, .36, 1.23);
+    ctx.drawImage(background, 0,0,W,H);
+    const light = ctx.createLinearGradient(0,0,W,H*.75);
+    light.addColorStop(0,"rgba(35,18,25,.42)");
+    light.addColorStop(.54,"rgba(34,20,22,.09)");
+    light.addColorStop(1,"rgba(54,26,26,.28)");
+    ctx.fillStyle = light; ctx.fillRect(0,0,W,H);
+    const model = eyeKeys[Math.round(inspect * 12)];
+    const scale = lerp(4.20, 4.34, beat);
+    const y = 51 - 6 * inspect + 3 * Math.sin(t * 3.1) + 4 * release;
+    ctx.save();
+    ctx.translate(W * .455 - 13 * inspect + 18 * release, 450);
+    ctx.rotate((-.42 - 1.94 * inspect + 2.25 * release) * Math.PI / 180);
+    ctx.translate(-211 * scale, y - 450);
+    ctx.filter = "brightness(.96) saturate(.94)";
+    ctx.drawImage(model, 0, 0, REF * scale, RH * scale);
+    if (happy) {
+      ctx.globalAlpha = ramp(t, 4.60, 4.87);
+      ctx.drawImage(smile, 0, 0, REF * scale, RH * scale);
+    }
+    ctx.restore();
+    atmosphere(ctx, "rgba(226,138,72,.15)", .85);
+  }
+  function reveal(t) {
+    const p = ramp(t, 1.62, 3.94);
+    const s = lerp(2.31, 2.03, p);
+    const x = (W - REF * s) * lerp(.46, .53, p);
+    const y = lerp(-157, -12, p);
+    ctx.drawImage(grandstand, x, y, REF * s, RH * s);
+    ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
+    person(ctx, 155 + .8 * p, 397 - 3 * p, 11, "#78514c", t, 0);
+    person(ctx, 167, 386, 8, "#745944", t, 1);
+    person(ctx, 216 + 1.2 * p, 357 - p, 7, "#69434a", t, 2);
+    ctx.restore();
+    ctx.save();
+    ctx.filter = "blur(2px) brightness(.55)";
+    section(ctx, gate, 3, 12, 31, 343, -48 - 139 * p, 0, 156, H);
+    ctx.filter = "blur(4px)";
+    ctx.drawImage(shoulder, -109 - 100 * p, 654 + 105 * p, 440, 690);
+    ctx.restore();
+    atmosphere(ctx, "rgba(234,147,84,.20)", .65);
+  }
+  function draw(time) {
+    const t = clamp(time, 0, 6.2);
+    ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+    ctx.fillStyle = "#1f1721"; ctx.fillRect(0,0,W,H);
+    if (t < 1.60) portrait(t, false);
+    else if (t < 4.50) reveal(t);
+    else portrait(t, true);
+  }
+  draw(0);
+  return draw;
+})();
+window.drawOpeningFrame = (time) => ready.then(draw => draw(time));
+</script>
+</html>

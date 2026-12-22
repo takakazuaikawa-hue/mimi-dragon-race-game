@@ -5,7 +5,7 @@
 コードは読むだけ（変更しない）。必要なら node で実関数を走らせて数字を確かめてよい（一時ファイルはリポジトリの外へ）。
 
 ## 作品
-ブラウザの竜レース予想ゲーム「聖龍爆走録ミミ」。リポジトリ：C:\Users\takakazu\projects\mimi_dragon_race_game（純 Vanilla JS、スマホ縦画面中心）。
+ブラウザの竜レース予想ゲーム「ミミのドラゴンレース紀行」。リポジトリ：C:\Users\takakazu\projects\mimi_dragon_race_game（純 Vanilla JS、スマホ縦画面中心）。
 まず読むもの：CLAUDE.md、docs/GAME_DESIGN_NUMBERS.md、docs/NARRATIVE_DESIGN.md、docs/SHINGAN_OFFICIAL.md、docs/CODEX_CRITIQUE_20261211.md（直近の辛口試遊批評）、js/data_assets.js の STORY_CHAPTERS（第1〜5話）、js/data_dialogue.js 206-234（第5話VN）、js/shingan_festival.js / shingan_festival_ui.js / shingan_recovery.js、js/epilogue_engine.js、js/data_ending.js。
 
 ## 作者（ユーザー）の意図（原文・すべて満たすこと）
