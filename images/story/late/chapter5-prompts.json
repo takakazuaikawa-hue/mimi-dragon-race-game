@@ -1,0 +1,408 @@
+{
+  "mode": "built-in image_gen",
+  "referencePolicy": "採用構図と制作履歴。第５話で表示する島の原画とロケ地は docs/art/island-20261215/manifest.json が現行。人物の新規作画は docs/CELESTIA.md の４原画に従う。",
+  "assets": {
+    "drajela": {
+      "sources": [
+        "images/cast/mimi/mimi_drajela_default.webp"
+      ],
+      "prompt": "This is a new expression variant edit of this EXACT original Japanese fantasy visual novel adult heroine Mimi, referencing this ONE image only. Preserve the character design, exact clothing, every jewel, all accessories, bunny ears, warm brown hair and bangs, eyes, same age, same proportions and height, same textured delicate luminous Japanese game art brushwork. Pose change for a particular scene: she is listening quietly to the young woman to her LEFT. Face in three-quarter view facing toward the LEFT EDGE of the image (nose pointing LEFT of center), BOTH amber eyes OPEN looking a little down toward image LEFT. Subdued, empathetic and genuinely troubled expression. Lips gently closed, eyebrows subtly pinched. She hugs a small closed dark brown leather racing journal with both hands at chest level. No smile, no tears, no waving, no extra props in her hands. Both feet planted, gentle stillness. Isolated centered full length portrait 2:3, transparent background sprite from the tips of ears to shoes, same framing as reference, NO backdrop, no ground or shadow, no extra people, no letters. Keep especially the elegant white sleeveless knit, asymmetric ivory skirt, oversized off-shoulder white coat, hair ornament, white ankle boots. Set the shopping bag aside, out of frame."
+    },
+    "jungle": {
+      "sources": [
+        "images/cast/mimi/mimi_jungle_default.webp"
+      ],
+      "prompt": "This is a new expression variant edit of this EXACT original Japanese fantasy visual novel adult heroine Mimi, referencing this ONE image only. Preserve the character design, exact clothing, every jewel, all accessories, bunny ears, warm brown hair and bangs, eyes, same age, same proportions and height, same textured delicate luminous Japanese game art brushwork. Pose change for a particular scene: she is listening quietly to the young woman to her LEFT. Face in three-quarter view facing toward the LEFT EDGE of the image (nose pointing LEFT of center), BOTH amber eyes OPEN looking a little down toward image LEFT. Subdued, empathetic and genuinely troubled expression. Lips gently closed, eyebrows subtly pinched. She hugs a small closed dark brown leather racing journal with both hands at chest level. No smile, no tears, no waving, no extra props in her hands. Both feet planted, gentle stillness. Isolated centered full length portrait 2:3, transparent background sprite from the tips of ears to shoes, same framing as reference, NO backdrop, no ground or shadow, no extra people, no letters. Keep especially the rich emerald green adventurer costume, belt pouches, gold hair ornament and leather boots of the original. Replace the paper in her hand with the book."
+    },
+    "dragonrobe": {
+      "sources": [
+        "images/cast/mimi/mimi_dragonrobe_default.webp"
+      ],
+      "prompt": "This is a new expression variant edit of this EXACT original Japanese fantasy visual novel adult heroine Mimi, referencing this ONE image only. Preserve the character design, exact clothing, every jewel, all accessories, bunny ears, warm brown hair and bangs, eyes, same age, same proportions and height, same textured delicate luminous Japanese game art brushwork. Pose change for a particular scene: she is listening quietly to the young woman to her LEFT. Face in three-quarter view facing toward the LEFT EDGE of the image (nose pointing LEFT of center), BOTH amber eyes OPEN looking a little down toward image LEFT. Subdued, empathetic and genuinely troubled expression. Lips gently closed, eyebrows subtly pinched. She hugs a small closed dark brown leather racing journal with both hands at chest level. No smile, no tears, no waving, no extra props in her hands. Both feet planted, gentle stillness. Isolated centered full length portrait 2:3, transparent background sprite from the tips of ears to shoes, same framing as reference, NO backdrop, no ground or shadow, no extra people, no letters. Keep especially the ornate red and gold crown and the royal crimson and purple mantle with ermine collar, delicate tiny jewels all over her, gold fittings, ornate long royal boots and small red dragon wing details. Keep the mantle draped around the shoulders."
+    },
+    "lake_grace": {
+      "sources": [
+        "images/konron/area_sanctum.webp",
+        "images/cast/mimi/mimi_dragonrobe_default.png",
+        "images/dragons/poro.png",
+        "images/konron/spots/dakon.webp"
+      ],
+      "master": "docs/art/island-20261215/lake_grace.png",
+      "prompt": "１枚目の実写の森の湖そのままの場所で、２枚目の衣装のミミと３枚目のポロが岸に並んで腰を下ろす後ろ姿。茶色い取材手帖を開くミミ。静かな湖面の朝靄にだけ巨大な聖龍の両翼が映る。キャラクターは原画の手描きの絵柄。朝の自然光と水の透明感を大事に。縦４対５、一枚絵、文字なし。"
+    },
+    "last_stitch": {
+      "sources": [
+        "images/homebg/stable_night.webp",
+        "images/cast/mimi/mimi_dragonrobe_default.png"
+      ],
+      "master": "docs/art/island-20261215/last_stitch.png",
+      "prompt": "夜明け前の１枚目の島の竜舎の軒先、２枚目の衣装の白い毛皮と赤いマントの縁に最後のひと針を通す仕立て屋のおばあさんの手を大写しに。古い糸巻きと実用的な小さなランタン。背後の木の柵に小さな赤い応援旗が一枚。布の質感と赤い糸、自然な指。高精細な実写の島の空気、顔も文字も入れない。縦４対５。"
+    },
+    "last_wing": {
+      "sources": [
+        "docs/art/island-20261215/shinto_stand.png",
+        "images/dragons/poro.png",
+        "docs/art/island-20261215/rosso_lap.png"
+      ],
+      "master": "docs/art/island-20261215/last_wing.png",
+      "prompt": "１枚目の白兎神域で、赤い旗を振る子に２枚目の赤い蝶ネクタイの小さな紫のポロが飛びながら気付いて、涙を風に散らしながら、ちょこんと翼の先を振り返す。３枚目のあの一瞬がよみがえるよう、目が合うふたりを大きく。竜はポロ１頭。縦４対５、文字なし。"
+    },
+    "six_tables": {
+      "sources": [
+        "docs/art/island-20261215/busy_night.png",
+        "images/konron/spots/kirimina.webp"
+      ],
+      "master": "docs/art/island-20261215/six_tables.png",
+      "prompt": "１枚目の夜市の同じ赤い帽子の子とおばあさん、島の人々が熱い麺を囲み野外上映を見上げている。手前に子供とおばあさん。上半分中央に正面を向いた大きな横長の白い布のスクリーン。上映する竜はゲームで重ねるので、布の中は水色の空と白い雲だけ。提灯と映写機の光、背景は２枚目の旅写真。正方形。文字なし。"
+    },
+    "inside_mist": {
+      "sources": [
+        "images/konron/area_cliff.webp",
+        "images/dragons/miruka.png"
+      ],
+      "master": "docs/art/island-20261215/inside_mist.png",
+      "prompt": "１枚目の海沿いの黒い断崖と波を背景に、２枚目の霧角竜ミルカ。朝の連絡船が通る岩の間で、霧に消えた竜の影を岩肌ぎりぎりの内側から静かに追い抜く。水色の翼とまっすぐ先を見る目を大きく。背景は本物の海の写真、竜は原画の造形を保って空気に馴染ませる。横長16:9、文字なし。"
+    },
+    "ferry_curve": {
+      "sources": [
+        "images/konron/area_cliff.webp",
+        "images/dragons/rosso.png"
+      ],
+      "master": "docs/art/island-20261215/ferry_curve.png",
+      "prompt": "１枚目の島の黒い断崖の曲がり角、朝の連絡船の手すり越しに２枚目の緑のロッソを仰ぐ。右の翼をぎゅっと畳み身を傾け、岩角を小さく回り込む。こちらに向かって急旋回する竜と弧を描く飛沫の決定的瞬間。背景は１枚目の実写の海、２枚目の竜の造形を保つ。横長16:9。文字なし。"
+    },
+    "all_night": {
+      "sources": [
+        "images/story/shingan_clear.webp",
+        "images/story/late/dragonrobe.webp"
+      ],
+      "prompt": "この二枚のミミの両目を、正面から、横長いっぱいに寄った一コマ。夜通し取材の映像を見直し、ようやく引き分けに届いた朝。寝不足でほんのり赤い白目と目のふち、乱れた前髪と頬に小さなインクの擦れ。かすかな涙に朝日が映り、まだ真剣な、優しい瞳。文字なし。"
+    },
+    "album_sky": {
+      "sources": [
+        "images/dragons/goka.png",
+        "images/dragons/raiou.png",
+        "images/dragons/souten.png",
+        "images/dragons/yomi.png",
+        "images/konron/spots/vento_gorge.webp"
+      ],
+      "master": "docs/art/island-20261215/album_sky.png",
+      "prompt": "１枚目の４コマのうち左上だけを変更。赤い竜が２枚目の霧の峡谷を駆け下り、追い抜かれた瞬間に尾の火がぱっと大きく燃え上がる。右上の雷竜は山頂を越える瞬間。ほかの２コマ、竜の意匠や配置と均等な田の字の分割は維持。横長３対２、文字なし。"
+    },
+    "album_coast": {
+      "sources": [
+        "images/dragons/phenix.png",
+        "images/dragons/fugaku.png",
+        "images/dragons/glaze.png",
+        "images/dragons/poro.png",
+        "docs/art/island-20261215/shinto_dawn.png"
+      ],
+      "master": "docs/art/island-20261215/album_coast.png",
+      "prompt": "左上の金の竜の背景を２枚目の白兎神域の最終直線に変更。朱の兎紋の白旗と灰色の石のコース、金の羽根が一枚ひらりと舞う。右上の岩竜の走る火山の坂の道端に小さな赤い旗。下の２枚は完全に維持。各竜の意匠、原画の質感と正確な田の字の４分割を保って。横長３対２、文字なし。"
+    },
+    "home_stand": {
+      "sources": [
+        "docs/art/island-20261215/crowd.png",
+        "images/cast/stand/mob_fan.webp"
+      ],
+      "master": "docs/art/island-20261215/home_stand.png",
+      "prompt": "１枚目の木のベンチ。明るい朝、２枚目の常連客の青年が帰ってきた。手に赤い応援旗と開いた紀行の小冊子を抱え、空いた隣の席をぽんと手で叩いて、こちらに満面の笑顔。奥に赤いベレーの子。実写の島の景色と２枚目の手描きの人物を自然に合わせて。横長16:9の挿絵。文字なし。"
+    },
+    "sleeve": {
+      "sources": [
+        "images/konron/area_sanctum.webp",
+        "images/dragons/poro.png",
+        "images/cast/mimi/mimi_dragonrobe_default.png",
+        "images/konron/spots/dakon.webp"
+      ],
+      "master": "docs/art/island-20261215/sleeve.png",
+      "prompt": "１枚目の湖のほとりを小さな２枚目のポロが先に歩き、振り返って３枚目のミミの戴冠衣の赤い裾をそっとくわえて森の奥へ誘う。ポロの真剣な顔のアップ。ミミは裾だけ。背景は１枚目の実写の森と木漏れ日、竜と衣は元絵の繊細なタッチで。横長16:9、文字なし。"
+    },
+    "lookout_sky": {
+      "sources": [
+        "images/dragons/goka.png",
+        "images/dragons/raiou.png",
+        "images/dragons/souten.png",
+        "images/dragons/yomi.png",
+        "images/konron/spots/kirimina.webp"
+      ],
+      "master": "docs/art/island-20261215/lookout_sky.png",
+      "prompt": "島で偶然撮れた竜たちの素顔を大きく。各竜の姿と質感は原画のまま、背景は崑崙島の旅写真。左上は１枚目の赤い竜が黒い火山の灰に残る旅人の靴跡をくんくん嗅ぐ。右上は２枚目の雷竜が雲の割れ目の青空にうっとり見入る。左下は３枚目の青と金の竜が５枚目の港の帆綱のそばで口を開け楽しそうに歌う。右下は４枚目の紫が浜辺の古い航海地図の島を鼻先でたどる。横長３対２、余白のない均等な田の字四枚、文字なし。"
+    },
+    "lookout_coast": {
+      "sources": [
+        "images/dragons/phenix.png",
+        "images/dragons/fugaku.png",
+        "images/dragons/glaze.png",
+        "images/dragons/poro.png",
+        "images/konron/spots/ryusha.webp"
+      ],
+      "master": "docs/art/island-20261215/lookout_coast.png",
+      "prompt": "島で偶然撮れた竜たちの素顔を大きく。各竜の姿と質感は原画のまま、背景は崑崙島の旅写真。左上は１枚目の金の竜が上昇気流に舞い上がる火の粉を空まで見つめる。右上は２枚目の岩竜がこっそり岩の隙間に光る宝石を前足で隠そうとしている。左下は３枚目の氷竜が翼で小竜を包んで、内緒話。右下は４枚目の紫のポロが夜の５枚目の竜舎で赤い応援旗のそばでお腹を出して嬉しそうにころんと転がっている。横長３対２、余白のない均等な田の字、文字なし。"
+    },
+    "three_wishes": {
+      "sources": [
+        "images/dragons/goka.png",
+        "images/dragons/yomi.png",
+        "images/dragons/poro.png",
+        "images/konron/spots/caldera_course.webp",
+        "images/konron/spots/kirimina.webp"
+      ],
+      "master": "docs/art/island-20261215/three_wishes.png",
+      "prompt": "島の取材写真３枚。各竜の原画の姿と質感をそのまま島の実写の風景に。左は４枚目の山道を赤い応援旗に囲まれ１枚目の竜が歯を食いしばって追い上げる。中央は青い海の桟橋を２枚目が水しぶきに目を細め低空で滑る。右は５枚目の朝の霧港で３枚目のポロが屋台からにっこり顔を覗かせる。横長３対１、横一列を等幅に３分割、各竜の顔をそれぞれの中央に。文字や余白なし。"
+    },
+    "fans_together": {
+      "sources": [
+        "images/cast/stand/mob_fan.webp",
+        "images/cast/stand/mob_harbor_guide.webp",
+        "images/cast/stand/mob_vendor.webp",
+        "images/dragons/poro.png",
+        "images/konron/spots/racecourse.webp"
+      ],
+      "master": "docs/art/island-20261215/fans_together.png",
+      "prompt": "三人の読者の記念写真を撮る瞬間。１、２、３枚目の青年たちの本人と絵柄で、肩を寄せて大笑い。手前に４枚目の小さな紫竜ポロが笑顔で飛び込んできた！背景は５枚目の木の観客席と赤い天幕、火山の実写風景。表情を大きく、横長16:9。文字なし。"
+    },
+    "busy_night": {
+      "sources": [
+        "docs/art/island-20261215/nightmarket_closed.png",
+        "images/konron/area_city.webp",
+        "docs/art/island-20261215/rosso_lap.png"
+      ],
+      "master": "docs/art/island-20261215/busy_night.png",
+      "prompt": "１枚目の木のスープ屋と通りを大繁盛の夜に。２枚目の暖かい灯りと旅写真の質感。手前で３枚目の赤いベレーの子とおばあさんが一つの丸椅子に二人で座り、竜の翼をまねて両手を広げて笑う。湯気立つどんぶりと満員の屋台。人物は日本のゲームの手描きキャラ、背景は写真のように。縦長2:3。文字なし。"
+    },
+    "queue_flag": {
+      "sources": [
+        "images/bg/shrine.webp",
+        "docs/art/island-20261215/arena_before_dawn.png",
+        "images/cast/stand/mob_fan.webp"
+      ],
+      "master": "docs/art/island-20261215/queue_flag.png",
+      "prompt": "１枚目の祠へ続く石段を登る長い長い行列。２枚目の島の赤土のレース場の客席は左奥に小さく、空っぽ。３枚目の青年が畳んだ赤い応援旗を小脇に心待ちにして並んでいる。縦長2:3、現地を写したような夕景に、３枚目のゲームのキャラクターの繊細なタッチで人物。手前に青年の表情を大きく。文字なし。"
+    },
+    "sixth_race": {
+      "sources": [
+        "images/cast/stand/makura_panic.webp",
+        "docs/art/island-20261215/crowd.png",
+        "images/bg/studio.webp"
+      ],
+      "master": "docs/art/island-20261215/sixth_race.png",
+      "prompt": "１枚目の実況者マクラが２枚目のレース場を見下ろす木の実況席で、六戦連続的中に驚愕して声を張り上げる。ヘッドセットと手元の機材は３枚目のラジオ局。昼の光、背景の実写の観客は焦点をぼかし、１枚目の本人の絵柄で驚きと笑いが一緒に来た顔を大きく。縦長2:3、文字なし。"
+    },
+    "finish_pair": {
+      "sources": [
+        "images/dragons/fugaku.png",
+        "images/dragons/souten.png",
+        "images/dragons/goka.png",
+        "images/racebg_v2_time/morning/shinto_L1.webp",
+        "images/racebg_v2_time/morning/shinto_L3.webp"
+      ],
+      "master": "docs/art/island-20261215/finish_pair.png",
+      "prompt": "決勝写真を２点。横長２対１の画面を上下均等に二分して、各段に真横から見た右向き２頭の顔の大アップ。どちらの段も２頭の鼻先が上下に重なってぴったり同じ垂直の判定線に接している同着。上の写真は１枚目の岩竜と２枚目の青竜、下の写真は３枚目の赤竜と２枚目の青竜。背景は４枚目の白兎神域の朝、５枚目の石の走路と朱い兎紋の白旗が流れる。原画の質感。文字と枠なし。"
+    },
+    "four_gifts": {
+      "sources": [
+        "images/bg/studio.webp",
+        "docs/art/island-20261215/book.png"
+      ],
+      "master": "docs/art/island-20261215/four_gifts.png",
+      "prompt": "島のラジオ局や屋台で活躍する使い込んだ道具のアイコン。透過背景の正方形を正確に四等分。各マス中央に一個ずつ。左上は銀のレトロな放送マイク、右上は青空の映る黒いカメラレンズ、左下は赤い二連リールの小型映写機、右下は鉛筆を挟んだ緑の革の旅手帖。原画のように素材の質感を丁寧に。小さくても見分けられる形、周りに余白、枠と文字なし。"
+    },
+    "celestia_seat": {
+      "selection": "1B",
+      "sources": [
+        "docs/art/celestia-20261214/celestia-iris-04.png",
+        "docs/art/celestia-20261214/celestia-profile-04.png"
+      ],
+      "prompt": "縦長2:3のゲーム挿絵一枚。原画１枚目左の顔・神眼・絵柄を大切に、２枚目の振り返りを使う。昼の竜レース場。隣の席で、拍手しながら振り向いたセレスティアが、手前のぺちゃんこのあんパンを見て思わず笑い声をこぼす。目は開いている。膝に革のリュック。奥の観客席と空に小さな緑の竜。原画と同じ繊細な手彩色。文字なし。",
+      "correction": "この挿絵で、左下隅にパンを持っている人の手首が見えます。その手首の星柄の紺の袖口だけを取り除き、素肌の手首にしてください。セレスティアの顔も本人の衣装も、他の部分はすべてそのままに。",
+      "islandVersion": "docs/art/island-20261215/celestia_seat.png",
+      "location": "docs/art/island-20261215/crowd.png"
+    },
+    "celestia_terrace": {
+      "selection": "2B",
+      "sources": [
+        "docs/art/celestia-20261214/celestia-iris-04.png",
+        "docs/art/celestia-20261214/celestia-expressions-04.png",
+        "images/cast/mimi/mimi_drajela_happy.png",
+        "images/story/late/crowd.webp"
+      ],
+      "prompt": "縦長2:3のゲームの扉絵。４枚目の満員の観客席をコース側から見上げる。手すりに並んで同じ竜を追う、１枚目のセレスティアと３枚目の白い服の兎耳のミミ。ミミは片手に券を高く掲げ、セレスティアまでつられて笑顔で声を張っている。肩が触れそうな二人の上半身。セレスティアは２枚目左上の表情、両目は開いて１枚目の顔と神眼、原画の画風そのまま。昼の風。文字なし。",
+      "islandVersion": "docs/art/island-20261215/celestia_terrace.png",
+      "location": "images/konron/spots/racecourse.webp"
+    },
+    "celestia_soup": {
+      "selection": "5B",
+      "sources": [
+        "docs/art/celestia-20261214/celestia-iris-04.png",
+        "docs/art/celestia-20261214/celestia-expressions-04.png",
+        "images/story/late/island_new_dawn.webp"
+      ],
+      "prompt": "横長3:2、ゲームの挿絵一枚。３枚目の港の朝、一番船を待つセレスティアが『もうちょっと、隣にいて』と、スープの椀を両手で抱えたままこちらにそっと目を上げる。すぐ隣のミミの目線。机には二人分の朝食と折り畳んだ新聞。１枚目左の顔、桜色の神眼と手描きの絵柄をそのままに、２枚目上段中央より少し名残惜しい微笑み。顔を大きく、文字なし。",
+      "islandVersion": "docs/art/island-20261215/celestia_soup.png",
+      "location": "docs/art/island-20261215/island_new_dawn.png"
+    },
+    "celestia_seat_closed": {
+      "selection": "1B 瞬き",
+      "sources": [
+        "docs/art/chapter5-20261215/celestia_seat.png"
+      ],
+      "prompt": "ゲーム用の瞬きの差分です。セレスティアの両目だけを自然に閉じてください。目以外の絵・表情・位置・画角はそのまま。",
+      "islandVersion": "docs/art/island-20261215/celestia_seat_closed.png"
+    },
+    "celestia_soup_closed": {
+      "selection": "5B 瞬き",
+      "sources": [
+        "docs/art/chapter5-20261215/celestia_soup.png"
+      ],
+      "prompt": "ゲーム用の瞬きの差分です。セレスティアの両目だけを自然に閉じてください。目以外の絵・表情・位置・画角はそのまま。",
+      "islandVersion": "docs/art/island-20261215/celestia_soup_closed.png"
+    },
+    "celestia_wager": {
+      "selection": "3B",
+      "sources": [
+        "docs/art/celestia-20261214/celestia-iris-04.png",
+        "docs/art/celestia-20261214/celestia-04.png"
+      ],
+      "prompt": "横長16:9のゲーム挿絵を一枚。原画１枚目左のセレスティアの顔と神眼、細い線と淡い手彩色を忠実に。昼の竜レース場の観客席で２枚目の革の手帳を小卓に置き、その上で金貨一枚を指先で立てている。少し身をかがめ、金貨のすぐ向こうからこちらの答えを楽しみに覗き込む。目が合う卓上すれすれの視点。文字なし。",
+      "islandVersion": "docs/art/island-20261215/celestia_wager.png",
+      "location": "docs/art/island-20261215/crowd.png"
+    },
+    "celestia_wager_closed": {
+      "selection": "3B 瞬き",
+      "sources": [
+        "docs/art/chapter5-20261215/celestia_wager.png"
+      ],
+      "prompt": "ゲーム用の瞬きの差分です。セレスティアの両目だけを自然に閉じてください。目以外の絵・表情・位置・画角はそのまま。",
+      "islandVersion": "docs/art/island-20261215/celestia_wager_closed.png"
+    },
+    "celestia_start": {
+      "sources": [
+        "docs/art/celestia-20261214/celestia-iris-04.png",
+        "docs/art/celestia-20261214/celestia-profile-04.png",
+        "images/cast/mimi/mimi_dragonrobe_smile.png",
+        "images/story/late/arena_before_dawn.webp"
+      ],
+      "prompt": "横長3:2の挿絵。４枚目の夜明けの競技場で発走を待つ二人を真横から。手前は３枚目の戴冠衣のミミ。徹夜で赤くなった瞳でコースを見つめる。隣のセレスティアも同じ方向を見据える。２枚目右上の横顔、１枚目の神眼。二人の目が並ぶ緊張感ある寄りの構図。手すりに置いた紙包みにあんパンが二つ。原画の繊細な筆致と画風を守る。文字なし。",
+      "selection": "4D",
+      "correction": "１枚目の右手前のミミの目元だけを修正。肌と白目の赤い血管の筋はきれいに消し、２枚目のミミ本来の人間らしい茶色い瞳に戻してください。寝不足で目の縁がほんのり赤い程度。左のセレスティアの神眼と絵の他の部分は変えない。",
+      "islandVersion": "docs/art/island-20261215/celestia_start.png",
+      "location": "docs/art/island-20261215/shinto_dawn.png"
+    },
+    "celestia_start_closed": {
+      "sources": [
+        "docs/art/chapter5-20261215/celestia_start.png"
+      ],
+      "prompt": "瞬き用の差分です。二人とも両目をそっと閉じてください。真剣な表情、顔の位置、前髪や横顔、画角を含め、まぶた以外はすべて元の絵のまま。",
+      "selection": "4D 瞬き",
+      "islandVersion": "docs/art/island-20261215/celestia_start_closed.png"
+    },
+    "challenge_drajela": {
+      "selection": "窓口・町と竜の見開き",
+      "sources": [
+        "images/cast/mimi/mimi_drajela_default.png",
+        "images/bg/office.webp",
+        "docs/art/celestia-20261214/celestia-profile-04.png",
+        "docs/art/celestia-20261214/celestia-iris-04.png"
+      ],
+      "prompt": "スマホ用の縦長2:3、一枚絵。１枚目のミミが主人公。２枚目の夜の窓口。まっすぐな茶色の瞳で、左手前のセレスティアへ人生初の大勝負を挑む瞬間のミミを大きく。震える手で島の商店や竜たちを描いた手帖を机に開き、息を吸う。泣いていない。唇にほんの少しだけ勝算のある負けず嫌いな笑み。左のセレスティアは３枚目の横顔と４枚目の桜色の神眼。二人の目が合う。原画らしい儚く細い線、柔らかな肌と透明な髪、灯火が散る繊細な挿絵。文字なし。"
+    },
+    "challenge_jungle": {
+      "selection": "窓口・町と竜の見開き",
+      "sources": [
+        "docs/art/chapter5-20261215/challenge_drajela.png",
+        "images/cast/mimi/mimi_jungle_default.png"
+      ],
+      "prompt": "同じ場面の衣装差分。１枚目の兎耳のミミの服だけを２枚目のジャングルバニーの緑の衣装と赤いリボン、腕飾りに着替えさせてください。１枚目の笑みと顔の向き、指、手帖の見開き、セレスティア、構図も光もそのまま。"
+    },
+    "challenge_dragonrobe": {
+      "selection": "窓口・町と竜の見開き",
+      "sources": [
+        "docs/art/chapter5-20261215/challenge_drajela.png",
+        "images/cast/mimi/mimi_dragonrobe_default.png"
+      ],
+      "prompt": "同じ場面の衣装差分。１枚目の兎耳のミミの服と髪飾りだけを２枚目の竜帝の戴冠衣、毛皮の縁取りのマントと王冠に替えてください。１枚目の笑みと顔の向き、指、手帖の見開き、セレスティア、構図も光もそのまま。"
+    },
+    "challenge_closed": {
+      "selection": "窓口・町と竜の見開き",
+      "sources": [
+        "docs/art/chapter5-20261215/challenge_drajela.png"
+      ],
+      "prompt": "瞬きのための閉眼差分。この一枚絵の二人のまぶただけを変えてください。左端の横顔のセレスティアも、右の兎耳のミミも、静かに目を閉じた瞬間。眉も表情も前髪も光もそのまま。絵の位置を動かさないでください。"
+    },
+    "crowd": {
+      "sources": [
+        "images/konron/spots/caldera_course.webp",
+        "images/racebg_v2_time/noon/caldera_L1.webp",
+        "images/racebg_v2_time/noon/caldera_L3.webp"
+      ],
+      "master": "docs/art/island-20261215/crowd.png",
+      "prompt": "１枚目のカルデラ火口周回路の黒い砂利のカーブを、２枚目のように坂の観客席から見下ろす晴れた日の旅写真。陽炎、赤白の縁石、噴煙を上げる火山。手前は二人で座れる空いた木の腰掛けと丸太の手すり、周りに満場の観客。縦長２対３、文字なし。"
+    },
+    "empty": {
+      "sources": [
+        "docs/art/island-20261215/crowd.png"
+      ],
+      "master": "docs/art/island-20261215/empty.png",
+      "prompt": "この同じ写真の観客が一人も来なかった夕方。観客席は完全に空。手前のベンチの右の柱にだけ、小さな赤い布の応援旗が一本、紐で結びつけられている。カメラ位置、建物も木の手すりも動かさず、西日に照らされた静かな夕暮れに。縦2:3。"
+    },
+    "book": {
+      "sources": [
+        "docs/art/island-20261215/empty.png"
+      ],
+      "master": "docs/art/island-20261215/book.png",
+      "prompt": "１枚目の女性の手と旅手帖のクローズアップ。手帖の中の竜と屋台の鉛筆画をそのまま保つ。背後を２枚目の無人の木のベンチと手すりに変更。夕暮れの差し込む光。縦長２対３。"
+    },
+    "rosso_lap": {
+      "sources": [
+        "docs/art/island-20261215/crowd.png",
+        "images/dragons/rosso.png"
+      ],
+      "master": "docs/art/island-20261215/rosso_lap.png",
+      "prompt": "１枚目の竜レース場で、２枚目の緑のロッソが一周余分に飛び、観客席のすぐ近くまで降りてきた！　右手前で小さな赤いベレー帽の子が木の手すりから身を乗り出して手を振り、竜と目が合う。３枚目は子供の服と仕草だけを参考に。背景は１枚目の実写の風景そのまま、竜と子供だけはゲームの精緻なアニメ原画。縦長2:3、文字なし。"
+    },
+    "arena_closed": {
+      "sources": [
+        "docs/art/island-20261215/arena_before_dawn.png"
+      ],
+      "master": "docs/art/island-20261215/arena_closed.png",
+      "prompt": "同じ場所と画角のまま入口の木の両扉を固く閉じ、戸の合わせ目に鎖と錠を掛ける。曇天の寂しい朝。火山と赤い天幕が扉越しに見える。無人、文字なし。縦長２対３。"
+    },
+    "shinto_dawn": {
+      "sources": [
+        "images/racebg_v2_time/morning/shinto_L1.webp",
+        "images/racebg_v2_time/morning/shinto_L3.webp",
+        "images/racebg_v2_time/morning/lapan_L2.webp"
+      ],
+      "master": "docs/art/island-20261215/shinto_dawn.png",
+      "prompt": "１枚目の白兎神域にある、２枚目の灰色の石のレースコース。夜明けの発走前、静かな最終カーブから雲海、遠くの白い岩棚の滝と神殿を望むゲーム背景画。コース脇に朱の兎紋の白い幟がはためき、提灯にまだ火が灯る。縦２対３、文字なし。"
+    },
+    "shinto_stand": {
+      "sources": [
+        "images/racebg_v2_time/morning/shinto_L1.webp",
+        "images/racebg_v2_time/morning/shinto_L3.webp",
+        "docs/art/island-20261215/rosso_lap.png"
+      ],
+      "master": "docs/art/island-20261215/shinto_stand.png",
+      "prompt": "１枚目の白兎神域で２枚目の灰色のコースを見下ろす観客席。遠くに雲海と白い岩棚の滝、白地に朱の兎紋の幟。３枚目と同じ赤いベレーの子が右手前で観客席から小さな赤い応援旗を精いっぱい振って左を見上げている。竜はゲームで重ねるので空けておく。明るい朝、縦４対５、文字なし。"
+    },
+    "nightmarket_closed": {
+      "sources": [
+        "images/konron/area_city.webp",
+        "images/bg/nightmarket.webp"
+      ],
+      "master": "docs/art/island-20261215/nightmarket_closed.png",
+      "prompt": "縦長2:3。１枚目の島の港の夜市をまったく同じ実写の質感、同じ通りで、もしも屋台が一斉に店じまいしてしまったら。手前は木の引き戸を閉じた小さなスープ屋。しまわれた丸椅子。提灯の消えた通りの濡れた石畳に、漁船の明かりだけが反射する。奥に海と火山。無人。文字なし。"
+    },
+    "dusk_hill": {
+      "sources": [
+        "docs/art/island-20261215/empty.png",
+        "images/dragons/raiou.png",
+        "images/dragons/souten.png",
+        "images/dragons/fugaku.png"
+      ],
+      "master": "docs/art/island-20261215/dusk_hill.png",
+      "prompt": "１枚目のレースの観客を全員消して、２枚目と同じ夕暮れの無人の観客席に。竜たちの必死の表情と走る順番、動き、構図と火山の景色はそのまま。縦２対３。"
+    }
+  }
+}
