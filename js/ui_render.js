@@ -826,7 +826,14 @@ function showNavConfirm(icon, title, desc, onGo, goLabel) {
 function confirmResetGame() {
   showNavConfirm(`<span class="navpop-warn">${gi("alert")}</span>`, "データをリセット",
     "すべての進行・コイン・衣装・図鑑の記録が消えて、最初からになります。<br><b>元には戻せません。</b>",
-    () => { resetGame(); updateHeader(); renderHome(); }, "リセットする");
+    () => {
+      resetGame();
+      // ★空の記録を残すと「続きがある人」と見なされ、プロローグが始まらない。記録ごと消し、
+      //   画面の途中の状態も持ち越さないよう、起動からやり直す（タイトル → プロローグ）。
+      //   音量など端末の設定は別の鍵なので残る。
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      location.replace(location.pathname);
+    }, "リセットする");
 }
 
 
