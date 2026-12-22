@@ -57,7 +57,7 @@
     const list = [], r = root.FirstFlight?.run(p), a = pair(p), m = post(p);
     if (r) list.push({
       where:"stall", ref:"start", src:"images/dragons/"+r.id+".png", dragon:r.id,
-      title:"初戦の"+r.name, quote:r.trace+"。"+(r.met?"あの朝、窓から追いかけた子です。":"初めての券で選んだ子です。"),
+      title:"初戦の"+r.name, quote:r.trace+"。"+(r.met?"あの朝、追いかけた子です。":"初めての券で選んだ子です。"),
       text:"初戦の通過順を添えて、店の人に声をかけた。",
       reply:r.name+"の"+r.rank+"着まで、よく覚えてるんだね。うちの子も、この写真の子をずっと追ってたよ。"
     });
@@ -106,10 +106,10 @@
   function chapters(p) {
     const r = root.FirstFlight?.run(p), a = pair(p), m = post(p), f = walks(p)[0];
     const captions = {};
-    if (r) captions[1] = {cap:"第一話　「まず食え」。"+(r.met?"窓から追った":"初めての券で選んだ")+r.name+"は、あの日、"+r.rank+"着だった。"};
+    if (r) captions[1] = {cap:"第一話　「まず食え」。"+(r.met?"朝に追った":"初めての券で選んだ")+r.name+"は、あの日、"+r.rank+"着だった。"};
     const choice = root.FirstFlight?.told?.(p);
     if (choice && r) captions[1] = {cap:"第一話　「どの竜が、いちばん気になった？」　"+(
-      choice.id !== r.id ? (r.met?"窓から追った":"券で選んだ")+r.name+"。指さしたのは、"+choice.name+"だった。" :
+      choice.id !== r.id ? (r.met?"朝に追った":"券で選んだ")+r.name+"。指さしたのは、"+choice.name+"だった。" :
       "わたしが指さしたのは、"+choice.rank+"着の"+choice.name+"。"
     )};
     const firstClip = root.FirstDispatch?.read(p);

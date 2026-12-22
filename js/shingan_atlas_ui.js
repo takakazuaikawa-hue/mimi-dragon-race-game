@@ -824,7 +824,7 @@
     const told=root.FirstFlight?.told?.(p);
     let label,trace,roll,end;
     if(first?.id===id){
-      label=first.met?'あの朝、窓から追った子':'初めて選んだ子';
+      label=first.met?'あの朝、追いかけた子':'初めて選んだ子';
       trace=first.trace;
       roll=root.FirstFlight.reel(p)?.film;
       end=first.rank;

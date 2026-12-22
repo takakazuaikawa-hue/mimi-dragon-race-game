@@ -1,8 +1,8 @@
-// ミミが朝の窓から見た竜。券とは独立した最初の観戦記録。
+// 行き倒れ同然で流れ着いた朝、ミミが港で見上げた竜。券とは独立した最初の観戦記録。
+// ★流れ着いたわけは語らない（ユーザー設定）。無一文・空腹・ぼろぼろの服だけを見せる。
 // 見た子と実際に選んだ子は別々に扱う。出走・賭式・手帖の枠に影響させない。
 (function (root) {
   "use strict";
-  const morning = "images/story/events/se_firstmorning.webp";
   const bay = "images/story/late/island_new_dawn.webp";
   const birds = [
     { id: "rubel", wing: "赤い翼", word: "あっ、速い！　まっすぐ、屋根の上を抜けてく……！", point: "最初の直線" },
@@ -26,19 +26,20 @@
     if (!host || host.querySelector(".ff-scene")) return;
     const p = state.player;
     const layer = el("dialog", "ff-scene");
-    layer.setAttribute("aria-label", "プロローグ　はじめての朝");
-    layer.dataset.step = "room";
+    layer.setAttribute("aria-label", "プロローグ　流れ着いた朝");
+    layer.dataset.step = "dark";
     layer.innerHTML =
       '<div class="ff-harbor" aria-hidden="true"></div>' +
       '<div class="ff-lines" hidden></div>' +
-      '<div class="ff-room"><img alt="寝台から身を起こすミミ。開いた窓の向こうを竜の影が横切る" src="' + morning + '" fetchpriority="high"></div>' +
-      '<div class="ff-stamp"><span>PROLOGUE</span>崑崙島　はじめての朝</div>' +
-      '<button class="ff-exit">' + (replay ? "閉じる" : "ホームへ") + '</button>' +
-      '<div class="ff-words" aria-live="polite"><p>知らない天井。潮の匂い。<br>……えっ。この耳、わたしの！？</p>' +
-      '<button class="ff-next">窓の外をのぞく<span aria-hidden="true"> ›</span></button>' +
+      '<div class="ff-shade" aria-hidden="true"><img alt="" src="images/dragons/rubel.png"></div>' +
+      '<div class="ff-lids" aria-hidden="true"></div>' +
+      '<div class="ff-stamp"><span>PROLOGUE</span>崑崙島　流れ着いた朝</div>' +
+      '<button class="ff-exit">' + (replay ? "閉じる" : "スキップ") + '</button>' +
+      '<div class="ff-words" aria-live="polite"><p></p>' +
+      '<button class="ff-next"></button>' +
       '<button class="ff-other" hidden><img alt=""><span></span></button></div>';
     host.append(layer);
-    const room = layer.querySelector(".ff-room"), view = layer.querySelector(".ff-lines");
+    const view = layer.querySelector(".ff-lines");
     const text = layer.querySelector(".ff-words p"), next = layer.querySelector(".ff-next");
     const exit = layer.querySelector(".ff-exit"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const compare = layer.querySelector('.ff-other');
@@ -60,8 +61,8 @@
       if (replay || state.player !== p) return;
       p.firstFlight = { id: follow && active ? active.id : null };
       if (typeof saveGame === "function") saveGame();
-      if (follow) renderStoryChapter("1");
-      else renderHome();
+      // 飛ばした人も、サケとの出会いへ。初戦の前に行き先の多いホームへ放り出さない。
+      renderStoryChapter("1");
     };
     function paint(now) {
       if (!layer.isConnected || leaving) { stop(); return; }
@@ -126,10 +127,9 @@
       if (still) { cancelAnimationFrame(frameId); paint(branch); }
     }
     function peek() {
-      if (leaving || layer.dataset.step !== "room") return;
-      room.onclick = null;
+      if (leaving || layer.dataset.step !== "wake") return;
       layer.dataset.step = "fly";
-      room.setAttribute("aria-hidden", "true");
+      layer.onclick = null;
       text.innerHTML = 'うそ。竜が、空を駆けてる……！<small>目で追いたい竜に触れる</small>';
       next.hidden = true;
       view.hidden = false;
@@ -158,7 +158,30 @@
       origin = null;
       if (Math.abs(dx) > Math.max(32,Math.abs(dy)*1.4)) compare.click();
     };
-    next.onclick = room.onclick = peek;
+    // 目が覚めるまで。わけは言わず、いまのミミに分かることだけを一つずつ。
+    const waking = [
+      { step: "dark", t: "ざざん……。　ざざん……。", go: "……" },
+      { step: "dark", t: "……おなか、すいた。", go: "目をあける" },
+      { step: "wake", t: "知らない海。知らない島。<br>……流れ着いた、みたいです。", go: "起き上がる" },
+      { step: "wake", t: "服は、ぼろぼろ。<br>お財布からは、砂がさらさら。", go: "とほうにくれる" },
+      { step: "wake", shade: true, t: "……えっ？<br>いま、頭の上を、大きな影が。", go: "空を見上げる" }
+    ];
+    let beat = -1;
+    const wake = () => {
+      if (leaving) return;
+      const b = waking[++beat];
+      if (!b) { peek(); return; }
+      layer.dataset.step = b.step;
+      layer.dataset.beat = beat;
+      layer.classList.toggle("ff-shaded", !!b.shade);
+      text.innerHTML = b.t;
+      next.innerHTML = b.go + '<span aria-hidden="true"> ›</span>';
+      if (b.shade) root.Sfx?.playWing?.(.78, .82, true);
+      if (!still) { text.classList.remove("ff-say"); void text.offsetWidth; text.classList.add("ff-say"); }
+    };
+    wake();
+    // 画面のどこを押しても進む（スキップは別）。竜を選ぶ場面からは竜だけが当たり。
+    layer.onclick = e => { if (!e.target.closest(".ff-exit")) wake(); };
     exit.onclick = () => finish(false);
     layer.oncancel = e => { e.preventDefault(); finish(false); };
     layer.onkeydown = e => {
@@ -237,7 +260,7 @@
     }
     return r;
   }
-  // 初戦の日の紙面。窓から追った竜、買った竜、屋台で話した竜は同じとは限らない。
+  // 初戦の日の紙面。朝に追った竜、買った竜、屋台で話した竜は同じとは限らない。
   // 「ちび紫竜」は鑑定が終わった後も、あの日の出走表どおりに残す。
   function forArticle(p) {
     const id = p?.firstFlight?.firstArticle;
@@ -437,22 +460,46 @@
     const b = chosen(p);
     if (!b) return lines;
     return lines.map(line => {
-      if (line.shot === "first-meeting-gate") return { ...line, t: "竜を追って、聖龍レース場まで駆けてきた。門をくぐる前に、ミミのおなかが盛大に鳴った。" };
-      if (line.shot !== "opening-race-pass" || line.s !== "mimi") return line;
-      return { ...line, t: "あっ、朝の" + b.wing + "！　" + shortName(dragon(b.id)) + "っていうんだ……。この子、今日走るんですか？" };
+      if (line.shot === "first-meeting-gate") return { ...line, t: b.wing + "の竜を追って、港から坂の上まで。日が傾くころ、大きな門の前で、ミミはとうとう倒れた。" };
+      if (line.shot !== "opening-race-pass") return line;
+      if (line.s === "mimi") return { ...line, t: "あっ、朝の" + b.wing + "！　わたし、あの子を追いかけて、ここまで来たんです……！" };
+      if (line.s === "sake") return { ...line, t: shortName(dragon(b.id)) + "だ。このあと走る。八頭で競って、一着を当てたやつには、賭けた分が何倍にもなって返る。" };
+      return line;
     });
   }
   function mark(p, id) {
-    const b = chosen(p);
-    return !p.completedRaces && b?.id === id ? '<span class="ff-mark">朝の' + b.wing + '・' + b.point + 'に注目</span>' : "";
+    // 朝に見た二頭とも目印を出す。どちらを買うかは、二つの飛び方とコースから自分で決める。
+    const b = !p.completedRaces && chosen(p) && birds.find(x => x.id === id);
+    return b ? '<span class="ff-mark">朝の' + b.wing + '・' + b.point + 'に注目</span>' : "";
+  }
+  // 初戦の出走表で、サケが横から一言ずつ。選ぶのは「一着の一頭」だけにする。
+  function coach(p, sorted) {
+    if (p.completedRaces || typeof chapterRead !== "function" || !chapterRead("1")) return null;
+    const box = el("section", "ff-coach");
+    box.setAttribute("aria-live", "polite");
+    box.innerHTML = '<i aria-hidden="true"></i><div><b>サケ</b><p></p></div>';
+    const say = box.querySelector("p"), both = birds.every(b => sorted.some(o => o.dragonId === b.id));
+    box.update = id => {
+      const o = sorted.find(x => x.dragonId === id);
+      box.classList.toggle("ff-decided", !!o);
+      say.innerHTML = o
+        ? shortName(dragon(id)) + "だな。当てれば<strong>" + o.winOdds.toFixed(1) + "倍</strong>だ。" +
+          (o.popularityRank === 1 ? "みんなが来ると思ってる。だから、返りは小さい。" : "本命ほど人気はない。そのぶん、返りが大きい。") +
+          "<br>決めたら、下の金色のボタンを押せ。"
+        : "一着だと思う竜を、<strong>一頭</strong>選べ。<br>" +
+          (both ? "赤いルベルは直線、緑のロッソは旋回が得意だ。" : "") +
+          "<br>右の数字は、当てた時の倍率。小さいほど人気だ。";
+    };
+    box.update();
+    return box;
   }
   function replayButton(p) {
     const r = run(p);
     const btn = el("button", "ff-replay");
-    btn.innerHTML = '<img alt="" src="' + morning + '"><span><small>PROLOGUE</small>はじめての朝' +
-      (r ? '<em>' + (r.met ? "窓から追った" : "初めて選んだ") + r.name + '　' + r.rank + '着</em>' : '') + '</span><i>再生 ›</i>';
+    btn.innerHTML = '<img alt="" src="' + bay + '"><span><small>PROLOGUE</small>流れ着いた朝' +
+      (r ? '<em>' + (r.met ? "朝に追った" : "初めて選んだ") + r.name + '　' + r.rank + '着</em>' : '') + '</span><i>再生 ›</i>';
     btn.onclick = () => show(true);
     return btn;
   }
-  root.FirstFlight = { show, firstTime, record, run, reel, storyLoan, slip, ledger, receipt, runners, remember, point, told, forArticle, answer, meeting, mark, replayButton, filmButton };
+  root.FirstFlight = { show, firstTime, record, run, reel, storyLoan, slip, ledger, receipt, runners, remember, point, told, forArticle, answer, meeting, mark, coach, replayButton, filmButton };
 })(window);

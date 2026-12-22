@@ -247,7 +247,7 @@
 
   function memory(d,p){
     if(d.id===p?.firstFlight?.told)return "サケに話した子";
-    if(d.met)return "朝、窓から追った子";
+    if(d.met)return "朝、追いかけた子";
     if(d.betOn)return "初めての券に書いた子";
     if(d.rank===1)return "初戦の勝ち竜";
     if(d.mid&&d.mid>d.rank)return "最後に"+(d.mid-d.rank)+"頭を抜いた子";
@@ -259,7 +259,7 @@
     let voice="次の登りは、わたしも見てますからねーっ！";
     if(d){
       if(p?.firstFlight?.told===d.id&&!d.betOn)voice="サケさんに、きみの話、したんだよーっ！";
-      else if(d.met)voice="あの朝、窓から見えたの、きみだよね！";
+      else if(d.met)voice="あの朝、空に見えたの、きみだよね！";
       else if(d.betOn)voice="わたし、初めての券に、きみの名前を書いたんだよ！";
       else if(d.mid&&d.mid>d.rank)voice="最後に"+(d.mid-d.rank)+"頭、抜いたところ！　わたし、見てたよーっ！";
       else if(d.rank===1)voice="わたしが初めて見た、一着の子だよーっ！";

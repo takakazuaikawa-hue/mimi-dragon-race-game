@@ -90,16 +90,23 @@
        （fx=立ち絵アニメ shake/hop/nod/flash・{w:ms}=文中タメ・dialogue.js §normalize）。
        ★声表準拠（docs/NARRATIVE_DESIGN §2）＝決め台詞の単独行でなく、転のある掛け合いに。 */
     CHAPTER: {
+      // ★ミミは無一文で行き倒れ同然に流れ着いた。わけは語らせない（サケも聞かない）。
+      //   「まず食え」、サケが出す腰掛け、最後の「戻ったら、どの竜が気になったか聞かせろ。」は後の章が引用する＝変えない。
       "1": [
-        { s: "narrator", t: "聖龍レース場の門前。大きな歓声に負けないくらい、ミミのおなかが鳴った。", bg: "images/bg/first_meeting_gate.webp", shot: "first-meeting-gate" },
-        { s: "sake", name: "鍋のそばの女", t: "そこの耳の長いの。座れ、まず食え。……熱いぞ。", e: "smile", bg: "images/bg/first_meeting_gate.webp", shot: "first-bowl" },
-        { s: "mimi", t: "わ……あったかい。……でも、これ、あなたの分じゃないですか？", e: "default", bg: "images/bg/first_meeting_gate.webp", shot: "first-bowl" },
-        { s: "sake", name: "鍋のそばの女", t: "鍋を見ろ。私一人であれを飲む気か。……名前は？", e: "smile", bg: "images/bg/first_meeting_gate.webp" },
-        { s: "mimi", t: "ミミです。お腹が鳴る前に、名乗ればよかった……。", e: "default" },
-        { s: "sake", t: "サケだ。そっちの挨拶のほうが、よく聞こえたぞ。", e: "smile" },
-        { s: "narrator", t: "風に飛ばされそうな出走表を、丼の底で押さえた。名前の上に、丸い跡がついた。", bg: "images/bg/first_meeting_gate.webp", shot: "opening-race-pass" },
-        { s: "mimi", t: "うわあ……！　ここに名前のある竜たちが、今から走るんですか？", e: "default", bg: "images/bg/first_meeting_gate.webp", shot: "opening-race-pass" },
-        { s: "sake", t: "ああ。一着を当てれば、ひと稼ぎだ。……戻ったら、どの竜が気になったか聞かせろ。", e: "smile", bg: "images/bg/first_meeting_gate.webp", shot: "opening-mimi-walk" }
+        { s: "narrator", t: "竜の影を追って、港から坂の上まで。日が傾くころ、大きな門の前で、ミミはとうとう倒れた。", bg: "images/bg/first_meeting_gate.webp", shot: "first-meeting-gate" },
+        { s: "narrator", t: "……鼻の先に、湯気。", bg: "images/story/1.webp" },
+        { s: "sake", name: "鍋のそばの女", t: "そこの耳の長いの。まず食え。……話は、その後だ。", e: "smile", bg: "images/bg/first_meeting_gate.webp", shot: "first-bowl" },
+        { s: "mimi", t: "で、でも、わたし……お金、一枚もなくて。", e: "panic", bg: "images/bg/first_meeting_gate.webp", shot: "first-bowl" },
+        { s: "sake", name: "鍋のそばの女", t: "見ればわかる。ほら、腰掛けだ。座って、熱いうちに食え。", e: "smile", bg: "images/bg/first_meeting_gate.webp", shot: "first-bowl" },
+        { s: "mimi", t: "……あったかい。おいしい、です……。わたし、ミミっていいます。その、どうしてこんな……ええと。", e: "panic", bg: "images/bg/first_meeting_gate.webp", shot: "first-bowl" },
+        { s: "sake", t: "サケだ。わけは聞かん。食えるなら、大丈夫だ。", e: "smile", bg: "images/bg/first_meeting_gate.webp" },
+        { s: "narrator", t: "どっと、門の向こうで歓声が上がった。二つの翼が、頭の上を駆け抜けていく。", bg: "images/bg/first_meeting_gate.webp", shot: "opening-race-pass" },
+        { s: "mimi", t: "あっ、朝の竜たちだ！　わたし、あの子たちを追いかけて、ここまで来たんです……！", e: "happy", bg: "images/bg/first_meeting_gate.webp", shot: "opening-race-pass" },
+        { s: "sake", t: "二頭とも、このあと走る。八頭で競って、一着を当てたやつには、賭けた分が何倍にもなって返る。", e: "default", bg: "images/bg/first_meeting_gate.webp", shot: "opening-race-pass" },
+        { s: "mimi", t: "……からっぽのわたしでも、賭けられますか？", e: "panic", bg: "images/bg/first_meeting_gate.webp" },
+        { s: "sake", t: "あとで鍋を洗え。手間賃を先に払ってやる。千コインだ。……全部は賭けるなよ。最初は百でいい。", e: "smile", bg: "images/bg/first_meeting_gate.webp" },
+        { s: "mimi", t: "はいっ！　お鍋、顔が映るくらい、ぴかぴかにしますっ！", e: "happy", bg: "images/bg/first_meeting_gate.webp" },
+        { s: "sake", t: "よし、見てこい。当たっても、外れてもいい。……戻ったら、どの竜が気になったか聞かせろ。", e: "smile", bg: "images/bg/first_meeting_gate.webp", shot: "opening-mimi-walk" }
       ],
       "2": [
         { s: "narrator", t: "夜市の屋台で、手帳から出走表がひらり。ミミが押さえた拍子に、手帳がぱらぱらと開いた。", bg: "images/bg/nightmarket.webp" },
@@ -278,7 +285,7 @@
         const id = p.firstFlight?.id;
         if (id && bet.selections.includes(id)) {
           if (id === "rosso") return [L("mimi", "ロッソ！　あの曲がり方、もう一度見せてくださいっ！", "happy")];
-          if (id === "rubel") return [L("mimi", "ルベル！　窓から見たときより、ずっと近い……！", "happy")];
+          if (id === "rubel") return [L("mimi", "ルベル！　朝に見上げたときより、ずっと近い……！", "happy")];
         }
         if (id) return [L("mimi", "あっ、朝の子もいる……！　目が二つじゃ足りないですっ！", "panic")];
         return [L("mimi", "行けーっ！　……わっ、もう声が出ちゃいました！", "happy")];

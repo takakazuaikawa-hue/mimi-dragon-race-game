@@ -22,11 +22,16 @@ assert(url.protocol==="http:"&&["127.0.0.1","localhost"].includes(url.hostname))
     const data=()=>p.evaluate(()=>JSON.stringify([state.player.coins,state.current.oddsResult,state.current.trialForms,state.current.betSel]));
     const title=()=>p.getByText("タップして旅をはじめる",{exact:true}).first().tap();
     await p.goto(url.href,{waitUntil:"domcontentloaded",timeout:90000});await title();
-    await tap(".ff-next");await tap(".ff-rosso");
+    for(let i=0;i<5;i++)await tap(".ff-next");
+    await tap(".ff-rosso");
     await tap(".ff-other");assert.match(await first(".ff-words p").innerText(),/速い/);
     await p.keyboard.press("ArrowRight");assert.match(await first(".ff-words p").innerText(),/曲がれ/);
     await tap(".ff-other");await tap(".ff-next");
-    for(let i=0;i<9;i++)await turn();
+    for(let i=0;i<14;i++)await turn();
+    // 初戦はサケの案内と一着選びだけ。見比べと相談は二戦目から。
+    await visible(".ff-coach");assert(!await first(".bet-tabs").isVisible());assert(!await first(".ff-adv-go").isVisible());
+    await p.evaluate(()=>{state.player.completedRaces=1;renderRaceDetail(state.current.race);state.player.completedRaces=0;});
+    assert.equal(await p.locator(".ff-coach").count(),0);assert(await first(".bet-tabs").isVisible());
     await visible(".bd-cs");
     const original=await data();
     for(const [width,height] of [[320,568],[360,780],[390,844],[470,760],[1280,800]]){
@@ -59,7 +64,7 @@ assert(url.protocol==="http:"&&["127.0.0.1","localhost"].includes(url.hostname))
     await tap(".entry-table [data-runner=baran] .rcp-link");
     assert.match(await first(".ff-adv-go").innerText(),/一覧/);
     await tap(".bet-pick-card[data-id=baran] .bp-pick");await tap("#bet-confirm");
-    await tap(".bcf-chip[data-r=data]");await tap(".bcf-go");
+    await tap(".bcf-chip[data-r=tell]");await tap(".bcf-go");
     await turn();await p.getByText("結果を見る",{exact:false}).first().tap({timeout:200000});
     await visible(".rcp-reel");
     assert.deepEqual(await p.locator(".rcp-reel button").evaluateAll(e=>e.map(b=>b.dataset.id)),["rubel","rosso"]);

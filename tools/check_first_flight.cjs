@@ -34,7 +34,7 @@ const story = F.run(p);
 assert.equal(story.id,"rosso");
 assert.equal(story.rank,rank("rosso"));
 assert.equal(story.hit,current.betResult.hit);
-assert(story.met && !story.betOn,"窓から追った竜と買った竜を区別");
+assert(story.met && !story.betOn,"朝に追った竜と買った竜を区別");
 const roundtrip = JSON.parse(JSON.stringify(p));
 const reel = F.reel(roundtrip);
 assert(reel);

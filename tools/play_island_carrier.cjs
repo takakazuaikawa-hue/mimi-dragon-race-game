@@ -22,7 +22,7 @@ assert(here.protocol==="http:"&&["127.0.0.1","localhost"].includes(here.hostname
 
     await p.goto(here.href,{waitUntil:"domcontentloaded",timeout:90000});
     await p.getByText("タップして旅をはじめる",{exact:true}).first().tap();
-    await tap(".ff-exit");
+    await tap(".ff-exit");await p.waitForFunction(()=>Dialogue.isOpen());await p.keyboard.press("Escape");await p.waitForFunction(()=>!Dialogue.isOpen());await p.evaluate(()=>renderHome());
     const D=require("../js/island_discovery.js");
     const c=currentSpotId=>({enabled:true,currentSpotId,openSpots:["market","tanada"],dragonLevel:0});
     const jars=D.observe(null,"water_jars",c("market")),fork=D.observe(jars,"water_fork",c("tanada"));

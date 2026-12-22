@@ -16,7 +16,7 @@ function kikoFirstIssue(p) {
   const run = window.FirstFlight?.forArticle(p);
   const met = typeof chapterRead === "function" && chapterRead("1");
   const image = run ? '<img alt="" src="images/dragons/' + run.id + '.png">' : "";
-  const headline = run ? (run.met ? "朝の窓から追った" : run.spoken ? "サケに話した" : "初めて選んだ") + run.name : "はじめてのレース";
+  const headline = run ? (run.met ? "朝に追いかけた" : run.spoken ? "サケに話した" : "初めて選んだ") + run.name : "はじめてのレース";
   const text = met
     ? "「着順なら掲示板に出てる。ミミ、お前がどこで立ち上がったか、そっちを書け」"
     : "「次のレースまでに忘れちゃわないように。わたしが見たこと、ぜんぶ書いてみますっ！」";
@@ -37,7 +37,7 @@ function kikoFirstParagraphs(ep, p) {
   }
   if (!run) return paras;
   const d = run.name;
-  const chaser = run.met ? "朝、窓から見た竜が出走表にいました。" : run.spoken ? "いちばん気になったのはどの竜かって聞かれて、わたしが指さしたのは、" : "八頭の中で、最初に名前を覚えたのは、";
+  const chaser = run.met ? "朝、港で見上げた竜が出走表にいました。" : run.spoken ? "いちばん気になったのはどの竜かって聞かれて、わたしが指さしたのは、" : "八頭の中で、最初に名前を覚えたのは、";
   const chase = run.mid > run.rank ? "途中まで" + run.mid + "番手。そこから" + (run.mid - run.rank) + "頭も抜いて、" :
     run.mid < run.rank ? "途中まで" + run.mid + "番手。ゴールしたときは" : "ゴールしたときは";
   paras[2] = chaser + d + "です。" + chase + run.rank + "着でした。" +

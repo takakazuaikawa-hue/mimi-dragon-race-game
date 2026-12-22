@@ -355,7 +355,7 @@
       }
       if (chapterRead("4") && !chapterRead("5")) add("マクラに会う", "配信席で、写真と届いた声を見る", () => renderChapterFourJourney(true), "megaphone");
       if (broadcastOn()) add("ピヨグラムを開く", "投稿する、届いた声を読む", () => renderSns(), "comment");
-      add("物語を読み返す", "はじめての朝と、これまでの出会い", () => renderStory(), "film");
+      add("物語を読み返す", "流れ着いた朝と、これまでの出会い", () => renderStory(), "film");
     }
     return result;
   }

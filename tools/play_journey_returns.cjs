@@ -22,7 +22,7 @@ assert(here.protocol==="http:"&&["127.0.0.1","localhost"].includes(here.hostname
     const filled=()=>p.evaluate(()=>[state.player.completedRaces,state.player.coins,state.player.hunger]);
     await p.goto(here.href,{waitUntil:"domcontentloaded",timeout:90000});
     await p.getByText("タップして旅をはじめる",{exact:true}).first().tap();
-    await tap(".ff-exit");
+    await tap(".ff-exit");await p.waitForFunction(()=>Dialogue.isOpen());await p.keyboard.press("Escape");await p.waitForFunction(()=>!Dialogue.isOpen());await p.evaluate(()=>renderHome());
     await p.evaluate(()=>{
       const owner=state.player;
       Object.assign(owner,{completedRaces:3,coins:1900,wins:1,rank:2,hunger:0});

@@ -3207,9 +3207,17 @@ function renderRaceDetail(race, options = {}) {
     </div>
   `;
   app.appendChild(panel);
+  // ★初戦だけは「一着の一頭を選ぶ」ことに絞る。複勝・ワイド・相談・財政は2戦めから出す（表示だけ。券の計算は同じ単勝）。
+  const coach = window.FirstFlight?.coach?.(state.player, sorted);
+  if (coach) {
+    state.current.bet.type = "win";
+    head.classList.add("ff-first"); panel.classList.add("ff-first");
+    panel.prepend(coach);
+  }
 
   // 深掘り（ミズ分析/出走表/財政/神眼）は出走カードの下＝進行はスリップだけで完結する。
   const advisors = buildAdvisorHub();
+  if (coach) advisors.hidden = true;
   app.appendChild(advisors);
   const consult = el("button", "bd-chip ff-adv-go", gi("comment") + " 相談 ↓");
   consult.type = "button";
@@ -3288,6 +3296,7 @@ function renderRaceDetail(race, options = {}) {
     });
     $("pick-instruction").textContent = pickInstruction(type, sel.length);
     $("pick-count").textContent = `${sel.length} / ${max}`;
+    coach?.update(sel[0]);
   }
 
   function togglePick(id) {
@@ -4154,6 +4163,7 @@ function showBetConfirm() {
   // ★投票券モチーフ（C演出）：半券つきチケット→「千切って出走」。表示のみ＝数値は betOdds のまま。
   const serial = `No.${String((state.player.completedRaces || 0) + 1).padStart(4, "0")}`;   // 通算何戦目か（旧＝レースIDの断片「LDERA4」が見えていた）
   // 前回の賭けの理由（2戦目から。初回は選ばせる）。BET_REASONS に無い古い値は無視＝選ばせる側に倒す。
+  const _firstTix = !(state.player.completedRaces || 0);   // 初戦の理由は二択（言葉をまだ知らない人に四択を読ませない）
   const _prevReason = ((state.player.completedRaces || 0) >= 1 && state.player.betReason && BET_REASONS[state.player.betReason]) ? state.player.betReason : null;
   document.getElementById("event-speaker").innerHTML = gi("ticket") + " 聖龍レース投票券";
   document.getElementById("event-text").innerHTML =
@@ -4177,10 +4187,10 @@ function showBetConfirm() {
     `<div class="bcf-reason" id="bcf-reason">` +
       `<div class="bcf-q">${oracle ? "相手を選んだ決め手は？" : c.bet.type === "wide" ? "この2頭を選んだ決め手は？" : "この子を選んだ決め手は？"}<small>${_prevReason ? "前回の理由を選択中" : "ひとつ選んで、レースのあとに答え合わせ"}</small></div>` +
       `<div class="bcf-chips">` +
-        `<button type="button" class="bcf-chip${_prevReason === "kan" ? " chosen" : ""}" data-r="kan">${gi("heart")} 好み</button>` +
-        `<button type="button" class="bcf-chip${_prevReason === "data" ? " chosen" : ""}" data-r="data">${gi("chart")} 能力データ</button>` +
-        `<button type="button" class="bcf-chip${_prevReason === "tell" ? " chosen" : ""}" data-r="tell">${gi("flag")} レース展開</button>` +
-        `<button type="button" class="bcf-chip${_prevReason === "value" ? " chosen" : ""}" data-r="value">${gi("gem")} うまみ<small class="bcf-sub">配当の割に来そう</small></button>` +
+        `<button type="button" class="bcf-chip${_prevReason === "kan" ? " chosen" : ""}" data-r="kan">${gi("heart")} ${_firstTix ? "この子が好き" : "好み"}</button>` +
+        (_firstTix ? "" : `<button type="button" class="bcf-chip${_prevReason === "data" ? " chosen" : ""}" data-r="data">${gi("chart")} 能力データ</button>`) +
+        `<button type="button" class="bcf-chip${_prevReason === "tell" ? " chosen" : ""}" data-r="tell">${gi("flag")} ${_firstTix ? "道に合いそう" : "レース展開"}</button>` +
+        (_firstTix ? "" : `<button type="button" class="bcf-chip${_prevReason === "value" ? " chosen" : ""}" data-r="value">${gi("gem")} うまみ<small class="bcf-sub">配当の割に来そう</small></button>`) +
       `</div>` +
     `</div>`);
   // Swap close button for two buttons（出走＝主ボタン／やめる＝副）
@@ -5754,7 +5764,7 @@ function buildGameShareText() {
     `【ミミのドラゴンレース紀行】`,
     `転生したらバニーガールだった私の汎用スキル《ぱほぱほ》だけがレベルアップな件`,
     ``,
-    `窓の外を、竜が駆けていった。`,
+    `流れ着いた島の空を、竜が駆けていった。`,
     `八頭の走りを読み、島をめぐり、忘れられない一戦を自分の紀行に。`,
     ``,
     `#ミミのドラゴンレース紀行 #ぱほぱほ`

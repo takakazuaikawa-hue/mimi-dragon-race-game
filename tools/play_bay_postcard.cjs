@@ -16,7 +16,7 @@ assert(u.protocol==="http:"&&["127.0.0.1","localhost"].includes(u.hostname));
     p.on("pageerror",e=>errors.push(e.message));
     p.on("console",e=>{if(e.type()==="error")errors.push(e.text().slice(0,120));});
     await p.goto(u.href,{waitUntil:"domcontentloaded",timeout:90000});
-    await enter();await tap(".ff-exit");
+    await enter();await tap(".ff-exit");await p.waitForFunction(()=>Dialogue.isOpen());await p.keyboard.press("Escape");await p.waitForFunction(()=>!Dialogue.isOpen());await p.evaluate(()=>renderHome());
     const stage=()=>p.evaluate(()=>[state.player.bayPostcard?.stage,state.player.coins,state.player.completedRaces]);
     const ink=()=>p.evaluate(()=>state.player.bayPostcard.ink);
     const sizes=async()=>{

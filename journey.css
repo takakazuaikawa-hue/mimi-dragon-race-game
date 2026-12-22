@@ -1,4 +1,4 @@
-/* 窓の外から観客席へ。画面の枠は通常の会話と同じ縦長。 */
+/* 流れ着いた港から観客席へ。画面の枠は通常の会話と同じ縦長。 */
 .title-screen .title-menu {
   display: grid; grid-template-columns: repeat(3, minmax(0,1fr));
   gap: 2px; width: min(97vw, 474px); align-self: center;
@@ -28,26 +28,35 @@
 }
 .ff-scene [hidden] { display:none }
 .ff-scene :focus-visible { outline: 2px solid var(--gold); outline-offset: -3px; }
-.ff-harbor,.ff-room,.ff-room::before,.ff-scene::after { position: absolute; inset: 0; }
+.ff-harbor,.ff-lids,.ff-scene::after { position: absolute; inset: 0; }
 .ff-harbor {
   z-index: 0; background: url("images/story/late/island_new_dawn.webp") 35% top/cover;
   transform: scale(1.65); transform-origin: 42% 27%; transition: transform 1.8s cubic-bezier(.12,.75,.13,1);
 }
 .ff-scene[data-step="fly"] .ff-harbor { transform: scale(1.02); }
 .ff-scene[data-step="watch"] .ff-harbor { transform: scale(1.23); }
-.ff-room {
-  z-index: 3; background: #25100b; cursor: pointer; transform-origin: 88% 32%;
-  transition: opacity .65s ease-in .035s, transform .8s ease-in; animation: ff-arrive .9s both;
+/* まぶた：目をあけると上下に開き、にじんだ港に焦点が合う。 */
+.ff-lids { z-index: 3; pointer-events: none; overflow: hidden; }
+.ff-lids::before,.ff-lids::after {
+  content:""; position: absolute; left: -30%; right: -30%; height: 62%; background: #0d0809;
+  transition: transform 1.5s cubic-bezier(.5,0,.2,1);
 }
-.ff-room::before {
-  content:""; background: url("images/story/events/se_firstmorning.webp") 50% 30%/cover;
-  opacity: .66; filter: blur(15px); transform: scale(1.08);
-}
-.ff-room img {
-  position: absolute; inset: 7% 0 auto; width: 100%; height: 68%; object-fit: cover; object-position: 47% center;
-  mask-image: linear-gradient(transparent,#000 14%,#000 80%, transparent);
-}
-.ff-scene:not([data-step="room"]) .ff-room { pointer-events: none; opacity: 0; transform: scale(2.1); }
+.ff-lids::before { top: 0; border-radius: 0 0 50% 50% / 0 0 16% 16%; }
+.ff-lids::after { bottom: 0; border-radius: 50% 50% 0 0 / 16% 16% 0 0; }
+.ff-scene:not([data-step="dark"]) .ff-lids::before { transform: translateY(-105%); }
+.ff-scene:not([data-step="dark"]) .ff-lids::after { transform: translateY(105%); }
+.ff-scene[data-step="dark"] .ff-harbor { filter: blur(14px) brightness(1.3); }
+.ff-scene[data-step="wake"] .ff-harbor { transform: scale(1.3); transform-origin: 40% 88%; transition: transform 1.8s, filter 1.9s .3s; }
+/* 足元の板へ目を落とし、影に気づいて顔を上げる。同じ港でも、ミミの見ている場所を変える。 */
+.ff-scene[data-step="wake"][data-beat="3"] .ff-harbor { transform: scale(1.9); transform-origin: 46% 100%; }
+.ff-scene[data-step="wake"][data-beat="4"] .ff-harbor { transform: scale(1.45); transform-origin: 40% 30%; }
+.ff-shade { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; opacity: 0; }
+.ff-shade img { position: absolute; width: 170%; top: -6%; left: -35%; filter: brightness(0) blur(4px); transform: translateX(-130%) rotate(-8deg); }
+.ff-shaded .ff-shade { opacity: .78; }
+.ff-shaded .ff-shade img { animation: ff-overhead 1.7s cubic-bezier(.3,.2,.6,1) both; }
+@keyframes ff-overhead { to { transform: translateX(130%) rotate(-8deg); } }
+.ff-say { animation: ff-say .7s both; }
+@keyframes ff-say { from { opacity: 0; transform: translateY(6px); } }
 .ff-scene::after {
   content: ""; pointer-events: none; z-index: 4;
   background: linear-gradient(180deg,#170e10ba,transparent 23%,transparent 55%,#22110d62 68%,#170c0deb 90%,#170c0d);
@@ -110,6 +119,19 @@
 .ff-replay small,.ff-replay em { display: block; font-style: normal; font-size: 11px; }
 .ff-replay small { color: #91643d; font-weight: 700; font-size: 10px; letter-spacing: .15em; }
 .ff-replay i { font-style: normal; margin-right: 8px; font-size: 12px; white-space: nowrap; }
+/* 初戦の出走表：サケの一言と八頭だけ */
+.ff-first .bet-tabs,.ff-first .bd-chips { display: none !important; }
+.ff-first .bd-cs { pointer-events: none; }
+#app .ff-first .bd-cs::after { display: none; }
+.ff-coach { display: flex; gap: 11px; align-items: center; margin: 0 0 10px; padding: 10px 13px 11px 10px;
+  border: 1px solid #e0a45b88; border-radius: 13px; background: linear-gradient(100deg,#4a211c,#241719); text-align: left; }
+.ff-coach > i { flex: 0 0 62px; height: 62px; border-radius: 50%; border: 2px solid #e6b56c;
+  background: #6b3024 url("images/cast/stand/sake.webp") 50% 3%/230% no-repeat; }
+.ff-coach > div { min-width: 0; }
+.ff-coach b { font-size: 12px; color: #ffcf8a; }
+.ff-coach p { margin: 1px 0 0; font-size: 14px; line-height: 1.6; color: #fff3dd; }
+.ff-coach strong { color: #ffdb7d; }
+.ff-coach.ff-decided { border-color: #ffd36f; }
 .bet-pick-card .ff-mark { display: block; font-size: 11px; font-weight: 700; color: #ffdb96; line-height: 1.4; margin: 2px 0; }
 @keyframes ff-arrive { from { filter: brightness(.28) blur(6px); } to { filter:none } }
 @keyframes ff-breathe { 50% { transform: translateX(4px); } }
