@@ -4,9 +4,20 @@
 (function (root) {
   "use strict";
   const bay = "images/story/late/island_new_dawn.webp";
+  // said＝第１話で、追った竜によって変わる台詞。声の台帳が文をそのまま拾うので、組み立てずに書く。
   const birds = [
-    { id: "rubel", wing: "赤い翼", word: "あっ、速い！　まっすぐ、屋根の上を抜けてく……！", point: "最初の直線" },
-    { id: "rosso", wing: "緑の翼", word: "ぶつかるっ！　……えっ、あの速さで曲がれるの！？", point: "大旋回" }
+    { id: "rubel", wing: "赤い翼", word: "あっ、速い！　まっすぐ、屋根の上を抜けてく……！", point: "最初の直線",
+      said: [
+        { s: "narrator", t: "赤い翼の竜を追って、港から坂の上まで。日が傾くころ、大きな門の前で、ミミはとうとう倒れた。" },
+        { s: "mimi", t: "あっ、朝の赤い翼！　わたし、あの子を追いかけて、ここまで来たんです……！" },
+        { s: "sake", t: "ルベルだ。このあと走る。八頭で競って、一着を当てたやつには、賭けた分が何倍にもなって返る。" }
+      ] },
+    { id: "rosso", wing: "緑の翼", word: "ぶつかるっ！　……えっ、あの速さで曲がれるの！？", point: "大旋回",
+      said: [
+        { s: "narrator", t: "緑の翼の竜を追って、港から坂の上まで。日が傾くころ、大きな門の前で、ミミはとうとう倒れた。" },
+        { s: "mimi", t: "あっ、朝の緑の翼！　わたし、あの子を追いかけて、ここまで来たんです……！" },
+        { s: "sake", t: "ロッソだ。このあと走る。八頭で競って、一着を当てたやつには、賭けた分が何倍にもなって返る。" }
+      ] }
   ];
   const dragon = id => typeof DRAGONS !== "undefined" && DRAGONS.find(d => d.id === id);
   const chosen = p => birds.find(b => p?.firstFlight?.id === b.id);
@@ -460,11 +471,9 @@
     const b = chosen(p);
     if (!b) return lines;
     return lines.map(line => {
-      if (line.shot === "first-meeting-gate") return { ...line, t: b.wing + "の竜を追って、港から坂の上まで。日が傾くころ、大きな門の前で、ミミはとうとう倒れた。" };
-      if (line.shot !== "opening-race-pass") return line;
-      if (line.s === "mimi") return { ...line, t: "あっ、朝の" + b.wing + "！　わたし、あの子を追いかけて、ここまで来たんです……！" };
-      if (line.s === "sake") return { ...line, t: shortName(dragon(b.id)) + "だ。このあと走る。八頭で競って、一着を当てたやつには、賭けた分が何倍にもなって返る。" };
-      return line;
+      const said = line.shot === "first-meeting-gate" || (line.shot === "opening-race-pass" && line.s !== "narrator");
+      const mine = said && b.said.find(x => x.s === line.s);
+      return mine ? { ...line, t: mine.t } : line;
     });
   }
   function mark(p, id) {

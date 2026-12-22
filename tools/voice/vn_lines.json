@@ -432,400 +432,323 @@
   "id": 40,
   "voice": "narrator",
   "speaker": "narrator",
-  "key": "data_dialogue_90adcc7a",
-  "text": "聖龍レース場の入口。膝から崩れかけたミミの前に、木の腰掛けが差し込まれた。",
+  "key": "data_dialogue_0a0f460a",
+  "text": "竜の影を追って、港から坂の上まで。日が傾くころ、大きな門の前で、ミミはとうとう倒れた。",
   "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:94"
- },
- {
-  "id": 41,
-  "voice": "sake",
-  "speaker": "sake",
-  "key": "data_dialogue_9a2d9994",
-  "text": "そこに座れ。丼まで落とすなよ。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:95"
- },
- {
-  "id": 42,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_0f1088ad",
-  "text": "ど、丼……？　あ、あったかい。",
-  "expr": "panic",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:96"
  },
  {
-  "id": 43,
-  "voice": "sake",
-  "speaker": "sake",
-  "key": "data_dialogue_556fda86",
-  "text": "まず食え。話は飲み込んでからだ。",
-  "expr": "default",
+  "id": 41,
+  "voice": "narrator",
+  "speaker": "narrator",
+  "key": "data_dialogue_103f2376",
+  "text": "……鼻の先に、湯気。",
+  "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:97"
  },
  {
-  "id": 44,
+  "id": 42,
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "data_dialogue_bbc41091",
+  "text": "そこの耳の長いの。まず食え。……話は、その後だ。",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:98"
+ },
+ {
+  "id": 43,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "data_dialogue_64130049",
-  "text": "……これ、あなたの分じゃないですか。",
-  "expr": "default",
+  "key": "data_dialogue_883695dd",
+  "text": "で、でも、わたし……お金、一枚もなくて。",
+  "expr": "panic",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:99"
  },
  {
-  "id": 45,
+  "id": 44,
   "voice": "sake",
   "speaker": "sake",
-  "key": "data_dialogue_a2a043fd",
-  "text": "鍋を見ろ。私一人であれを飲む気か。……名前は。",
+  "key": "data_dialogue_e5f97b28",
+  "text": "見ればわかる。ほら、腰掛けだ。座って、熱いうちに食え。",
   "expr": "smile",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:100"
  },
  {
-  "id": 46,
+  "id": 45,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "data_dialogue_1f0b2331",
-  "text": "ミミです。お腹が鳴る前に、名乗ればよかった。",
-  "expr": "default",
+  "key": "data_dialogue_ecc435e3",
+  "text": "……あったかい。おいしい、です……。わたし、ミミっていいます。その、どうしてこんな……ええと。",
+  "expr": "panic",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:101"
  },
  {
-  "id": 47,
+  "id": 46,
   "voice": "sake",
   "speaker": "sake",
-  "key": "data_dialogue_ad67d453",
-  "text": "サケだ。そっちの挨拶の方がよく聞こえたぞ。",
+  "key": "data_dialogue_6483ed95",
+  "text": "サケだ。わけは聞かん。食えるなら、大丈夫だ。",
   "expr": "smile",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:102"
  },
  {
-  "id": 48,
+  "id": 47,
   "voice": "narrator",
   "speaker": "narrator",
-  "key": "data_dialogue_692de358",
-  "text": "門を抜けた風に、出走表が一枚めくれた。ミミが押さえた紙の向こうで、竜の翼が開く。",
+  "key": "data_dialogue_030c7c57",
+  "text": "どっと、門の向こうで歓声が上がった。二つの翼が、頭の上を駆け抜けていく。",
   "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:103"
  },
  {
-  "id": 49,
+  "id": 48,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "data_dialogue_550a39e5",
-  "text": "この名前の子たちが、飛ぶんですか。……紙より、ずっと大きい。",
-  "expr": "default",
+  "key": "data_dialogue_268b635e",
+  "text": "あっ、朝の竜たちだ！　わたし、あの子たちを追いかけて、ここまで来たんです……！",
+  "expr": "happy",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:104"
  },
  {
-  "id": 50,
+  "id": 49,
   "voice": "sake",
   "speaker": "sake",
-  "key": "data_dialogue_192027b3",
-  "text": "見てこい。札を買うかは、見てから自分で決めろ。……戻ったら、どの竜が気になったか聞かせろ。",
-  "expr": "smile",
+  "key": "data_dialogue_797df6c3",
+  "text": "二頭とも、このあと走る。八頭で競って、一着を当てたやつには、賭けた分が何倍にもなって返る。",
+  "expr": "default",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:105"
  },
  {
+  "id": 50,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_cb4cf0f9",
+  "text": "……からっぽのわたしでも、賭けられますか？",
+  "expr": "panic",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:106"
+ },
+ {
   "id": 51,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_cada1d7a",
-  "text": "夜市の端で、開いた手帳が風にあおられている。女が片手で頁を押さえ、もう片方で飛んだ鉛筆を追った。",
-  "expr": "",
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "data_dialogue_255ca433",
+  "text": "あとで鍋を洗え。手間賃を先に払ってやる。千コインだ。……全部は賭けるなよ。最初は百でいい。",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:107"
+ },
+ {
+  "id": 52,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_49f265db",
+  "text": "はいっ！　お鍋、顔が映るくらい、ぴかぴかにしますっ！",
+  "expr": "happy",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:108"
  },
  {
-  "id": 52,
-  "voice": "mizu",
-  "speaker": "mizu",
-  "key": "data_dialogue_10530de2",
-  "text": "そこのあなた、右の角をお願い。今日の仕事が風に買い叩かれるわ。",
-  "expr": "panic",
+  "id": 53,
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "data_dialogue_462e785c",
+  "text": "よし、見てこい。当たっても、外れてもいい。……戻ったら、どの竜が気になったか聞かせろ。",
+  "expr": "smile",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:109"
  },
  {
-  "id": 53,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_c6006bcb",
-  "text": "ここですね。……丸をつけた竜なのに、横は空欄なんですか。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:110"
- },
- {
   "id": 54,
-  "voice": "mizu",
-  "speaker": "mizu",
-  "key": "data_dialogue_8824f603",
-  "text": "丸は、気になる値段という印。勝つと決めた印ではないの。",
-  "expr": "think",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:111"
- },
- {
-  "id": 55,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_1a52d06f",
-  "text": "じゃあ、空いてるところは。",
-  "expr": "default",
+  "voice": "narrator",
+  "speaker": "narrator",
+  "key": "data_dialogue_7401855c",
+  "text": "夜市の屋台で、手帳から出走表がひらり。ミミが押さえた拍子に、手帳がぱらぱらと開いた。",
+  "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:112"
  },
  {
-  "id": 56,
+  "id": 55,
   "voice": "mizu",
   "speaker": "mizu",
-  "key": "data_dialogue_20a97b35",
-  "text": "まだ確かめていない走り。このコースで、あの脚がどこまで保つか。",
-  "expr": "default",
+  "key": "data_dialogue_a6229c71",
+  "text": "助かったわ。もう少しで、明日の原稿が海の藻屑よ。",
+  "expr": "panic",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:113"
  },
  {
-  "id": 57,
+  "id": 56,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "data_dialogue_c70e9cd0",
-  "text": "そこは、わからないままなんだ。",
+  "key": "data_dialogue_8795fed0",
+  "text": "一番人気はこっちの子ですよ。……あれ、丸がついてるのは、名前じゃなくて、倍率？",
   "expr": "default",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:114"
  },
  {
-  "id": 58,
+  "id": 57,
   "voice": "mizu",
   "speaker": "mizu",
-  "key": "data_dialogue_9073faa2",
-  "text": "ええ。わからない欄まで埋めたら、立派な紙くずの完成よ。",
+  "key": "data_dialogue_a4a5eec2",
+  "text": "あはん。あの子がこの値段なら、ちょっと気になるでしょう？",
   "expr": "smile",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:115"
  },
  {
-  "id": 59,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_3b03b406",
-  "text": "鉛筆を拾った女は、手帳を閉じなかった。ミミの指の下には、何度も消した薄い跡が残っている。",
-  "expr": "",
+  "id": 58,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_e010acbd",
+  "text": "えっ、でも、こんなに登りの長いコースで……。あっ。丸の隣、空いてますよ。",
+  "expr": "default",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:116"
  },
  {
-  "id": 60,
+  "id": 59,
   "voice": "mizu",
   "speaker": "mizu",
-  "key": "data_dialogue_ec64e095",
-  "text": "ミズ・アオラ。丸だけ写していく人は多いけれど、空欄を聞いたのはあなたが初めて。",
+  "key": "data_dialogue_eced9479",
+  "text": "そこに書くの。登り切ったあと、まだ脚が残ってるか。……いいところ見てるわね。私はミズ・アオラ。",
   "expr": "smile",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:117"
  },
  {
-  "id": 61,
+  "id": 60,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "data_dialogue_5e53ba4e",
-  "text": "ミミです。紙の裏、少し借りていいですか。わたしのも分けてみたいです。",
-  "expr": "default",
+  "key": "data_dialogue_14520207",
+  "text": "ミミです。その鉛筆、ちょっと貸してください。……裏に書いてもいいですか？",
+  "expr": "smile",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:118"
  },
  {
-  "id": 62,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_e552caff",
-  "text": "ミミは紙の裏に線を引き、『見たこと』と『まだわからないこと』と書いた。",
-  "expr": "",
+  "id": 61,
+  "voice": "mizu",
+  "speaker": "mizu",
+  "key": "data_dialogue_9388e260",
+  "text": "ええ。次の二頭、あなたならどっちが先に来ると思う？　私と違ったら、消さずに見せてね。",
+  "expr": "smile",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:119"
  },
  {
-  "id": 63,
-  "voice": "mizu",
-  "speaker": "mizu",
-  "key": "data_dialogue_5927d447",
-  "text": "その左側を増やしていらっしゃい。オッズは皆の賭け札、あなたの目の代わりにはならないわ。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:120"
- },
- {
-  "id": 64,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_6d5118a9",
-  "text": "読み違えた分も、持ってきていいですか。そっちは、たくさん書けそうで。",
-  "expr": "panic",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:121"
- },
- {
-  "id": 65,
-  "voice": "mizu",
-  "speaker": "mizu",
-  "key": "data_dialogue_6e45d73d",
-  "text": "消さないで。同じ読み違いに二度払うのは損だし、私の見落としが見つかれば、こちらも得だもの。あはん。",
-  "expr": "smile",
+  "id": 62,
+  "voice": "narrator",
+  "speaker": "narrator",
+  "key": "data_dialogue_10469500",
+  "text": "行政街の窓口。ミミは相談用紙の隅で、次に賭ける金額を何度も書き直していた。",
+  "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:122"
  },
  {
-  "id": 66,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_58f21f3f",
-  "text": "じゃあ、この丸はまだつけません。見てから、またここへ来ます。",
-  "expr": "smile",
+  "id": 63,
+  "voice": "sumika",
+  "speaker": "sumika",
+  "key": "data_dialogue_422483fd",
+  "text": "ミミ様。ひとつ、こちらの地図もご覧になりませんか。",
+  "expr": "default",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:123"
  },
  {
-  "id": 67,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_00342a15",
-  "text": "行政窓口。名前を書いたミミの鉛筆が、『相談したいこと』の小さな枠で止まった。",
-  "expr": "",
+  "id": 64,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_b388a4b4",
+  "text": "これ、わたしの村だ。……『雨戸の修繕』？　このくらいなら、次の一戦に使おうと思ってた分で……。",
+  "expr": "default",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:124"
+ },
+ {
+  "id": 65,
+  "voice": "sumika",
+  "speaker": "sumika",
+  "key": "data_dialogue_0060ed42",
+  "text": "雨戸でしたら、次のレースを外した晩にも、ちゃんと閉まりますよ。",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:125"
+ },
+ {
+  "id": 66,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_e4135e63",
+  "text": "……そっか。しょんぼり帰っても、布団は乾いてるんだ。",
+  "expr": "default",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:126"
  },
  {
-  "id": 68,
+  "id": 67,
   "voice": "sumika",
   "speaker": "sumika",
-  "key": "data_dialogue_bab182ad",
-  "text": "ミミ様。入りきらなければ、裏もお使いください。",
-  "expr": "default",
+  "key": "data_dialogue_52e9271c",
+  "text": "スミカ・ラグナと申します。今日は地図だけお持ちになっても結構ですよ。",
+  "expr": "smile",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:127"
  },
  {
-  "id": 69,
+  "id": 68,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "data_dialogue_0a9e7b57",
-  "text": "逆なんです。何から書けばいいか、決まらなくて。",
-  "expr": "default",
+  "key": "data_dialogue_dea0e632",
+  "text": "よかったあ……椅子に座ったら契約かと思いました！",
+  "expr": "panic",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:128"
  },
  {
-  "id": 70,
-  "voice": "sumika",
-  "speaker": "sumika",
-  "key": "data_dialogue_15c7c787",
-  "text": "では、帰り道から伺いましょう。ここを出たあと、ひと息つける場所はございますか。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:129"
- },
- {
-  "id": 71,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_50e6a7d7",
-  "text": "増やす相談じゃなくても、いいですか。なくしたくないものを先に書いても。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:130"
- },
- {
-  "id": 72,
-  "voice": "sumika",
-  "speaker": "sumika",
-  "key": "data_dialogue_493af726",
-  "text": "もちろんです。なくしてからでなければ相談できない窓口には、したくありません。",
-  "expr": "serious",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:131"
- },
- {
-  "id": 73,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_8416b9e3",
-  "text": "係員は申込書を脇へよけ、島の地図を広げた。折り目には、何度も継ぎ直した細い紙が貼ってある。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:132"
- },
- {
-  "id": 74,
-  "voice": "sumika",
-  "speaker": "sumika",
-  "key": "data_dialogue_a4e2bde5",
-  "text": "申し遅れました。スミカ・ラグナと申します。今日は買うものを決めず、お帰りになっても結構です。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:133"
- },
- {
-  "id": 75,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_08831e40",
-  "text": "それ、先に聞けてよかったです。椅子に座ったら契約かと思いました。",
-  "expr": "smile",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:134"
- },
- {
-  "id": 76,
+  "id": 69,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "data_dialogue_75b513b5",
@@ -833,329 +756,54 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:135"
+  "src": "js/data_dialogue.js:129"
  },
  {
-  "id": 77,
+  "id": 70,
   "voice": "narrator",
   "speaker": "narrator",
-  "key": "data_dialogue_2cc20508",
-  "text": "スミカが地図に指を置いた。村の家々の横に、小さく『雨戸の修繕』と書き添えてある。",
+  "key": "data_dialogue_40cb3a1b",
+  "text": "相談用紙に、ぽんと「継続」の印。スミカは地図の写しを広げ、余白に一本、細い道を描き足した。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:130"
+ },
+ {
+  "id": 71,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_1f8efc7d",
+  "text": "ここ、近道ですか？",
+  "expr": "default",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:131"
+ },
+ {
+  "id": 72,
+  "voice": "sumika",
+  "speaker": "sumika",
+  "key": "data_dialogue_31851f26",
+  "text": "少し遠回りです。でも、昼も日陰が続きますので。……わたくしは、この道が好きなのです。",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:132"
+ },
+ {
+  "id": 73,
+  "voice": "narrator",
+  "speaker": "narrator",
+  "key": "data_dialogue_35fd988b",
+  "text": "ばさっ。配信席のカメラに、応援旗の裏ばかりが映っている。",
   "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:136"
  },
  {
-  "id": 78,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_b54a98a7",
-  "text": "同じお金で、次の札も、雨戸の修理もできるんだ。……わたし、当たったら次はいくら張れるかって、先に考えちゃう。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:137"
- },
- {
-  "id": 79,
-  "voice": "sumika",
-  "speaker": "sumika",
-  "key": "data_dialogue_0060ed42",
-  "text": "雨戸でしたら、次のレースを外した晩にも、ちゃんと閉まりますよ。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:138"
- },
- {
-  "id": 80,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_c3be75d4",
-  "text": "そっか。外してしょんぼり帰っても、布団は乾いたままだ。……その欄、消さずに置いといてください。",
-  "expr": "smile",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:139"
- },
- {
-  "id": 81,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_b695209a",
-  "text": "小さく笑ったスミカは、相談用紙の端に『継続』と印を押した。金額の欄は空いたままだ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:140"
- },
- {
-  "id": 82,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_c1380807",
-  "text": "まだ、何も決めてないのに。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:141"
- },
- {
-  "id": 83,
-  "voice": "sumika",
-  "speaker": "sumika",
-  "key": "data_dialogue_7b3864f6",
-  "text": "次に続きをお話しするための印です。決まらなかったことも、そのままお持ちください。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:142"
- },
- {
-  "id": 84,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_0caadb0a",
-  "text": "なら、この地図を借りたいです。自分で歩いてから、どこに戻りたいか考えます。",
-  "expr": "smile",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:143"
- },
- {
-  "id": 85,
-  "voice": "sumika",
-  "speaker": "sumika",
-  "key": "data_dialogue_79f89a29",
-  "text": "お渡しできる写しがございます。……帰り道は、こちらも。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:144"
- },
- {
-  "id": 86,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_30c980a5",
-  "text": "スミカが余白に一本の道を足した。建物の説明とは違う、柔らかい鉛筆の線だった。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:145"
- },
- {
-  "id": 87,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_992831df",
-  "text": "近道ですか。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:146"
- },
- {
-  "id": 88,
-  "voice": "sumika",
-  "speaker": "sumika",
-  "key": "data_dialogue_9b29e122",
-  "text": "少し遠回りです。昼も日陰が続きますので、わたくしは好きなのです。",
-  "expr": "smile",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:147"
- },
- {
-  "id": 89,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "data_dialogue_e2be865b",
-  "text": "助かった！　そこ、ずっと裏返しで映るとこだった。",
-  "expr": "happy",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:163"
- },
- {
-  "id": 90,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_fdeede44",
-  "text": "名前が見えないのは、さみしいかなって。持つの、ここでいいですか。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:164"
- },
- {
-  "id": 91,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "data_dialogue_dfcccdac",
-  "text": "ばっちり。あたしはマクラ。今の一言、もう一回聞きたいな。",
-  "expr": "smile",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:165"
- },
- {
-  "id": 92,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_60c405ae",
-  "text": "ミミです。……もう撮ってます？",
-  "expr": "panic",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:166"
- },
- {
-  "id": 93,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "data_dialogue_49452a8d",
-  "text": "まだ。声だけ録ってみない？　配信じゃなくて、ここで一緒に聞く練習。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:167"
- },
- {
-  "id": 94,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_a4a1093b",
-  "text": "顔は映さないで、出す前には聞かせてください。それなら、やってみたいです。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:168"
- },
- {
-  "id": 95,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "data_dialogue_c1deebe7",
-  "text": "了解。聞いて嫌なら消そう。カメラは旗へ、マイクだけこっち。",
-  "expr": "smile",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:169"
- },
- {
-  "id": 96,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_ce014fd6",
-  "text": "ミミがうなずいてから、録音の灯がついた。マクラは口を閉じ、旗の端を一緒に押さえた。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:170"
- },
- {
-  "id": 97,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_a9021670",
-  "text": "この子が勝つかは、まだわかりません。でも、次に走るとき、最後まで見ていたいです。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:171"
- },
- {
-  "id": 98,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "data_dialogue_b553720c",
-  "text": "……はい、止めた。どうして最後まで？",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:172"
- },
- {
-  "id": 99,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_9480c027",
-  "text": "先頭じゃなくなったら、名前まで見えなくなるのは、いやなので。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:173"
- },
- {
-  "id": 100,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "data_dialogue_5525506d",
-  "text": "そっか。あたし、先頭を追って旗までひっくり返してたな。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:174"
- },
- {
-  "id": 101,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_bd14cadc",
-  "text": "再生した声は、思ったより小さかった。ミミは耳を押さえかけ、途中で手を下ろした。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:175"
- },
- {
-  "id": 102,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_4c5c3565",
-  "text": "もう一度いいですか。今度は名前から言いたいです。勝つって約束は、できないけど。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:176"
- },
- {
-  "id": 103,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "data_dialogue_677a07d4",
-  "text": "よし、二本目！　名前は一番前、息継ぎはそのあと！……急がなくていい、合図はミミちゃんから。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:177"
- },
- {
-  "id": 104,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_9fffeef5",
-  "text": "はい。……今度は、わたしから始めます。",
-  "expr": "smile",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:178"
- },
- {
-  "id": 105,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_b13608e0",
-  "text": "柵の向こうを竜たちが引き上げていく。旗の持ち主が一頭を追って叫んだ。「フガク！　あの登り、よく踏ん張ったなあ！」",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:179"
- },
- {
-  "id": 106,
+  "id": 74,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_57c86d05",
@@ -1163,318 +811,494 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:180"
+  "src": "js/data_dialogue.js:138"
  },
  {
-  "id": 107,
+  "id": 75,
   "voice": "makura",
   "speaker": "makura",
-  "key": "data_dialogue_a78a4370",
-  "text": "ね。そこに来られなかった人にも、あの坂を見せられたらいいな。ミミちゃん、自分のスマホで撮ってみたい？",
-  "expr": "default",
+  "key": "data_dialogue_dfcccdac",
+  "text": "ばっちり。あたしはマクラ。今の一言、もう一回聞きたいな。",
+  "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:181"
+  "src": "js/data_dialogue.js:139"
  },
  {
-  "id": 108,
+  "id": 76,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "data_dialogue_6dbf7df4",
-  "text": "まずは、お値段を聞いてからで……！　さっきの録音は、二人だけで聞く分ですよ。",
+  "key": "data_dialogue_60c405ae",
+  "text": "ミミです。……もう撮ってます？",
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:182"
+  "src": "js/data_dialogue.js:140"
  },
  {
-  "id": 109,
+  "id": 77,
   "voice": "makura",
   "speaker": "makura",
-  "key": "data_dialogue_8aad32ca",
-  "text": "もちろん。録音はここまで。配信用のスマホのことは、あとであたしと相談しよ。",
+  "key": "data_dialogue_49452a8d",
+  "text": "まだ。声だけ録ってみない？　配信じゃなくて、ここで一緒に聞く練習。",
+  "expr": "default",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:141"
+ },
+ {
+  "id": 78,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_a4a1093b",
+  "text": "顔は映さないで、出す前には聞かせてください。それなら、やってみたいです。",
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:183"
+  "src": "js/data_dialogue.js:142"
  },
  {
-  "id": 110,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_b1afbf77",
-  "text": "石段を上がりきり、ミミは膝に手をついた。手帳を開いていた先客が大きなリュックをずらし、隣を空ける。",
+  "id": 79,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "data_dialogue_c1deebe7",
+  "text": "了解。聞いて嫌なら消そう。カメラは旗へ、マイクだけこっち。",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:143"
+ },
+ {
+  "id": 80,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_a9021670",
+  "text": "この子が勝つかは、まだわかりません。でも、次に走るとき、最後まで見ていたいです。",
+  "expr": "default",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:144"
+ },
+ {
+  "id": 81,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "data_dialogue_b553720c",
+  "text": "……はい、止めた。どうして最後まで？",
+  "expr": "default",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:145"
+ },
+ {
+  "id": 82,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_9480c027",
+  "text": "先頭じゃなくなったら、名前まで見えなくなるのは、いやなので。",
+  "expr": "default",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:146"
+ },
+ {
+  "id": 83,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "data_dialogue_5525506d",
+  "text": "そっか。あたし、先頭を追って旗までひっくり返してたな。",
+  "expr": "default",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:147"
+ },
+ {
+  "id": 84,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_4c5c3565",
+  "text": "もう一度いいですか。今度は名前から言いたいです。勝つって約束は、できないけど。",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:148"
+ },
+ {
+  "id": 85,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "data_dialogue_677a07d4",
+  "text": "よし、二本目！　名前は一番前、息継ぎはそのあと！……急がなくていい、合図はミミちゃんから。",
+  "expr": "happy",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:149"
+ },
+ {
+  "id": 86,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "data_dialogue_f861d0f9",
+  "text": "耳、びりびりした……！　録音はここまで。次は、その子の走り、あたしのカメラで撮ってみる？",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:150"
+ },
+ {
+  "id": 87,
+  "voice": "celestia",
+  "speaker": "celestia",
+  "key": "data_dialogue_71d02f8f",
+  "text": "ここ、座れるよ！　リュック、どけるね。……あんパン、半分こしよ。",
+  "expr": "share",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:185"
+ },
+ {
+  "id": 88,
+  "voice": "celestia",
+  "speaker": "celestia",
+  "key": "data_dialogue_2ee2c5dd",
+  "text": "セレスティア・ブラックメテオ。ね、あの緑の翼の子、なんていうの？",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:187"
+ },
+ {
+  "id": 89,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_13b450d8",
+  "text": "ロッソですっ。ああっ、もう最後のカーブなのに、まだ六番手！",
+  "expr": "panic",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:188"
+ },
+ {
+  "id": 90,
+  "voice": "celestia",
+  "speaker": "celestia",
+  "key": "data_dialogue_6ea94102",
+  "text": "パン、持ってて。両手で応援したいから。……その子、一着になるよ。",
   "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:189"
+ },
+ {
+  "id": 91,
+  "voice": "celestia",
+  "speaker": "celestia",
+  "key": "data_dialogue_36950fcb",
+  "text": "ミミちゃん、パンがぺちゃんこ。ふふっ。……あれ？　ロッソ、もう一周するの？",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:192"
+ },
+ {
+  "id": 92,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_4c0286b5",
+  "text": "わっ、向こうも！　あっ、ロッソが子どもたちの席の前だけ、うんと低く！",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:194"
+ },
+ {
+  "id": 93,
+  "voice": "celestia",
+  "speaker": "celestia",
+  "key": "data_dialogue_95d80b4b",
+  "text": "ほんとだ！　赤い帽子の子、目が合ってる！",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:195"
+ },
+ {
+  "id": 94,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_a80e56f0",
+  "text": "あの……次の一着も、わかるんですか？",
+  "expr": "default",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:196"
+ },
+ {
+  "id": 95,
+  "voice": "celestia",
+  "speaker": "celestia",
+  "key": "data_dialogue_b2b8fda7",
+  "text": "うん。誰が先に力尽きて、誰が最後まで残るか。これ、一度も外したことないんだ。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:197"
+ },
+ {
+  "id": 96,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_ce525d64",
+  "text": "一度も！？　次と、その次も？　……あのっ、先に紙に書いてください！",
+  "expr": "panic",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:198"
+ },
+ {
+  "id": 97,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_498fe144",
+  "text": "あの大穴のガンドまでっ！　わたしだったら、ぜんぶ賭けちゃいますよ！？",
+  "expr": "panic",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:200"
+ },
+ {
+  "id": 98,
+  "voice": "celestia",
+  "speaker": "celestia",
+  "key": "data_dialogue_010f7b17",
+  "text": "どの子が勝つかは視えるよ。でも、どこにいくら賭けるかは、わたしの腕だもん。",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:201"
+ },
+ {
+  "id": 99,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_9ea36301",
+  "text": "……明日も、隣に座っていいですか？　パンはわたしが買ってきます！",
+  "expr": "happy",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:202"
+ },
+ {
+  "id": 100,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "data_dialogue_fbf65336",
+  "text": "ブラックメテオ！？　ミミちゃん、世界最強のギャンブラーとパン食べてたの！？",
+  "expr": "panic",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:204"
+ },
+ {
+  "id": 101,
+  "voice": "celestia",
+  "speaker": "celestia",
+  "key": "data_dialogue_0b60122a",
+  "text": "ね、わたしも中継に入れて。わたしが一着を言ったあと、みんなはミミちゃんに何を聞くかな。",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:205"
+ },
+ {
+  "id": 102,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_955d9c76",
+  "text": "じゃあ、最後の子まで映してくださいっ。マクラさん、お願いします！",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:206"
+ },
+ {
+  "id": 103,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "data_dialogue_c498de39",
+  "text": "六戦、六勝ぉっ！　今の子、八番人気だよ！？　あたし、鳥肌が……！",
+  "expr": "panic",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:207"
  },
  {
-  "id": 111,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_be690baa",
-  "text": "あ、座ってもいいですか。ここまで来るだけで、お腹が……。",
-  "expr": "default",
+  "id": 104,
+  "voice": "celestia",
+  "speaker": "celestia",
+  "key": "data_dialogue_d124db6e",
+  "text": "あっ、赤い帽子の子だ！　……ミミちゃん、わたしたちも椅子、半分こしよっか。",
+  "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:208"
  },
  {
-  "id": 112,
-  "voice": "celestia",
-  "speaker": "celestia",
-  "key": "data_dialogue_9b032b0c",
-  "text": "どうぞ、下の屋台まで見える席だよ。眺めていると、余計にお腹がすいちゃうけどね。",
-  "expr": "smile",
+  "id": 105,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_378f6fc3",
+  "text": "一着を聞く人の列、石段の下まで……。あっ！　フガクの旗の人だ！",
+  "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:209"
  },
  {
-  "id": 113,
+  "id": 106,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "data_dialogue_cefedb13",
-  "text": "この頁だけ、何も書いてないんですね。",
-  "expr": "default",
+  "key": "data_dialogue_1b15b67d",
+  "text": "昨日の練習、見てきましたよっ。今日のわたしの本命は……。",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:210"
+ },
+ {
+  "id": 107,
+  "voice": "celestia",
+  "speaker": "celestia",
+  "key": "data_dialogue_67e8ebc7",
+  "text": "この組なら、ライオウ。……あ、ねえ。今日こそ一緒に坂で……。",
+  "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:212"
  },
  {
-  "id": 114,
-  "voice": "celestia",
-  "speaker": "celestia",
-  "key": "data_dialogue_0579a87c",
-  "text": "もうない賭場の頁。何を書こうか迷って、そのままにしてしまったの。",
-  "expr": "sad",
+  "id": 108,
+  "voice": "narrator",
+  "speaker": "narrator",
+  "key": "data_dialogue_139e94d6",
+  "text": "「ミミちゃん、いつもの席、取っといて！」　赤い旗を渡して、彼は駆けていった。",
+  "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:213"
  },
  {
-  "id": 115,
+  "id": 109,
   "voice": "narrator",
   "speaker": "narrator",
-  "key": "data_dialogue_28f7ba6e",
-  "text": "セレスティアは折れた紙の角を、指でゆっくり伸ばした。下のレース場から、いくつもの声が届く。",
+  "key": "data_dialogue_f03404d7",
+  "text": "返ってきたのは、ミミの声だけだった。",
   "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:214"
- },
- {
-  "id": 116,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_ceeee65e",
-  "text": "……ここも、そうなるんですか。",
-  "expr": "default",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:215"
  },
  {
-  "id": 117,
+  "id": 110,
   "voice": "celestia",
   "speaker": "celestia",
-  "key": "data_dialogue_ac036f59",
-  "text": "わたしには、勝つ竜が視える。答えを伝えると、みんなの札が同じ方を向くんだ。",
-  "expr": "serious",
+  "key": "data_dialogue_7bf0aac4",
+  "text": "赤い帽子の子、来てないね。みんな、払戻の窓口だ。船にすぐ乗れるように。",
+  "expr": "empty",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:216"
  },
  {
-  "id": 118,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_f89c1a9e",
-  "text": "下の馬場で、夕方の組が門に並んだ。石段の手すり越しに、一人の客が「今日は誰が先に帰ってくる？」と声をかけた。",
-  "expr": "",
+  "id": 111,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_636be3ad",
+  "text": "あの、ロッソの隣に描いてあるの、どこの屋台ですか？",
+  "expr": "listening",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:217"
  },
  {
-  "id": 119,
+  "id": 112,
   "voice": "celestia",
   "speaker": "celestia",
-  "key": "data_dialogue_e8c7cf57",
-  "text": "この組なら、ライオウ。……ほら、今の人がもう窓口に着いた。",
-  "expr": "default",
+  "key": "data_dialogue_c8b24d99",
+  "text": "前の島。そこでも一着を教えてたら、賭ける人が減ってね。レース、開けなくなっちゃった。",
+  "expr": "memory",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:218"
  },
  {
-  "id": 120,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_96c9d87e",
-  "text": "「ライオウの単勝、一枚」「こっちもライオウ」。掲示板の同じ欄に札が重なった。やがて門が開き、雷を引く翼が最初に線を越えた。",
-  "expr": "",
+  "id": 113,
+  "voice": "celestia",
+  "speaker": "celestia",
+  "key": "data_dialogue_2a7e1da4",
+  "text": "いつものお店も閉まっちゃった。……お別れ、言えなかったな。",
+  "expr": "memory",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:219"
  },
  {
-  "id": 121,
+  "id": 114,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "data_dialogue_f0c30d77",
-  "text": "……ほんとに、一着。あれだけ札が売れたら、窓口の人も助かるんじゃ……？",
+  "key": "data_dialogue_d4d35995",
+  "text": "……もしこの島でも、サケさんのお店が閉まったら……。",
   "expr": "default",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:220"
  },
  {
-  "id": 122,
+  "id": 115,
   "voice": "narrator",
   "speaker": "narrator",
-  "key": "data_dialogue_f8799091",
-  "text": "払い戻しを待つ列は、さっき券を買った列とほとんど同じ長さだった。窓口から「明日の灯油、何缶頼む？」と声がした。「待って。払い戻して、いくら残るか見てから」",
+  "key": "data_dialogue_f2f158dd",
+  "text": "ミミが思い浮かべた帰り道。何度叩いても、返事がない。",
   "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:221"
  },
  {
-  "id": 123,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_67710059",
-  "text": "買った人に戻る分も、あの箱の中なんだ。札がたくさんあるのと、明日の灯りがつくのは、別なんですね。",
-  "expr": "default",
+  "id": 116,
+  "voice": "sake",
+  "speaker": "sake_udada",
+  "key": "data_dialogue_338f6701",
+  "text": "おーい、二人とも！　座って待ってろ。",
+  "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:222"
  },
  {
-  "id": 124,
+  "id": 117,
   "voice": "celestia",
   "speaker": "celestia",
-  "key": "data_dialogue_a3e0802f",
-  "text": "前の賭場でも、最初はそんな夕方だった。最後に消えたのは、奥の店の灯り。あそこ、夜も開けてくれてたのに。",
-  "expr": "sad",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:223"
- },
- {
-  "id": 125,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_bca7504e",
-  "text": "こんな夕方が何度も続いたら。そう思って目を閉じると、いつもの屋台の前にいた。腰掛けは出ているのに、戸が閉まっている。",
+  "key": "data_dialogue_21d46bfb",
+  "text": "あそこも、熱いスープでね。冷めるまで、お店の人が隣にいてくれたよ。……この賭場、壊れないといいな。",
   "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:224"
  },
  {
-  "id": 126,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_4f2d09bf",
-  "text": "二度、叩いた。いつもなら『座って待ってて』と声がする。今日は返事もなく、戸の脇の鍋は冷たかった。",
-  "expr": "",
+  "id": 118,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_4950b51b",
+  "text": "……このお店で、明日も一緒に食べたいです。",
+  "expr": "listening",
   "tts": "",
   "emo": "",
   "src": "js/data_dialogue.js:225"
  },
  {
-  "id": 127,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_2bc88c95",
-  "text": "石段を上っても、競技場の門は閉ざされたまま。次の開催日が書かれる掲示板は、白紙だった。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:226"
- },
- {
-  "id": 128,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_d1777d9e",
-  "text": "石段の下でお玉が鍋に当たった。目を開けると、まだ祠にいた。屋台から『座って待ってて』と声がする。湯気が、石段まで上がっていた。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:227"
- },
- {
-  "id": 129,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_c46b82fd",
-  "text": "その、なくなった賭場で。何を食べたんですか。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:229"
- },
- {
-  "id": 130,
-  "voice": "celestia",
-  "speaker": "celestia",
-  "key": "data_dialogue_7ffdc212",
-  "text": "……食べたもの？　熱いスープを。店の人が、冷めるまで隣に座っていたっけ。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:230"
- },
- {
-  "id": 131,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_033e339d",
-  "text": "それなら、最初の一行は書けますね。賭場の答えじゃなくて、その人のこと。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:231"
- },
- {
-  "id": 132,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "data_dialogue_a0f351bc",
-  "text": "手帳の上で鉛筆が止まった。それから、白かった頁に小さな文字が並び始めた。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:232"
- },
- {
-  "id": 133,
-  "voice": "celestia",
-  "speaker": "celestia",
-  "key": "data_dialogue_bac54634",
-  "text": "この一行が増えても、次の勝者は変わらないよ。……それでも、この島の話を続けたい？",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:233"
- },
- {
-  "id": 134,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_6cb4a0eb",
-  "text": "はい。まだ、書きたいことがあります。下へ降りませんか。お店の灯りが、見えるうちに。",
-  "expr": "smile",
-  "tts": "",
-  "emo": "",
-  "src": "js/data_dialogue.js:234"
- },
- {
-  "id": 135,
+  "id": 119,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_933beb2d",
@@ -1482,10 +1306,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:238"
+  "src": "js/data_dialogue.js:229"
  },
  {
-  "id": 136,
+  "id": 120,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_1e1b1962",
@@ -1493,10 +1317,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:239"
+  "src": "js/data_dialogue.js:230"
  },
  {
-  "id": 137,
+  "id": 121,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_8db3d2e2",
@@ -1504,10 +1328,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:246"
+  "src": "js/data_dialogue.js:237"
  },
  {
-  "id": 138,
+  "id": 122,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_9320eef3",
@@ -1515,10 +1339,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:268"
+  "src": "js/data_dialogue.js:259"
  },
  {
-  "id": 139,
+  "id": 123,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_4f2a84d6",
@@ -1526,10 +1350,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:269"
+  "src": "js/data_dialogue.js:260"
  },
  {
-  "id": 140,
+  "id": 124,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_88091d5c",
@@ -1537,10 +1361,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:269"
+  "src": "js/data_dialogue.js:260"
  },
  {
-  "id": 141,
+  "id": 125,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_58f76c46",
@@ -1548,10 +1372,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:270"
+  "src": "js/data_dialogue.js:261"
  },
  {
-  "id": 142,
+  "id": 126,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_c92fe85b",
@@ -1559,10 +1383,54 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:270"
+  "src": "js/data_dialogue.js:261"
  },
  {
-  "id": 143,
+  "id": 127,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_56067edc",
+  "text": "ロッソ！　あの曲がり方、もう一度見せてくださいっ！",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:287"
+ },
+ {
+  "id": 128,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_fd3464ff",
+  "text": "ルベル！　朝に見上げたときより、ずっと近い……！",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:288"
+ },
+ {
+  "id": 129,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_8871a480",
+  "text": "あっ、朝の子もいる……！　目が二つじゃ足りないですっ！",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:290"
+ },
+ {
+  "id": 130,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_b9eeafe0",
+  "text": "行けーっ！　……わっ、もう声が出ちゃいました！",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:291"
+ },
+ {
+  "id": 131,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_76fa3ee2",
@@ -1570,10 +1438,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:295"
+  "src": "js/data_dialogue.js:296"
  },
  {
-  "id": 144,
+  "id": 132,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_b70acd96",
@@ -1581,10 +1449,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:295"
+  "src": "js/data_dialogue.js:296"
  },
  {
-  "id": 145,
+  "id": 133,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_338d69ee",
@@ -1592,10 +1460,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:296"
+  "src": "js/data_dialogue.js:297"
  },
  {
-  "id": 146,
+  "id": 134,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_9956b828",
@@ -1603,10 +1471,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:296"
+  "src": "js/data_dialogue.js:297"
  },
  {
-  "id": 147,
+  "id": 135,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_03e0019a",
@@ -1614,10 +1482,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:297"
+  "src": "js/data_dialogue.js:298"
  },
  {
-  "id": 148,
+  "id": 136,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_8beedf92",
@@ -1625,10 +1493,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:297"
+  "src": "js/data_dialogue.js:298"
  },
  {
-  "id": 149,
+  "id": 137,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_4ea53eb5",
@@ -1636,21 +1504,21 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:303"
- },
- {
-  "id": 150,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_52bdd33c",
-  "text": "たのむよ、相棒〜！",
-  "expr": "",
-  "tts": "",
-  "emo": "",
   "src": "js/data_dialogue.js:304"
  },
  {
-  "id": 151,
+  "id": 138,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_fcd1e4e5",
+  "text": "お願い、前に出て……！",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:305"
+ },
+ {
+  "id": 139,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_dialogue_99771636",
@@ -1658,21 +1526,142 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/data_dialogue.js:305"
- },
- {
-  "id": 152,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "data_dialogue_30907863",
-  "text": "この一戦、見せてもらうよ！",
-  "expr": "",
-  "tts": "",
-  "emo": "",
   "src": "js/data_dialogue.js:306"
  },
  {
-  "id": 153,
+  "id": 140,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_dialogue_b64727f6",
+  "text": "さあ、どんな走りを見せてくれますかっ？",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_dialogue.js:307"
+ },
+ {
+  "id": 141,
+  "voice": "narrator",
+  "speaker": "narrator",
+  "key": "first_flight_006b93b1",
+  "text": "赤い翼の竜を追って、港から坂の上まで。日が傾くころ、大きな門の前で、ミミはとうとう倒れた。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:11"
+ },
+ {
+  "id": 142,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "first_flight_99ecadc5",
+  "text": "あっ、朝の赤い翼！　わたし、あの子を追いかけて、ここまで来たんです……！",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:12"
+ },
+ {
+  "id": 143,
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "first_flight_54a67c22",
+  "text": "ルベルだ。このあと走る。八頭で競って、一着を当てたやつには、賭けた分が何倍にもなって返る。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:13"
+ },
+ {
+  "id": 144,
+  "voice": "narrator",
+  "speaker": "narrator",
+  "key": "first_flight_c7a2257e",
+  "text": "緑の翼の竜を追って、港から坂の上まで。日が傾くころ、大きな門の前で、ミミはとうとう倒れた。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:17"
+ },
+ {
+  "id": 145,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "first_flight_5a8da27e",
+  "text": "あっ、朝の緑の翼！　わたし、あの子を追いかけて、ここまで来たんです……！",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:18"
+ },
+ {
+  "id": 146,
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "first_flight_3c212bff",
+  "text": "ロッソだ。このあと走る。八頭で競って、一着を当てたやつには、賭けた分が何倍にもなって返る。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:19"
+ },
+ {
+  "id": 147,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "first_flight_fdb33c6c",
+  "text": "ひとりに決められませんっ。あの、次も、八頭いっぺんに走るんですよね……？",
+  "expr": "panic",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:287"
+ },
+ {
+  "id": 148,
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "first_flight_b7ae4298",
+  "text": "……おい、ミミ。出走表の下に、もう一枚くっついてるぞ。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:389"
+ },
+ {
+  "id": 149,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "first_flight_24345b22",
+  "text": "わたしの借用書……さ、三百万！？　待ってください、もう一回、ゼロを……！",
+  "expr": "panic",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:391"
+ },
+ {
+  "id": 150,
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "first_flight_e131e197",
+  "text": "二百九十七万は私が立て替えた。お前はまず、村に三万だ。勝ち星も、覚えた竜の数も返済に入るぞ。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:392"
+ },
+ {
+  "id": 151,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "first_flight_1a203720",
+  "text": "もう、こんなに引いてある……。サケさん。村にも、サケさんにも、ちゃんと返しますっ。",
+  "expr": "default",
+  "tts": "",
+  "emo": "",
+  "src": "js/first_flight.js:393"
+ },
+ {
+  "id": 152,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_62606723",
@@ -1683,7 +1672,7 @@
   "src": "js/event_registry.js:52"
  },
  {
-  "id": 154,
+  "id": 153,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_724e9de9",
@@ -1694,62 +1683,7 @@
   "src": "js/event_registry.js:54"
  },
  {
-  "id": 155,
-  "voice": "mizu",
-  "speaker": "mizu",
-  "key": "event_registry_9542a821",
-  "text": "そしてオッズは勝率ではないわ、あはん。人気と価値を、分けて見ることね。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:68"
- },
- {
-  "id": 156,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "event_registry_1eaa0424",
-  "text": "前で勝った竜は、買われる。……今日のコースに合うかは、別の話だ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:80"
- },
- {
-  "id": 157,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "event_registry_1e414ed4",
-  "text": "単勝——島じゃ単竜と呼ぶ。1着を当てる、いちばん熱い札だ。……信じた一頭に、まっすぐ張れ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:91"
- },
- {
-  "id": 158,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "event_registry_f61cea3c",
-  "text": "複勝——島じゃ複竜だ。3着以内に入れば当たり。配当は薄いが、飯代は守れる。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:100"
- },
- {
-  "id": 159,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "event_registry_4d1c58a8",
-  "text": "ワイド——島じゃワイド竜。選んだ2頭がどっちも3着以内なら当たり。……穴を拾う時に効く。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:109"
- },
- {
-  "id": 160,
+  "id": 154,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_d6609044",
@@ -1757,10 +1691,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:119"
+  "src": "js/event_registry.js:67"
  },
  {
-  "id": 161,
+  "id": 155,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_048f27da",
@@ -1768,131 +1702,98 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:121"
+  "src": "js/event_registry.js:69"
+ },
+ {
+  "id": 156,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "event_registry_169f8957",
+  "text": "師匠……。もう、名前に丸をつけるのが怖いです。",
+  "expr": "panic",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:133"
+ },
+ {
+  "id": 157,
+  "voice": "sake",
+  "speaker": "sake_udada",
+  "key": "event_registry_01c63191",
+  "text": "じゃあ、二着でも三着でも、お前が名前を呼びたい竜は？",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:135"
+ },
+ {
+  "id": 158,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "event_registry_950af544",
+  "text": "いますっ！　……あ。複勝なら、その子が三着に残っても、わたしの当たり……？",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:137"
+ },
+ {
+  "id": 159,
+  "voice": "sake",
+  "speaker": "sake_udada",
+  "key": "event_registry_6ad2c550",
+  "text": "そうだ。二頭とも三着までに来ると思うなら、ワイドもある。どっちの走りを見たい？",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:139"
+ },
+ {
+  "id": 160,
+  "voice": "sake",
+  "speaker": "sake_udada",
+  "key": "event_registry_9b7e61ea",
+  "text": "ミミ、これを落としたぞ。船賃に宿代に装備代。……合わせて、三百万の借用書だ。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:178"
+ },
+ {
+  "id": 161,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "event_registry_1ed854e1",
+  "text": "さ、三百万！？　待ってください、もう一回、ゼロを数えさせて……！",
+  "expr": "panic",
+  "tts": "",
+  "emo": "",
+  "src": "js/event_registry.js:180"
  },
  {
   "id": 162,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "event_registry_3b25805c",
-  "text": "ぱほぱほ！ 場が和んだ！",
+  "voice": "sake",
+  "speaker": "sake_udada",
+  "key": "event_registry_6579efc6",
+  "text": "二百九十七万は私が立て替えた。お前はまず、村に三万だ。勝ち星も、覚えた竜の数も、返済に入るぞ。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:132"
+  "src": "js/event_registry.js:182"
  },
  {
   "id": 163,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "event_registry_5253fdfe",
-  "text": "3連敗か。……いい経験しているな、ミミ。外した数だけ、竜の見方は増える。",
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "event_registry_62d1dcdc",
+  "text": "三万も、立て替えてくれた分も、ちゃんと返しますっ。……あの、竜の名前なら、もう覚えました！",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:196"
+  "src": "js/event_registry.js:184"
  },
  {
   "id": 164,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "event_registry_d6cbd571",
-  "text": "でも師匠、お財布が……単勝、ぜんぜん当たらないです……。",
-  "expr": "panic",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:199"
- },
- {
-  "id": 165,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "event_registry_e52ce222",
-  "text": "単勝は一番むずかしい賭式だ。1着をぴたりと当てるんだからな。……まずは複勝でいい。3着までに入れば拾える。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:201"
- },
- {
-  "id": 166,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "event_registry_1a5157b3",
-  "text": "ワイドもいいぞ。2頭選んで、両方が3着以内なら的中だ。当てる感覚を体に入れてから、単勝に戻ってこい。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:203"
- },
- {
-  "id": 167,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "event_registry_87381589",
-  "text": "ところでミミ。お前の船賃、宿代、装備の立替——ぜんぶで300万ある。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:253"
- },
- {
-  "id": 168,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "event_registry_db4dd611",
-  "text": "さんびゃくまん！？！？　け、桁がおかしいですよサケさん！！　わたし、着いた日から大借金……！",
-  "expr": "panic",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:255"
- },
- {
-  "id": 169,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "event_registry_645e8784",
-  "text": "案ずるな。297万はおれが立て替えた。……竜王女の顔も、たまには役に立つ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:257"
- },
- {
-  "id": 170,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "event_registry_c5c18796",
-  "text": "3万……ううん、297万も……！　よし、走って、覚えて、ぜんぶ返しますっ！",
-  "expr": "happy",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:269"
- },
- {
-  "id": 171,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "event_registry_81ae82a1",
-  "text": "……あの、サケさん。これから、師匠って呼んでもいいですか。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:272"
- },
- {
-  "id": 172,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "event_registry_2e012c6e",
-  "text": "好きにしろ。……返し終わるまで、逃がさんぞ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:274"
- },
- {
-  "id": 173,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_e740e419",
@@ -1900,21 +1801,21 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:288"
+  "src": "js/event_registry.js:198"
  },
  {
-  "id": 174,
+  "id": 165,
   "voice": "sake",
   "speaker": "sake_udada",
-  "key": "event_registry_76560345",
-  "text": "——帳場はとっくに黒字だ。お前の走りが島に客を呼んだ。その分でな。",
+  "key": "event_registry_4e8e4172",
+  "text": "——帳場はとっくに黒字だ。お前の紀行が島に客を呼んだ。その分でな。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:290"
+  "src": "js/event_registry.js:200"
  },
  {
-  "id": 175,
+  "id": 166,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_4aa7ff92",
@@ -1922,21 +1823,21 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:292"
+  "src": "js/event_registry.js:202"
  },
  {
-  "id": 176,
+  "id": 167,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "event_registry_9c07e9c7",
-  "text": "っ……はい！　ぜんぶ、走りで返します！",
+  "key": "event_registry_d19ddd2e",
+  "text": "っ……はい！　わたし、もっといい記事を書きますっ！",
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:294"
+  "src": "js/event_registry.js:204"
  },
  {
-  "id": 177,
+  "id": 168,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_398fcd19",
@@ -1944,10 +1845,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:326"
+  "src": "js/event_registry.js:236"
  },
  {
-  "id": 178,
+  "id": 169,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_f750d9ef",
@@ -1955,10 +1856,10 @@
   "expr": "surprised",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:328"
+  "src": "js/event_registry.js:238"
  },
  {
-  "id": 179,
+  "id": 170,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_71c6fa3e",
@@ -1966,10 +1867,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:330"
+  "src": "js/event_registry.js:240"
  },
  {
-  "id": 180,
+  "id": 171,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_03f005dc",
@@ -1977,10 +1878,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:332"
+  "src": "js/event_registry.js:242"
  },
  {
-  "id": 181,
+  "id": 172,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_2556ec29",
@@ -1988,10 +1889,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:334"
+  "src": "js/event_registry.js:244"
  },
  {
-  "id": 182,
+  "id": 173,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_3ba6f4ab",
@@ -1999,10 +1900,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:336"
+  "src": "js/event_registry.js:246"
  },
  {
-  "id": 183,
+  "id": 174,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_fc57be26",
@@ -2010,186 +1911,98 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:338"
+  "src": "js/event_registry.js:248"
  },
  {
-  "id": 184,
+  "id": 175,
   "voice": "mizu",
   "speaker": "mizu",
-  "key": "event_registry_b31c492e",
-  "text": "ミミ、聞いた？　村への借り、ぜんぶ消えたそうよ。——完済、おめでとう。",
+  "key": "event_registry_67966e0f",
+  "text": "ほら、村の帳簿。ミミのところに赤い丸がついてるわ。三万、完済よ。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:357"
+  "src": "js/event_registry.js:267"
  },
  {
-  "id": 185,
-  "voice": "mizu",
-  "speaker": "mizu",
-  "key": "event_registry_bb9bcbb4",
-  "text": "それでね。気づいてないの？　あなた——もう、値がついてるのよ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:358"
- },
- {
-  "id": 186,
+  "id": 176,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "event_registry_4a3ce595",
-  "text": "ね、値段…！？　わたしにですか！？",
+  "key": "event_registry_b37da5c7",
+  "text": "えっ、いつのまに！？　わたし、こんなにたくさん、持ってないです！",
   "expr": "surprised",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:359"
+  "src": "js/event_registry.js:268"
  },
  {
-  "id": 187,
+  "id": 177,
   "voice": "mizu",
   "speaker": "mizu",
-  "key": "event_registry_a5d939a2",
-  "text": "暮らしも、評判も、記録も、ぜんぶ足したものを『資産』と呼ぶの。物語はこの数字で先へ進むわ。……ふふ、まだ序の口だけどね。",
+  "key": "event_registry_c4f10bba",
+  "text": "あはん。財布は軽くても、あなたの手帖には値がつくの。『島の経済』で内訳を見てごらん。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:361"
+  "src": "js/event_registry.js:270"
  },
  {
-  "id": 188,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "event_registry_40745318",
-  "text": "わたしの積んできたもの、ぜんぶ数字になってた……。よし、見に行ってみよう！",
-  "expr": "happy",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:362"
- },
- {
-  "id": 189,
+  "id": 178,
   "voice": "sake",
   "speaker": "sake_udada",
-  "key": "event_registry_bfaf5732",
-  "text": "ミミ。帳場を見た。村への借り、今日でぜんぶ消えたぞ。——完済だ。よくやった。",
+  "key": "event_registry_4d19f773",
+  "text": "ミミ。村に借りた三万は完済だ。よくやった。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:379"
+  "src": "js/event_registry.js:286"
  },
  {
-  "id": 190,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "event_registry_8fd1471d",
-  "text": "それでな。お前、自分に値がついてるのを知ってるか。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:380"
- },
- {
-  "id": 191,
+  "id": 179,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "event_registry_70db3181",
-  "text": "え、値段……わたしにですか！？",
+  "key": "event_registry_6f33dbad",
+  "text": "もうですか！？　わたし、そんなに稼ぎましたっけ？",
   "expr": "surprised",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:381"
+  "src": "js/event_registry.js:287"
  },
  {
-  "id": 192,
+  "id": 180,
   "voice": "sake",
   "speaker": "sake_udada",
-  "key": "event_registry_a9c36cca",
-  "text": "暮らし、評判、記録。積んだもの全部の値打ちを『資産』と呼ぶ。物語はこの数字で先へ進むぞ。",
+  "key": "event_registry_2d7c65c9",
+  "text": "『島の経済』を見てみろ。お前の手帖にも値がついてるぞ。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:383"
+  "src": "js/event_registry.js:289"
  },
  {
-  "id": 193,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "event_registry_e6dde3a4",
-  "text": "ミミちゃん、毎朝入ってるあのお金、なにか知ってる？　半分は印税。紀行の読者が、記録を読みに来てる分。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:404"
- },
- {
-  "id": 194,
+  "id": 181,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "event_registry_659857a7",
-  "text": "はい、それは聞きました！　……半分？　じゃあ、残りは？",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:406"
- },
- {
-  "id": 195,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "event_registry_b797c741",
-  "text": "インプレッション。配信が“届いた”数のこと。スマホを持った時点で、ミミちゃんはもう届く側なんだよ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:408"
- },
- {
-  "id": 196,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "event_registry_f2a7eb5d",
-  "text": "とど、届いてる……！？　わたし、屋台の湯気しか撮ってないですけど！？",
+  "key": "event_registry_73ff28e2",
+  "text": "えっ、配信から、わたしの記事まで？",
   "expr": "surprised",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:410"
+  "src": "js/event_registry.js:315"
  },
  {
-  "id": 197,
+  "id": 182,
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_30518712",
-  "text": "それがいいの。読者を増やすのは走りと勝ち星。届く中身を厚くするのは、図鑑と写真と食べ歩き。",
+  "key": "event_registry_136d9978",
+  "text": "うん。朝の受け取りに出る『インプレッション』、あれが配信で届いた分。読者が待ってるよ、次の一枚。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:412"
+  "src": "js/event_registry.js:316"
  },
  {
-  "id": 198,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "event_registry_ab472a48",
-  "text": "どっちも伸びると、掛け算で入りが増える。……ミミちゃん、両方やってるでしょ。だから増えてるんだよ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:414"
- },
- {
-  "id": 199,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "event_registry_0a06fdae",
-  "text": "食べ歩きが、仕事……！？　わたし、天職を見つけたかもしれません！",
-  "expr": "happy",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:416"
- },
- {
-  "id": 200,
+  "id": 183,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_5fbd0dcd",
@@ -2197,43 +2010,43 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:428"
+  "src": "js/event_registry.js:326"
  },
  {
-  "id": 201,
+  "id": 184,
   "voice": "sake",
   "speaker": "sake_udada",
-  "key": "event_registry_68c347a3",
-  "text": "1億コインか…ここまで来ると、もう村の主だな。神兎大レースも見えてくる頃合いだ。",
+  "key": "event_registry_1c6a3fd4",
+  "text": "一億コインか。ミミ、桁をもう一度数えてくれ。……いや、やっぱり合ってるな。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:437"
+  "src": "js/event_registry.js:335"
  },
  {
-  "id": 202,
+  "id": 185,
   "voice": "sake",
   "speaker": "sake_udada",
-  "key": "event_registry_f57ad40d",
-  "text": "初ワイド竜的中、見事だ。本命と穴の組合せで勝つのが、この賭けの妙味だ。",
+  "key": "event_registry_a7fa0931",
+  "text": "ワイドで初めて当てたな、ミミ。最後、どっちを見てた？",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:446"
+  "src": "js/event_registry.js:344"
  },
  {
-  "id": 203,
+  "id": 186,
   "voice": "sake",
   "speaker": "sake_udada",
-  "key": "event_registry_9b7843de",
-  "text": "グランドクロック地域だ。あの時計塔が目印だ。……細かいことはいい。気になった竜を、まず一頭選べ。",
+  "key": "event_registry_1c61bca4",
+  "text": "時計塔が見えたら、グランドクロックだ。鐘が鳴るぞ。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:458"
+  "src": "js/event_registry.js:356"
  },
  {
-  "id": 204,
+  "id": 187,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_fc079cac",
@@ -2241,21 +2054,21 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:468"
+  "src": "js/event_registry.js:366"
  },
  {
-  "id": 205,
+  "id": 188,
   "voice": "sake",
   "speaker": "sake_udada",
-  "key": "event_registry_d1cfe817",
-  "text": "リングロッソ。回転と気性の世界だ。スピードだけじゃ勝てん。",
+  "key": "event_registry_4c5c5d91",
+  "text": "リングロッソだ。曲がる前に、どの竜が翼を畳むかな。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:475"
+  "src": "js/event_registry.js:373"
  },
  {
-  "id": 206,
+  "id": 189,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_c5ca0b83",
@@ -2263,10 +2076,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:482"
+  "src": "js/event_registry.js:380"
  },
  {
-  "id": 207,
+  "id": 190,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_6315fee8",
@@ -2274,10 +2087,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:489"
+  "src": "js/event_registry.js:387"
  },
  {
-  "id": 208,
+  "id": 191,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_a16f92ed",
@@ -2285,10 +2098,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:496"
+  "src": "js/event_registry.js:394"
  },
  {
-  "id": 209,
+  "id": 192,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_69a4bf7c",
@@ -2296,10 +2109,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:503"
+  "src": "js/event_registry.js:401"
  },
  {
-  "id": 210,
+  "id": 193,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_488c7937",
@@ -2307,32 +2120,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:510"
+  "src": "js/event_registry.js:408"
  },
  {
-  "id": 211,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "event_registry_0c159ab3",
-  "text": "単竜は一着を当てる賭けだ。自信がある時は強いが、迷うなら複竜やワイド竜も見ろ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:519"
- },
- {
-  "id": 212,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "event_registry_b2b95933",
-  "text": "複竜は、選んだ竜が3着以内に入れば的中だ。配当は低いが、堅実に拾いたい時に効く。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:526"
- },
- {
-  "id": 213,
+  "id": 194,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_075d2d71",
@@ -2340,10 +2131,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:548"
+  "src": "js/event_registry.js:430"
  },
  {
-  "id": 214,
+  "id": 195,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_be8efb61",
@@ -2351,10 +2142,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:561"
+  "src": "js/event_registry.js:443"
  },
  {
-  "id": 215,
+  "id": 196,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_61cc9176",
@@ -2362,10 +2153,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:563"
+  "src": "js/event_registry.js:445"
  },
  {
-  "id": 216,
+  "id": 197,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_6b027f44",
@@ -2373,10 +2164,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:577"
+  "src": "js/event_registry.js:459"
  },
  {
-  "id": 217,
+  "id": 198,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_dd4a7190",
@@ -2384,10 +2175,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:629"
+  "src": "js/event_registry.js:511"
  },
  {
-  "id": 218,
+  "id": 199,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_abec474d",
@@ -2395,10 +2186,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:637"
+  "src": "js/event_registry.js:519"
  },
  {
-  "id": 219,
+  "id": 200,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_c9b3738d",
@@ -2406,10 +2197,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:645"
+  "src": "js/event_registry.js:527"
  },
  {
-  "id": 220,
+  "id": 201,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_f5ce8dff",
@@ -2417,10 +2208,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:654"
+  "src": "js/event_registry.js:536"
  },
  {
-  "id": 221,
+  "id": 202,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_b8b878e1",
@@ -2428,10 +2219,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:656"
+  "src": "js/event_registry.js:538"
  },
  {
-  "id": 222,
+  "id": 203,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_dd120c43",
@@ -2439,10 +2230,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:669"
+  "src": "js/event_registry.js:551"
  },
  {
-  "id": 223,
+  "id": 204,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_37ae7fc1",
@@ -2450,10 +2241,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:680"
+  "src": "js/event_registry.js:562"
  },
  {
-  "id": 224,
+  "id": 205,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_0c61b0ea",
@@ -2461,10 +2252,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:693"
+  "src": "js/event_registry.js:575"
  },
  {
-  "id": 225,
+  "id": 206,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_f8068426",
@@ -2472,10 +2263,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:702"
+  "src": "js/event_registry.js:584"
  },
  {
-  "id": 226,
+  "id": 207,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_937ce3d6",
@@ -2483,10 +2274,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:710"
+  "src": "js/event_registry.js:592"
  },
  {
-  "id": 227,
+  "id": 208,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_b77cf41b",
@@ -2494,10 +2285,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:718"
+  "src": "js/event_registry.js:600"
  },
  {
-  "id": 228,
+  "id": 209,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_864e5e72",
@@ -2505,10 +2296,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:734"
+  "src": "js/event_registry.js:616"
  },
  {
-  "id": 229,
+  "id": 210,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_7213687f",
@@ -2516,10 +2307,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:735"
+  "src": "js/event_registry.js:617"
  },
  {
-  "id": 230,
+  "id": 211,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_6832ce48",
@@ -2527,10 +2318,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:736"
+  "src": "js/event_registry.js:618"
  },
  {
-  "id": 231,
+  "id": 212,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_5bc58348",
@@ -2538,10 +2329,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:737"
+  "src": "js/event_registry.js:619"
  },
  {
-  "id": 232,
+  "id": 213,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_3e935df5",
@@ -2549,10 +2340,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:738"
+  "src": "js/event_registry.js:620"
  },
  {
-  "id": 233,
+  "id": 214,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_0df17234",
@@ -2560,10 +2351,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:749"
+  "src": "js/event_registry.js:631"
  },
  {
-  "id": 234,
+  "id": 215,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_dc0b7e99",
@@ -2571,10 +2362,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:750"
+  "src": "js/event_registry.js:632"
  },
  {
-  "id": 235,
+  "id": 216,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_cce96d4d",
@@ -2582,10 +2373,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:751"
+  "src": "js/event_registry.js:633"
  },
  {
-  "id": 236,
+  "id": 217,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_3d679c97",
@@ -2593,10 +2384,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:752"
+  "src": "js/event_registry.js:634"
  },
  {
-  "id": 237,
+  "id": 218,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_21bd2f61",
@@ -2604,10 +2395,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:753"
+  "src": "js/event_registry.js:635"
  },
  {
-  "id": 238,
+  "id": 219,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_5fe009ac",
@@ -2615,10 +2406,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:764"
+  "src": "js/event_registry.js:646"
  },
  {
-  "id": 239,
+  "id": 220,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_fec556a6",
@@ -2626,10 +2417,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:765"
+  "src": "js/event_registry.js:647"
  },
  {
-  "id": 240,
+  "id": 221,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_7f3ecb71",
@@ -2637,10 +2428,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:766"
+  "src": "js/event_registry.js:648"
  },
  {
-  "id": 241,
+  "id": 222,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_cc657891",
@@ -2648,10 +2439,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:767"
+  "src": "js/event_registry.js:649"
  },
  {
-  "id": 242,
+  "id": 223,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_f4a579e4",
@@ -2659,10 +2450,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:768"
+  "src": "js/event_registry.js:650"
  },
  {
-  "id": 243,
+  "id": 224,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_9b68dcce",
@@ -2670,10 +2461,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:769"
+  "src": "js/event_registry.js:651"
  },
  {
-  "id": 244,
+  "id": 225,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "event_registry_6a81c714",
@@ -2681,10 +2472,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:783"
+  "src": "js/event_registry.js:665"
  },
  {
-  "id": 245,
+  "id": 226,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "event_registry_15031a31",
@@ -2692,10 +2483,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:784"
+  "src": "js/event_registry.js:666"
  },
  {
-  "id": 246,
+  "id": 227,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_055beec1",
@@ -2703,10 +2494,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:785"
+  "src": "js/event_registry.js:667"
  },
  {
-  "id": 247,
+  "id": 228,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_078e1ca6",
@@ -2714,10 +2505,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:786"
+  "src": "js/event_registry.js:668"
  },
  {
-  "id": 248,
+  "id": 229,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "event_registry_f6b34568",
@@ -2725,10 +2516,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:787"
+  "src": "js/event_registry.js:669"
  },
  {
-  "id": 249,
+  "id": 230,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_2fb14c7a",
@@ -2736,10 +2527,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:811"
+  "src": "js/event_registry.js:693"
  },
  {
-  "id": 250,
+  "id": 231,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_25137daf",
@@ -2747,21 +2538,21 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:817"
+  "src": "js/event_registry.js:699"
  },
  {
-  "id": 251,
+  "id": 232,
   "voice": "sumika",
   "speaker": "sumika",
-  "key": "event_registry_b6b326be",
-  "text": "ミミ様。食べ歩きの記録が10品を超えました。……食費ではなく、これは取材費として計上いたします。",
+  "key": "event_registry_7f3218d1",
+  "text": "ミミ様。食べ歩きも、もう十品ですか。……食費ではなく、これは取材費として計上いたします。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:822"
+  "src": "js/event_registry.js:704"
  },
  {
-  "id": 252,
+  "id": 233,
   "voice": "makura",
   "speaker": "makura",
   "key": "event_registry_2d6e2544",
@@ -2769,10 +2560,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:827"
+  "src": "js/event_registry.js:709"
  },
  {
-  "id": 253,
+  "id": 234,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_e1227861",
@@ -2780,10 +2571,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:833"
+  "src": "js/event_registry.js:715"
  },
  {
-  "id": 254,
+  "id": 235,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_a873b132",
@@ -2791,10 +2582,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:838"
+  "src": "js/event_registry.js:720"
  },
  {
-  "id": 255,
+  "id": 236,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_dceb5efe",
@@ -2802,10 +2593,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:843"
+  "src": "js/event_registry.js:725"
  },
  {
-  "id": 256,
+  "id": 237,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "event_registry_629aa97a",
@@ -2813,32 +2604,21 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:848"
+  "src": "js/event_registry.js:730"
  },
  {
-  "id": 257,
+  "id": 238,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "event_registry_f17cec24",
-  "text": "撮れた……！ これ、紀行に載せていいやつだよね。",
+  "key": "event_registry_014a7c40",
+  "text": "見て、ぴったり！　シャッターを押すとき、息、止めてました……！",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:854"
+  "src": "js/event_registry.js:741"
  },
  {
-  "id": 258,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "event_registry_790d2a2e",
-  "text": "★3……！ わたし、写真の才能あるのでは……？（ないです）",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:859"
- },
- {
-  "id": 259,
+  "id": 239,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_ae8176f5",
@@ -2846,10 +2626,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:866"
+  "src": "js/event_registry.js:748"
  },
  {
-  "id": 260,
+  "id": 240,
   "voice": "makura",
   "speaker": "makura",
   "key": "event_registry_2ac5257c",
@@ -2857,10 +2637,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:871"
+  "src": "js/event_registry.js:753"
  },
  {
-  "id": 261,
+  "id": 241,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_5bd7f44f",
@@ -2868,10 +2648,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:877"
+  "src": "js/event_registry.js:759"
  },
  {
-  "id": 262,
+  "id": 242,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_0d70aca5",
@@ -2879,10 +2659,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:937"
+  "src": "js/event_registry.js:819"
  },
  {
-  "id": 263,
+  "id": 243,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_2ceab282",
@@ -2890,10 +2670,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:948"
+  "src": "js/event_registry.js:830"
  },
  {
-  "id": 264,
+  "id": 244,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_fbbcb506",
@@ -2901,10 +2681,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:960"
+  "src": "js/event_registry.js:842"
  },
  {
-  "id": 265,
+  "id": 245,
   "voice": "makura",
   "speaker": "makura",
   "key": "event_registry_cb91b780",
@@ -2912,32 +2692,21 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:971"
+  "src": "js/event_registry.js:853"
  },
  {
-  "id": 266,
+  "id": 246,
   "voice": "makura",
   "speaker": "makura",
-  "key": "event_registry_4ca50638",
-  "text": "ねえ、あの★3の写真。……あれ、ミミちゃんが撮ったの？",
+  "key": "event_registry_f78db4c9",
+  "text": "あの写真を見て、あたし、次の休みに行く場所が決まったよ。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:981"
+  "src": "js/event_registry.js:870"
  },
  {
-  "id": 267,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "event_registry_4067966c",
-  "text": "竜を「速い生き物」じゃなく「きれいな生き物」として撮れる人、そう多くないよ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:983"
- },
- {
-  "id": 268,
+  "id": 247,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "event_registry_4662c8b9",
@@ -2945,32 +2714,32 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:995"
+  "src": "js/event_registry.js:882"
  },
  {
-  "id": 269,
+  "id": 248,
   "voice": "sumika",
   "speaker": "sumika",
-  "key": "event_registry_4eb400aa",
-  "text": "今日の服、いいじゃない。……ちゃんとお金の使い方を覚えたのね。",
+  "key": "event_registry_937f012f",
+  "text": "ミミ様、そのお召し物、よくお似合いです。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1005"
+  "src": "js/event_registry.js:892"
  },
  {
-  "id": 270,
+  "id": 249,
   "voice": "sumika",
   "speaker": "sumika",
-  "key": "event_registry_f77d0b5f",
-  "text": "貯めるだけの人は、いつか貯めることが目的になる。使いなさい、生きるために。",
+  "key": "event_registry_2a4975d0",
+  "text": "どうぞ、着て歩く時間もたっぷりお取りくださいね。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1007"
+  "src": "js/event_registry.js:894"
  },
  {
-  "id": 271,
+  "id": 250,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_9b10f85a",
@@ -2978,10 +2747,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1019"
+  "src": "js/event_registry.js:906"
  },
  {
-  "id": 272,
+  "id": 251,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "event_registry_0903c8bb",
@@ -2989,65 +2758,65 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1021"
+  "src": "js/event_registry.js:908"
  },
  {
-  "id": 273,
+  "id": 252,
   "voice": "celestia",
   "speaker": "celestia",
-  "key": "event_registry_9d665c6f",
-  "text": "こんな小さなレースにも、ちゃんと来るんだね。……ふふ、感心してるんだよ。",
+  "key": "event_registry_78d819cf",
+  "text": "あっ、その席、わたしも狙ってたのに。……半分、空いてる？",
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1046"
+  "src": "js/event_registry.js:933"
  },
  {
-  "id": 274,
+  "id": 253,
   "voice": "celestia",
   "speaker": "celestia",
-  "key": "event_registry_f76b88d0",
-  "text": "先が視えるってことはね、驚けなくなるってことなの。あなたはまだ驚ける。それって強さだよ。",
+  "key": "event_registry_b8097bb2",
+  "text": "あ、こっちに座るね。ミミちゃん、次のレース、どの子を見るの？",
   "expr": "serious",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1048"
+  "src": "js/event_registry.js:935"
  },
  {
-  "id": 275,
+  "id": 254,
   "voice": "celestia",
   "speaker": "celestia",
-  "key": "event_registry_a72b1c88",
-  "text": "わたしが視てるのは結果。あなたが見てるのは、走ってる竜。……同じものを見てないんだよね。",
+  "key": "event_registry_cc159c56",
+  "text": "負ける子だって、最後のひと伸びは見たいよ。せっかく、こんなにいい席なんだもの。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1056"
+  "src": "js/event_registry.js:943"
  },
  {
-  "id": 276,
+  "id": 255,
   "voice": "celestia",
   "speaker": "celestia",
-  "key": "event_registry_c28eb1e9",
-  "text": "この歓声、嫌いじゃないな。……誰も答えを知らないから、こんなに大きくなるんだよね。",
+  "key": "event_registry_fa666f77",
+  "text": "今の、後ろの席のおじさんだ。さっきからずっと、同じ子の名前を呼んでるよ。",
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1064"
+  "src": "js/event_registry.js:951"
  },
  {
-  "id": 277,
+  "id": 256,
   "voice": "celestia",
   "speaker": "celestia",
-  "key": "event_registry_1d017023",
-  "text": "あなたの目、だんだん澄んできたね。……最初に会った頃は、もっと数字ばっかり見てたのに。",
+  "key": "event_registry_1791ad77",
+  "text": "ミミちゃん、今、声だけで十人ぶんはあったよ。",
   "expr": "serious",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1072"
+  "src": "js/event_registry.js:959"
  },
  {
-  "id": 278,
+  "id": 257,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_48b7e9f3",
@@ -3055,43 +2824,43 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1074"
+  "src": "js/event_registry.js:961"
  },
  {
-  "id": 279,
+  "id": 258,
   "voice": "celestia",
   "speaker": "celestia",
-  "key": "event_registry_d3240fcb",
-  "text": "さあ。どっちでも。",
+  "key": "event_registry_31ad6b82",
+  "text": "うん。次は、わたしのぶんもお願い。",
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1076"
+  "src": "js/event_registry.js:963"
  },
  {
-  "id": 280,
+  "id": 259,
   "voice": "celestia",
   "speaker": "celestia",
-  "key": "event_registry_b8ba1670",
-  "text": "……島の空気が、ちょっと軽くなってきたね。悪い意味で。",
+  "key": "event_registry_77ccf3c4",
+  "text": "ねえ、ミミちゃん。この次のレース、何を買うの？",
   "expr": "serious",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1084"
+  "src": "js/event_registry.js:971"
  },
  {
-  "id": 281,
+  "id": 260,
   "voice": "celestia",
   "speaker": "celestia",
-  "key": "event_registry_439c7199",
-  "text": "急がなくていいよ。でも、忘れないで。あなたが走らせてるのは、竜だけじゃないんだよ。",
+  "key": "event_registry_64e5ebb3",
+  "text": "ううん、名前はあとでいいよ。先に、どこを見て決めたか聞かせて。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1086"
+  "src": "js/event_registry.js:973"
  },
  {
-  "id": 282,
+  "id": 261,
   "voice": "makura",
   "speaker": "makura",
   "key": "event_registry_f5e906ca",
@@ -3099,10 +2868,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1095"
+  "src": "js/event_registry.js:982"
  },
  {
-  "id": 283,
+  "id": 262,
   "voice": "makura",
   "speaker": "makura",
   "key": "event_registry_92c9fbfc",
@@ -3110,10 +2879,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1101"
+  "src": "js/event_registry.js:988"
  },
  {
-  "id": 284,
+  "id": 263,
   "voice": "makura",
   "speaker": "makura",
   "key": "event_registry_cac93d7e",
@@ -3121,10 +2890,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1108"
+  "src": "js/event_registry.js:995"
  },
  {
-  "id": 285,
+  "id": 264,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_5444cab2",
@@ -3132,10 +2901,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1110"
+  "src": "js/event_registry.js:997"
  },
  {
-  "id": 286,
+  "id": 265,
   "voice": "makura",
   "speaker": "makura",
   "key": "event_registry_16deb93e",
@@ -3143,10 +2912,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1111"
+  "src": "js/event_registry.js:998"
  },
  {
-  "id": 287,
+  "id": 266,
   "voice": "makura",
   "speaker": "makura",
   "key": "event_registry_d9316fdf",
@@ -3154,10 +2923,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1117"
+  "src": "js/event_registry.js:1004"
  },
  {
-  "id": 288,
+  "id": 267,
   "voice": "makura",
   "speaker": "makura",
   "key": "event_registry_7116108e",
@@ -3165,32 +2934,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1123"
+  "src": "js/event_registry.js:1010"
  },
  {
-  "id": 289,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "event_registry_a9d36fc2",
-  "text": "本命が飛んだな。……こういう日は、誰の予想も紙くずだ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:1140"
- },
- {
-  "id": 290,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "event_registry_4e34eb01",
-  "text": "覚えとけ。外れた日にしか見えないものがある。今日の走り、よく思い出しておけ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:1142"
- },
- {
-  "id": 291,
+  "id": 268,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_b08b6237",
@@ -3198,10 +2945,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1150"
+  "src": "js/event_registry.js:1028"
  },
  {
-  "id": 292,
+  "id": 269,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "event_registry_50857f51",
@@ -3209,65 +2956,21 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1152"
+  "src": "js/event_registry.js:1030"
  },
  {
-  "id": 293,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "event_registry_ee932f9e",
-  "text": "はい通知きた！　初投稿、いまタイムラインの一番上。……ミミちゃん、手、震えてない？",
+  "id": 270,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "event_registry_6a090096",
+  "text": "五枚目、載せました。……並べて見ると、わたし、こんなところで足を止めてたんですね。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1164"
+  "src": "js/event_registry.js:1043"
  },
  {
-  "id": 294,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "event_registry_20e4c28a",
-  "text": "ふ、震えてます……！　これ、もう島の人に見えてるんですか？",
-  "expr": "panic",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:1165"
- },
- {
-  "id": 295,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "event_registry_58a30dd5",
-  "text": "見えてる。最初の三十分で、だいたい常連さんが来る。数字は気にしない、来た人の名前だけ見て。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:1166"
- },
- {
-  "id": 296,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "event_registry_3d8399a2",
-  "text": "……あ、旗のおじさん。いちばん最初に、ハートくれてます。",
-  "expr": "smile",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:1167"
- },
- {
-  "id": 297,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "event_registry_ec5c11ab",
-  "text": "五枚目、載せました。……並べて見ると、わたし、食べものばっかり撮ってますね。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/event_registry.js:1174"
- },
- {
-  "id": 298,
+  "id": 271,
   "voice": "makura",
   "speaker": "makura",
   "key": "event_registry_c17af5ed",
@@ -3275,10 +2978,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1175"
+  "src": "js/event_registry.js:1044"
  },
  {
-  "id": 299,
+  "id": 272,
   "voice": "makura",
   "speaker": "makura",
   "key": "event_registry_88a6433b",
@@ -3286,21 +2989,21 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1182"
+  "src": "js/event_registry.js:1051"
  },
  {
-  "id": 300,
+  "id": 273,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "event_registry_b32f569e",
-  "text": "えっ、最初の写真にも……！？　あの日のこと、誰かがいま見てくれてるんですね。",
+  "key": "event_registry_8834e0f1",
+  "text": "えっ、最初の投稿にも……！？　あの日のこと、誰かがいま見てくれてるんですね。",
   "expr": "surprised",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1183"
+  "src": "js/event_registry.js:1052"
  },
  {
-  "id": 301,
+  "id": 274,
   "voice": "makura",
   "speaker": "makura",
   "key": "event_registry_f21605ae",
@@ -3308,10 +3011,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1184"
+  "src": "js/event_registry.js:1053"
  },
  {
-  "id": 302,
+  "id": 275,
   "voice": "makura",
   "speaker": "makura",
   "key": "event_registry_d20f87bd",
@@ -3319,10 +3022,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1192"
+  "src": "js/event_registry.js:1061"
  },
  {
-  "id": 303,
+  "id": 276,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "event_registry_e3b2b98b",
@@ -3330,10 +3033,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1193"
+  "src": "js/event_registry.js:1062"
  },
  {
-  "id": 304,
+  "id": 277,
   "voice": "makura",
   "speaker": "makura",
   "key": "event_registry_b3c53183",
@@ -3341,10 +3044,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/event_registry.js:1194"
+  "src": "js/event_registry.js:1063"
  },
  {
-  "id": 305,
+  "id": 278,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "epilogue_engine_0336768e",
@@ -3355,7 +3058,7 @@
   "src": "js/epilogue_engine.js:28"
  },
  {
-  "id": 306,
+  "id": 279,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_3bed6ce4",
@@ -3366,7 +3069,7 @@
   "src": "js/epilogue_engine.js:29"
  },
  {
-  "id": 307,
+  "id": 280,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_685c63a8",
@@ -3377,7 +3080,7 @@
   "src": "js/epilogue_engine.js:30"
  },
  {
-  "id": 308,
+  "id": 281,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_106d3717",
@@ -3388,7 +3091,7 @@
   "src": "js/epilogue_engine.js:31"
  },
  {
-  "id": 309,
+  "id": 282,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_998ef106",
@@ -3399,7 +3102,7 @@
   "src": "js/epilogue_engine.js:32"
  },
  {
-  "id": 310,
+  "id": 283,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_975fac1d",
@@ -3410,7 +3113,7 @@
   "src": "js/epilogue_engine.js:33"
  },
  {
-  "id": 311,
+  "id": 284,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_64882c4f",
@@ -3421,7 +3124,7 @@
   "src": "js/epilogue_engine.js:34"
  },
  {
-  "id": 312,
+  "id": 285,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_3ca7f526",
@@ -3432,7 +3135,7 @@
   "src": "js/epilogue_engine.js:35"
  },
  {
-  "id": 313,
+  "id": 286,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_088b41df",
@@ -3443,7 +3146,7 @@
   "src": "js/epilogue_engine.js:36"
  },
  {
-  "id": 314,
+  "id": 287,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_b13434cf",
@@ -3454,7 +3157,7 @@
   "src": "js/epilogue_engine.js:37"
  },
  {
-  "id": 315,
+  "id": 288,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_b060dc5a",
@@ -3465,7 +3168,7 @@
   "src": "js/epilogue_engine.js:41"
  },
  {
-  "id": 316,
+  "id": 289,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_d9d00e36",
@@ -3476,7 +3179,7 @@
   "src": "js/epilogue_engine.js:42"
  },
  {
-  "id": 317,
+  "id": 290,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_059203be",
@@ -3487,18 +3190,18 @@
   "src": "js/epilogue_engine.js:43"
  },
  {
-  "id": 318,
+  "id": 291,
   "voice": "narrator",
   "speaker": "narrator",
-  "key": "epilogue_engine_9ce4ed80",
-  "text": "展望の先で、風がふいに止む。……いつの間にか、星空みたいなドレスの女(ひと)が、隣で同じ景色を見ていた。",
+  "key": "epilogue_engine_8d9bb28b",
+  "text": "日が暮れた。崖の下で、走路に沿ってひとつ、またひとつと灯りがともる。",
   "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/epilogue_engine.js:49"
  },
  {
-  "id": 319,
+  "id": 292,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_ed756141",
@@ -3509,7 +3212,7 @@
   "src": "js/epilogue_engine.js:50"
  },
  {
-  "id": 320,
+  "id": 293,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_1ef8bea0",
@@ -3520,7 +3223,7 @@
   "src": "js/epilogue_engine.js:51"
  },
  {
-  "id": 321,
+  "id": 294,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_8e734251",
@@ -3531,7 +3234,7 @@
   "src": "js/epilogue_engine.js:52"
  },
  {
-  "id": 322,
+  "id": 295,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_6b18d163",
@@ -3542,7 +3245,7 @@
   "src": "js/epilogue_engine.js:53"
  },
  {
-  "id": 323,
+  "id": 296,
   "voice": "celestia",
   "speaker": "stranger",
   "key": "epilogue_engine_d974303a",
@@ -3553,62 +3256,51 @@
   "src": "js/epilogue_engine.js:54"
  },
  {
-  "id": 324,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "epilogue_engine_9aa19452",
-  "text": "その日、龍舎の戸を叩いたのは、村のみんなだった。両手に、大きな包み。",
+  "id": 297,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "epilogue_engine_fea84de2",
+  "text": "はいっ。旗を結んでおきました。",
   "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/epilogue_engine.js:239"
+ },
+ {
+  "id": 298,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "epilogue_engine_4ba5c7a8",
+  "text": "わたしの旗……あっ、これ、竜帝の戴冠衣！？",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/epilogue_engine.js:242"
+ },
+ {
+  "id": 299,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "epilogue_engine_5ddc3f81",
+  "text": "ここ、フガクの旗とおんなじ赤い糸です。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/epilogue_engine.js:244"
+ },
+ {
+  "id": 300,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "epilogue_engine_65f5d51f",
+  "text": "……あっ。わたしが走ったら、背中で旗がなびくんですね！",
+  "expr": "smile",
   "tts": "",
   "emo": "",
   "src": "js/epilogue_engine.js:246"
  },
  {
-  "id": 325,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "epilogue_engine_fec545ec",
-  "text": "……これ、って……。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/epilogue_engine.js:249"
- },
- {
-  "id": 326,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "epilogue_engine_3af882ec",
-  "text": "包みをほどくと、聖龍の翼をかたどった一着——竜帝の戴冠衣。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/epilogue_engine.js:250"
- },
- {
-  "id": 327,
-  "voice": "sumika",
-  "speaker": "sumika",
-  "key": "epilogue_engine_e205e1c3",
-  "text": "採寸は済ませてあります。……ミミ様。これは贈り物ではありません。島からの、委任状です。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/epilogue_engine.js:255"
- },
- {
-  "id": 328,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "epilogue_engine_8767dec8",
-  "text": "……はい。ぜったいに、見せてきます。",
-  "expr": "happy",
-  "tts": "",
-  "emo": "",
-  "src": "js/epilogue_engine.js:258"
- },
- {
-  "id": 329,
+  "id": 301,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "epilogue_engine_1ddb81df",
@@ -3616,10 +3308,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:563"
+  "src": "js/epilogue_engine.js:560"
  },
  {
-  "id": 330,
+  "id": 302,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_92bbb2f1",
@@ -3627,10 +3319,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:565"
+  "src": "js/epilogue_engine.js:562"
  },
  {
-  "id": 331,
+  "id": 303,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "epilogue_engine_9f0abe78",
@@ -3638,10 +3330,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:577"
+  "src": "js/epilogue_engine.js:574"
  },
  {
-  "id": 332,
+  "id": 304,
   "voice": "sake",
   "speaker": "sake",
   "key": "epilogue_engine_bc8f3790",
@@ -3649,10 +3341,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:581"
+  "src": "js/epilogue_engine.js:578"
  },
  {
-  "id": 333,
+  "id": 305,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "epilogue_engine_5442fe8b",
@@ -3660,10 +3352,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:584"
+  "src": "js/epilogue_engine.js:581"
  },
  {
-  "id": 334,
+  "id": 306,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "epilogue_engine_f54ce338",
@@ -3671,10 +3363,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:590"
+  "src": "js/epilogue_engine.js:587"
  },
  {
-  "id": 335,
+  "id": 307,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "epilogue_engine_1f7d68e1",
@@ -3682,10 +3374,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:591"
+  "src": "js/epilogue_engine.js:588"
  },
  {
-  "id": 336,
+  "id": 308,
   "voice": "makura",
   "speaker": "makura",
   "key": "epilogue_engine_20c09e52",
@@ -3693,10 +3385,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:592"
+  "src": "js/epilogue_engine.js:589"
  },
  {
-  "id": 337,
+  "id": 309,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_0b00a749",
@@ -3704,10 +3396,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:593"
+  "src": "js/epilogue_engine.js:590"
  },
  {
-  "id": 338,
+  "id": 310,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_dff843df",
@@ -3715,10 +3407,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:595"
+  "src": "js/epilogue_engine.js:592"
  },
  {
-  "id": 339,
+  "id": 311,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "epilogue_engine_09078052",
@@ -3726,10 +3418,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/epilogue_engine.js:597"
+  "src": "js/epilogue_engine.js:594"
  },
  {
-  "id": 340,
+  "id": 312,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "shingan_race_ee5cdacc",
@@ -3737,10 +3429,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:469"
+  "src": "js/shingan_race.js:471"
  },
  {
-  "id": 341,
+  "id": 313,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "shingan_race_2d241141",
@@ -3748,10 +3440,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:470"
+  "src": "js/shingan_race.js:472"
  },
  {
-  "id": 342,
+  "id": 314,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_035e1d2d",
@@ -3759,10 +3451,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:471"
+  "src": "js/shingan_race.js:473"
  },
  {
-  "id": 343,
+  "id": 315,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "shingan_race_6df43933",
@@ -3770,10 +3462,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:472"
+  "src": "js/shingan_race.js:474"
  },
  {
-  "id": 344,
+  "id": 316,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_9ecefa3b",
@@ -3781,10 +3473,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:473"
+  "src": "js/shingan_race.js:475"
  },
  {
-  "id": 345,
+  "id": 317,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_222d3263",
@@ -3792,10 +3484,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:474"
+  "src": "js/shingan_race.js:476"
  },
  {
-  "id": 346,
+  "id": 318,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "shingan_race_903cb9d4",
@@ -3803,10 +3495,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:475"
+  "src": "js/shingan_race.js:477"
  },
  {
-  "id": 347,
+  "id": 319,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_ec43641b",
@@ -3814,10 +3506,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:476"
+  "src": "js/shingan_race.js:478"
  },
  {
-  "id": 348,
+  "id": 320,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_5c3d9df4",
@@ -3825,10 +3517,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:477"
+  "src": "js/shingan_race.js:479"
  },
  {
-  "id": 349,
+  "id": 321,
   "voice": "makura",
   "speaker": "makura",
   "key": "shingan_race_ea9153ab",
@@ -3836,10 +3528,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:479"
+  "src": "js/shingan_race.js:481"
  },
  {
-  "id": 350,
+  "id": 322,
   "voice": "makura",
   "speaker": "makura",
   "key": "shingan_race_09e6173e",
@@ -3847,10 +3539,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:480"
+  "src": "js/shingan_race.js:482"
  },
  {
-  "id": 351,
+  "id": 323,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "shingan_race_f55aec9a",
@@ -3858,10 +3550,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:481"
+  "src": "js/shingan_race.js:483"
  },
  {
-  "id": 352,
+  "id": 324,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_8e779a24",
@@ -3869,10 +3561,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:482"
+  "src": "js/shingan_race.js:484"
  },
  {
-  "id": 353,
+  "id": 325,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "shingan_race_2204e4f5",
@@ -3880,10 +3572,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:546"
+  "src": "js/shingan_race.js:548"
  },
  {
-  "id": 354,
+  "id": 326,
   "voice": "makura",
   "speaker": "makura",
   "key": "shingan_race_62129b05",
@@ -3891,10 +3583,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:547"
+  "src": "js/shingan_race.js:549"
  },
  {
-  "id": 355,
+  "id": 327,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_10436219",
@@ -3902,10 +3594,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:552"
+  "src": "js/shingan_race.js:554"
  },
  {
-  "id": 356,
+  "id": 328,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_07ec451f",
@@ -3913,10 +3605,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:553"
+  "src": "js/shingan_race.js:555"
  },
  {
-  "id": 357,
+  "id": 329,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "shingan_race_198f7c3e",
@@ -3924,10 +3616,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:554"
+  "src": "js/shingan_race.js:556"
  },
  {
-  "id": 358,
+  "id": 330,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_1ebf9072",
@@ -3935,10 +3627,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:558"
+  "src": "js/shingan_race.js:560"
  },
  {
-  "id": 359,
+  "id": 331,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_b19338f6",
@@ -3946,10 +3638,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:559"
+  "src": "js/shingan_race.js:561"
  },
  {
-  "id": 360,
+  "id": 332,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "shingan_race_b66d369d",
@@ -3957,10 +3649,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:560"
+  "src": "js/shingan_race.js:562"
  },
  {
-  "id": 361,
+  "id": 333,
   "voice": "makura",
   "speaker": "makura",
   "key": "shingan_race_9aefebf6",
@@ -3968,10 +3660,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:587"
+  "src": "js/shingan_race.js:589"
  },
  {
-  "id": 362,
+  "id": 334,
   "voice": "makura",
   "speaker": "makura",
   "key": "shingan_race_c3831daf",
@@ -3979,10 +3671,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:588"
+  "src": "js/shingan_race.js:590"
  },
  {
-  "id": 363,
+  "id": 335,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_7e16508d",
@@ -3990,10 +3682,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:590"
+  "src": "js/shingan_race.js:592"
  },
  {
-  "id": 364,
+  "id": 336,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_e9f156b3",
@@ -4001,10 +3693,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:591"
+  "src": "js/shingan_race.js:593"
  },
  {
-  "id": 365,
+  "id": 337,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_26bfc928",
@@ -4012,10 +3704,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:592"
+  "src": "js/shingan_race.js:594"
  },
  {
-  "id": 366,
+  "id": 338,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "shingan_race_b87fa76a",
@@ -4023,10 +3715,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:593"
+  "src": "js/shingan_race.js:595"
  },
  {
-  "id": 367,
+  "id": 339,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "shingan_race_7dcac1c5",
@@ -4034,10 +3726,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:594"
+  "src": "js/shingan_race.js:596"
  },
  {
-  "id": 368,
+  "id": 340,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "shingan_race_f8aba429",
@@ -4045,10 +3737,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/shingan_race.js:595"
+  "src": "js/shingan_race.js:597"
  },
  {
-  "id": 369,
+  "id": 341,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_b2a52390",
@@ -4056,10 +3748,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:977"
+  "src": "js/ui_konron_map.js:1112"
  },
  {
-  "id": 370,
+  "id": 342,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_a1d60767",
@@ -4067,10 +3759,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:978"
+  "src": "js/ui_konron_map.js:1113"
  },
  {
-  "id": 371,
+  "id": 343,
   "voice": "sake",
   "speaker": "sake",
   "key": "ui_konron_map_bc848827",
@@ -4078,10 +3770,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:982"
+  "src": "js/ui_konron_map.js:1117"
  },
  {
-  "id": 372,
+  "id": 344,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_4ffcb3e1",
@@ -4089,10 +3781,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:984"
+  "src": "js/ui_konron_map.js:1119"
  },
  {
-  "id": 373,
+  "id": 345,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_6ceb4c4e",
@@ -4100,10 +3792,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:989"
+  "src": "js/ui_konron_map.js:1124"
  },
  {
-  "id": 374,
+  "id": 346,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "ui_konron_map_12ee0adf",
@@ -4111,10 +3803,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:990"
+  "src": "js/ui_konron_map.js:1125"
  },
  {
-  "id": 375,
+  "id": 347,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_2aaca621",
@@ -4122,10 +3814,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:995"
+  "src": "js/ui_konron_map.js:1130"
  },
  {
-  "id": 376,
+  "id": 348,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "ui_konron_map_a67a11cb",
@@ -4133,10 +3825,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:996"
+  "src": "js/ui_konron_map.js:1131"
  },
  {
-  "id": 377,
+  "id": 349,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_0f20fdeb",
@@ -4144,10 +3836,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:1001"
+  "src": "js/ui_konron_map.js:1136"
  },
  {
-  "id": 378,
+  "id": 350,
   "voice": "makura",
   "speaker": "makura",
   "key": "ui_konron_map_0e0750d8",
@@ -4155,10 +3847,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:1002"
+  "src": "js/ui_konron_map.js:1137"
  },
  {
-  "id": 379,
+  "id": 351,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "ui_konron_map_8dc9da01",
@@ -4166,10 +3858,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:1006"
+  "src": "js/ui_konron_map.js:1141"
  },
  {
-  "id": 380,
+  "id": 352,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_aa2f76ca",
@@ -4177,10 +3869,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:1007"
+  "src": "js/ui_konron_map.js:1142"
  },
  {
-  "id": 381,
+  "id": 353,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_83638285",
@@ -4188,10 +3880,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:1013"
+  "src": "js/ui_konron_map.js:1148"
  },
  {
-  "id": 382,
+  "id": 354,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_konron_map_c4838bc7",
@@ -4199,10 +3891,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:1014"
+  "src": "js/ui_konron_map.js:1149"
  },
  {
-  "id": 383,
+  "id": 355,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_konron_map_81175bf0",
@@ -4210,10 +3902,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:1022"
+  "src": "js/ui_konron_map.js:1157"
  },
  {
-  "id": 384,
+  "id": 356,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_konron_map_ce6539ac",
@@ -4221,32 +3913,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:1023"
+  "src": "js/ui_konron_map.js:1158"
  },
  {
-  "id": 385,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "ui_konron_map_d95c1f1d",
-  "text": "♨️ ウロコトロ温泉郷。湯けむりの向こうで、湖の灯りが揺れている。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_konron_map.js:1042"
- },
- {
-  "id": 386,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "ui_konron_map_bd65dd36",
-  "text": "しばらく、湯の音だけがしていた。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_konron_map.js:1047"
- },
- {
-  "id": 387,
+  "id": 357,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_konron_map_b6bcd2b3",
@@ -4254,21 +3924,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_konron_map.js:1058"
+  "src": "js/ui_konron_map.js:1184"
  },
  {
-  "id": 388,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "ui_konron_map_ab3b212a",
-  "text": "湯けむりが、ゆっくりと湖のほうへ流れていった。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_konron_map.js:1062"
- },
- {
-  "id": 389,
+  "id": 358,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_15944758",
@@ -4279,7 +3938,7 @@
   "src": "js/meals.js:25"
  },
  {
-  "id": 390,
+  "id": 359,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_17c07906",
@@ -4290,7 +3949,7 @@
   "src": "js/meals.js:29"
  },
  {
-  "id": 391,
+  "id": 360,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_b275c348",
@@ -4301,7 +3960,7 @@
   "src": "js/meals.js:33"
  },
  {
-  "id": 392,
+  "id": 361,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_1244f013",
@@ -4312,7 +3971,7 @@
   "src": "js/meals.js:37"
  },
  {
-  "id": 393,
+  "id": 362,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_ca71b3c3",
@@ -4323,7 +3982,7 @@
   "src": "js/meals.js:41"
  },
  {
-  "id": 394,
+  "id": 363,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_104aa263",
@@ -4334,7 +3993,7 @@
   "src": "js/meals.js:46"
  },
  {
-  "id": 395,
+  "id": 364,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_23ccea03",
@@ -4345,7 +4004,7 @@
   "src": "js/meals.js:49"
  },
  {
-  "id": 396,
+  "id": 365,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_78178dfb",
@@ -4356,7 +4015,7 @@
   "src": "js/meals.js:52"
  },
  {
-  "id": 397,
+  "id": 366,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_80f5f952",
@@ -4367,7 +4026,7 @@
   "src": "js/meals.js:55"
  },
  {
-  "id": 398,
+  "id": 367,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_9d940b0f",
@@ -4378,7 +4037,7 @@
   "src": "js/meals.js:58"
  },
  {
-  "id": 399,
+  "id": 368,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_e95a17b2",
@@ -4389,7 +4048,7 @@
   "src": "js/meals.js:117"
  },
  {
-  "id": 400,
+  "id": 369,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_6b2a899d",
@@ -4400,7 +4059,7 @@
   "src": "js/meals.js:121"
  },
  {
-  "id": 401,
+  "id": 370,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_a90787dd",
@@ -4411,7 +4070,7 @@
   "src": "js/meals.js:125"
  },
  {
-  "id": 402,
+  "id": 371,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_54689c36",
@@ -4422,7 +4081,7 @@
   "src": "js/meals.js:130"
  },
  {
-  "id": 403,
+  "id": 372,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_5d5f1c1f",
@@ -4433,7 +4092,7 @@
   "src": "js/meals.js:133"
  },
  {
-  "id": 404,
+  "id": 373,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_1dc8b62a",
@@ -4444,7 +4103,7 @@
   "src": "js/meals.js:136"
  },
  {
-  "id": 405,
+  "id": 374,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_2ee4e4d3",
@@ -4455,7 +4114,7 @@
   "src": "js/meals.js:171"
  },
  {
-  "id": 406,
+  "id": 375,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_7ebb8344",
@@ -4466,7 +4125,7 @@
   "src": "js/meals.js:175"
  },
  {
-  "id": 407,
+  "id": 376,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_3c81ac6d",
@@ -4477,7 +4136,7 @@
   "src": "js/meals.js:179"
  },
  {
-  "id": 408,
+  "id": 377,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_99b292bf",
@@ -4488,7 +4147,7 @@
   "src": "js/meals.js:183"
  },
  {
-  "id": 409,
+  "id": 378,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_d6142466",
@@ -4499,7 +4158,7 @@
   "src": "js/meals.js:188"
  },
  {
-  "id": 410,
+  "id": 379,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_2a6fab50",
@@ -4510,7 +4169,7 @@
   "src": "js/meals.js:191"
  },
  {
-  "id": 411,
+  "id": 380,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_0d1f8f7b",
@@ -4521,7 +4180,7 @@
   "src": "js/meals.js:194"
  },
  {
-  "id": 412,
+  "id": 381,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "meals_43d16654",
@@ -4532,51 +4191,73 @@
   "src": "js/meals.js:197"
  },
  {
-  "id": 413,
+  "id": 382,
   "voice": "sake",
   "speaker": "sake",
-  "key": "ui_render_160b255a",
-  "text": "戻ったな。見てきた竜の話は、あるか。",
+  "key": "ui_render_bd8f52ec",
+  "text": "どの竜が、いちばん気になった？",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:418"
+  "src": "js/ui_render.js:477"
  },
  {
-  "id": 414,
+  "id": 383,
   "voice": "sake",
   "speaker": "sake",
-  "key": "ui_render_28c6a51c",
-  "text": "そうか。その目で見た分を、覚えておけ。……ほら、初陣祝いだ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_render.js:420"
- },
- {
-  "id": 415,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "ui_render_6510cd98",
-  "text": "え、わたしに……服ですか？",
-  "expr": "panic",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_render.js:421"
- },
- {
-  "id": 416,
-  "voice": "sake",
-  "speaker": "sake",
-  "key": "ui_render_5385b1ae",
-  "text": "『ジャングルバニー』。葉っぱと馬券の勝負服だ。走り出したやつに、着てもらいたくてな。",
+  "key": "ui_render_5bcd14a4",
+  "text": "いい顔だ。ほら、初陣祝いだ。『ジャングルバニー』。お前の勝負服だぞ。",
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:422"
+  "src": "js/ui_render.js:479"
  },
  {
-  "id": 417,
+  "id": 384,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "ui_render_f45e73e6",
+  "text": "スープに、お金に、服まで……。あの、サケさん。師匠って呼んでもいいですか？",
+  "expr": "panic",
+  "tts": "",
+  "emo": "",
+  "src": "js/ui_render.js:481"
+ },
+ {
+  "id": 385,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "ui_render_5b9df6cd",
+  "text": "え、わたしに……？　今、着てみてもいいですか？",
+  "expr": "panic",
+  "tts": "",
+  "emo": "",
+  "src": "js/ui_render.js:482"
+ },
+ {
+  "id": 386,
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "ui_render_f6b1d612",
+  "text": "好きにしろ。……袖を通してみろ。",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/ui_render.js:483"
+ },
+ {
+  "id": 387,
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "ui_render_c8a9d830",
+  "text": "ああ。似合うはずだ。",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/ui_render.js:484"
+ },
+ {
+  "id": 388,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_render_6bff3986",
@@ -4584,10 +4265,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:424"
+  "src": "js/ui_render.js:486"
  },
  {
-  "id": 418,
+  "id": 389,
   "voice": "sake",
   "speaker": "sake",
   "key": "ui_render_609ccc32",
@@ -4595,10 +4276,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:425"
+  "src": "js/ui_render.js:487"
  },
  {
-  "id": 419,
+  "id": 390,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_render_6c65412e",
@@ -4606,10 +4287,10 @@
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:426"
+  "src": "js/ui_render.js:488"
  },
  {
-  "id": 420,
+  "id": 391,
   "voice": "sake",
   "speaker": "sake",
   "key": "ui_render_be78fcf3",
@@ -4617,197 +4298,120 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:427"
+  "src": "js/ui_render.js:489"
  },
  {
-  "id": 421,
-  "voice": "sake",
-  "speaker": "sake",
-  "key": "ui_render_e252b0aa",
-  "text": "悪くねえ。服はいずれ、ちゃんとした店で自分で選べる。銭が貯まったらな。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_render.js:433"
- },
- {
-  "id": 422,
-  "voice": "sake",
-  "speaker": "sake",
-  "key": "ui_render_79702153",
-  "text": "銭が貯まったな。──約束通りだ。ここが、島のモールだ。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_render.js:483"
- },
- {
-  "id": 423,
+  "id": 392,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "ui_render_246910ca",
-  "text": "わぁ……っ。ちゃんとした、お店……！",
-  "expr": "happy",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_render.js:484"
- },
- {
-  "id": 424,
-  "voice": "sake",
-  "speaker": "sake",
-  "key": "ui_render_1d810c72",
-  "text": "稼いだコインで好きに選べ。試着は自由、着替えは無料だ。まずは一着、自分の銭で買ってみろ。それが一番でかい。",
+  "key": "ui_render_3efb409f",
+  "text": "わあ……！　ありがとうございますっ。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:485"
+  "src": "js/ui_render.js:492"
  },
  {
-  "id": 425,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "ui_render_d5d0e375",
-  "text": "つながった。ミミ、タイムラインを見てみな。島の人たちも、ここにいるよ。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_render.js:527"
- },
- {
-  "id": 426,
+  "id": 393,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "ui_render_5d5ca673",
-  "text": "わ……もう、コメントついてる……！",
-  "expr": "happy",
+  "key": "ui_render_d7c9ec51",
+  "text": "わあ……！　どうですか、師匠っ！",
+  "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:528"
+  "src": "js/ui_render.js:493"
  },
  {
-  "id": 427,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "ui_render_2ea7f957",
-  "text": "あたしなら、まず気になった景色を一枚。人を写すなら、その人に聞いてからね。",
+  "id": 394,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "ui_render_1d9ebc5e",
+  "text": "わあ……！　どうですか、サケさんっ！",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/ui_render.js:494"
+ },
+ {
+  "id": 395,
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "ui_render_4bbdb846",
+  "text": "悪くないな。次は自分の稼ぎで、普段着を選びに行くか。",
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:529"
+  "src": "js/ui_render.js:495"
  },
  {
-  "id": 428,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "ui_render_7272f13c",
-  "text": "ミミが島で見つけたこと、ミミの言葉で聞かせてよ。好きな投稿に反応するだけでもいい。",
-  "expr": "default",
+  "id": 396,
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "ui_render_5bf96d52",
+  "text": "よし。これは初陣祝いだ。『ジャングルバニー』。走り出したやつの勝負服だ。",
+  "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:530"
+  "src": "js/ui_render.js:532"
  },
  {
-  "id": 429,
+  "id": 397,
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "ui_render_573dc7d5",
+  "text": "気になる服があるのか？　見てこい。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/ui_render.js:582"
+ },
+ {
+  "id": 398,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "ui_render_c816a645",
-  "text": "……はい。次に島を歩いたら、載せたいものを探してみますっ。",
-  "expr": "smile",
+  "key": "ui_render_fe2d1d55",
+  "text": "わあっ、あの白いの……耳を出しても大丈夫ですか？",
+  "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:531"
+  "src": "js/ui_render.js:583"
  },
  {
-  "id": 430,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "ui_render_479d084e",
-  "text": "ミミ。さっきの話、覚えてる？　ミミが見つけた島のこと、外にも届けてみようよ。",
-  "expr": "default",
+  "id": 399,
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "ui_render_fd15905c",
+  "text": "ブニクロか。……帰りの飯代は残しとけよ。",
+  "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:540"
+  "src": "js/ui_render.js:584"
  },
  {
-  "id": 431,
+  "id": 400,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "ui_render_e598d50c",
-  "text": "え？　マクラさん、それって……",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_render.js:541"
- },
- {
-  "id": 432,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "ui_render_2a1133d6",
-  "text": "これ、配信用のスマホ。三千コイン。手元が厳しければ、最初はあたしが出すよ。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_render.js:542"
- },
- {
-  "id": 433,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "ui_render_a72678a7",
-  "text": "わ、わたしが配信なんて……できるかな……",
+  "key": "ui_render_5e5ca7bc",
+  "text": "あっ、もうわたしの名前が！　……何を載せたらいいんでしょう？",
   "expr": "panic",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:543"
+  "src": "js/ui_render.js:635"
  },
  {
-  "id": 434,
+  "id": 401,
   "voice": "makura",
   "speaker": "makura",
-  "key": "ui_render_59eb5dd4",
-  "text": "いきなり大勢に話さなくていい。まずは、ミミがまた行きたい場所から。",
-  "expr": "default",
+  "key": "ui_render_1b9e8468",
+  "text": "ほら、ミミちゃんが一番長く眺めてるの、どの写真？",
+  "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/ui_render.js:544"
+  "src": "js/ui_render.js:636"
  },
  {
-  "id": 435,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "ui_render_b1cae417",
-  "text": "……うん。やってみますっ！　えいっ、買っちゃう！",
-  "expr": "happy",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_render.js:545"
- },
- {
-  "id": 436,
-  "voice": "makura",
-  "speaker": "makura",
-  "key": "ui_render_e181f486",
-  "text": "じゃあ今回は、あたしから。食事と次の一戦の分は残しておきな。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_render.js:546"
- },
- {
-  "id": 437,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "ui_render_ee0e69bb",
-  "text": "ありがとうございますっ……！　よーし——配信、はじめます！",
-  "expr": "happy",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_render.js:547"
- },
- {
-  "id": 438,
+  "id": 402,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "data_ending_948f0a0d",
@@ -4818,7 +4422,7 @@
   "src": "js/data_ending.js:56"
  },
  {
-  "id": 439,
+  "id": 403,
   "voice": "sake",
   "speaker": "sake",
   "key": "data_ending_2e98abd5",
@@ -4829,7 +4433,7 @@
   "src": "js/data_ending.js:57"
  },
  {
-  "id": 440,
+  "id": 404,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_ending_2988590e",
@@ -4840,7 +4444,7 @@
   "src": "js/data_ending.js:58"
  },
  {
-  "id": 441,
+  "id": 405,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "data_ending_cbbb0929",
@@ -4851,7 +4455,7 @@
   "src": "js/data_ending.js:59"
  },
  {
-  "id": 442,
+  "id": 406,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_ending_dff49b36",
@@ -4862,7 +4466,7 @@
   "src": "js/data_ending.js:60"
  },
  {
-  "id": 443,
+  "id": 407,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "data_ending_3bb5ab06",
@@ -4873,40 +4477,40 @@
   "src": "js/data_ending.js:61"
  },
  {
-  "id": 444,
+  "id": 408,
   "voice": "makura",
   "speaker": "makura",
-  "key": "data_ending_70346d8e",
-  "text": "次に気になる名前ができたら、聞かせてくれよ。カメラは、そのあとだ！",
+  "key": "data_ending_d10908e4",
+  "text": "次に気になる名前ができたら、聞かせてね。カメラは、そのあとで！",
   "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/data_ending.js:62"
  },
  {
-  "id": 445,
+  "id": 409,
   "voice": "celestia",
   "speaker": "celestia",
-  "key": "data_ending_d1f7da97",
-  "text": "次はどんな場所に辿り着くのかな。……わたしも、見に行こうかな。",
+  "key": "data_ending_e972521d",
+  "text": "わたし、賭けはひと休み。しばらくこの町でのんびりするよ。",
   "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/data_ending.js:63"
  },
  {
-  "id": 446,
+  "id": 410,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "data_ending_4accfef9",
-  "text": "旅先にも来るんですか。じゃあ、お店を探しておきます。",
+  "key": "data_ending_96497af3",
+  "text": "じゃあ、明日の朝も一緒にあんパン、食べましょうっ！",
   "expr": "smile",
   "tts": "",
   "emo": "",
   "src": "js/data_ending.js:64"
  },
  {
-  "id": 447,
+  "id": 411,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "data_ending_6c970abf",
@@ -4917,7 +4521,139 @@
   "src": "js/data_ending.js:65"
  },
  {
-  "id": 448,
+  "id": 412,
+  "voice": "narrator",
+  "speaker": "narrator",
+  "key": "data_ending_2caa42d2",
+  "text": "数日後の朝。桟橋でサケが包みを押し込むと、ミミの鞄から、刷りたての新聞が二部はみ出した。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_ending.js:75"
+ },
+ {
+  "id": 413,
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "data_ending_d7e9aa3d",
+  "text": "隣の島まで取材だってな。船が出る前に食え。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_ending.js:76"
+ },
+ {
+  "id": 414,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_ending_742c236c",
+  "text": "あんパン！　……二つも？",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_ending.js:77"
+ },
+ {
+  "id": 415,
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "data_ending_45747523",
+  "text": "隣で腹を鳴らすやつがいたら、ひとつやれ。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_ending.js:78"
+ },
+ {
+  "id": 416,
+  "voice": "mizu",
+  "speaker": "mizu",
+  "key": "data_ending_f694eed2",
+  "text": "あはん。帰りの船、何時になるかしら？",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_ending.js:79"
+ },
+ {
+  "id": 417,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_ending_03188879",
+  "text": "お昼の便です。……たぶん。あっちの竜たち、練習のあと、どこに行くのかなあって。",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_ending.js:80"
+ },
+ {
+  "id": 418,
+  "voice": "mizu",
+  "speaker": "mizu",
+  "key": "data_ending_5ef85327",
+  "text": "じゃあ、わたしの予想は最終便。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_ending.js:81"
+ },
+ {
+  "id": 419,
+  "voice": "sumika",
+  "speaker": "sumika",
+  "key": "data_ending_239884df",
+  "text": "ミミ様。今朝の紀行を一部、いただけますか？　宿のお客様がお待ちです。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_ending.js:82"
+ },
+ {
+  "id": 420,
+  "voice": "celestia",
+  "speaker": "celestia",
+  "key": "data_ending_2b39b3d8",
+  "text": "ミミちゃん、もう一部はわたしの？　町で朝ごはんを食べながら、ゆっくり読もうっと。",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_ending.js:83"
+ },
+ {
+  "id": 421,
+  "voice": "makura",
+  "speaker": "makura",
+  "key": "data_ending_41c76f8a",
+  "text": "ミミ！　次の子、どんなふうに走ったか、帰ったら一番に聞かせてね！",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_ending.js:85"
+ },
+ {
+  "id": 422,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "data_ending_68b8cdf9",
+  "text": "はいっ！　最初に、その子の名前から！",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_ending.js:86"
+ },
+ {
+  "id": 423,
+  "voice": "narrator",
+  "speaker": "narrator",
+  "key": "data_ending_f226ec29",
+  "text": "船に乗ると、小さな子が席を詰めてくれた。膝の上に、見覚えのある旗が一本。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/data_ending.js:87"
+ },
+ {
+  "id": 424,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_scout_1e01dab8",
@@ -4925,10 +4661,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_scout.js:608"
+  "src": "js/ui_scout.js:637"
  },
  {
-  "id": 449,
+  "id": 425,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_scout_060c1679",
@@ -4936,10 +4672,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_scout.js:610"
+  "src": "js/ui_scout.js:639"
  },
  {
-  "id": 450,
+  "id": 426,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_scout_3d7dd2af",
@@ -4947,10 +4683,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/ui_scout.js:612"
+  "src": "js/ui_scout.js:641"
  },
  {
-  "id": 451,
+  "id": 427,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_scout_f2d9c8ad",
@@ -4958,10 +4694,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_scout.js:613"
+  "src": "js/ui_scout.js:642"
  },
  {
-  "id": 452,
+  "id": 428,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_scout_6cfee87f",
@@ -4969,10 +4705,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/ui_scout.js:614"
+  "src": "js/ui_scout.js:643"
  },
  {
-  "id": 453,
+  "id": 429,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_scout_d4df7a95",
@@ -4980,10 +4716,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_scout.js:616"
+  "src": "js/ui_scout.js:645"
  },
  {
-  "id": 454,
+  "id": 430,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "ui_scout_e5cfb37d",
@@ -4991,10 +4727,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/ui_scout.js:617"
+  "src": "js/ui_scout.js:646"
  },
  {
-  "id": 455,
+  "id": 431,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "ui_scout_cb92d789",
@@ -5002,65 +4738,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/ui_scout.js:618"
+  "src": "js/ui_scout.js:647"
  },
  {
-  "id": 456,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "ui_kiko_561cb5f0",
-  "text": "……おい、ミミ。あんた、飯の味も竜の顔も、一度見たら忘れないだろう。それ、書き留めてみな。旅の見聞録ってやつだ。島の外の連中が、金を払ってでも読みたがる。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_kiko.js:20"
- },
- {
-  "id": 457,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "ui_kiko_0f5aa5fb",
-  "text": "私が、本を……！　た、確かに食べたものは全部言えます。おとといの塩パスタ、麺は太めでした！",
-  "expr": "happy",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_kiko.js:21"
- },
- {
-  "id": 458,
-  "voice": "sake",
-  "speaker": "sake_udada",
-  "key": "ui_kiko_83c5cc0f",
-  "text": "名付けて『ドラゴンレース紀行』だ！",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_kiko.js:22"
- },
- {
-  "id": 459,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "ui_kiko_0cc5efcd",
-  "text": "なるほど、昨今では珍しい、早めのタイトル回収ですね！",
-  "expr": "happy",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_kiko.js:23"
- },
- {
-  "id": 460,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "ui_kiko_d88ba1da",
-  "text": "こうしてミミは、レースの合間に筆を執ることになった。島でのあらゆる見聞が『紀行』のネタになり、毎日すこしずつ、売上が届く。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/ui_kiko.js:24"
- },
- {
-  "id": 461,
+  "id": 432,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "data_races_54e748b8",
@@ -5071,7 +4752,7 @@
   "src": "js/data_races.js:274"
  },
  {
-  "id": 462,
+  "id": 433,
   "voice": "sake",
   "speaker": "sake_udada",
   "key": "data_races_d0b2f8e8",
@@ -5082,194 +4763,161 @@
   "src": "js/data_races.js:275"
  },
  {
-  "id": 463,
+  "id": 434,
   "voice": "narrator",
   "speaker": "narrator",
-  "key": "poro_d810c7b8",
-  "text": "雷雨の去ったレース場の裏手。資材置き場、木箱の陰で——なにかが、ちいさく震えていた。",
+  "key": "poro_de950e43",
+  "text": "木箱の陰で、小さな翼が小刻みに震えていた。",
   "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/poro.js:125"
- },
- {
-  "id": 464,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "poro_c9ae7ec9",
-  "text": "……あれ？ なにか、ふるえてる……。",
-  "expr": "default",
-  "tts": "",
-  "emo": "",
-  "src": "js/poro.js:126"
- },
- {
-  "id": 465,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "poro_1ece6f47",
-  "text": "わわっ、ごめんね。こわくないよ。ほら……おいで。",
-  "expr": "happy",
-  "tts": "",
-  "emo": "",
-  "src": "js/poro.js:128"
- },
- {
-  "id": 466,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "poro_90838a7a",
-  "text": "あったかい……。ちっちゃな竜さん。どこから来たの？",
-  "expr": "default",
   "tts": "",
   "emo": "",
   "src": "js/poro.js:130"
  },
  {
-  "id": 467,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "poro_53469c8a",
-  "text": "せ、聖龍……？ この子が……？",
-  "expr": "panic",
+  "id": 435,
+  "voice": "narrator",
+  "speaker": "narrator",
+  "key": "poro_e7683e31",
+  "text": "ミミが手を差し出すと、仔竜はそっと手のひらに鼻を押しつけた。",
+  "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:132"
+  "src": "js/poro.js:133"
  },
  {
-  "id": 468,
-  "voice": "sake",
-  "speaker": "sake",
-  "key": "poro_9b453336",
-  "text": "だが妙だ。この仔、人の不安によく耳が動く。音と匂いと、地の震えを拾っている。そこだけは、本物だ。",
-  "expr": "",
+  "id": 436,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "poro_69e7dd17",
+  "text": "あの……その機械、この子の涙と鼻水で、びしょびしょですけど……。",
+  "expr": "panic",
   "tts": "",
   "emo": "",
   "src": "js/poro.js:135"
  },
  {
-  "id": 469,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "poro_b0d02094",
-  "text": "じゃあ……ほんとうに、聖龍なんですか……？",
-  "expr": "default",
+  "id": 437,
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "poro_251c77ab",
+  "text": "ふん、ショートだな。……だが、お前が不安そうにするたびに、耳が動く。",
+  "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/poro.js:136"
  },
  {
-  "id": 470,
+  "id": 438,
   "voice": "sake",
   "speaker": "sake",
-  "key": "poro_7811d8c5",
-  "text": "……知らん。憶測じゃ竜は育たん。鑑定に出せ。話はそれからだ。",
+  "key": "poro_2f43a1f6",
+  "text": "憶測じゃ竜は育たん。鑑定所に診てもらえ。",
   "expr": "",
   "tts": "",
   "emo": "",
   "src": "js/poro.js:138"
  },
  {
-  "id": 471,
+  "id": 439,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "poro_e5fd908d",
-  "text": "は、はい……！ ——だいじょうぶ。すぐ、迎えにくるからね。",
-  "expr": "default",
+  "key": "poro_309c24ab",
+  "text": "はいっ。……だいじょうぶ。ちゃんと迎えに来ますからね。",
+  "expr": "smile",
   "tts": "",
   "emo": "",
   "src": "js/poro.js:139"
  },
  {
-  "id": 472,
+  "id": 440,
   "voice": "narrator",
   "speaker": "narrator",
-  "key": "poro_bf002c23",
-  "text": "鑑定の結果が出るまでには、幾日かかかるという。——この仔には、まだ名前が無い。",
+  "key": "poro_5f3ed7df",
+  "text": "封を切る前から、みんながミミの肩越しにのぞきこんでいる。",
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:141"
+  "src": "js/poro.js:221"
  },
  {
-  "id": 473,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "poro_637386d3",
-  "text": "幾日かして、鑑定所から一枚の紙が届いた。村のみんなが、息をのんで覗き込む。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/poro.js:147"
- },
- {
-  "id": 474,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "poro_2a09c861",
-  "text": "＜鑑定結果＞　種族：ムラサキマルチビ竜／成長段階：幼体／希少指定：なし／聖龍との血縁：なし／特殊能力：なし／……食べ過ぎ傾向：あり。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/poro.js:148"
- },
- {
-  "id": 475,
-  "voice": "narrator",
-  "speaker": "narrator",
-  "key": "poro_b745e69b",
-  "text": "開催日に現れたのも——屋台の果物が目当て。ただそれだけのことに、みんなが勝手に夢を見ていた。",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/poro.js:152"
- },
- {
-  "id": 476,
+  "id": 441,
   "voice": "mimi",
   "speaker": "mimi",
-  "key": "poro_41202ca5",
-  "text": "じゃあ、世界を救わなくていいんですね。",
+  "key": "poro_aefc3ae4",
+  "text": "いちばん下に、小さな字で……「食べ過ぎの傾向あり」？",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/poro.js:222"
+ },
+ {
+  "id": 442,
+  "voice": "narrator",
+  "speaker": "narrator",
+  "key": "poro_51cbb516",
+  "text": "みんなの足音が遠ざかる。こつん、と何かが膝に当たった。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/poro.js:224"
+ },
+ {
+  "id": 443,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "poro_22459347",
+  "text": "……これ、わたしに？　じゃあ、半分こしましょうか。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/poro.js:226"
+ },
+ {
+  "id": 444,
+  "voice": "sake",
+  "speaker": "sake",
+  "key": "poro_2c401019",
+  "text": "で、名前は決めたのか。",
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:155"
+  "src": "js/poro.js:228"
  },
  {
-  "id": 477,
-  "voice": "mimi",
-  "speaker": "mimi",
-  "key": "poro_e5a7f3d8",
-  "text": "よかった。ポロは、ポロのままでいいです。",
-  "expr": "happy",
-  "tts": "",
-  "emo": "",
-  "src": "js/poro.js:156"
- },
- {
-  "id": 478,
-  "voice": "sake",
-  "speaker": "sake",
-  "key": "poro_6bffffc5",
-  "text": "……ふん。名は？",
-  "expr": "",
-  "tts": "",
-  "emo": "",
-  "src": "js/poro.js:157"
- },
- {
-  "id": 479,
+  "id": 445,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_778da277",
   "text": "ポロ。泣き虫の、ポロです。わたしの……相棒。",
+  "expr": "smile",
+  "tts": "",
+  "emo": "",
+  "src": "js/poro.js:229"
+ },
+ {
+  "id": 446,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "poro_4b794b76",
+  "text": "次にきみが走ったら、今度はちゃんと呼べますね。……ポロ！",
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:158"
+  "src": "js/poro.js:230"
  },
  {
-  "id": 480,
+  "id": 447,
+  "voice": "mimi",
+  "speaker": "mimi",
+  "key": "poro_e5a7f3d8",
+  "text": "よかった。ポロは、ポロのままでいいです。",
+  "expr": "",
+  "tts": "",
+  "emo": "",
+  "src": "js/poro.js:231"
+ },
+ {
+  "id": 448,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "poro_8dcb64de",
@@ -5277,10 +4925,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:165"
+  "src": "js/poro.js:238"
  },
  {
-  "id": 481,
+  "id": 449,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "poro_23d499cb",
@@ -5288,10 +4936,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:166"
+  "src": "js/poro.js:239"
  },
  {
-  "id": 482,
+  "id": 450,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_b41d62d4",
@@ -5299,10 +4947,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:167"
+  "src": "js/poro.js:240"
  },
  {
-  "id": 483,
+  "id": 451,
   "voice": "mizu",
   "speaker": "mizu",
   "key": "poro_a1a8c6e1",
@@ -5310,10 +4958,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:168"
+  "src": "js/poro.js:241"
  },
  {
-  "id": 484,
+  "id": 452,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "poro_a560087c",
@@ -5321,10 +4969,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:175"
+  "src": "js/poro.js:248"
  },
  {
-  "id": 485,
+  "id": 453,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "poro_c2e24fc6",
@@ -5332,10 +4980,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:176"
+  "src": "js/poro.js:249"
  },
  {
-  "id": 486,
+  "id": 454,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_2610b0ab",
@@ -5343,10 +4991,10 @@
   "expr": "happy",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:177"
+  "src": "js/poro.js:250"
  },
  {
-  "id": 487,
+  "id": 455,
   "voice": "sumika",
   "speaker": "sumika",
   "key": "poro_71702ef5",
@@ -5354,10 +5002,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:178"
+  "src": "js/poro.js:251"
  },
  {
-  "id": 488,
+  "id": 456,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "poro_f95e9720",
@@ -5365,10 +5013,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:185"
+  "src": "js/poro.js:258"
  },
  {
-  "id": 489,
+  "id": 457,
   "voice": "makura",
   "speaker": "makura",
   "key": "poro_027bc456",
@@ -5376,10 +5024,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:186"
+  "src": "js/poro.js:259"
  },
  {
-  "id": 490,
+  "id": 458,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_a03e90f5",
@@ -5387,10 +5035,10 @@
   "expr": "smile",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:187"
+  "src": "js/poro.js:260"
  },
  {
-  "id": 491,
+  "id": 459,
   "voice": "makura",
   "speaker": "makura",
   "key": "poro_3bdd6f92",
@@ -5398,10 +5046,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:188"
+  "src": "js/poro.js:261"
  },
  {
-  "id": 492,
+  "id": 460,
   "voice": "narrator",
   "speaker": "narrator",
   "key": "poro_1cb546c8",
@@ -5409,10 +5057,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:195"
+  "src": "js/poro.js:268"
  },
  {
-  "id": 493,
+  "id": 461,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "poro_e1ee2e9d",
@@ -5420,10 +5068,10 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:196"
+  "src": "js/poro.js:269"
  },
  {
-  "id": 494,
+  "id": 462,
   "voice": "mimi",
   "speaker": "mimi",
   "key": "poro_59e8875f",
@@ -5431,10 +5079,10 @@
   "expr": "default",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:197"
+  "src": "js/poro.js:270"
  },
  {
-  "id": 495,
+  "id": 463,
   "voice": "celestia",
   "speaker": "celestia",
   "key": "poro_8956724c",
@@ -5442,6 +5090,6 @@
   "expr": "",
   "tts": "",
   "emo": "",
-  "src": "js/poro.js:198"
+  "src": "js/poro.js:271"
  }
 ]

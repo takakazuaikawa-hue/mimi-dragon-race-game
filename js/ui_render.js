@@ -477,8 +477,11 @@ function sakeOutfitGiftScript(met, observedNames, first) {
     { s: "sake", t: "どの竜が、いちばん気になった？", bg: "images/bg/first_meeting_gate.webp" },
     { s: "mimi", t: answer, e: first?.hit ? "happy" : "default" },
     { s: "sake", t: "いい顔だ。ほら、初陣祝いだ。『ジャングルバニー』。お前の勝負服だぞ。", e: "smile" },
-    { s: "mimi", t: shisho ? "スープに、お金に、服まで……。あの、サケさん。師匠って呼んでもいいですか？" : "え、わたしに……？　今、着てみてもいいですか？", e: "panic" },
-    { s: "sake", t: shisho ? "好きにしろ。……袖を通してみろ。" : "ああ。似合うはずだ。", e: "smile" }
+    // 声の台帳が文を拾えるよう、場合分けは台詞ごとに丸ごと書く。
+    shisho ? { s: "mimi", t: "スープに、お金に、服まで……。あの、サケさん。師匠って呼んでもいいですか？", e: "panic" }
+      : { s: "mimi", t: "え、わたしに……？　今、着てみてもいいですか？", e: "panic" },
+    shisho ? { s: "sake", t: "好きにしろ。……袖を通してみろ。", e: "smile" }
+      : { s: "sake", t: "ああ。似合うはずだ。", e: "smile" }
   ] : [
     { s: "narrator", t: "レース場の出口で、門前の女がミミに布の包みを差し出した。" },
     { s: "sake", t: "走り切ったな。ほら、初陣祝いだ。" },
@@ -486,7 +489,9 @@ function sakeOutfitGiftScript(met, observedNames, first) {
     { s: "sake", t: "『ジャングルバニー』。走り出したやつに渡す服だ。まず、それを羽織れ。" }
   ];
   const after = [
-    { s: "mimi", t: met ? "わあ……！　どうですか、" + (shisho ? "師匠" : "サケさん") + "っ！" : "わあ……！　ありがとうございますっ。", e: "happy", bg: "images/bg/first_meeting_gate.webp" },
+    { ...(!met ? { s: "mimi", t: "わあ……！　ありがとうございますっ。" }
+      : shisho ? { s: "mimi", t: "わあ……！　どうですか、師匠っ！" }
+      : { s: "mimi", t: "わあ……！　どうですか、サケさんっ！" }), e: "happy", bg: "images/bg/first_meeting_gate.webp" },
     { s: "sake", t: "悪くないな。次は自分の稼ぎで、普段着を選びに行くか。", e: "smile" }
   ];
   if (!met) before.concat(after).forEach(line => { if (line.s === "sake") line.name = "門前の女"; });
@@ -524,7 +529,7 @@ function playSakeOutfitGiftVN(resume=false, loan=false) {
   // 紙を指す → 借用書を見つける → 裏返す。ホームで後から読んでも同じ一場面。
   if (met && f.sakeGiftLoan && story?.storyLoan) {
     const at = before[0].interlude === "tell" ? 1 : 2;
-    before[at].t = "よし。これは初陣祝いだ。『ジャングルバニー』。走り出したやつの勝負服だ。";
+    before[at] = { ...before[at], ...{ s: "sake", t: "よし。これは初陣祝いだ。『ジャングルバニー』。走り出したやつの勝負服だ。" } };
     before.splice(at,0,...story.storyLoan());
   }
   let worn = false;

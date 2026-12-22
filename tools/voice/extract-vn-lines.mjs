@@ -4,7 +4,7 @@
 // ・key は「話者/ファイル_文の短い指紋」。文が変われば key も変わる＝作り直しの対象になる。
 import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto";
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1")), "../..");
-const FILES = ["data_dialogue.js","event_registry.js","epilogue_engine.js","shingan_race.js","ui_konron_map.js",
+const FILES = ["data_dialogue.js","first_flight.js","event_registry.js","epilogue_engine.js","shingan_race.js","ui_konron_map.js",
   "meals.js","ui_render.js","data_ending.js","ui_scout.js","ui_kiko.js","data_races.js","poro.js"];
 const VOICE = { mimi:"mimi", sake:"sake", sake_udada:"sake", narrator:"narrator", mizu:"mizu", sumika:"sumika",
   makura:"makura", celestia:"celestia", stranger:"celestia" };

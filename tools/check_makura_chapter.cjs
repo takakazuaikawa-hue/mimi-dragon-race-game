@@ -12,8 +12,14 @@ class Element {
     this.textContent = text || '';
     this.children = [];
     this.style = {};
-    this.classList = { add() {}, toggle() {} };
+    const names = new Set((css || '').split(' ').filter(Boolean));
+    this.classList = { add: n => names.add(n), remove: n => names.delete(n), contains: n => names.has(n),
+      toggle: (n, on = !names.has(n)) => { on ? names.add(n) : names.delete(n); return on; } };
   }
+  get firstElementChild() { return this.children[0]; }
+  append(...nodes) { nodes.forEach(n => this.appendChild(typeof n === 'string' ? new Element('#text', null, n) : n)); }
+  getAttribute(key) { return this[key] ?? null; }
+  querySelector() { return this.appendChild(new Element('span')); }
   setAttribute(key, value) { this[key] = value; }
   appendChild(node) { this.children.push(node); node.parent = this; return node; }
   replaceChildren() { this.children = []; }

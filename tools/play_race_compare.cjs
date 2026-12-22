@@ -101,7 +101,7 @@ assert(url.protocol==="http:"&&["127.0.0.1","localhost"].includes(url.hostname))
     await tap(".ff-ledger-go");await fit();
     await tap(".topback-btn");await tap(".tik-tab:has-text('紀行')");
     await tap(".fd-start");
-    await visible(".s5-cut:enabled");
+    await first(".s5-cut:enabled").waitFor({state:"visible",timeout:150000}); // 描画の準備はGPUのない端末で30秒近くかかる
     await tap(".s5-cut");await tap(".fd-accept");
     await visible(".fd-remove");await fit();
     const frame=()=>p.evaluate(()=>{
