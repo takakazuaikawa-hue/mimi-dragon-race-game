@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const root=path.resolve(__dirname,'..');
 function fresh(){
  const store={},noop=()=>{};
- const ctx=vm.createContext({console,setTimeout:noop,clearTimeout:noop,requestAnimationFrame:noop,
+ const ctx=vm.createContext({console,homeQueueArrive:noop,setTimeout:noop,clearTimeout:noop,requestAnimationFrame:noop,
   localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=String(v),removeItem:k=>delete store[k]},
   document:{querySelector:()=>null,querySelectorAll:()=>[],createElement:()=>({style:{},classList:{add:noop,remove:noop}})}});
  ctx.window=ctx;ctx.globalThis=ctx;

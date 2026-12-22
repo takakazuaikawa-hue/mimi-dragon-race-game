@@ -113,7 +113,9 @@ function rcPoroCrown(T,head,img,rect,b,k,texture){
     const i=4*(y*img.width+x);
     if(rgba[i+3]>60 && rgba[i]>1.08*rgba[i+2] && rgba[i]>1.04*rgba[i+1]){
       if(x<img.width*.43){
-        const run=hornRows[y]||(hornRows[y]=[x,x]);run[1]=x;
+        const run=hornRows[y]||(hornRows[y]=[x,x,x,x]);
+        if(x>run[3]+2)run[2]=x;
+        run[3]=x;if(run[3]-run[2]>run[1]-run[0]){run[0]=run[2];run[1]=run[3];}
       }
       rgba[i+3]=0;
     }
@@ -142,7 +144,15 @@ function rcPoroCrown(T,head,img,rect,b,k,texture){
   }
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));
   g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.setIndex(indices);
-  head.add(new T.Mesh(g,new T.MeshBasicMaterial({map:texture(img),side:T.DoubleSide})));
+  const keratin=new T.MeshBasicMaterial({map:texture(img),side:T.DoubleSide});
+  keratin.onBeforeCompile=s=>{
+    s.fragmentShader=s.fragmentShader.replace("#include <map_fragment>",[
+      "vec4 horn=texture2D(map,vMapUv); vec3 plain=vec3(.235,.120,.085)*(.75+.5*vMapUv.y);",
+      "float brown=smoothstep(1.,1.12,horn.r/max(.001,horn.b))*smoothstep(.85,1.,horn.a)*(1.-smoothstep(.42,.62,horn.r));",
+      "diffuseColor.rgb*=mix(plain,horn.rgb,brown);"
+    ].join("\n"));
+  };
+  head.add(new T.Mesh(g,keratin));
   return clean;
 }
 
@@ -222,6 +232,71 @@ function rcPoroHead(T,body,img,rect,b,k,flank,texture){
   face.userData.profileMuzzle={u:.994,v:.625};
   face.userData.nares=[2,steps-2].map(i=>({pos:new T.Vector3().fromBufferAttribute(geometry.attributes.position,Math.round(9*bands/(profile.length-1))*(steps+1)+i),turn:new T.Vector3()}));
   return face;
+}
+
+// The two painted reliefs meet along the spine and the belly, but the art ends
+// before their depth reaches zero, which leaves a slit open to the sky. Close
+// every opaque run of every column from the near relief across to the far one.
+function rcSealRelief(T,body,mat,alpha,depth,nx,ny,width,height,tailWeight,tailY){
+  const pos=[],uv=[],weight=[],idx=[],columns=[];
+  for(let x=0;x<=nx;x++){
+    const spans=[];
+    for(let y=0;y<=ny;){
+      if(alpha[4*(y*(nx+1)+x)+3]<50){y++;continue;}
+      const from=y;while(y<=ny && alpha[4*(y*(nx+1)+x)+3]>=50)y++;
+      const rim=[],mean=[0,0,0];
+      for(let row=from;row<y;row++)for(let c=0;c<3;c++)mean[c]+=alpha[4*(row*(nx+1)+x)+c]/(y-from);
+      // Colour comes from inside the outline, past the painted rim light: of
+      // the first few rows, the one closest to the hide as a whole.
+      const paintFrom=(row,step)=>{
+        let best=row,least=Infinity;
+        for(let n=1;n<=5 && n<=(y-1-from)*.5;n++){
+          const i=4*((row+n*step)*(nx+1)+x),off=Math.hypot(...mean.map((m,c)=>m-alpha[i+c]))+n*3;
+          if(alpha[i+3]>200 && off<least){least=off;best=row+n*step;}
+        }
+        return best;
+      };
+      for(const [row,paint] of [[from,paintFrom(from,1)],[y-1,paintFrom(y-1,-1)]]){
+        const i=row*(nx+1)+x;
+        rim.push(pos.length/3);
+        for(const side of [-1,1]){
+          pos.push((x/nx-.5)*width,(1-row/ny)*height+tailY[i],side*depth[i]);
+          uv.push(x/nx,1-paint/ny);weight.push(tailWeight[i]);
+        }
+      }
+      spans.push({from,to:y-1,rim});
+    }
+    columns.push(spans);
+  }
+  const quad=(a,b)=>idx.push(a,b,a+1,b,b+1,a+1);
+  columns.forEach((spans,x)=>{
+    for(const span of spans){
+      for(const next of columns[x+1]||[])if(next.from<=span.to+1 && next.to>=span.from-1){
+        quad(span.rim[0],next.rim[0]);quad(span.rim[1],next.rim[1]);
+      }
+      // Where the neighbouring column is shorter or absent, wall off the step.
+      for(const step of [-1,1]){
+        const beside=columns[x+step]||[];let last=-1;
+        for(let row=span.from;row<=span.to;row++){
+          const open=!beside.some(s=>s.from<row && s.to>row);
+          if(!open && last<0)continue;
+          const i=row*(nx+1)+x,at=pos.length/3;
+          for(const side of [-1,1]){
+            pos.push((x/nx-.5)*width,(1-row/ny)*height+tailY[i],side*depth[i]);
+            uv.push(Math.max(0,Math.min(1,(x-step*1.4)/nx)),1-(row+(row-span.from<span.to-row?1:-1)*Math.min(1,(span.to-span.from)*.3))/ny);weight.push(tailWeight[i]);
+          }
+          if(last>=0)quad(last,at);
+          last=open?at:-1;
+        }
+      }
+    }
+  });
+  const geo=new T.BufferGeometry();
+  geo.setAttribute("position",new T.Float32BufferAttribute(pos,3));
+  geo.setAttribute("normal",new T.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3));
+  geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+  geo.setAttribute("tailWeight",new T.Float32BufferAttribute(weight,1));geo.setIndex(idx);
+  const seal=new T.Mesh(geo,mat);seal.userData.seal=true;body.add(seal);return seal;
 }
 
 // Aim the head for the lens. cosine: lens against the direction of travel;
@@ -357,7 +432,7 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
       // Change both sides of a pupil together as the lens passes the cheek.
       const iris=miruka?1-T.MathUtils.smoothstep(Math.hypot((Math.abs(q)*extent-(.5-leftEye))/.115,(v-eyeV)/.12),.68,1):0;
       cheek.push(lerp(Math.abs(q),.78,iris));
-      if(j>crownRows && i>=0 && (!miruka || (i>0 && i<=steps))){const a=pos.length/3-1;idx.push(a-cols-1,a-1,a,a-cols-1,a,a-cols);}
+      if(j>crownRows && i>0 && i<=steps){const a=pos.length/3-1;idx.push(a-cols-1,a-1,a,a-cols-1,a,a-cols);}
     }
   }
   // Above the brow the same scanline can contain several separate horns.
@@ -419,7 +494,7 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
           const target=lerp(turned,layer ? cut : faceX,intoBrow);
           turnPose.push((target-x)*rect.w*k,
             (y-eyeY-(v-eyeV)*frontHeight)*rect.h*k,0);
-          uv.push(u,1-v);sideUV.push(sx,1-sy);cheek.push(Math.abs(q));rim.push(3);
+          uv.push(u,1-v);sideUV.push(sx,1-sy);cheek.push(Math.abs(q));rim.push(3-.3*intoBrow);
           if(i && j){
             const n=pos.length/3-1,stride=2*(across+1);
             idx.push(n-stride-2,n-2,n,n-stride-2,n,n-stride);
@@ -499,6 +574,113 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
       }
     }
   }
+  const naped=[];let nape0=0;
+  // Average hide of the trunk: what to fall back on where the art is clear.
+  const hide=new T.Vector3();
+  {
+    let n=0;
+    for(let y=row(eyeY-.15);y<row(eyeY+.12);y++)for(let x=row(.25);x<row(cut);x++){
+      const i=4*(y*resolution+x);if(side[i+3]<240)continue;
+      const c=new T.Color().setRGB(side[i]/255,side[i+1]/255,side[i+2]/255,T.SRGBColorSpace);
+      hide.x+=c.r;hide.y+=c.g;hide.z+=c.b;n++;
+    }
+    hide.multiplyScalar(1/Math.max(1,n));
+  }
+  // The neck is a hollow tube cut open behind the cheeks. Round it off inside
+  // the skull, so the gaps between horns and crest show skin and not the sky.
+  {
+    const u=(rect.x-b.x+cut*rect.w)/b.w,col=clamp(Math.floor(u*nx),1,nx-1);
+    // Horns and a mane can pass over the same column: the neck is the run
+    // level with the eye.
+    const level=(rect.y-b.y+(eyeY+.05)*rect.h)/b.h*ny;
+    const neckAt=column=>{
+      let run=null,off=Infinity;
+      for(let y=0;y<=ny;){
+        if(!depth[y*(nx+1)+column]){y++;continue;}
+        const start=y;while(y<=ny && depth[y*(nx+1)+column])y++;
+        const away=Math.max(start-level,level-y+1,0)-.02*(y-start);
+        if(away<off && y-start>2){off=away;run=[start,y-1];}
+      }
+      return run;
+    };
+    let [from,to]=neckAt(col)||[0,-1];
+    // Horns, crests and crowns that reach back past the cut are replaced by the
+    // portrait's own. Mark what stands above the nape in each column, and roof
+    // over the neck wherever a crest was joined to it.
+    if(to>from){
+      const reach=Math.round(nx*.2),far=[];
+      for(let x=col-reach;x<=col-reach*.6;x++){const run=x>0 && neckAt(x);if(run)far.push(run[0]);}
+      const nape=far.length?far.sort((a,b)=>a-b)[far.length>>1]:0;
+      let roof=-1;
+      for(let x=Math.max(1,col-reach);x<=col;x++){
+        const run=neckAt(x);if(!run)continue;
+        // The nape itself, however high the crest on it was painted.
+        const crest=run[0]<nape-ny*.05 && x>col-reach*.6,edge=crest?Math.round(nape-ny*.02):run[0];
+        naped[x]=edge-1;
+        if(!crest || edge>=run[1]){roof=-1;continue;}
+        const at=pos.length/3,z=depth[edge*(nx+1)+x];
+        for(const side of [-1,1]){
+          pos.push((x/nx-.5)*b.w*k,(1-edge/ny)*b.h*k,side*z);turnPose.push(0,0,0);
+          uv.push(x/nx,1-Math.min(run[1],edge+2)/ny);sideUV.push(x/nx,1-edge/ny);cheek.push(1);rim.push(4);
+        }
+        if(roof>=0)idx.push(roof,roof+1,at,roof+1,at+1,at);
+        roof=at;
+      }
+      // Everything ahead of the cut belongs to the portrait on a turn.
+      for(let x=col+1;x<=nx;x++)naped[x]=naped[col]??from-1;
+      if(from<nape-ny*.05)from=Math.min(to-3,Math.round(nape-ny*.02));
+    }
+    const bands=12,around=14;nape0=from;
+    if(to>from)for(let j=0;j<=bands;j++){
+      const t=j/bands,at=from+(to-from)*t,near=Math.floor(at),far=Math.min(to,near+1),v=2*t-1;
+      const radius=lerp(depth[near*(nx+1)+col],depth[far*(nx+1)+col],at-near);
+      for(let i=0;i<=around;i++){
+        const phi=Math.PI*i/around,ahead=Math.sin(phi)*Math.sqrt(1-v*v);
+        pos.push((col/nx-.5)*b.w*k+ahead*.42*(eyeX-cut)*rect.w*k,(1-at/ny)*b.h*k,Math.cos(phi)*radius);
+        turnPose.push(0,0,0);
+        const paintY=1-(from+(to-from)*(.5+.38*v))/ny;
+        uv.push(u-(.012+.05*Math.sin(phi)),paintY);sideUV.push(u,paintY);
+        cheek.push(1);rim.push(4);
+        if(i && j){const n=pos.length/3-1;idx.push(n-around-2,n-1,n,n-around-2,n,n-around-1);}
+      }
+    }
+  }
+  // Join the cheeks to the neck from beneath the spikes of the portrait. Run
+  // from their very tips, the skirt would tear into streaks on every turn.
+  if(!miruka)for(const sign of [-1,1]){let above=null;for(let j=0;j<=rings;j++){
+    const strip=[];let nested=true;
+    const v=j/rings,y=v<eyeV?lerp(top,eyeY,v/eyeV):v<noseV?lerp(eyeY,noseY,(v-eyeV)/(noseV-eyeV)):lerp(noseY,bottom,(v-noseV)/(1-noseV));
+    let calm=0,n=0;
+    for(let a=-4;a<=4;a++){
+      let least=1;
+      for(let c=-4;c<=4;c++)least=Math.min(least,widths[clamp(row(v)+a*2+c*2,0,resolution-1)]);
+      calm+=least;n++;
+    }
+    const full=widths[row(v)],extent=Math.min(full,calm/n)*.93,q=extent/full;
+    const end=ends[row(y)],join=Math.min(bridge,end);
+    for(let i=0;i<2;i++){
+      const x=i?cut:end-(end-join)*Math.pow(q,exponent);
+      const sx=(rect.x-b.x+x*rect.w)/b.w,sy=(rect.y-b.y+y*rect.h)/b.h;
+      const base=depth[clamp(Math.round(sy*ny),0,ny)*(nx+1)+clamp(Math.round(sx*nx),0,nx)];
+      const lift=rubel?.20*T.MathUtils.smoothstep(x,cut,eyeX)*(eyeY-y):0;
+      const muzzle=Math.max(0,1-Math.pow((v-noseV)/.58,2));
+      const faceX=rubel?x:eyeX+.045+.078*muzzle-.085*q*q;
+      if(sy*ny<nape0+1)nested=false;
+      strip.push({at:[(sx-.5)*b.w*k,(1-sy)*b.h*k+lift*rect.h*k,sign*(i?base:extent*width)],
+        turn:[i?0:(faceX-x)*rect.w*k-.02,i?0:(y-lift-eyeY-(v-eyeV)*frontHeight+(rubel?.032:0))*rect.h*k,0],
+        paint:[.5-sign*extent,1-v],flank:[sx,1-sy],q,seam:i?1:0});
+    }
+    // Above the nape there is no neck to join: those rows serve the profile only.
+    if(above && j>crownRows){
+      const at=pos.length/3,joined=nested && above.nested;
+      for(const c of [...above.strip,...strip]){
+        pos.push(...c.at);turnPose.push(...c.turn);uv.push(...c.paint);sideUV.push(...c.flank);
+        cheek.push(c.q);rim.push(joined?c.seam:5);
+      }
+      idx.push(at,at+1,at+2,at+1,at+3,at+2);
+    }
+    above={strip,nested};
+  }}
   const geometry=new T.BufferGeometry();
   geometry.setAttribute("position",new T.Float32BufferAttribute(pos,3));
   geometry.setAttribute("turnPose",new T.Float32BufferAttribute(turnPose,3));
@@ -510,43 +692,65 @@ function rcChaseHead(T,id,body,img,canvas,rect,b,k,depth,nx,ny,flank,texture){
   const nape=[((rect.x-b.x+cut*rect.w)/b.w-.5)*b.w*k,(eyeX-cut)*.72*rect.w*k];
   const material=new T.MeshBasicMaterial({map:texture(img),side:T.DoubleSide});
   material.onBeforeCompile=s=>{
-    s.uniforms.glance=glance;s.uniforms.nape={value:new T.Vector2(...nape)};
+    s.uniforms.hide={value:hide};s.uniforms.glance=glance;s.uniforms.nape={value:new T.Vector2(...nape)};
     s.uniforms.flankMap={value:flank.map};s.uniforms.frontMix=mix;
-    s.vertexShader="uniform float frontMix; uniform float glance; uniform vec2 nape; attribute vec3 turnPose; attribute vec2 flankUv; attribute float neck; attribute float cheek; varying float flankAmount; varying vec2 sideUv; varying float seam;\n"+s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\ntransformed+=turnPose*frontMix; float bend=glance*smoothstep(0.,nape.y,transformed.x-nape.x); vec2 away=vec2(transformed.x-nape.x,transformed.z); transformed.x=nape.x+away.x*cos(bend)-away.y*sin(bend); transformed.z=away.x*sin(bend)+away.y*cos(bend);").replace("#include <uv_vertex>","#include <uv_vertex>\nsideUv=flankUv; seam=neck; flankAmount=cheek;");
-    s.fragmentShader="uniform sampler2D flankMap; uniform float frontMix; varying float flankAmount; varying vec2 sideUv; varying float seam;\n"+s.fragmentShader.replace("#include <map_fragment>",[
+    s.vertexShader="uniform float frontMix; uniform float glance; uniform vec2 nape; attribute vec3 turnPose; attribute vec2 flankUv; attribute float neck; attribute float cheek; varying float flankAmount; varying vec2 sideUv; varying float seam;\n"+s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\ntransformed+=turnPose*(neck>2.65 && neck<3.2?mix(frontMix,1.,clamp((neck-2.7)/.3,0.,1.)):frontMix); float bend=glance*smoothstep(0.,nape.y,transformed.x-nape.x); vec2 away=vec2(transformed.x-nape.x,transformed.z); transformed.x=nape.x+away.x*cos(bend)-away.y*sin(bend); transformed.z=away.x*sin(bend)+away.y*cos(bend);").replace("#include <uv_vertex>","#include <uv_vertex>\nsideUv=flankUv; seam=neck; flankAmount=cheek;");
+    s.fragmentShader="uniform vec3 hide; uniform sampler2D flankMap; uniform float frontMix; varying float flankAmount; varying vec2 sideUv; varying float seam;\n"+s.fragmentShader.replace("#include <map_fragment>",[
       "vec4 profile=texture2D(flankMap,sideUv), portrait=texture2D(map,vMapUv);",
       // Reveal the nose first and the outside cheek last. The narrow
       // overlap keeps individual scales, pupils and nostrils legible.
       "float threshold=.20+.58*flankAmount;",
       "float blend=smoothstep(threshold-.11,threshold+.11,frontMix)*(1.0-max(0.,seam));",
-      "if(seam>2.5){",
+      "if(seam>4.5){if(frontMix>=.30)discard;blend=0.;",
+      "} else if(seam>3.5){vec4 nape=texture2D(flankMap,vMapUv);profile=vec4(mix(hide,nape.rgb,smoothstep(.75,1.,nape.a))*.88,1.);portrait=profile;blend=0.;",
+      "} else if(seam>2.5){",
       "  if(frontMix<.30 || portrait.a<.36 || profile.a+smoothstep(.10,.37,frontMix)<.30)discard;",
-      "  blend=max(smoothstep(.10,.55,frontMix),1.-profile.a);",
+      "  blend=max(max(smoothstep(.10,.55,frontMix),1.-profile.a),clamp((seam-2.7)/.3,0.,1.));",
       "} else if(seam>1.5){portrait=texture2D(flankMap,vMapUv);blend=frontMix*(1.-smoothstep(.10,.65,profile.a));} else blend=max(blend,-seam);",
       "float a=mix(profile.a,portrait.a,blend); if(a<.36)discard;",
-      "diffuseColor.rgb*=mix(profile.rgb*profile.a,portrait.rgb*portrait.a,blend)/max(.001,a);"
+      "diffuseColor.rgb*=mix(profile.rgb*profile.a,portrait.rgb*portrait.a,blend)/max(.001,a);",
+      "if(seam>.02 && seam<1.5 && hide.r>=hide.b*.97){vec3 own=diffuseColor.rgb;float cool=(min(own.g,own.b)-own.r)-(min(hide.g,hide.b)-hide.r);",
+      "  diffuseColor.rgb=mix(own,hide*dot(own,vec3(.3,.6,.1))/max(.01,dot(hide,vec3(.3,.6,.1))),smoothstep(0.,.1,cool)*smoothstep(.05,.45,frontMix));}"
     ].join("\n"));
   };
   const margin=new T.Vector3((rect.x-b.x+cut*rect.w)/b.w,1-(rect.y-b.y+bottom*rect.h)/b.h,1-(rect.y-b.y+(miruka?0:top)*rect.h)/b.h);
   const configureBody=flank.onBeforeCompile;
   flank.onBeforeCompile=function(s,renderer){
     configureBody.call(this,s,renderer);
-    s.uniforms.headCut={value:margin};
+    s.uniforms.headCut={value:margin};s.uniforms.hide={value:hide};s.uniforms.warmHide={value:id!=="phenix" && hide.x>=hide.z*.97?1:0};
     // In profile the horns are the side painting's own, swept as they were
     // drawn; the pair rounded for the portrait takes over as the head turns.
     Object.assign(s.uniforms,{glance,nape:{value:new T.Vector2(...nape)},frontMix:mix,
       crownBase:{value:crownRows>0?sideUV[((crownRows*cols+1)*2)+1]:margin.z}});
-    s.vertexShader="uniform float glance; uniform vec2 nape;\n"+s.vertexShader.replace("#include <project_vertex>",
-      "float bend=glance*smoothstep(0.,nape.y,transformed.x-nape.x); vec2 away=vec2(transformed.x-nape.x,transformed.z); transformed.x=nape.x+away.x*cos(bend)-away.y*sin(bend); transformed.z=away.x*sin(bend)+away.y*cos(bend);\n#include <project_vertex>");
+    s.vertexShader="uniform float glance; uniform vec2 nape; attribute float aboveNape; varying float loose; varying vec3 hideSite;\n"+s.vertexShader.replace("#include <project_vertex>",
+      "loose=aboveNape; hideSite=transformed; float bend=glance*smoothstep(0.,nape.y,transformed.x-nape.x); vec2 away=vec2(transformed.x-nape.x,transformed.z); transformed.x=nape.x+away.x*cos(bend)-away.y*sin(bend); transformed.z=away.x*sin(bend)+away.y*cos(bend);\n#include <project_vertex>");
     // Below the chin only the soft fringe of the painted jaw is left.
     s.uniforms.jawCut={value:(rect.x-b.x+(eyeX-.045)*rect.w)/b.w};
     // Keep the neck beneath Miruka's open cheeks. Only the old horns must
     // be removed all the way to the rear of the crown.
     s.uniforms.neckJoin={value:new T.Vector3(1-(rect.y-b.y+.55*rect.h)/b.h,
       1-(rect.y-b.y+.465*rect.h)/b.h,miruka?.187*rect.w/b.w:0)};
-    s.fragmentShader="uniform vec3 headCut; uniform vec3 neckJoin; uniform float jawCut; uniform float frontMix; uniform float crownBase;\n"+s.fragmentShader.replace("#include <alphatest_fragment>",
-      "float headStart=headCut.x+neckJoin.z*(1.-smoothstep(neckJoin.x,neckJoin.y,vMapUv.y)); if(vMapUv.x>=headStart && vMapUv.y>=headCut.y && vMapUv.y<=(frontMix<.30?crownBase:headCut.z))discard; if(vMapUv.x>=jawCut && vMapUv.y<headCut.y)discard;\n#include <alphatest_fragment>");
+    s.fragmentShader="varying float loose; varying vec3 hideSite; uniform vec3 hide; uniform float warmHide; uniform vec3 headCut; uniform vec3 neckJoin; uniform float jawCut; uniform float frontMix; uniform float crownBase;\n"+s.fragmentShader.replace("#include <alphatest_fragment>",
+      "float headStart=headCut.x+neckJoin.z*(1.-smoothstep(neckJoin.x,neckJoin.y,vMapUv.y)); if(vMapUv.x>=headStart && vMapUv.y>=headCut.y && vMapUv.y<=(frontMix<.30?crownBase:2.))discard; if(loose>1.5 || (frontMix>=.30 && loose>.5))discard; if(vMapUv.x>=jawCut && vMapUv.y<headCut.y)discard;\n"+
+      // The cool rim light is a few pixels wide from the side, but the back
+      // stretches it into bands. Return it to the hide as the lens comes round.
+      "vec3 slope=cross(dFdx(hideSite),dFdy(hideSite)); float level=1.-smoothstep(.25,.75,abs(slope.z)/max(1.e-9,length(slope)));"+
+      "vec3 own=diffuseColor.rgb; float cool=(min(own.g,own.b)-own.r)-(min(hide.g,hide.b)-hide.r);"+
+      "vec3 calm=hide*dot(own,vec3(.3,.6,.1))/max(.01,dot(hide,vec3(.3,.6,.1)));"+
+      "diffuseColor.rgb=mix(own,mix(calm,hide,.4),warmHide*level*smoothstep(.0,.10,cool)*smoothstep(.05,.45,frontMix));\n#include <alphatest_fragment>");
   };
+  for(const part of body.children){
+    if(part.material!==flank)continue;
+    const map=part.geometry.attributes.uv,mark=new Float32Array(map.count);
+    const place=part.geometry.attributes.position;
+    // Paired horns stand apart: the seam that closes the back must not web them together.
+    const web=part.userData.seal && RC_CHASE_SPLIT_CROWNS.has(id);
+    for(let i=0;i<map.count;i++){
+      const edge=naped[Math.round((place.getX(i)/(b.w*k)+.5)*nx)];
+      if(edge!==undefined && (1-place.getY(i)/(b.h*k))*ny<edge+.01)mark[i]=web?3:1;
+    }
+    part.geometry.setAttribute("aboveNape",new T.BufferAttribute(mark,1));
+  }
   flank.needsUpdate=true;
   const head=new T.Mesh(geometry,material);Object.assign(head.userData,{mix,glance,nape});
   // A pair of vertices on the muzzle ring, with the same portrait morph as

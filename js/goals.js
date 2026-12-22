@@ -306,7 +306,7 @@ var GOALS = [
     directIf: function () { return (typeof chapterAvailable === "function") && (chapterAvailable("4") || (_gRead("3") && typeof renderChapterThreeJourney === "function")); },
     done: function () { return _gFlag("metMakura"); } },
   { id: "buyPhone",   phase: 4, icon: "📱", title: "スマホを手に入れ、島のことを届ける", hint: "マクラに相談する。3,000コイン、足りなければマクラが負担。島の写真や言葉をSNSへ。", cast: "makura", maskHint: "第4話の出会いから、配信とSNSが開く。", done: function () { return _gFlag("phoneBought"); } },
-  { id: "fol10k",     phase: 4, icon: "💗", title: "フォロワーを1万人にする",   hint: "紀行を書くと読者が増える。連載と日々の記事を重ねる。",               done: function () { return goalFollowers() >= 10000; } },
+  { id: "fol10k",     phase: 4, icon: "💗", title: "紀行の読者を1万人にする",   hint: "紀行を書くと読者が増える。連載と日々の記事を重ねる。",               done: function () { return goalFollowers() >= 10000; } },
   { id: "dexHalf",    phase: 4, icon: "📖", title: "図鑑を半分まで埋める",       hint: "出会った竜を記録していく。",               done: function () { var seen = (typeof collectionSeenCount === "function") ? collectionSeenCount() : 0; return seen >= Math.ceil(_gDexTotal() / 2); } },
 
   // ── 終章：島を守る ── 全開放（スカウト全ロケ・買い物全品・暮らし全枝・上級グルメ） ──
@@ -322,7 +322,7 @@ var GOALS = [
   { id: "protect",    phase: 5, icon: "☄️", title: "賭場を壊さず、島を守りきる", hint: "終章をクリアしてエンディングへ。",         cast: "celestia", maskIcon: "🏝️", done: function () { try { return !!(state.player.epilogue && state.player.epilogue.edFlag); } catch (e) { return false; } } },
   // ★id は fol100k のまま（祝いの文や保存データが id で引くため）。中身は「3万人」＝記録ベースの読者数で届く数字（2026-11-12）。
   //   連載を最後まで書いて届く数なので、終章の途中で案内がここで止まらないよう「島を守りきる」の後ろに置く。
-  { id: "fol100k",    phase: 5, icon: "💗", title: "フォロワーを3万人にする",    hint: "島いちばんの予想家へ。",                   done: function () { return goalFollowers() >= 30000; } }
+  { id: "fol100k",    phase: 5, icon: "💗", title: "紀行の読者を3万人にする",    hint: "島いちばんの予想家へ。",                   done: function () { return goalFollowers() >= 30000; } }
 ];
 
 function goalDone(g) { try { return !!g.done(state); } catch (e) { return false; } }

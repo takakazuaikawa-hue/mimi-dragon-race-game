@@ -188,6 +188,7 @@ function _dexDragonModel(T,scene,textures,dragon,liveRig,closed) {
       }
       mesh(body,geo,mat);
     }
+    rcSealRelief(T,body,mat,alpha,depth,nx,ny,b.w*k,b.h*k,tailWeight,tailY);
     let face=null;
     const img=portraits.get(dr.id);
     if(img && RC_CHASE_EYES[dr.id]){

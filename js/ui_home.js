@@ -1524,7 +1524,7 @@ function renderHome(arrival) {
   const _unreadL = (broadcast && typeof snsUnreadLetters === "function") ? snsUnreadLetters() : 0;
   // ★表示名を「メディア」→「物語・配信」へ（2026-11-14・Codex 4回め §4-2・§6-2）。「メディア」から本編（サケとの出会い）が
   //   ここにあるとは想像しにくかった。中身＝本編の物語（密着ドキュメンタリー）と、スマホを買ってからの配信・SNS。ラベルだけ。
-  bar.appendChild(tikTab(gi("phone"), "物語・配信", () => renderMediaHub(), { dot: _storyNew || _unreadL > 0, img: "sns" }));
+  bar.appendChild(tikTab(gi(broadcast ? "phone" : "film"), mediaHubName(), () => renderMediaHub(), { dot: _storyNew || _unreadL > 0, img: broadcast ? "sns" : "film" }));
   dock.appendChild(bar);
   wrap.appendChild(dock);
 

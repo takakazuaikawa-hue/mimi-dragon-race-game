@@ -313,7 +313,7 @@ function renderAssets() {
   if (typeof renderEconomy === "function" &&
       ((typeof assetsConceptOpen !== "function") || assetsConceptOpen())) {
     const epOn = (typeof epilogueOn === "function") && epilogueOn();
-    ent.appendChild(entry("🏦", "島の経済", epOn ? "総資産・名声・村の景気… ＋ 島の窓口" : "総資産・名声・フォロワー・村の景気＝島の経済状態", epOn ? "☄️終章" : "", () => renderEconomy()));
+    ent.appendChild(entry("🏦", "島の経済", epOn ? "総資産・名声・村の景気… ＋ 島の窓口" : "総資産・名声・読者・村の景気＝島の経済状態", epOn ? "☄️終章" : "", () => renderEconomy()));
   }
   // 🏘️ 竜の村＝暮らしレベルの中身（施設ロードマップ・解放竜）。★設定にあった重複カードを撤去した
   //   受け皿。暮らしレベルのカードから自然に降りられる位置に置く。

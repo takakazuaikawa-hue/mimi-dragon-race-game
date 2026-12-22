@@ -240,7 +240,7 @@ function beginScreen() {
   if(!phonePage)delete state.ui.mediaBack;
   else if(prev==="media")state.ui.mediaBack=true;
   if(state.ui.mediaBack&&screen!=="story_read"&&typeof renderMediaHub==="function")
-    bt={l:"← 物語・配信",f:renderMediaHub};
+    bt={l:"← "+mediaHubName(),f:renderMediaHub};
   // ★紀行のカテゴリから来た時は、上部stickyの戻り先を「← 📖 紀行」へ差し替える（ユーザー指摘：
   //   カテゴリへ移動した後、紀行へ戻る導線が無い）。旗は紀行のチップが立て、対象画面の外へ出たら消える
   //   ＝他の入口（ホームのタブ等）から来た時の戻り先は従来のまま。
@@ -596,6 +596,8 @@ function buyPhoneAndGoLive(pencil = false) {
   if (window._phoneBuying && window._phoneBuying.buyer === buyer && window._phoneBuying.flags === buyer.flags) return;
   const sale = { buyer, flags: buyer.flags };
   window._phoneBuying = sale;
+  // ここまでの出来事は手帖に。買ったあとの出来事だけが投稿になる（ui_kiko.js のあゆみ）。
+  try { GOALS.filter(g => goalDone(g)).forEach(g => _kikoAyumiWhen(g)); } catch (e) {}
   const cost = 3000;
   const afford = (buyer.coins || 0) >= cost;
   const release = () => { if (window._phoneBuying === sale) delete window._phoneBuying; };

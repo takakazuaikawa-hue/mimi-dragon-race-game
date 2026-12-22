@@ -298,7 +298,7 @@ function _renderMallBody() {
   scm.appendChild(_scmFitting());     // ④ 試着室
   scm.appendChild(_scmShops());       // ⑤ ショップ
   scm.appendChild(_scmService());     // ⑥ サービス・案内（オレンジ角丸ピル＝小ネタ）
-  scm.appendChild(_scmSnsTab());      // SNS 縦タブ（右端）
+  if (broadcastOn()) scm.appendChild(_scmSnsTab());      // SNS 縦タブ（右端）
 
   app.appendChild(scm);
   _scmBottomNav();                    // ⑦ 下部オレンジナビ＝body直下にfixedで設置（.scmのtransform外でfloatさせる・beginScreenで掃除）
