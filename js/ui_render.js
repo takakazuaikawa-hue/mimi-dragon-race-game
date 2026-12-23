@@ -3228,12 +3228,19 @@ function renderRaceDetail(race, options = {}) {
 
   // 深掘り（ミズ分析/出走表/財政/神眼）は出走カードの下＝進行はスリップだけで完結する。
   const advisors = buildAdvisorHub();
-  // ★二戦めは複勝だけ、三戦めからワイドと相談（docs/PLAYER_JOURNEY.md）。一度に増やすのは一つずつ。
+  // ★出走表に増えるのは一戦にひとつ（docs/PLAYER_JOURNEY.md）：2戦め＝倍率、3戦め＝複勝、4戦め＝今日の道、5戦め＝ワイドと相談。
+  //   自分から券の種類や見比べる竜を選んで来た時は、それに要る物を先に出す。
   const raceNo = (state.player.completedRaces || 0) + 1;
-  const stepUp = !coach && raceNo <= 3 && !state.ui.wideTrial ? window.FirstFlight?.stepUp?.(raceNo) : null;
+  const sheetStep = coach ? 1 : state.ui.wideTrial || _consultActive ? 5
+    : Math.max(raceNo, activeRaceStudy(race) || window.JourneyLinks?.query() ? 4 : state.ui.placeTrial ? 3 : 2);
+  const stepUp = !coach && raceNo <= 5 && sheetStep === raceNo ? window.FirstFlight?.stepUp?.(raceNo) : null;
   if (stepUp) panel.prepend(stepUp);
-  const quietSheet = !coach && raceNo === 2 && !state.ui.wideTrial;
-  if (quietSheet) { panel.classList.add("ff-second"); head.classList.add("ff-second"); }
+  const quietSheet = !coach && sheetStep < 5;
+  if (quietSheet) for (const part of [panel, head]) {
+    part.classList.add("ff-quiet");
+    if (sheetStep < 4) part.classList.add("ff-noroad");
+    if (sheetStep < 3) part.classList.add("ff-winonly");
+  }
   if (coach || quietSheet) advisors.hidden = true;
   app.appendChild(advisors);
   const consult = el("button", "bd-chip ff-adv-go", gi("comment") + " 相談 ↓"); if (quietSheet) consult.style.display = "none";
@@ -3343,7 +3350,7 @@ function renderRaceDetail(race, options = {}) {
     card.style.setProperty("--wakut", (typeof dragonChipInk === "function") ? dragonChipInk(dragonColor(d)) : "#fff");
     card.innerHTML = `
       <span class="bp-order" style="display:none"></span>
-      <span class="bp-art"><img src="images/dragons/${d.id}.png?v=${typeof RC_DRAGON_ART_V !== "undefined" ? RC_DRAGON_ART_V : 1}" alt="" loading="lazy" decoding="async" onerror="this.remove()"><span class="bp-pop p${rk <= 3 ? rk : ""}"><b>${rk}</b><small>人気</small></span></span>
+      <span class="bp-art"><img src="images/dragons/${d.id}.png?v=${typeof RC_DRAGON_ART_V !== "undefined" ? RC_DRAGON_ART_V : 1}" alt="" loading="${coach ? "eager" : "lazy"}" decoding="async" onerror="this.remove()"><span class="bp-pop p${rk <= 3 ? rk : ""}"><b>${rk}</b><small>人気</small></span></span>
       <span class="bp-main">
         <span class="bp-name">${d.name}</span>
         ${named ? '<span class="cel-card-mark">教わった一着</span>' : window.FirstFlight?.mark(state.player, d.id) || ""}
@@ -3951,7 +3958,7 @@ function onConfirmBet(skipDialog) {
   if (typeof stopRacePlayer === "function") stopRacePlayer();
   // Spec #29: recap is rebuilt per race; result-screen hooks fire once.
   // Spec #37: the win-moment celebration also re-arms for the new race.
-  c.recap = null; c.recapTab = "result"; c.resultHooksRan = false; c.celebrated = false;
+  c.recap = null; c.recapTab = "result"; c._moreOpen = false; c.resultHooksRan = false; c.celebrated = false;
   // ★C-3の門番も再武装。state.current はレース間で使い回されるため、ここで戻さないと
   //   2戦目以降の「根拠の通算成績」が記録されない（実プレイで発見・1戦目だけ記録されていた）。
   c._reasonScored = false;
@@ -4206,7 +4213,7 @@ function showBetConfirm() {
       `<div class="bcf-chips">` +
         `<button type="button" class="bcf-chip${_prevReason === "kan" ? " chosen" : ""}" data-r="kan">${gi("heart")} ${_firstTix ? "この子が好き" : "好み"}</button>` +
         (_firstTix ? "" : `<button type="button" class="bcf-chip${_prevReason === "data" ? " chosen" : ""}" data-r="data">${gi("chart")} 能力データ</button>`) +
-        `<button type="button" class="bcf-chip${_prevReason === "tell" ? " chosen" : ""}" data-r="tell">${gi("flag")} ${_firstTix ? "道に合いそう" : "レース展開"}</button>` +
+        `<button type="button" class="bcf-chip${_prevReason === "tell" ? " chosen" : ""}" data-r="${_firstTix ? "data" : "tell"}">${gi("flag")} ${_firstTix ? "強そう" : "レース展開"}</button>` +
         (_firstTix ? "" : `<button type="button" class="bcf-chip${_prevReason === "value" ? " chosen" : ""}" data-r="value">${gi("gem")} うまみ<small class="bcf-sub">配当の割に来そう</small></button>`) +
       `</div>` +
     `</div>`);
@@ -4948,6 +4955,16 @@ function drawRecapScreen() {
   const recap = c.recap;
   const app = beginScreen();
   app.appendChild(el("h2", null, "答え合わせ"));
+  // ★はじめの三戦は「選んだ子が、どこで決まったか」だけを出し、残りは一つに畳む（docs/PLAYER_JOURNEY_SCENES.md）。
+  const plain = (state.player.completedRaces || 0) <= 3 && !ReadingJournal.oracleSelection(c);
+  let more = app;
+  if (plain) {
+    app.classList.add("rs-plain");
+    more = el("details", "rs-more");
+    more.open = !!c._moreOpen;
+    more.appendChild(el("summary", "", "着順と、くわしい結果"));
+    more.addEventListener("toggle", () => { c._moreOpen = more.open; });
+  }
 
   // --- Reward hero: lead with the emotional verdict (spec #37 Tier 1) ---
   const ps = recap.payoutSummary;
@@ -4955,10 +4972,10 @@ function drawRecapScreen() {
     app.appendChild(buildResultHero(ps, resultTierOf(ps), c));
     window.MizuPaper?.appendResult(app, c);
     window.RaceCompare?.appendResult(app,c);
-    try { const _bd = resultBoardEl(c); if (_bd) app.appendChild(_bd); } catch (e) {}
+    try { const _bd = resultBoardEl(c); if (_bd) more.appendChild(_bd); } catch (e) {}
     if (state.player.completedRaces === 1 && window.FirstFlight) {
       const first = FirstFlight.filmButton(state.player, "結果に戻る");
-      if (first) app.appendChild(first);
+      if (first) more.appendChild(first);
     }
     // ★C-3 根拠の答え合わせ（A-2の宣言と対）＋C-2 不的中の敗因1行。
     //   記録は1レース1回だけ（タブ切替の再描画で二重計上しないよう c._reasonScored で門番）。
@@ -4979,16 +4996,18 @@ function drawRecapScreen() {
       const box = el("div", "rs-reason" + (ps.hit ? " hit" : " miss"));
       // ★理由への返事は「自分の竜と、見た区間」を名指す（js/bet_story.js・確定済みの事実を読むだけ）。
       //   読めないときだけ、従来の総括文（BET_REASONS の win/lose）へ落ちる。
-      const _reply = (typeof reasonReplyLine === "function" && reasonReplyLine(c, rk)) || (ps.hit ? R.win : R.lose);
-      const _trace = (typeof betStoryTraceHtml === "function") ? betStoryTraceHtml(c, rk) : "";
-      const _miss = !ps.hit ? missReasonLine(c) : "";
+      const _turn = plain ? turningPoint(c, rk) : null;
+      const _reply = _turn?.line || (typeof reasonReplyLine === "function" && reasonReplyLine(c, rk)) || (ps.hit ? R.win : R.lose);
+      const _trace = (typeof betStoryTraceHtml === "function") ? betStoryTraceHtml(c, rk, _turn?.at) : "";
+      const _miss = !ps.hit && !plain ? missReasonLine(c) : "";
       box.innerHTML =
+        (plain ? '<h3 class="rsr-h">どこで決まった？</h3>' : "") +
         `<div class="rsr-top"><span class="rsr-ic">${R.ic}</span>` +
         `<span class="rsr-msg">${_reply}</span></div>` +
         _trace +
         (_miss ? `<div class="rsr-miss">${_miss}</div>` : "") +
         (_rv.revenged ? `<div class="rsr-revenge">${gi("swords")} ${_rv.name} に、借りを返した。</div>` : "") +
-        (oracleId && c.bet.type !== "wide" ? '<div class="rsr-stat">教わった一着。理由別の成績には含めません。</div>' :
+        (plain ? "" : oracleId && c.bet.type !== "wide" ? '<div class="rsr-stat">教わった一着。理由別の成績には含めません。</div>' :
           `<div class="rsr-stat">${R.ic} ${R.name}での予想　<b>${st.w}勝${st.l}敗</b>${ownPartner ? "（今回、自分で選んだ相手は" + ownPartner.dragon.name + "）" : ""}</div>`);
       if (_trace && c.timeline && window.ShinganCinema?.show) {
         const s = betStoryOf(c);
@@ -5019,19 +5038,20 @@ function drawRecapScreen() {
         //   死にボタンになる。走った直後なので実際は必ず seen だが、条件はここで明示して守る。
         const _foeSeen = foe && ((state.player.collection || {})[foe.id] || {}).seen;
         if (foe && _foeSeen) {
-          const chip = el("button", "rsr-dexlink", `${gi("book")} ${foe.name} を図鑑で見る`);
+          const chip = el("button", (plain ? "secondary " : "") + "rsr-dexlink", `${gi("book")} ${foe.name} を図鑑で見る`);
           chip.type = "button";
           chip.onclick = () => { if (typeof showCollectionDragonDetail === "function") showCollectionDragonDetail(foe); };
-          box.appendChild(chip);
+          (plain ? more : box).appendChild(chip);
         }
       }
       app.appendChild(box);
     }
   }
   // 📦 今回の獲得（リワード台帳）：配当以外も含め「このレースで何が増えたか」を1枚に明示。
+  if (plain) app.appendChild(more);
   appendJourneyVoices(app, c.milestoneVoices);
-  appendRaceStudyResult(app, c);
-  if (typeof appendReadingJournalResult === "function") appendReadingJournalResult(app, c);
+  appendRaceStudyResult(more, c);
+  if (typeof appendReadingJournalResult === "function") appendReadingJournalResult(more, c);
   // ボーナス系バナーもここに統合（桜井流「ごほうびは分かりやすく・まとめて見せる」）。
   try {
     const g = c.gainLedger;
@@ -5081,7 +5101,8 @@ function drawRecapScreen() {
         goRow.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); goStory(); } };
       }
 
-      app.appendChild(box);
+      // 昇格と新しい話は、畳まずに見せる。
+      if (plain && (g.rankUp || g.storyUnlocked?.length)) more.before(box); else more.appendChild(box);
     } else {
       if (c.featuredBonus) app.appendChild(el("div", "rs-bonus", `${gi("star")} 注目レース達成ボーナス　<b>＋${fmtCoins(c.featuredBonus)}</b>`));
       (c.collectionAwards || []).forEach(a => app.appendChild(el("div", "rs-bonus rs-bonus-dex", `${gi("book")} ${a.label} 達成！　<b>＋${fmtCoins(a.reward)}</b>`)));
@@ -5100,7 +5121,7 @@ function drawRecapScreen() {
   //   「失敗のたびの…大きな次ランク条件を処理し、次の投票を作る感覚になる」）。
   //   主役＝ホームの札と同じ目標（goals.js nextGoal・伏せ字の決まりも同じ）。ランクは「いちばん近い道」だけを1行で添える。
   const goalButton = buildResultGoal();
-  if (goalButton) app.appendChild(goalButton);
+  if (goalButton) (state.player.completedRaces === 1 ? more : app).appendChild(goalButton);
 
   // --- Tab bar ---
   // E4：1章は分析/次のヒントを伏せる（勘レース）。現タブが伏せ対象なら結果へ戻す（保険）。
@@ -5114,7 +5135,7 @@ function drawRecapScreen() {
     b.onclick = () => showRecapTab(t.id);
     bar.appendChild(b);
   });
-  app.appendChild(bar);
+  more.appendChild(bar);
 
   // --- Tab body ---
   const body = el("div", "recap-body");
@@ -5126,13 +5147,13 @@ function drawRecapScreen() {
     hints: recapTabHints,
     log: recapTabLog
   }[c.recapTab] || recapTabResult)(body, recap, c);
-  app.appendChild(body);
+  more.appendChild(body);
 
   // 次の一手（docs/GAME_EXPERIENCE_DESIGN.md §3・M1）：勝ち飯/負け飯＝「結果→島時間」の結線。
   // 提案チップ1〜2個だけ・押しつけない（下の従来ボタンは常に有効）。表示専用。
   const _nx = (typeof nextSuggestRow === "function")
     ? nextSuggestRow("result", { hit: !!(c.betResult && c.betResult.hit) }) : null;
-  if (_nx) app.appendChild(_nx);
+  if (_nx) more.appendChild(_nx);
 
   // --- Persistent actions（導線：ホーム／詳しい分析＝副、次のレース＝主CTA） ---
   // ★次の操作のすぐ上に、この一戦のあとのお財布とおなか（2026-11-13）。結果は画面のいちばん上にあり、

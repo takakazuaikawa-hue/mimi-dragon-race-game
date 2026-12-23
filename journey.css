@@ -119,12 +119,27 @@
 .ff-replay small,.ff-replay em { display: block; font-style: normal; font-size: 11px; }
 .ff-replay small { color: #91643d; font-weight: 700; font-size: 10px; letter-spacing: .15em; }
 .ff-replay i { font-style: normal; margin-right: 8px; font-size: 12px; white-space: nowrap; }
-/* 初戦の出走表：サケの一言と八頭だけ */
-.ff-first .bet-tabs,.ff-first .bd-chips { display: none !important; }
-.ff-first .bd-cs { pointer-events: none; }
-#app .ff-first .bd-cs::after { display: none; }
-/* 二戦めは複勝だけを足す。ワイドと相談は三戦めから（docs/PLAYER_JOURNEY.md） */
-.ff-second .bet-tabs [data-type="wide"],.ff-second .ff-adv-go,.ff-second .tt-try { display: none !important; }
+/* 初戦の出走表：サケの一言と、八頭の姿だけ。倍率は選んだ後の札で見える */
+.ff-first .bet-tabs,.ff-first .bd-chips,.ff-first .bd-course,.ff-first .bet-pick-head { display: none !important; }
+#app .ff-first .bet-pick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+#app .ff-first .bet-pick-card { display: flex; flex-direction: column; justify-content: flex-start; gap: 0; min-height: 0; padding: 4px 6px 7px; text-align: center; }
+#app .ff-first .bet-pick-card .bp-art { width: 100%; max-width: 150px; height: 74px; }
+#app .ff-first .bet-pick-card .bp-art img { width: 96%; }
+#app .ff-first .bet-pick-card .bp-main { width: 100%; }
+#app .ff-first .bp-pop,#app .ff-first .bp-sub,#app .ff-first .bp-odds,#app .ff-first .bp-more { display: none; }
+/* 二戦めから、一戦にひとつずつ増える：倍率 → 複勝 → 今日の道 → ワイドと相談（docs/PLAYER_JOURNEY.md） */
+.ff-quiet .bet-tabs [data-type="wide"],.ff-quiet .ff-adv-go,.ff-quiet .tt-try,
+.ff-winonly .bet-tabs,.ff-noroad .bd-chips,.ff-noroad .bd-course { display: none !important; }
+#app .ff-noroad .bp-sub,#app .ff-noroad .bet-pick-card:not(.expanded) .bp-more { display: none; }
+/* はじめの三戦の結果：選んだ子が、どこで決まったか。残りは畳む */
+#app .rs-reason .rsr-h { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: #ffcf8a; text-align: left; }
+#app.rs-plain .rs-reason .rsr-msg { font-size: 16px; line-height: 1.7; }
+#app.rs-plain .rs-sub { display: none; }
+#app .rs-more { margin: 10px 0; }
+#app .rs-more > summary { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; color: #b9c3c4; cursor: pointer; list-style: none; }
+#app .rs-more > summary::-webkit-details-marker { display: none; }
+#app .rs-more > summary::after { content: "▾"; }
+#app .rs-more[open] > summary::after { content: "▴"; }
 .ff-coach { display: flex; gap: 11px; align-items: center; margin: 0 0 10px; padding: 10px 13px 11px 10px;
   border: 1px solid #e0a45b88; border-radius: 13px; background: linear-gradient(100deg,#4a211c,#241719); text-align: left; }
 .ff-coach > i { flex: 0 0 62px; height: 62px; border-radius: 50%; border: 2px solid #e6b56c;
@@ -134,7 +149,7 @@
 .ff-coach p { margin: 1px 0 0; font-size: 14px; line-height: 1.6; color: #fff3dd; }
 .ff-coach strong { color: #ffdb7d; }
 .ff-coach.ff-decided { border-color: #ffd36f; }
-.bet-pick-card .ff-mark { display: block; font-size: 11px; font-weight: 700; color: #ffdb96; line-height: 1.4; margin: 2px 0; }
+.bet-pick-card .ff-mark { display: block; font-size: 12px; font-weight: 700; color: #ffdb96; line-height: 1.4; margin: 2px 0; }
 @keyframes ff-arrive { from { filter: brightness(.28) blur(6px); } to { filter:none } }
 @keyframes ff-breathe { 50% { transform: translateX(4px); } }
 @media (max-height: 620px) {
@@ -1923,4 +1938,4 @@ dialog.login-ov .lb-blog { font-size:13px; }
 #km-panel:has(.km-local-menu)>.km-shoot-btn:not(.jl-arrived) {display:none}
 #app.kt-page .nx-row {margin:16px 12px 4px}
 #app.kt-page .nx-row .nx-k {color:#6d5a3d;font-size:12px}
-#app .ff-second .bet-tabs.bd-tabs {grid-template-columns:repeat(2,1fr)}
+#app .ff-quiet .bet-tabs.bd-tabs {grid-template-columns:repeat(2,1fr)}

@@ -319,6 +319,7 @@
     renderResult();
     const pin=document.querySelector(".rj-result .rj-pin");
     if(!pin)return;
+    pin.closest("details")?.setAttribute("open","");
     const comeBack=el("button","rj-shelf-back",label);
     comeBack.onclick=go;
     pin.after(comeBack);

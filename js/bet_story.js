@@ -317,13 +317,30 @@ function reasonReplyLine(c, key) {
   return null;
 }
 
+// はじめの三戦の返事。見せ場や成績は足さず、決まった一か所だけを言う。
+//   外れは、いちばん大きく順位を落とした区間（同じなら後ろ）。落としていなければ、届かなかった序盤の位置。
+function turningPoint(c, key) {
+  const s = betStoryOf(c);
+  if (!s) return null;
+  let at = s.key, move = s.move;
+  const mid = s.b - s.a, late = s.f - s.b;
+  if (!s.hit && Math.max(mid, late) > 0) {
+    at = late >= mid ? 2 : 1;
+    move = at === 2 ? (s.collapse ? "脚が止まり、" : "") + `${_bsPos(s.b)}から${s.f}着へ下がった` : `${_bsPos(s.a)}から${_bsPos(s.b)}へ下がった`;
+  }
+  const phase = ["early", "mid", "late"][at];
+  const where = `${BS_SEG_JP[at]}の〈${getSection(phase, c.race[phase]).label}〉`;
+  const who = key === "kan" ? "好きな" : key === "data" && state.player.completedRaces === 1 ? "強そうに見えた" : "";
+  return { at, line: `${who}${s.name}は、${where}で${move}。` };
+}
+
 // 道のりの帯（序盤◯番手 ▸ 中盤◯番手 ▸ ゴール◯着）。返事が名指した区間だけ明るくする。読めなければ空文字。
 //   「好み」の外れだけは、返事が言うのは敗因ではなく見せ場なので、そちらの区間を明るくする（無ければどこも光らせない）。
-function betStoryTraceHtml(c, reasonKey) {
+function betStoryTraceHtml(c, reasonKey, at) {
   const s = betStoryOf(c);
   if (!s) return "";
   const j = betWatchPhase(c, s.id);
-  const k = j >= 0 ? j : (reasonKey === "kan" && !s.hit) ? s.shineKey : s.key;
+  const k = at >= 0 ? at : j >= 0 ? j : (reasonKey === "kan" && !s.hit) ? s.shineKey : s.key;
   // 区間の地形名を添える＝予想画面のコースの図と同じ名前で「その区間でどう動いたか」が読める（2026-11-26・表示のみ）
   const _sec = i => { try { const ph = ["early", "mid", "late"][i]; const s2 = (typeof getSection === "function" && c.race) ? getSection(ph, c.race[ph]) : null; return s2 && s2.label ? `<small class="rsr-sec">${s2.label}</small>` : ""; } catch (e) { return ""; } };
   const cell = (i, lb, v) => `<span class="rsr-tr${k === i ? " key" : ""}">${lb} <b>${v}</b>${_sec(i)}</span>`;
@@ -342,7 +359,7 @@ function missReasonLine(c) {
     const need = c.bet.type === "win" ? 1 : 3;          // 何着以内が必要だったか
     const my = ordered[myIdx], nm = my.dragon.name, rank = myIdx + 1, gap = rank - need;
     if (gap <= 0) return "";
-    if (c.bet.type === "win" && rank <= 3)
+    if (c.bet.type === "win" && rank <= 3 && state.player.completedRaces > 3)
       return nm + "は" + rank + "着。単勝はあと" + gap + "頭。複勝なら３着以内で的中。";
     //   失速（collapse）はここでは言わない＝上の返事が「脚が止まり」と区間つきで言う（二重にしない）。
     if (gap === 1) return `${nm} は${rank}着。あと1頭ぶん、届かなかった。`;

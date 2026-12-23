@@ -479,7 +479,7 @@
   function mark(p, id) {
     // 朝に見た二頭とも目印を出す。どちらを買うかは、二つの飛び方とコースから自分で決める。
     const b = !p.completedRaces && chosen(p) && birds.find(x => x.id === id);
-    return b ? '<span class="ff-mark">朝の' + b.wing + '・' + b.point + 'に注目</span>' : "";
+    return b ? '<span class="ff-mark">朝に見た、' + b.wing + '</span>' : "";
   }
   // 初戦の出走表で、サケが横から一言ずつ。選ぶのは「一着の一頭」だけにする。
   function coach(p, sorted) {
@@ -487,25 +487,24 @@
     const box = el("section", "ff-coach");
     box.setAttribute("aria-live", "polite");
     box.innerHTML = '<i aria-hidden="true"></i><div><b>サケ</b><p></p></div>';
-    const say = box.querySelector("p"), both = birds.every(b => sorted.some(o => o.dragonId === b.id));
+    const say = box.querySelector("p");
     box.update = id => {
       const o = sorted.find(x => x.dragonId === id);
       box.classList.toggle("ff-decided", !!o);
       say.innerHTML = o
-        ? shortName(dragon(id)) + "だな。当てれば<strong>" + o.winOdds.toFixed(1) + "倍</strong>だ。" +
-          (o.popularityRank === 1 ? "みんなが来ると思ってる。だから、返りは小さい。" : "本命ほど人気はない。そのぶん、返りが大きい。") +
-          "<br>決めたら、下の金色のボタンを押せ。"
-        : "一着だと思う竜を、<strong>一頭</strong>選べ。<br>" +
-          (both ? "赤いルベルは直線、緑のロッソは旋回が得意だ。" : "") +
-          "<br>右の数字は、当てた時の倍率。小さいほど人気だ。";
+        ? shortName(dragon(id)) + "だな。よし。<br>下の金色のボタンを押せ。"
+        : "気になる竜を、<strong>一頭</strong>選べ。<br>そいつが一着なら、当たりだ。";
     };
     box.update();
     return box;
   }
-  // 二戦め・三戦めは、新しい券をひとつずつサケが教える。
+  // 二戦めから、新しいことをひとつずつサケが教える（倍率 → 複勝 → 今日の道 → ワイドと相談）。
   function stepUp(no) {
-    const words = { 2: (state.player.wins ? "いい目をしてる。もう一つ、賭け方を教えておく。" : "一着は難しい、って顔だな。") + "<strong>複勝</strong>なら、三着までに入れば当たりだ。<br>そのぶん、倍率は小さい。上の札で選べる。",
-      3: "<strong>ワイド</strong>も試せるぞ。二頭選んで、二頭とも三着以内なら当たりだ。<br>迷ったら「相談」で、竜のことを調べてから決めろ。" }[no];
+    const words = {
+      2: "右の数字は<strong>倍率</strong>。当てた時、賭けた額が何倍で戻るかだ。<br>みんなが選ぶ竜ほど、小さくなる。",
+      3: (state.player.wins ? "いい目をしてる。賭け方を、もう一つ教えておく。" : "一着は難しい、って顔だな。") + "<br><strong>複勝</strong>なら、三着までに入れば当たりだ。そのぶん、倍率は小さい。上の札で選べる。",
+      4: "上に並んでるのが、<strong>今日の道</strong>だ。道が変われば、向いてる竜も変わる。<br>竜のことは「▾ 見る」で分かる。",
+      5: "<strong>ワイド</strong>も試せるぞ。二頭選んで、二頭とも三着以内なら当たりだ。<br>迷ったら「相談」で、竜のことを調べてから決めろ。" }[no];
     if (!words) return null;
     const box = el("section", "ff-coach");
     box.innerHTML = '<i aria-hidden="true"></i><div><b>サケ</b><p>' + words + '</p></div>';
