@@ -135,6 +135,13 @@
 #app .rs-reason .rsr-h { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: #ffcf8a; text-align: left; }
 #app.rs-plain .rs-reason .rsr-msg { font-size: 16px; line-height: 1.7; }
 #app.rs-plain .rs-sub { display: none; }
+.rsr-talk p { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 10px; text-align: left; }
+.rsr-talk p > i { flex: 0 0 44px; height: 44px; border-radius: 50%; border: 2px solid #e6b56c; background: #6b3024 url("images/cast/stand/sake.webp") 50% 3%/230% no-repeat; }
+.rsr-talk .by-mimi > i { border-color: #ff9db8; }
+.rsr-talk p > span { flex: 1; min-width: 0; padding: 8px 12px 9px; border-radius: 4px 13px 13px; background: #2a3437; font-size: 15px; line-height: 1.65; color: #f2ede0; }
+.rsr-talk p b { display: block; font-size: 12px; line-height: 1.4; color: #ffcf8a; }
+.rsr-talk .by-mimi b { color: #ffb3c8; }
+.ff-coach .ff-again { min-height: 32px; margin: 4px 0 0; padding: 4px 12px; border: 1px solid #e0a45b88; border-radius: 99px; background: transparent; box-shadow: none; color: #ffcf8a; font-size: 12px; }
 #app .rs-more { margin: 10px 0; }
 #app .rs-more > summary { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; color: #b9c3c4; cursor: pointer; list-style: none; }
 #app .rs-more > summary::-webkit-details-marker { display: none; }

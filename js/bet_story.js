@@ -331,7 +331,7 @@ function turningPoint(c, key) {
   const phase = ["early", "mid", "late"][at];
   const where = `${BS_SEG_JP[at]}の〈${getSection(phase, c.race[phase]).label}〉`;
   const who = key === "kan" ? "好きな" : key === "data" && state.player.completedRaces === 1 ? "強そうに見えた" : "";
-  return { at, line: `${who}${s.name}は、${where}で${move}。` };
+  return { at, where, move, name: s.name, rank: s.rank, hit: s.hit, line: `${who}${s.name}は、${where}で${move}。` };
 }
 
 // 道のりの帯（序盤◯番手 ▸ 中盤◯番手 ▸ ゴール◯着）。返事が名指した区間だけ明るくする。読めなければ空文字。

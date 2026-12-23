@@ -3235,6 +3235,7 @@ function renderRaceDetail(race, options = {}) {
     : Math.max(raceNo, activeRaceStudy(race) || window.JourneyLinks?.query() ? 4 : state.ui.placeTrial ? 3 : 2);
   const stepUp = !coach && raceNo <= 5 && sheetStep === raceNo ? window.FirstFlight?.stepUp?.(raceNo) : null;
   if (stepUp) panel.prepend(stepUp);
+  if (coach || stepUp) window.FirstLessons?.arrive(raceNo, state.current);
   const quietSheet = !coach && sheetStep < 5;
   if (quietSheet) for (const part of [panel, head]) {
     part.classList.add("ff-quiet");
@@ -5002,8 +5003,9 @@ function drawRecapScreen() {
       const _miss = !ps.hit && !plain ? missReasonLine(c) : "";
       box.innerHTML =
         (plain ? '<h3 class="rsr-h">どこで決まった？</h3>' : "") +
-        `<div class="rsr-top"><span class="rsr-ic">${R.ic}</span>` +
-        `<span class="rsr-msg">${_reply}</span></div>` +
+        (_turn && window.FirstLessons ? '<div class="rsr-talk">' + FirstLessons.resultTalk(_turn, _turn.name).map(([who, line]) =>
+          `<p class="by-${who}"><i aria-hidden="true"${who === "mimi" ? ` style="${mimiAvatarStyle(_turn.hit ? "happy" : "panic").replace(/"/g, "&quot;")}"` : ""}></i><span><b>${who === "mimi" ? "ミミ" : "サケ"}</b>${line}</span></p>`).join("") + "</div>"
+          : `<div class="rsr-top"><span class="rsr-ic">${R.ic}</span><span class="rsr-msg">${_reply}</span></div>`) +
         _trace +
         (_miss ? `<div class="rsr-miss">${_miss}</div>` : "") +
         (_rv.revenged ? `<div class="rsr-revenge">${gi("swords")} ${_rv.name} に、借りを返した。</div>` : "") +

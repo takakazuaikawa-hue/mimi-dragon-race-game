@@ -500,14 +500,21 @@
   }
   // 二戦めから、新しいことをひとつずつサケが教える（倍率 → 複勝 → 今日の道 → ワイドと相談）。
   function stepUp(no) {
+    // 訳は会話で話す（first_lessons.js）。ここに残すのは要点だけ。
     const words = {
-      2: "右の数字は<strong>倍率</strong>。当てた時、賭けた額が何倍で戻るかだ。<br>みんなが選ぶ竜ほど、小さくなる。",
-      3: (state.player.wins ? "いい目をしてる。賭け方を、もう一つ教えておく。" : "一着は難しい、って顔だな。") + "<br><strong>複勝</strong>なら、三着までに入れば当たりだ。そのぶん、倍率は小さい。上の札で選べる。",
-      4: "上に並んでるのが、<strong>今日の道</strong>だ。道が変われば、向いてる竜も変わる。<br>竜のことは「▾ 見る」で分かる。",
-      5: "<strong>ワイド</strong>も試せるぞ。二頭選んで、二頭とも三着以内なら当たりだ。<br>迷ったら「相談」で、竜のことを調べてから決めろ。" }[no];
+      2: "右の数字は<strong>倍率</strong>。みんなが選ぶ竜ほど、小さい。",
+      3: "<strong>単勝</strong>は一着だけ。<strong>複勝</strong>は三着まで。上の札で選べ。",
+      4: "上に並んでるのが<strong>今日の道</strong>。竜のことは「▾ 見る」だ。",
+      5: "<strong>ワイド</strong>は、選んだ二頭とも三着まで。迷ったら「相談」だ。" }[no];
     if (!words) return null;
     const box = el("section", "ff-coach");
     box.innerHTML = '<i aria-hidden="true"></i><div><b>サケ</b><p>' + words + '</p></div>';
+    if (root.FirstLessons) {
+      const again = el("button", "ff-again", "もう一度聞く");
+      again.type = "button";
+      again.onclick = () => FirstLessons.tell(no, state.current);
+      box.lastElementChild.append(again);
+    }
     return box;
   }
   function replayButton(p) {
